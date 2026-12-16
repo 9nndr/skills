@@ -1,0 +1,19 @@
+atomVersion: 3
+id: mysql-indexing.rule-selectivity
+title: Index high-selectivity columns, not low-cardinality flags
+type: decision-rule
+layer: 1
+skill: databases/mysql-indexing
+rule: |
+  Index columns whose values are highly selective (many distinct values, like
+  `email` or `user_id`). Avoid a standalone index on a low-cardinality column
+  such as a boolean `is_active` — the optimizer usually ignores it.
+why: |
+  An index only pays off when it eliminates most rows; a two-value column matches
+  roughly half the table, so scanning is cheaper than the index round-trip.
+versions:
+  php: ">=7.4"
+tags: [mysql, indexing, selectivity, cardinality, performance]
+confidence: high
+human-reviewed: true
+compile-target: references/core.md

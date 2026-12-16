@@ -1,0 +1,475 @@
+name: Security Scanners
+on:
+  schedule:
+    # Daily at 15:12 UTC (random time to avoid GitHub Actions load spikes)
+    - cron: '12 15 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+permissions:
+  actions: none
+  attestations: none
+  checks: none
+  contents: none
+  deployments: none
+  discussions: none
+  id-token: none
+  issues: none
+  models: none
+  packages: none
+  pages: none
+  pull-requests: none
+  repository-projects: none
+  security-events: none
+  statuses: none
+jobs:
+  gitleaks:
+    permissions:
+      actions: read
+      contents: read
+      security-events: write
+    runs-on: ubuntu-latest
+    env:
+      GITLEAKS_VERSION: "8.30.0"
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          fetch-depth: 0
+      - name: Install gitleaks
+        run: |
+          curl -sSfL "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" | tar -xz;
+          sudo mv gitleaks /usr/local/bin/;
+          gitleaks --version;
+      - name: Run gitleaks
+        id: gitleaks
+        env:
+          # On pull_request, restrict the scan to commits the PR introduces so
+          # it cannot fail on secrets that live only on other, unmerged branches.
+          # On push/schedule/dispatch, scan the full history reachable from HEAD.
+          PR_BASE_REF: ${{ github.base_ref }}
+        run: |
+          set +e
+          # checkout uses fetch-depth: 0, so the base branch is already present
+          # as origin/<base_ref>; no extra fetch is needed.
+          if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
+            LOG_OPTS="origin/$PR_BASE_REF..HEAD"
+          else
+            LOG_OPTS="HEAD"
+          fi
+          echo "::notice::gitleaks scanning range: $LOG_OPTS"
+          gitleaks git --config=.gitleaks.toml --baseline-path=.gitleaks-baseline.json --log-opts="$LOG_OPTS" --report-path=gitleaks-report_sarif.json --report-format=sarif .
+          GITLEAKS_EXIT=$?
+          set -e
+          echo "exit_code=$GITLEAKS_EXIT" >> "$GITHUB_OUTPUT"
+          exit 0
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        if: always()
+        with:
+          name: gitleaks.sarif
+          path: gitleaks-report_sarif.json
+          if-no-files-found: error
+      - uses: github/codeql-action/upload-sarif@5e7a52feb2a3dfb87f88be2af33b9e2275f48de6 # v4.32.2
+        continue-on-error: true
+        with:
+          sarif_file: gitleaks-report_sarif.json
+      - if: steps.gitleaks.outputs.exit_code != '0'
+        run: |
+          echo "::error::gitleaks found secrets"
+          exit ${{ steps.gitleaks.outputs.exit_code }}  # nosemgrep: yaml.github-actions.security.curl-eval.curl-eval
+  bandit:
+    permissions:
+      actions: read
+      contents: read
+      security-events: write
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+      - run: |
+          echo "bandit[sarif]==1.9.3" > requirements.txt
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
+        with:
+          python-version: '3.x'
+          cache: 'pip'
+      - name: Run bandit
+        id: bandit
+        run: |
+          pip install -r requirements.txt
+          rm requirements.txt
+          set +e
+          bandit -r . -f sarif -o bandit-report_sarif.json
+          BANDIT_EXIT=$?
+          set -e
+          echo "exit_code=$BANDIT_EXIT" >> "$GITHUB_OUTPUT"
+          exit 0
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        if: always()
+        with:
+          name: bandit.sarif
+          path: bandit-report_sarif.json
+          if-no-files-found: error
+      - uses: github/codeql-action/upload-sarif@5e7a52feb2a3dfb87f88be2af33b9e2275f48de6 # v4.32.2
+        continue-on-error: true
+        with:
+          sarif_file: bandit-report_sarif.json
+      - if: steps.bandit.outputs.exit_code != '0'
+        run: |
+          echo "::error::bandit found security issues"
+          exit ${{ steps.bandit.outputs.exit_code }}  # nosemgrep: yaml.github-actions.security.curl-eval.curl-eval
+  grype:
+    permissions:
+      actions: read
+      contents: read
+      security-events: write
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 #v7.0.0
+      - run: |
+          curl -sSfL https://raw.githubusercontent.com/anchore/grype/43e7e3246ed01b1ec0ff54f9b054201ccbe78e3a/install.sh | sh -s -- -b /usr/local/bin v0.104.3
+          grype --version
+      - name: Run grype
+        id: grype
+        run: |
+          set +e
+          grype --output sarif . | tee grype-report_sarif.json
+          GRYPE_EXIT=${PIPESTATUS[0]}
+          set -e
+          echo "exit_code=$GRYPE_EXIT" >> "$GITHUB_OUTPUT"
+          exit 0
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        if: always()
+        with:
+          name: grype.sarif
+          path: grype-report_sarif.json
+          if-no-files-found: error
+      - uses: github/codeql-action/upload-sarif@5e7a52feb2a3dfb87f88be2af33b9e2275f48de6 # v4.32.2
+        continue-on-error: true
+        with:
+          sarif_file: grype-report_sarif.json
+      - if: steps.grype.outputs.exit_code != '0'
+        run: |
+          echo "::error::grype found vulnerabilities"
+          exit ${{ steps.grype.outputs.exit_code }}  # nosemgrep: yaml.github-actions.security.curl-eval.curl-eval
+  zizmor:
+    permissions:
+      actions: read
+      contents: read
+      security-events: write
+    runs-on: ubuntu-latest
+    env:
+      ZIZMOR_VERSION: "1.26.1"
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@e92bafb6253dcd438e0484186d7669ea7a8ca1cc # v6.4.3
+      - name: Run zizmor
+        id: zizmor
+        # ADVISORY: the repo has a pre-existing workflow findings backlog (#221),
+        # so this job reports (SARIF -> code scanning) without failing the build.
+        # zizmor's CLI emits JSON (SARIF v1); convert to SARIF via the built-in
+        # format. Once the backlog is cleared, gate on exit_code to make blocking.
+        run: |
+          set +e
+          uvx "zizmor@${ZIZMOR_VERSION}" --offline --format sarif .github/ > zizmor-report_sarif.json
+          ZIZMOR_EXIT=$?
+          set -e
+          echo "exit_code=$ZIZMOR_EXIT" >> "$GITHUB_OUTPUT"
+          echo "::notice::zizmor exit code $ZIZMOR_EXIT (advisory; not gating — see #221)"
+          exit 0
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        if: always()
+        with:
+          name: zizmor.sarif
+          path: zizmor-report_sarif.json
+          if-no-files-found: error
+      - uses: github/codeql-action/upload-sarif@5e7a52feb2a3dfb87f88be2af33b9e2275f48de6 # v4.32.2
+        continue-on-error: true
+        with:
+          sarif_file: zizmor-report_sarif.json
+  checkov:
+    permissions:
+      actions: read
+      contents: read
+      security-events: write
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 #v7.0.0
+      - run: |
+          echo "checkov==3.2.500" > requirements.txt
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
+        with:
+          python-version: '3.x'
+          cache: 'pip'
+      - name: Run checkov
+        id: checkov
+        run: |
+          pip install -r requirements.txt
+          rm requirements.txt
+          set +e
+          checkov -d . --output sarif --output-file-path .
+          CHECKOV_EXIT=$?
+          mv results_sarif.sarif checkov-report_sarif.json || true
+          set -e
+          echo "exit_code=$CHECKOV_EXIT" >> "$GITHUB_OUTPUT"
+          exit 0
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        if: always()
+        with:
+          name: checkov.sarif
+          path: checkov-report_sarif.json
+          if-no-files-found: error
+      - name: Upload SARIF file
+        uses: github/codeql-action/upload-sarif@5e7a52feb2a3dfb87f88be2af33b9e2275f48de6 # v4.32.2
+        continue-on-error: true
+        with:
+          sarif_file: checkov-report_sarif.json
+      - if: steps.checkov.outputs.exit_code != '0'
+        run: |
+          echo "::error::checkov found IaC issues"
+          exit ${{ steps.checkov.outputs.exit_code }}  # nosemgrep: yaml.github-actions.security.curl-eval.curl-eval
+  semgrep:
+    permissions:
+      actions: read
+      contents: read
+      security-events: write
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          fetch-depth: 0 # Required for baseline comparison
+      - run: |
+          echo "semgrep==1.151.0" > requirements.txt
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
+        with:
+          python-version: '3.x'
+          cache: 'pip'
+      - run: |
+          pip install -r requirements.txt
+          rm requirements.txt
+      - name: Run semgrep
+        id: semgrep
+        env:
+          # For PRs: base SHA; for push to default branch: empty
+          BASELINE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
+        run: |
+            BASELINE_ARGS=""
+            if [ -n "$BASELINE_SHA" ]; then
+              BASELINE_ARGS="--baseline-commit $BASELINE_SHA"
+            fi
+
+            # Run semgrep against the vendored ruleset (RFC #211).
+            # Exclusions are baked into tools/semgrep/rules-vendored.yaml
+            # (source of truth: tools/semgrep/rules-status.toml), so no
+            # --exclude-rule flags are needed. --config is explicit because
+            # CI does not inherit mise's SEMGREP_RULES env.
+            set +e
+            semgrep scan --oss-only --verbose --metrics=off \
+              --config=tools/semgrep/rules-vendored.yaml \
+              --max-log-list-entries=0 \
+              --sarif-output semgrep-report_sarif.json $BASELINE_ARGS
+            SEMGREP_EXIT=$?
+            set -e
+
+            echo "exit_code=$SEMGREP_EXIT" >> "$GITHUB_OUTPUT"
+
+            # Exit 0 for now to allow artifact upload
+            exit 0
+      - name: Fix SARIF for GitHub compatibility
+        continue-on-error: true
+        run: |
+          # Fix 1: Convert text security-severity to numeric (CVSS 0.0-10.0)
+          # Semgrep outputs: Info, Low, Medium, High, Critical
+          # GitHub expects: numeric values
+          sed -i \
+            -e 's/"security-severity":"Info"/"security-severity":"0.0"/gI' \
+            -e 's/"security-severity":"Low"/"security-severity":"2.0"/gI' \
+            -e 's/"security-severity":"Medium"/"security-severity":"5.0"/gI' \
+            -e 's/"security-severity":"High"/"security-severity":"7.0"/gI' \
+            -e 's/"security-severity":"Critical"/"security-severity":"9.0"/gI' \
+            semgrep-report_sarif.json
+
+          # Fix 2: Truncate rule IDs exceeding 255 characters
+          # GitHub rejects SARIF with identifiers > 255 chars
+          jq '
+            # Build a mapping of old IDs to new (truncated) IDs
+            (.runs[0].tool.driver.rules // []) as $rules |
+            ([$rules[] | select((.id | length) > 255) |
+              {key: .id, value: (.id[0:247] + "-" + (.id | @base64 | gsub("[+/]"; "_") | .[0:7]))}
+            ] | from_entries) as $id_map |
+
+            # Update rule definitions
+            .runs[0].tool.driver.rules = [
+              $rules[] |
+              if (.id | length) > 255 then
+                .id = $id_map[.id] |
+                .name = $id_map[.name] // .name
+              else . end
+            ] |
+
+            # Update result references
+            .runs[0].results = [
+              (.runs[0].results // [])[] |
+              if (.ruleId | length) > 255 then
+                .ruleId = $id_map[.ruleId]
+              else . end
+            ]
+          ' semgrep-report_sarif.json > semgrep.sarif.tmp.json && mv semgrep.sarif.tmp.json semgrep-report_sarif.json
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: semgrep.sarif
+          path: semgrep-report_sarif.json
+          if-no-files-found: error
+      - uses: github/codeql-action/upload-sarif@5e7a52feb2a3dfb87f88be2af33b9e2275f48de6 # v4.32.2
+        continue-on-error: true
+        with:
+          sarif_file: semgrep-report_sarif.json
+      - if: steps.semgrep.outputs.exit_code != '0'
+        run: |
+          echo "::error::semgrep found new security issues"
+          exit ${{ steps.semgrep.outputs.exit_code }}  # nosemgrep: yaml.github-actions.security.curl-eval.curl-eval
+  clamav:
+    permissions:
+      actions: read
+      contents: read
+      security-events: write
+    runs-on: ubuntu-latest
+    services:
+      clamav:
+        image: clamav/clamav@sha256:a56287b4ffa299bde2ef09234cb8b6134d591d0be05b63f5065932dc93cb2435
+        ports:
+          - 127.0.0.1:3310:3310
+        options: >-
+          --health-cmd "/usr/local/bin/clamdcheck.sh"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+      - name: Wait for ClamAV service
+        run: timeout 300 bash -c 'until echo > /dev/tcp/localhost/3310; do sleep 5; done' 2>/dev/null
+      - run: |
+          sudo apt-get update || true
+          sudo rm -f /var/lib/man-db/auto-update
+          sudo apt-get install -y --no-install-recommends clamdscan
+          sudo mkdir -p /etc/clamav
+          cat << EOF | sudo tee /etc/clamav/clamd.conf
+          TCPSocket 3310
+          TCPAddr 127.0.0.1
+          EOF
+          clamdscan --version
+      - run: |
+          clamdscan --verbose --log=clamdscan.txt --stream --fdpass --multiscan .
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        if: always()
+        with:
+          name: clamdscan.txt
+          path: clamdscan.txt
+          if-no-files-found: error
+  sonarqube:
+    permissions:
+      actions: read
+      contents: read
+      security-events: write
+    runs-on: ubuntu-latest
+    services:
+      sonarqube:
+        image: sonarqube:community@sha256:48dd0e946ad6481dde43bb31d1a7af09c22f59be6399b195dcce7b87d82c5f40
+        ports:
+          - 127.0.0.1:9000:9000
+        env:
+          SONAR_ES_BOOTSTRAP_CHECKS_DISABLE: true
+          SONAR_WEB_SYSTEMPASSCODE: passcode # is it possible to make this dynamic?
+        # nosemgrep: trailofbits.generic.wget-unencrypted-url.wget-unencrypted-url (localhost doesn't need HTTPS)
+        options: >-
+          --health-cmd "status=$(wget -qO- http://localhost:9000/api/system/status | grep -oP '(?<=status\":\").*' | sed -e 's|\"}||' | tr -d '\n'); echo -n \"$status\"; test \"$status\" = \"UP\"  # nosemgrep: trailofbits.generic.wget-unencrypted-url.wget-unencrypted-url"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 30
+    steps:
+    # - if: always()
+    #   run: |
+    #     docker inspect $(docker ps -qf "ancestor=sonarqube:community@sha256:48dd0e946ad6481dde43bb31d1a7af09c22f59be6399b195dcce7b87d82c5f40") | jq '.[] | {"test": .Config.Healthcheck.Test, "state": .State.Health}'
+    - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+      with:
+        fetch-depth: 0
+    - name: Wait for SonarQube to be ready
+      run: |
+        until curl --silent http://localhost:9000/api/system/status | jq -r '.status' | grep -q 'UP'; do
+          echo "Waiting for SonarQube..."
+          sleep 5
+        done
+        echo "SonarQube is ready!"
+    - name: Get SonarQube token
+      run: |
+        # Login and get token (default credentials: admin/admin)
+        SONAR_TOKEN=$(curl -s -u admin:admin -X POST "http://localhost:9000/api/user_tokens/generate?name=github-actions" \
+          | jq -r '.token')
+        echo "SONAR_TOKEN=$SONAR_TOKEN" >> $GITHUB_ENV
+    - name: SonarQube Info
+      run: |
+        curl --silent --request GET \
+          --url 'http://localhost:9000/api/server/version' \
+          --header 'X-Sonar-Passcode: passcode'
+        curl --silent --request GET \
+          --url 'http://localhost:9000/api/system/health' \
+          --header 'X-Sonar-Passcode: passcode' | jq
+        curl --silent --request GET \
+          --url 'http://localhost:9000/api/system/info' \
+          --header 'Authorization: Bearer ${{ env.SONAR_TOKEN }}' | jq
+
+    # TODO: Shouldn't the project be matching the repo and name?
+    - name: Create SonarQube project
+      run: |
+        # Create project
+        curl --silent --request POST \
+          --url "http://localhost:9000/api/projects/create?project=my-project&name=MyProject" \
+          --header 'Authorization: Bearer ${{ env.SONAR_TOKEN }}'
+
+    - uses: SonarSource/sonarqube-scan-action@4d1dc0c91ee400dcf8a6dddf2f705ac36542e304 # v8.4.0
+      id: sonarqube-scan-action
+      env:
+        SONAR_HOST_URL: http://localhost:9000
+        SONAR_TOKEN: ${{ env.SONAR_TOKEN }}
+      with:
+        args: >
+          "-Dsonar.projectName=MyProject"
+          -Dsonar.projectKey=my-project
+          -Dsonar.sources=.
+          -Dsonar.verbose=true
+
+    # If you wish to fail your job when the Quality Gate is red, uncomment the
+    # following lines. This would typically be used to fail a deployment.
+    - uses: SonarSource/sonarqube-quality-gate-action@cf038b0e0cdecfa9e56c198bbb7d21d751d62c3b # v1.2.0
+      id: sonarqube-quality-gate-check
+      timeout-minutes: 5 # why 4 minutes?
+      env:
+        SONAR_HOST_URL: http://localhost:9000
+        SONAR_TOKEN: ${{ env.SONAR_TOKEN }}
+
+    # Use the output from the Quality Gate in another step.
+    # The possible outputs of the `quality-gate-status` variable are `PASSED`, `WARN`, or `FAILED`.
+    - name: "Example show SonarQube Quality Gate Status value"
+      if: always()
+      run: |
+        echo "The Quality Gate status is ${{ steps.sonarqube-quality-gate-check.outputs.quality-gate-status }}"  # nosemgrep: yaml.github-actions.security.curl-eval.curl-eval
+        find . -name "report-task.txt" -print0 | xargs -0 -I{} cat {}
+
+    - name: Get Issues
+      run: |
+        curl --silent --request GET \
+          --url 'http://localhost:9000/api/issues/search?componentKeys=my-project&ps=500&p=1' \
+          --header 'Authorization: Bearer ${{ env.SONAR_TOKEN }}' | tee sonar-issues.json | jq || exit 1
+
+    - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+      if: always()
+      with:
+          name: sonar-issues.json
+          path: sonar-issues.json
+          if-no-files-found: error
+
+        # TODO: write a loop and write the JSON artifact out
+        # TODO: convert the artifact to a SARIF format
+        # http://localhost:9000/api/issues/search?componentKeys=AWS-Labs-MCP-Servers
+        # https://next.sonarqube.com/sonarqube/web_api/api/project_analyses/search

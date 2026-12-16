@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>agent-deployment-guide — Manuel d'utilisation | Claude Skills Collection</title>
+<meta name="description" content="Déploiement d'agents IA en production avec scalabilité et fiabilité.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0a0a0f;--bg-card:#12121a;--border:#1e1e30;--text:#e4e4ed;--text-muted:#8888a0;--text-dim:#555570;--accent:#7c5cfc;--accent-light:#9b7fff;--green:#34d399;--cyan:#22d3ee}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Inter',-apple-system,sans-serif;background:var(--bg);color:var(--text);line-height:1.7}
+a{color:var(--accent-light)}
+nav{position:sticky;top:0;z-index:50;padding:1rem 2rem;background:rgba(10,10,15,.85);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:1rem}
+.nav-brand{font-weight:800;color:var(--text);text-decoration:none}.nav-brand span{color:var(--accent-light)}
+.nav-links{display:flex;gap:1.5rem;list-style:none;flex-wrap:wrap}
+.nav-links a{color:var(--text-muted);text-decoration:none;font-size:.875rem;font-weight:500}.nav-links a:hover{color:var(--text)}
+main{max-width:880px;margin:0 auto;padding:2.5rem 1.5rem 5rem}
+.badge{display:inline-flex;align-items:center;gap:.4rem;font-size:.78rem;font-weight:600;padding:.25rem .7rem;border-radius:999px;border:1px solid var(--border);background:var(--bg-card);color:var(--text-muted)}
+h1.skill-title{font-size:2.2rem;font-weight:800;margin:.8rem 0 .4rem;font-family:'JetBrains Mono',monospace}
+.lead{color:var(--text-muted);font-size:1.05rem;margin-bottom:1.5rem}
+.panel{background:var(--bg-card);border:1px solid var(--border);border-radius:14px;padding:1.4rem 1.6rem;margin:1.2rem 0}
+.panel h2{font-size:1.05rem;margin-bottom:.8rem;color:var(--accent-light)}
+.triggers{display:flex;flex-wrap:wrap;gap:.5rem}
+.trigger{font-family:'JetBrains Mono',monospace;font-size:.78rem;padding:.3rem .65rem;border-radius:8px;background:rgba(124,92,252,.12);border:1px solid rgba(124,92,252,.3);color:var(--accent-light)}
+.invoke{font-family:'JetBrains Mono',monospace;background:#0d0d14;border:1px solid var(--border);border-radius:10px;padding:.8rem 1rem;color:var(--green);font-size:.9rem;overflow-x:auto}
+article.manual{margin-top:2.5rem}
+article.manual h1{font-size:1.7rem;margin:2rem 0 1rem;padding-bottom:.5rem;border-bottom:1px solid var(--border)}
+article.manual h2{font-size:1.35rem;margin:2rem 0 .8rem;color:var(--accent-light)}
+article.manual h3{font-size:1.1rem;margin:1.5rem 0 .6rem}
+article.manual p{margin:.8rem 0;color:var(--text)}
+article.manual ul,article.manual ol{margin:.8rem 0 .8rem 1.5rem}
+article.manual li{margin:.3rem 0}
+article.manual code{font-family:'JetBrains Mono',monospace;font-size:.85em;background:rgba(124,92,252,.12);padding:.15em .4em;border-radius:5px;color:var(--accent-light)}
+article.manual pre{background:#0d0d14;border:1px solid var(--border);border-radius:12px;padding:1.1rem 1.3rem;overflow-x:auto;margin:1rem 0}
+article.manual pre code{background:none;padding:0;color:#c8c8d8;font-size:.83rem;line-height:1.6}
+article.manual table{width:100%;border-collapse:collapse;margin:1rem 0;font-size:.9rem}
+article.manual th,article.manual td{border:1px solid var(--border);padding:.5rem .8rem;text-align:left}
+article.manual th{background:var(--bg-card);color:var(--accent-light)}
+article.manual blockquote{border-left:3px solid var(--accent);padding:.4rem 1rem;margin:1rem 0;color:var(--text-muted);background:var(--bg-card);border-radius:0 10px 10px 0}
+article.manual hr{border:none;border-top:1px solid var(--border);margin:2rem 0}
+footer{border-top:1px solid var(--border);padding:2rem;text-align:center;color:var(--text-dim);font-size:.85rem}
+/* catalogue */
+.search{width:100%;padding:.9rem 1.2rem;border-radius:12px;border:1px solid var(--border);background:var(--bg-card);color:var(--text);font-size:1rem;margin:1.5rem 0;outline:none}
+.search:focus{border-color:var(--accent)}
+.cat-section{margin:2.2rem 0}
+.cat-title{font-size:1.2rem;font-weight:700;margin-bottom:1rem;display:flex;align-items:center;gap:.5rem}
+.cat-count{font-size:.78rem;color:var(--text-dim);font-weight:500}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:.8rem}
+.card{display:block;background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:1rem 1.1rem;text-decoration:none;transition:all .15s}
+.card:hover{border-color:var(--accent);transform:translateY(-2px)}
+.card .name{font-family:'JetBrains Mono',monospace;font-size:.88rem;font-weight:600;color:var(--text);margin-bottom:.3rem}
+.card .desc{font-size:.8rem;color:var(--text-muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.hidden{display:none}
+/* copy blocks */
+.cmd-block{position:relative;margin:.6rem 0}
+.cmd-block .invoke{padding-right:5.2rem;white-space:pre-wrap;word-break:break-all}
+.cmd-label{font-size:.72rem;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--text-dim);margin-bottom:.3rem}
+.copy-btn{position:absolute;top:.5rem;right:.5rem;background:var(--bg-card);border:1px solid var(--border);color:var(--text-muted);font-size:.72rem;font-weight:600;padding:.3rem .7rem;border-radius:7px;cursor:pointer;font-family:'Inter',sans-serif;transition:all .15s}
+.copy-btn:hover{border-color:var(--accent);color:var(--text)}
+.copy-btn.ok{border-color:var(--green);color:var(--green)}
+</style>
+</head>
+<body>
+<nav><a class="nav-brand" href="../index.html">Claude <span>Skills</span></a><ul class="nav-links"><li><a href="./index.html">Manuels</a></li><li><a href="./usecases.html">Cas d'usage</a></li><li><a href="../index.html">Accueil</a></li><li><a href="https://github.com/vantaflow/claude-skills-collection" target="_blank">GitHub</a></li></ul></nav>
+<main>
+<span class="badge">🤖 Agents IA</span>
+<h1 class="skill-title">agent-deployment-guide</h1>
+<p class="lead">Déploiement d'agents IA en production avec scalabilité et fiabilité.</p>
+
+
+
+<div class="panel">
+<h2>⚡ Installation &amp; lancement en 1 commande</h2>
+<p style="color:var(--text-muted);font-size:.9rem;margin-bottom:.8rem">Copiez-collez dans votre terminal : le skill s'installe dans <code style="font-family:'JetBrains Mono',monospace;font-size:.82em">~/.claude/skills</code> et Claude Code se lance directement dessus.</p>
+<div class="cmd-label">macOS / Linux</div>
+<div class="cmd-block"><div class="invoke">curl -fsSL https://raw.githubusercontent.com/vantaflow/claude-skills-collection/main/install.sh | sh -s -- agent-deployment-guide --launch</div><button class="copy-btn">Copier</button></div>
+<div class="cmd-label" style="margin-top:.8rem">Windows (PowerShell)</div>
+<div class="cmd-block"><div class="invoke">iex &quot;&amp; { $(iwr -useb https://raw.githubusercontent.com/vantaflow/claude-skills-collection/main/install.ps1) } agent-deployment-guide -Launch&quot;</div><button class="copy-btn">Copier</button></div>
+</div>
+
+<div class="panel">
+<h2>🚀 Déjà installé ?</h2>
+<div class="cmd-block"><div class="invoke">claude &quot;/agent-deployment-guide&quot;</div><button class="copy-btn">Copier</button></div>
+<p style="margin-top:.8rem;color:var(--text-muted);font-size:.9rem">Ou tapez <code style="font-family:'JetBrains Mono',monospace;font-size:.82em">/agent-deployment-guide</code> dans une session Claude Code, ou décrivez simplement votre besoin — le skill se déclenche automatiquement via le <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/agent-skills/skill-router">skill-router</a>.</p>
+</div>
+
+<div class="panel"><h2>🔑 Déclencheurs automatiques</h2><p style="color:var(--text-muted);font-size:.9rem;margin-bottom:.8rem">Le skill s'active automatiquement quand votre demande contient :</p><div class="triggers"><span class="trigger">déployer agent</span><span class="trigger">agent en production</span><span class="trigger">agent API</span><span class="trigger">hosting agent</span><span class="trigger">agent scaling</span><span class="trigger">agent infrastructure</span><span class="trigger">servir un agent</span><span class="trigger">agent cloud</span><span class="trigger">deploy an agent</span><span class="trigger">agent in production</span><span class="trigger">agent hosting</span></div></div>
+
+<div class="panel">
+<h2>📦 Installation manuelle</h2>
+<div class="cmd-block"><div class="invoke">git clone https://github.com/vantaflow/claude-skills-collection.git
+cp -r claude-skills-collection/skills/agent-deployment-guide ~/.claude/skills/</div><button class="copy-btn">Copier</button></div>
+<p style="margin-top:.8rem;color:var(--text-muted);font-size:.9rem">Payload du plugin : <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/skills/agent-deployment-guide" target="_blank">skills/agent-deployment-guide</a> · source éditable : <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/agent-skills/deployment-guide" target="_blank">agent-skills/deployment-guide</a></p>
+</div>
+
+<article class="manual">
+<h1 style="margin-top:2.5rem">📖 Manuel</h1>
+<h1>Agent Deployment Guide</h1>
+<h2>Quand utiliser ce skill</h2>
+<p>Passage d'un agent fonctionnel en local vers un déploiement production fiable et scalable. Couvre API synchrone, worker asynchrone, webhook, tâche planifiée, streaming temps réel. Applicable sur AWS, Azure, GCP, ou infrastructure on-premise.</p>
+<hr>
+<h2>Étape 1 — Choisir le pattern de déploiement</h2>
+<table><thead><tr><th>Pattern</th><th>Quand l'utiliser</th><th>Latence max</th><th>Exemple</th></tr></thead><tbody><tr><td>API synchrone (FastAPI)</td><td>Usage interactif, réponse &lt; 30s</td><td>29s</td><td>Chatbot, Q&amp;A</td></tr><tr><td>Worker async (Celery/Bull)</td><td>Tâches longues, batch</td><td>Illimité</td><td>Analyse de docs, rapport</td></tr><tr><td>Webhook handler</td><td>Événements externes (GitHub, Slack)</td><td>3s (ACK)</td><td>Bot Slack, CI/CD agent</td></tr><tr><td>Scheduled agent (cron)</td><td>Récurrent, pas de déclencheur externe</td><td>N/A</td><td>Rapport hebdo, cleanup</td></tr><tr><td>Streaming SSE/WebSocket</td><td>UX conversationnelle temps réel</td><td>&lt; 1s TTFB</td><td>Assistant interactif</td></tr></tbody></table>
+<p><strong>Critère décisif</strong> : si la réponse prend &gt; 30s → worker async + polling/webhook. Sinon → API synchrone.</p>
+<hr>
+<h2>Étape 2 — Containeriser l'agent</h2>
+<pre><code class="lang-dockerfile"># Dockerfile multi-stage (léger et sécurisé)
+FROM python:3.12-slim AS builder
+WORKDIR /build
+COPY requirements.txt .
+RUN pip install --no-cache-dir --prefix=/install -r requirements.txt
+
+FROM python:3.12-slim
+WORKDIR /app
+COPY --from=builder /install /usr/local
+COPY . .
+# Pas de root en prod
+RUN useradd -m appuser &amp;&amp; chown -R appuser /app
+USER appuser
+CMD [&quot;uvicorn&quot;, &quot;main:app&quot;, &quot;--host&quot;, &quot;0.0.0.0&quot;, &quot;--port&quot;, &quot;8080&quot;, &quot;--workers&quot;, &quot;4&quot;]</code></pre>
+<p>Points critiques :</p>
+<ul>
+<li>Tag Docker <strong>immutable</strong> (<code>image:v1.2.3</code>), jamais <code>latest</code> en prod</li>
+<li>Secrets → volume/secret manager, jamais <code>COPY .env</code> dans l'image</li>
+<li>Model weights → volume monté ou téléchargement S3 au démarrage, pas dans l'image</li>
+</ul>
+<hr>
+<h2>Étape 3 — Wrapper API robuste</h2>
+<pre><code class="lang-python"># main.py — FastAPI avec health checks et streaming
+from fastapi import FastAPI, HTTPException
+from fastapi.responses import StreamingResponse
+from pydantic import BaseModel, Field
+import asyncio, uuid, os
+
+app = FastAPI()
+
+class AgentRequest(BaseModel):
+    message: str = Field(..., max_length=4000)
+    conversation_id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+
+@app.get(&quot;/health&quot;)   # liveness probe
+async def health(): return {&quot;status&quot;: &quot;ok&quot;}
+
+@app.get(&quot;/ready&quot;)    # readiness probe
+async def ready():
+    # Vérifier dépendances critiques
+    try:
+        await check_llm_api()  # ping minimal
+        await check_redis()
+    except Exception as e:
+        raise HTTPException(503, detail=str(e))
+    return {&quot;status&quot;: &quot;ready&quot;}
+
+@app.post(&quot;/run&quot;)
+async def run_agent(req: AgentRequest):
+    async def stream():
+        async for chunk in agent.run_stream(req.message, req.conversation_id):
+            yield f&quot;data: {chunk}\n\n&quot;
+    return StreamingResponse(stream(), media_type=&quot;text/event-stream&quot;)</code></pre>
+<hr>
+<h2>Étape 4 — State management externalisé (obligatoire)</h2>
+<p>Toute l'état doit vivre <strong>hors du processus</strong> pour permettre le scaling horizontal.</p>
+<pre><code class="lang-python">import redis.asyncio as redis
+import json
+
+r = redis.from_url(os.environ[&quot;REDIS_URL&quot;])
+
+async def save_thread(conversation_id: str, messages: list):
+    await r.setex(
+        f&quot;thread:{conversation_id}&quot;,
+        86400,  # TTL 24h
+        json.dumps(messages)
+    )
+
+async def load_thread(conversation_id: str) -&gt; list:
+    data = await r.get(f&quot;thread:{conversation_id}&quot;)
+    return json.loads(data) if data else []</code></pre>
+<ul>
+<li><strong>Redis</strong> : sessions courtes, cache tool results (TTL court)</li>
+<li><strong>PostgreSQL</strong> : historique long terme, audit trail, facturation</li>
+<li><strong>Ne jamais</strong> stocker l'état dans une variable globale ou en mémoire d'instance</li>
+</ul>
+<hr>
+<h2>Étape 5 — Worker async pour tâches longues</h2>
+<pre><code class="lang-python"># tasks.py — Celery worker
+from celery import Celery
+app_celery = Celery(&quot;agent&quot;, broker=os.environ[&quot;REDIS_URL&quot;])
+
+@app_celery.task(bind=True, max_retries=3, default_retry_delay=60)
+def run_long_agent(self, task_id: str, payload: dict):
+    try:
+        result = agent.run(payload)
+        save_result(task_id, result)
+    except Exception as exc:
+        self.retry(exc=exc)
+
+# Endpoint de soumission
+@app.post(&quot;/submit&quot;)
+async def submit(req: AgentRequest):
+    task_id = str(uuid.uuid4())
+    run_long_agent.delay(task_id, req.dict())
+    return {&quot;task_id&quot;: task_id, &quot;status_url&quot;: f&quot;/status/{task_id}&quot;}
+
+@app.get(&quot;/status/{task_id}&quot;)
+async def status(task_id: str):
+    result = get_result(task_id)  # Redis ou DB
+    return result or {&quot;status&quot;: &quot;pending&quot;}</code></pre>
+<hr>
+<h2>Étape 6 — Scaling et résilience</h2>
+<p><strong>Auto-scaling Kubernetes (HPA) :</strong></p>
+<pre><code class="lang-yaml">apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: agent-hpa
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: agent
+  minReplicas: 2
+  maxReplicas: 20
+  metrics:
+  - type: Resource
+    resource:
+      name: cpu
+      target:
+        type: Utilization
+        averageUtilization: 60</code></pre>
+<p><strong>Circuit breaker avec tenacity :</strong></p>
+<pre><code class="lang-python">from tenacity import retry, stop_after_attempt, wait_exponential, retry_if_exception_type
+import httpx
+
+@retry(
+    stop=stop_after_attempt(3),
+    wait=wait_exponential(multiplier=1, min=2, max=10),
+    retry=retry_if_exception_type(httpx.HTTPError)
+)
+async def call_llm(prompt: str) -&gt; str:
+    async with httpx.AsyncClient(timeout=25.0) as client:
+        response = await client.post(LLM_ENDPOINT, json={&quot;prompt&quot;: prompt})
+        response.raise_for_status()
+        return response.json()[&quot;text&quot;]</code></pre>
+<hr>
+<h2>Étape 7 — Secrets et configuration</h2>
+<pre><code class="lang-bash"># AWS Secrets Manager — récupération au démarrage
+aws secretsmanager get-secret-value \
+  --secret-id prod/agent/anthropic-key \
+  --query SecretString --output text
+
+# Kubernetes Secret (injecter en env, pas en fichier)
+kubectl create secret generic agent-secrets \
+  --from-literal=ANTHROPIC_API_KEY=sk-...
+
+# Dans le pod spec
+envFrom:
+  - secretRef:
+      name: agent-secrets</code></pre>
+<p>Règle : <code>.env</code> uniquement en dev local. En prod → secret manager ou Kubernetes Secrets.</p>
+<hr>
+<h2>Étape 8 — Rollback et canary release</h2>
+<pre><code class="lang-bash"># Rollback immédiat Kubernetes
+kubectl rollout undo deployment/agent
+kubectl rollout status deployment/agent
+
+# Canary : 10% vers v2, 90% vers v1 (nginx ingress)
+# Annoter l'ingress canary :
+kubectl annotate ingress agent-canary \
+  nginx.ingress.kubernetes.io/canary=&quot;true&quot; \
+  nginx.ingress.kubernetes.io/canary-weight=&quot;10&quot;</code></pre>
+<hr>
+<h2>Étape 9 — Observabilité minimale obligatoire (dès J1)</h2>
+<pre><code class="lang-python"># Prometheus metrics — instrumenter dès le début
+from prometheus_client import Counter, Histogram, generate_latest
+import time
+
+REQUEST_COUNT = Counter(&quot;agent_requests_total&quot;, &quot;Total requests&quot;, [&quot;status&quot;])
+REQUEST_LATENCY = Histogram(&quot;agent_request_duration_seconds&quot;, &quot;Latency&quot;)
+LLM_COST = Counter(&quot;agent_llm_tokens_total&quot;, &quot;Tokens used&quot;, [&quot;model&quot;])
+
+@app.middleware(&quot;http&quot;)
+async def metrics_middleware(request, call_next):
+    start = time.time()
+    response = await call_next(request)
+    REQUEST_LATENCY.observe(time.time() - start)
+    REQUEST_COUNT.labels(status=response.status_code).inc()
+    return response
+
+@app.get(&quot;/metrics&quot;)
+async def metrics():
+    return Response(generate_latest(), media_type=&quot;text/plain&quot;)</code></pre>
+<p>Métriques indispensables : latence p50/p95/p99, taux d'erreur, tokens LLM consommés, coût/requête, queue depth.</p>
+<hr>
+<h2>Garde-fous — Anti-patterns et pièges courants</h2>
+<table><thead><tr><th>Piège</th><th>Symptôme</th><th>Remède</th></tr></thead><tbody><tr><td>État en mémoire d'instance</td><td>Erreurs aléatoires après scaling</td><td>Externaliser tout dans Redis/DB</td></tr><tr><td>Tag <code>latest</code> en prod</td><td>Rollback impossible</td><td>Tags immutables <code>v1.2.3</code></td></tr><tr><td>Timeout LLM trop long</td><td>Workers bloqués, queue saturée</td><td>Timeout 25-28s max, retry avec backoff</td></tr><tr><td>Secrets dans l'image Docker</td><td>Fuite si image partagée</td><td>Secret manager + injection runtime</td></tr><tr><td>Cold start Lambda/Cloud Run sans warmup</td><td>Latence p99 catastrophique</td><td>Min instances = 1, ou warmup ping</td></tr><tr><td>Pas de readiness probe</td><td>Traffic vers pods non-prêts</td><td><code>/ready</code> vérifie TOUTES les dépendances</td></tr><tr><td>Scaling sur CPU uniquement</td><td>Queue déborde, CPU stable</td><td>Ajouter métrique custom (queue depth)</td></tr><tr><td>Réponse synchrone &gt; 30s</td><td>Timeouts client, retries en cascade</td><td>Passer en worker async + polling</td></tr><tr><td>Rate limit LLM API non géré</td><td><code>429</code> en cascade, panne totale</td><td>Retry exponentiel + circuit breaker</td></tr></tbody></table>
+<hr>
+<h2>Checklist de mise en production</h2>
+<ul>
+<li>[ ] Image Docker avec tag immutable, multi-stage, non-root</li>
+<li>[ ] Secrets via secret manager (pas en dur, pas dans l'image)</li>
+<li>[ ] <code>/health</code> et <code>/ready</code> implémentés et configurés dans Kubernetes/cloud</li>
+<li>[ ] State 100% externalisé (Redis + DB)</li>
+<li>[ ] Retry + circuit breaker sur les appels LLM API</li>
+<li>[ ] HPA configuré avec métriques pertinentes</li>
+<li>[ ] Métriques Prometheus exposées + dashboard Grafana</li>
+<li>[ ] Rollback testé en staging avant chaque mise en prod</li>
+<li>[ ] Canary ou blue/green pour les releases majeures</li>
+<li>[ ] Alertes sur taux d'erreur &gt; 1% et latence p95 &gt; SLA</li>
+</ul>
+</article>
+</main>
+<footer>Fait par <a href="https://github.com/vantaflow" target="_blank">@vantaflow</a> — MIT License</footer>
+<script>
+document.querySelectorAll('.copy-btn').forEach(b=>b.addEventListener('click',()=>{
+  navigator.clipboard.writeText(b.previousElementSibling.textContent).then(()=>{
+    b.textContent='Copié ✓';b.classList.add('ok');
+    setTimeout(()=>{b.textContent='Copier';b.classList.remove('ok')},1800);
+  });
+}));
+</script>
+</body>
+</html>

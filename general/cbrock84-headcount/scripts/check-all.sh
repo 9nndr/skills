@@ -1,0 +1,74 @@
+#!/usr/bin/env bash
+# Every check CI runs, runnable locally. CI calls this too, so the two cannot drift.
+set -uo pipefail
+cd "$(dirname "$0")/.."
+
+fail=0
+
+# The surface guard reads `git ls-files`, so a new file that has not been staged is invisible to
+# it and the check passes locally then fails in CI. Warn rather than guess.
+untracked=$(git ls-files --others --exclude-standard 2>/dev/null | head -5)
+if [ -n "$untracked" ]; then
+  printf '\033[33mwarning: untracked files are not seen by the surface check — stage them first:\033[0m\n'
+  printf '%s\n' "$untracked" | sed 's/^/  /'
+fi
+run() {
+  printf '\n\033[1m%s\033[0m\n' "$1"; shift
+  if "$@"; then :; else fail=1; printf '  FAILED\n'; fi
+}
+
+run "Surface map is coherent" \
+  node plugins/executive/skills/agent-hierarchy/scripts/agent-guard.mjs check
+run "Skill frontmatter is valid" \
+  python3 scripts/validate-skills.py
+run "No third-party license text" \
+  python3 scripts/check-provenance.py
+run "README is current" \
+  python3 scripts/build-readme.py --check
+run "Social card is current" \
+  python3 scripts/build-social-card.py --check
+run "Org chart is current" \
+  python3 scripts/build-org-chart.py --check
+run "Skill directory site is current" \
+  python3 scripts/build-site.py --check
+run "Skill references resolve" \
+  python3 scripts/check-skill-refs.py
+run "US English spelling" \
+  python3 scripts/check-us-english.py
+run "Never blocks are internally consistent" \
+  python3 scripts/check-never-blocks.py
+run "Manifests for ChatGPT, Codex, Cursor and Copilot are current" \
+  python3 scripts/build-port.py --check
+run "ChatGPT directory listings are valid" \
+  python3 scripts/build-listing.py --check
+run "Source catalog is valid" \
+  python3 scripts/check-sources.py
+run "Skill source files are current" \
+  python3 scripts/build-sources.py --check
+run "Company context block is current" \
+  python3 scripts/build-context.py --check
+run "Department handoffs are current" \
+  python3 scripts/build-handoff.py --check
+run "No two skills claim the same request" \
+  python3 scripts/check-overlap.py
+run "Eval cases and scorecard are current" \
+  python3 scripts/run-evals.py check
+run "Skill scripts only compute, pass their self-tests, and are referenced" \
+  python3 scripts/check-skill-scripts.py
+run "Verticals emit and pass their own checks" \
+  python3 scripts/build-vertical.py --all --verify
+run "Manifests parse" \
+  python3 -c "
+import json,glob,sys
+bad=[]
+for f in ['.claude-plugin/marketplace.json','.agents/plugins/marketplace.json','.cursor-plugin/marketplace.json']+glob.glob('plugins/*/.claude-plugin/plugin.json')+glob.glob('plugins/*/.codex-plugin/plugin.json')+glob.glob('plugins/*/.cursor-plugin/plugin.json'):
+    try: json.load(open(f))
+    except Exception as e: bad.append(f'{f}: {e}')
+for b in bad: print(' ',b)
+print(f'manifests: {len(bad)} problems')
+sys.exit(1 if bad else 0)
+"
+
+printf '\n'
+if [ "$fail" -eq 0 ]; then printf '\033[32mAll checks passed.\033[0m\n'; else printf '\033[31mChecks failed.\033[0m\n'; fi
+exit "$fail"

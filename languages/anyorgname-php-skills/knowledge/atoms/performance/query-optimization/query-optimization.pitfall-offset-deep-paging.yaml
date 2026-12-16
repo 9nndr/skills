@@ -1,0 +1,19 @@
+atomVersion: 3
+id: query-optimization.pitfall-offset-deep-paging
+title: OFFSET pagination gets slower the deeper you page
+type: pitfall
+layer: 1
+skill: performance/query-optimization
+rule: |
+  `LIMIT 20 OFFSET 100000` must read and discard 100,000 rows before returning 20,
+  so page latency grows linearly with page number even with an index.
+why: OFFSET does not skip work in the storage engine; it scans and throws away the skipped rows.
+remediation: |
+  Switch to keyset/seek pagination on an indexed, ordered column
+  (`WHERE id < :lastId ORDER BY id DESC LIMIT 20`) so each page seeks directly.
+versions:
+  php: ">=7.4"
+tags: [query-optimization, pagination, performance, sql]
+confidence: high
+human-reviewed: true
+compile-target: references/pitfalls.md

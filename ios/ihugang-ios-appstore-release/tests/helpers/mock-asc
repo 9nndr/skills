@@ -1,0 +1,130 @@
+#!/usr/bin/env bash
+# Mock asc CLI for testing.
+# Records all calls to TEST_ASC_CALLS and returns canned responses.
+# Source this file, then set TEST_ASC_RESPONSES_DIR to a directory with JSON files.
+
+# Call log file — reset on source
+TEST_ASC_CALLS="${TEST_ASC_CALLS:-/tmp/test-asc-calls.txt}"
+: > "$TEST_ASC_CALLS" 2>/dev/null || true
+
+# Response directory — each file named "<subcommand>-<args-hash>.json"
+TEST_ASC_RESPONSES_DIR="${TEST_ASC_RESPONSES_DIR:-/tmp/test-asc-responses}"
+
+# Override asc with a function
+asc() {
+   local args="$*"
+   echo "asc $args" >> "$TEST_ASC_CALLS"
+
+   # Try to find a canned response
+   local key
+   key=$(printf '%s' "$args" | shasum | awk '{print $1}')
+   local resp_file="${TEST_ASC_RESPONSES_DIR}/${key}.json"
+   local resp_exit="${TEST_ASC_RESPONSES_DIR}/${key}.exit"
+
+   if [[ -f "$resp_file" ]]; then
+      cat "$resp_file"
+      if [[ -f "$resp_exit" ]]; then
+         return "$(cat "$resp_exit")"
+      fi
+      return 0
+   fi
+
+   # Default responses based on subcommand
+   case "$1" in
+      --version)
+         echo "0.5.0"
+         return 0
+         ;;
+      auth)
+         if [[ "$2" == "status" ]]; then return 0; fi
+         return 0
+         ;;
+      apps)
+         if [[ "$2" == "list" ]]; then
+            echo '{"data":[{"id":"1234567890","attributes":{"name":"MyApp","bundleId":"com.example.MyApp"}}]}'
+            return 0
+         fi
+         return 0
+         ;;
+      builds)
+         if [[ "$2" == "list" ]]; then
+            echo '{"data":[]}'
+            return 0
+         fi
+         return 0
+         ;;
+      versions)
+         if [[ "$2" == "list" ]]; then
+            echo '{"data":[]}'
+            return 0
+         fi
+         return 0
+         ;;
+      localizations)
+         if [[ "$2" == "list" ]]; then
+            echo '{"data":[{"attributes":{"locale":"en-US"}}]}'
+            return 0
+         fi
+         return 0
+         ;;
+      certificates)
+         echo '{"data":[]}'
+         return 0
+         ;;
+      validate)
+         echo '{"summary":{"errors":0,"blocking":0,"warnings":0,"infos":0},"checks":[]}'
+         return 0
+         ;;
+      review)
+         if [[ "$2" == "submit" ]]; then
+            echo '{"id":"sub-123","state":"WAITING_FOR_REVIEW"}'
+            return 0
+         fi
+         return 0
+         ;;
+      submit)
+         if [[ "$2" == "status" ]]; then
+            echo '{"id":"sub-123","state":"WAITING_FOR_REVIEW","versionString":"1.0.0"}'
+            return 0
+         fi
+         return 0
+         ;;
+      release)
+         return 0
+         ;;
+      *)
+         return 0
+         ;;
+   esac
+}
+
+# Set a custom response for a specific asc call pattern
+set_asc_response() {
+   local pattern="$1"
+   local json_content="$2"
+   local exit_code="${3:-0}"
+   mkdir -p "$TEST_ASC_RESPONSES_DIR"
+   local key
+   key=$(printf '%s' "$pattern" | shasum | awk '{print $1}')
+   printf '%s' "$json_content" > "${TEST_ASC_RESPONSES_DIR}/${key}.json"
+   echo "$exit_code" > "${TEST_ASC_RESPONSES_DIR}/${key}.exit"
+}
+
+# Count how many times asc was called with a given pattern
+asc_call_count() {
+   local pattern="$1"
+   grep -c "$pattern" "$TEST_ASC_CALLS" 2>/dev/null || echo 0
+}
+
+# Check if asc was ever called with a pattern
+asc_was_called() {
+   local pattern="$1"
+   grep -q "$pattern" "$TEST_ASC_CALLS" 2>/dev/null
+}
+
+# Reset call log
+reset_asc_calls() {
+   : > "$TEST_ASC_CALLS"
+   rm -rf "$TEST_ASC_RESPONSES_DIR"
+   mkdir -p "$TEST_ASC_RESPONSES_DIR"
+}

@@ -1,0 +1,47 @@
+atomVersion: 3
+id: php-enums.example-tryfrom
+title: Validate untrusted input with a backed enum
+type: example
+canonical: true
+layer: 1
+skill: php/enums
+context: HTTP/API input maps to a fixed enum set (order status, role).
+good: |
+  ```php version=8.2
+  $status = OrderStatus::tryFrom($request->input('status'));
+  if ($status === null) {
+      throw new InvalidArgumentException('Invalid status');
+  }
+  // $status is now a type-safe OrderStatus
+  ```
+edge-cases:
+  - title: Internal enum where an invalid value is a programmer error
+    when: The value comes from a trusted code path, not user input
+    code: |
+      ```php version=8.2
+      $status = OrderStatus::from($dto->status); // throws ValueError if invalid
+      ```
+  - title: PHP 7.4 fallback without enums
+    when: Target runtime is PHP 7.4
+    code: |
+      ```php version=7.4
+      $allowed = ['pending', 'paid', 'shipped'];
+      if (!in_array($input, $allowed, true)) {
+          throw new InvalidArgumentException('Invalid status');
+      }
+      ```
+wrong: |
+  ```php version=8.2
+  // from() on user input — throws an uncaught ValueError (HTTP 500)
+  $status = OrderStatus::from($request->input('status'));
+  ```
+why: |
+  from() throws ValueError on invalid input; uncaught, it becomes a 500 and leaks a
+  trace. tryFrom() returns null so the agent can validate and return 422. On PHP 7.4,
+  an explicit allow-list is the equivalent safe pattern.
+versions:
+  php: ">=7.4"
+tags: [enums, example, canonical, validation]
+confidence: high
+human-reviewed: true
+compile-target: references/examples.md

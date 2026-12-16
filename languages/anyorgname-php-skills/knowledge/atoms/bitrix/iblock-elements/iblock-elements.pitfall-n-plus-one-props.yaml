@@ -1,0 +1,21 @@
+atomVersion: 3
+id: iblock-elements.pitfall-n-plus-one-props
+title: Fetching properties one element at a time
+type: pitfall
+layer: 2
+skill: bitrix/iblock-elements
+rule: |
+  Calling `CIBlockElement::GetProperty` (or reloading the ORM property collection)
+  inside a list loop issues one or more queries per row, an N+1 explosion on large
+  lists.
+why: Per-row property fetches scale linearly with the result set and dominate page time.
+remediation: |
+  Select the needed properties with the list query (D7 `PropertyValues` /
+  `withReferences`) or use `CIBlockElement::GetElementValues` to bulk-load
+  property values for all ids at once.
+versions:
+  bitrix: ">=20.0"
+tags: [bitrix, iblock, elements, properties, performance]
+confidence: high
+human-reviewed: true
+compile-target: references/pitfalls.md

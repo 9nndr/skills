@@ -1,0 +1,5 @@
+# AT capture format
+
+Supply one `TX AT...` or `RX ...` record per line, in observed order. Use `scripts/at-log.py /path/modem.log --json --verbose` to retain bounded evidence for successful and ambiguous events as well as errors. The summary includes source and transmit line numbers and the normalized command name. Payload and error message text stay in the input file.
+
+The parser treats OK, ERROR, +CME ERROR and +CMS ERROR as supported final responses for one outstanding command. Interleaved plus-prefixed and selected status lines remain unsolicited-or-response observations. Echo-like lines remain possible echoes. A superseded or open command describes the recording; it does not prove a timeout. Confirm the module family, hardware and firmware version, and command documentation before attributing an event. Binary data modes, multiline payloads, chained commands, timing analysis and module-specific URC disambiguation are outside this parser. [Quectel AT response example](https://developer.quectel.com/doc/shortrange/HCM111Z/en/Resources/AT-Commands-Manual.html)

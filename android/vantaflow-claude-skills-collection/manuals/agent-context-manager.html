@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>agent-context-manager — Manuel d'utilisation | Claude Skills Collection</title>
+<meta name="description" content="Gestion avancée du contexte pour agents IA — fenêtre de contexte, compression, RAG dynamique, sliding window, prompt caching.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0a0a0f;--bg-card:#12121a;--border:#1e1e30;--text:#e4e4ed;--text-muted:#8888a0;--text-dim:#555570;--accent:#7c5cfc;--accent-light:#9b7fff;--green:#34d399;--cyan:#22d3ee}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Inter',-apple-system,sans-serif;background:var(--bg);color:var(--text);line-height:1.7}
+a{color:var(--accent-light)}
+nav{position:sticky;top:0;z-index:50;padding:1rem 2rem;background:rgba(10,10,15,.85);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:1rem}
+.nav-brand{font-weight:800;color:var(--text);text-decoration:none}.nav-brand span{color:var(--accent-light)}
+.nav-links{display:flex;gap:1.5rem;list-style:none;flex-wrap:wrap}
+.nav-links a{color:var(--text-muted);text-decoration:none;font-size:.875rem;font-weight:500}.nav-links a:hover{color:var(--text)}
+main{max-width:880px;margin:0 auto;padding:2.5rem 1.5rem 5rem}
+.badge{display:inline-flex;align-items:center;gap:.4rem;font-size:.78rem;font-weight:600;padding:.25rem .7rem;border-radius:999px;border:1px solid var(--border);background:var(--bg-card);color:var(--text-muted)}
+h1.skill-title{font-size:2.2rem;font-weight:800;margin:.8rem 0 .4rem;font-family:'JetBrains Mono',monospace}
+.lead{color:var(--text-muted);font-size:1.05rem;margin-bottom:1.5rem}
+.panel{background:var(--bg-card);border:1px solid var(--border);border-radius:14px;padding:1.4rem 1.6rem;margin:1.2rem 0}
+.panel h2{font-size:1.05rem;margin-bottom:.8rem;color:var(--accent-light)}
+.triggers{display:flex;flex-wrap:wrap;gap:.5rem}
+.trigger{font-family:'JetBrains Mono',monospace;font-size:.78rem;padding:.3rem .65rem;border-radius:8px;background:rgba(124,92,252,.12);border:1px solid rgba(124,92,252,.3);color:var(--accent-light)}
+.invoke{font-family:'JetBrains Mono',monospace;background:#0d0d14;border:1px solid var(--border);border-radius:10px;padding:.8rem 1rem;color:var(--green);font-size:.9rem;overflow-x:auto}
+article.manual{margin-top:2.5rem}
+article.manual h1{font-size:1.7rem;margin:2rem 0 1rem;padding-bottom:.5rem;border-bottom:1px solid var(--border)}
+article.manual h2{font-size:1.35rem;margin:2rem 0 .8rem;color:var(--accent-light)}
+article.manual h3{font-size:1.1rem;margin:1.5rem 0 .6rem}
+article.manual p{margin:.8rem 0;color:var(--text)}
+article.manual ul,article.manual ol{margin:.8rem 0 .8rem 1.5rem}
+article.manual li{margin:.3rem 0}
+article.manual code{font-family:'JetBrains Mono',monospace;font-size:.85em;background:rgba(124,92,252,.12);padding:.15em .4em;border-radius:5px;color:var(--accent-light)}
+article.manual pre{background:#0d0d14;border:1px solid var(--border);border-radius:12px;padding:1.1rem 1.3rem;overflow-x:auto;margin:1rem 0}
+article.manual pre code{background:none;padding:0;color:#c8c8d8;font-size:.83rem;line-height:1.6}
+article.manual table{width:100%;border-collapse:collapse;margin:1rem 0;font-size:.9rem}
+article.manual th,article.manual td{border:1px solid var(--border);padding:.5rem .8rem;text-align:left}
+article.manual th{background:var(--bg-card);color:var(--accent-light)}
+article.manual blockquote{border-left:3px solid var(--accent);padding:.4rem 1rem;margin:1rem 0;color:var(--text-muted);background:var(--bg-card);border-radius:0 10px 10px 0}
+article.manual hr{border:none;border-top:1px solid var(--border);margin:2rem 0}
+footer{border-top:1px solid var(--border);padding:2rem;text-align:center;color:var(--text-dim);font-size:.85rem}
+/* catalogue */
+.search{width:100%;padding:.9rem 1.2rem;border-radius:12px;border:1px solid var(--border);background:var(--bg-card);color:var(--text);font-size:1rem;margin:1.5rem 0;outline:none}
+.search:focus{border-color:var(--accent)}
+.cat-section{margin:2.2rem 0}
+.cat-title{font-size:1.2rem;font-weight:700;margin-bottom:1rem;display:flex;align-items:center;gap:.5rem}
+.cat-count{font-size:.78rem;color:var(--text-dim);font-weight:500}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:.8rem}
+.card{display:block;background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:1rem 1.1rem;text-decoration:none;transition:all .15s}
+.card:hover{border-color:var(--accent);transform:translateY(-2px)}
+.card .name{font-family:'JetBrains Mono',monospace;font-size:.88rem;font-weight:600;color:var(--text);margin-bottom:.3rem}
+.card .desc{font-size:.8rem;color:var(--text-muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.hidden{display:none}
+/* copy blocks */
+.cmd-block{position:relative;margin:.6rem 0}
+.cmd-block .invoke{padding-right:5.2rem;white-space:pre-wrap;word-break:break-all}
+.cmd-label{font-size:.72rem;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--text-dim);margin-bottom:.3rem}
+.copy-btn{position:absolute;top:.5rem;right:.5rem;background:var(--bg-card);border:1px solid var(--border);color:var(--text-muted);font-size:.72rem;font-weight:600;padding:.3rem .7rem;border-radius:7px;cursor:pointer;font-family:'Inter',sans-serif;transition:all .15s}
+.copy-btn:hover{border-color:var(--accent);color:var(--text)}
+.copy-btn.ok{border-color:var(--green);color:var(--green)}
+</style>
+</head>
+<body>
+<nav><a class="nav-brand" href="../index.html">Claude <span>Skills</span></a><ul class="nav-links"><li><a href="./index.html">Manuels</a></li><li><a href="./usecases.html">Cas d'usage</a></li><li><a href="../index.html">Accueil</a></li><li><a href="https://github.com/vantaflow/claude-skills-collection" target="_blank">GitHub</a></li></ul></nav>
+<main>
+<span class="badge">🤖 Agents IA</span>
+<h1 class="skill-title">agent-context-manager</h1>
+<p class="lead">Gestion avancée du contexte pour agents IA — fenêtre de contexte, compression, RAG dynamique, sliding window, prompt caching.</p>
+
+
+
+<div class="panel">
+<h2>⚡ Installation &amp; lancement en 1 commande</h2>
+<p style="color:var(--text-muted);font-size:.9rem;margin-bottom:.8rem">Copiez-collez dans votre terminal : le skill s'installe dans <code style="font-family:'JetBrains Mono',monospace;font-size:.82em">~/.claude/skills</code> et Claude Code se lance directement dessus.</p>
+<div class="cmd-label">macOS / Linux</div>
+<div class="cmd-block"><div class="invoke">curl -fsSL https://raw.githubusercontent.com/vantaflow/claude-skills-collection/main/install.sh | sh -s -- agent-context-manager --launch</div><button class="copy-btn">Copier</button></div>
+<div class="cmd-label" style="margin-top:.8rem">Windows (PowerShell)</div>
+<div class="cmd-block"><div class="invoke">iex &quot;&amp; { $(iwr -useb https://raw.githubusercontent.com/vantaflow/claude-skills-collection/main/install.ps1) } agent-context-manager -Launch&quot;</div><button class="copy-btn">Copier</button></div>
+</div>
+
+<div class="panel">
+<h2>🚀 Déjà installé ?</h2>
+<div class="cmd-block"><div class="invoke">claude &quot;/agent-context-manager&quot;</div><button class="copy-btn">Copier</button></div>
+<p style="margin-top:.8rem;color:var(--text-muted);font-size:.9rem">Ou tapez <code style="font-family:'JetBrains Mono',monospace;font-size:.82em">/agent-context-manager</code> dans une session Claude Code, ou décrivez simplement votre besoin — le skill se déclenche automatiquement via le <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/agent-skills/skill-router">skill-router</a>.</p>
+</div>
+
+<div class="panel"><h2>🔑 Déclencheurs automatiques</h2><p style="color:var(--text-muted);font-size:.9rem;margin-bottom:.8rem">Le skill s'active automatiquement quand votre demande contient :</p><div class="triggers"><span class="trigger">context window</span><span class="trigger">contexte agent</span><span class="trigger">token limit</span><span class="trigger">context management</span><span class="trigger">context overflow</span><span class="trigger">trop de contexte</span><span class="trigger">agent context</span><span class="trigger">context stuffing</span><span class="trigger">context compression</span><span class="trigger">agent context window</span><span class="trigger">manage agent context</span></div></div>
+
+<div class="panel">
+<h2>📦 Installation manuelle</h2>
+<div class="cmd-block"><div class="invoke">git clone https://github.com/vantaflow/claude-skills-collection.git
+cp -r claude-skills-collection/skills/agent-context-manager ~/.claude/skills/</div><button class="copy-btn">Copier</button></div>
+<p style="margin-top:.8rem;color:var(--text-muted);font-size:.9rem">Payload du plugin : <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/skills/agent-context-manager" target="_blank">skills/agent-context-manager</a> · source éditable : <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/agent-skills/context-manager" target="_blank">agent-skills/context-manager</a></p>
+</div>
+
+<article class="manual">
+<h1 style="margin-top:2.5rem">📖 Manuel</h1>
+<h1>Agent Context Manager</h1>
+<h2>Quand utiliser ce skill</h2>
+<ul>
+<li>L'agent retourne <code>context_length_exceeded</code> ou une erreur 413/400 équivalente</li>
+<li>Les coûts de tokens dépassent le budget prévu</li>
+<li>Tu conçois un agent avec sessions multi-tours longues ou documents volumineux</li>
+<li>Tu dois implémenter une mémoire persistante entre sessions</li>
+</ul>
+<hr>
+<h2>Fenêtres de contexte de référence (2026)</h2>
+<table><thead><tr><th>Modèle</th><th>Fenêtre</th><th>Prompt cache natif</th></tr></thead><tbody><tr><td>Claude 3.7 Sonnet</td><td>200 k tokens</td><td>Oui (Anthropic API)</td></tr><tr><td>GPT-4o</td><td>128 k tokens</td><td>Oui (OpenAI API)</td></tr><tr><td>Gemini 2.0 Flash</td><td>1 M tokens</td><td>Oui (Google AI)</td></tr><tr><td>Llama 3.3 70B</td><td>128 k tokens</td><td>Non (self-hosted)</td></tr></tbody></table>
+<hr>
+<h2>Workflow en 10 étapes</h2>
+<h3>1. Cartographier le budget par couche</h3>
+<p>Avant tout code, décompose la fenêtre en couches fixes et dynamiques :</p>
+<pre><code>Fenêtre totale = 200 000 tokens
+├── System prompt (fixe)          ~  2 000  (1 %)
+├── Descriptions d'outils (fixe)  ~  3 000  (1.5 %)
+├── Mémoire long terme            ~  5 000  (2.5 %)
+├── Contexte RAG injecté          ~ 20 000  (10 %)
+├── Historique conversation       ~ 40 000  (20 %)
+├── Réponse réservée              ~ 10 000  (5 %)
+└── Marge sécurité (10 %)        ~ 20 000</code></pre>
+<p>Définis deux seuils : <strong>alerte 80 %</strong> (log warning), <strong>action 90 %</strong> (compression obligatoire).</p>
+<h3>2. Compter les tokens précisément</h3>
+<pre><code class="lang-python"># OpenAI / tiktoken
+import tiktoken
+enc = tiktoken.encoding_for_model(&quot;gpt-4o&quot;)
+n_tokens = len(enc.encode(text))
+
+# Anthropic SDK
+import anthropic
+client = anthropic.Anthropic()
+response = client.messages.count_tokens(
+    model=&quot;claude-sonnet-4-5&quot;,
+    system=system_prompt,
+    messages=messages,
+)
+print(response.input_tokens)  # total exact avant envoi</code></pre>
+<p>Appelle le comptage <strong>avant</strong> chaque appel API, pas après. C'est le seul moyen de gérer proactivement.</p>
+<h3>3. Choisir la stratégie de contexte</h3>
+<table><thead><tr><th>Situation</th><th>Stratégie recommandée</th></tr></thead><tbody><tr><td>Conversation courte, budget abondant</td><td><strong>Verbatim</strong> — rien à faire</td></tr><tr><td>Historique long mais requêtes récentes dominantes</td><td><strong>Sliding window</strong></td></tr><tr><td>Documents volumineux, requête ponctuelle</td><td><strong>RAG dynamique</strong></td></tr><tr><td>Sessions très longues (agent autonome multi-jours)</td><td><strong>Résumé progressif + LTM externe</strong></td></tr><tr><td>Coût critique (prod haute volumétrie)</td><td><strong>Prompt caching + compression agressive</strong></td></tr></tbody></table>
+<h3>4. Sliding window sur l'historique</h3>
+<p>Conserve les N derniers échanges verbatim, résume le reste via un modèle léger :</p>
+<pre><code class="lang-python">WINDOW_VERBATIM = 10  # derniers échanges complets
+
+def build_history(messages: list[dict], max_tokens: int) -&gt; list[dict]:
+    recent = messages[-WINDOW_VERBATIM:]
+    older  = messages[:-WINDOW_VERBATIM]
+    if not older:
+        return recent
+
+    summary = summarize_with_cheap_model(older)  # gpt-4o-mini, claude-haiku
+    summary_msg = {
+        &quot;role&quot;: &quot;system&quot;,
+        &quot;content&quot;: f&quot;[RÉSUMÉ DES ÉCHANGES PRÉCÉDENTS]\n{summary}&quot;
+    }
+    return [summary_msg] + recent</code></pre>
+<p>Format du résumé attendu du modèle léger :</p>
+<pre><code>- Décisions prises : ...
+- Faits établis : ...
+- Contexte utilisateur : ...
+- Tâches en cours : ...</code></pre>
+<h3>5. RAG dynamique — injection à la demande</h3>
+<p>Ne pas injecter tous les documents au départ. Injecter uniquement ce dont la requête a besoin :</p>
+<pre><code class="lang-python">def inject_rag_context(query: str, vector_store, top_k=5, min_score=0.75):
+    results = vector_store.similarity_search_with_score(query, k=top_k)
+    relevant = [doc for doc, score in results if score &gt;= min_score]
+
+    if not relevant:
+        return &quot;&quot;
+
+    chunks = &quot;\n\n---\n\n&quot;.join(doc.page_content for doc in relevant)
+    return f&quot;[CONTEXTE DOCUMENTAIRE PERTINENT]\n{chunks}&quot;</code></pre>
+<p>Utilise un <strong>reranker</strong> (Cohere Rerank, cross-encoder <code>ms-marco-MiniLM</code>) après le retrieval vectoriel pour améliorer la précision sans augmenter le top_k.</p>
+<h3>6. Compression de l'historique par LLM léger</h3>
+<p>Quand le seuil d'action (90 %) est atteint :</p>
+<pre><code class="lang-python">COMPRESSION_PROMPT = &quot;&quot;&quot;
+Tu reçois un historique de conversation entre un agent IA et un utilisateur.
+Résume-le en conservant UNIQUEMENT :
+1. Les décisions prises et leur justification
+2. Les contraintes et préférences exprimées par l'utilisateur
+3. L'état courant de la tâche principale
+4. Les informations factuelles établies (dates, noms, valeurs numériques)
+
+Sois concis. Élimine les reformulations, hésitations et confirmations de politesse.
+&quot;&quot;&quot;
+
+def compress_history(history: list[dict]) -&gt; str:
+    response = cheap_llm.invoke(COMPRESSION_PROMPT + format_history(history))
+    return response.content</code></pre>
+<p>Mesure le <strong>taux de rétention</strong> : vérifie que les 5 dernières décisions critiques sont dans le résumé avant de supprimer l'original.</p>
+<h3>7. Assemblage final du contexte</h3>
+<p>Ordre optimal d'injection dans le prompt :</p>
+<pre><code>[SYSTEM PROMPT]
+  → Instructions système permanentes
+
+[MÉMOIRE LONG TERME]
+  → Faits persistants sur l'utilisateur/projet
+
+[CONTEXTE RAG]
+  → Chunks documentaires pertinents à la requête
+
+[RÉSUMÉ HISTORIQUE]
+  → Résumé des échanges anciens (si sliding window active)
+
+[HISTORIQUE RÉCENT]
+  → N derniers échanges verbatim
+
+[REQUÊTE COURANTE]
+  → Message utilisateur actuel</code></pre>
+<p>Utilise des délimiteurs XML explicites (<code>&lt;memory&gt;</code>, <code>&lt;context&gt;</code>, <code>&lt;history&gt;</code>) pour améliorer la compréhension par le modèle et faciliter le debug.</p>
+<h3>8. Prompt caching — activer systématiquement</h3>
+<pre><code class="lang-python"># Anthropic — cache_control sur les blocs stables
+messages = [
+    {
+        &quot;role&quot;: &quot;user&quot;,
+        &quot;content&quot;: [
+            {
+                &quot;type&quot;: &quot;text&quot;,
+                &quot;text&quot;: long_stable_document,
+                &quot;cache_control&quot;: {&quot;type&quot;: &quot;ephemeral&quot;}  # TTL 5 min
+            },
+            {&quot;type&quot;: &quot;text&quot;, &quot;text&quot;: user_query}
+        ]
+    }
+]
+
+# OpenAI — automatique sur les 1024 premiers tokens identiques
+# Pas de configuration requise, vérifier via usage.prompt_tokens_details.cached_tokens</code></pre>
+<p>Le prompt caching est <strong>rentable dès 2 appels</strong> avec le même préfixe. Priorité : system prompt, descriptions d'outils, documents de référence.</p>
+<h3>9. Dégradation gracieuse en cas de débordement</h3>
+<pre><code class="lang-python">class ContextOverflowHandler:
+    def handle(self, context: dict, budget: int) -&gt; dict:
+        current = count_tokens(context)
+
+        if current &lt;= budget * 0.8:
+            return context  # OK, rien à faire
+
+        if current &lt;= budget * 0.9:
+            # Alerte seulement
+            log.warning(f&quot;Context at {current/budget:.0%} — approaching limit&quot;)
+            return context
+
+        # Action : compression par niveaux
+        for strategy in [self.compress_rag, self.compress_history, self.truncate_oldest]:
+            context = strategy(context)
+            if count_tokens(context) &lt;= budget * 0.85:
+                log.info(f&quot;Context compressed via {strategy.__name__}&quot;)
+                return context
+
+        # Dernier recours : notifier l'utilisateur
+        context[&quot;overflow_notice&quot;] = (
+            &quot;Note : le contexte a été condensé pour respecter les limites du modèle. &quot;
+            &quot;Certains détails anciens peuvent ne plus être accessibles.&quot;
+        )
+        return context</code></pre>
+<h3>10. Monitoring et métriques</h3>
+<p>Expose ces métriques en production :</p>
+<pre><code class="lang-python">metrics = {
+    &quot;tokens_used_total&quot;: current_tokens,
+    &quot;tokens_by_layer&quot;: {
+        &quot;system&quot;: system_tokens,
+        &quot;tools&quot;: tool_tokens,
+        &quot;ltm&quot;: ltm_tokens,
+        &quot;rag&quot;: rag_tokens,
+        &quot;history&quot;: history_tokens,
+    },
+    &quot;context_utilization_pct&quot;: current_tokens / max_tokens * 100,
+    &quot;compression_events&quot;: compression_count,
+    &quot;cache_hit_rate&quot;: cached_tokens / total_tokens,
+    &quot;estimated_cost_usd&quot;: estimate_cost(current_tokens, model),
+}</code></pre>
+<hr>
+<h2>Anti-patterns à éviter</h2>
+<table><thead><tr><th>Anti-pattern</th><th>Impact</th><th>Correction</th></tr></thead><tbody><tr><td>Injecter tous les documents au départ</td><td>Coût x10, contexte dilué</td><td>RAG dynamique top-k</td></tr><tr><td>Tronquer brutalement à droite</td><td>Perte de contexte récent</td><td>Sliding window avec résumé</td></tr><tr><td>Résumer sans valider la rétention</td><td>Perte d'informations critiques</td><td>Checklist post-compression</td></tr><tr><td>Ignorer le prompt caching</td><td>Coût inutile sur préfixes stables</td><td>Activer sur tout contenu invariant</td></tr><tr><td>Simuler une mémoire parfaite</td><td>Réponses incohérentes</td><td>Informer l'utilisateur de la compression</td></tr><tr><td>Compter les tokens après l'appel API</td><td>Erreurs non gérées</td><td>Compter avant, agir proactivement</td></tr><tr><td>Un seul seuil (overflow = erreur)</td><td>Dégradation brutale</td><td>Niveaux : alerte 80 %, action 90 %, urgence 95 %</td></tr></tbody></table>
+<hr>
+<h2>Garde-fous</h2>
+<ul>
+<li><strong>Informations critiques non-compressibles</strong> : marque explicitement les segments interdits à la compression (contraintes de sécurité, instructions système, données PII déclarées). Vérifie leur présence après chaque compression.</li>
+<li><strong>Tests de near-overflow obligatoires</strong> : simule des conversations de 50+ tours en CI/CD. Les bugs de contexte n'apparaissent qu'à la limite, jamais en dev.</li>
+<li><strong>Recalibrer au changement de modèle</strong> : les coûts par token, la fenêtre disponible et la qualité de la compression changent à chaque migration de modèle. Rejoue les benchmarks.</li>
+<li><strong>Ne jamais faire confiance au comptage approximatif</strong> : les estimations &quot;1 token ≈ 4 caractères&quot; sont fausses sur du code, des langues non-latines ou du JSON. Utilise toujours <code>tiktoken</code> ou l'API de comptage native.</li>
+</ul>
+</article>
+</main>
+<footer>Fait par <a href="https://github.com/vantaflow" target="_blank">@vantaflow</a> — MIT License</footer>
+<script>
+document.querySelectorAll('.copy-btn').forEach(b=>b.addEventListener('click',()=>{
+  navigator.clipboard.writeText(b.previousElementSibling.textContent).then(()=>{
+    b.textContent='Copié ✓';b.classList.add('ok');
+    setTimeout(()=>{b.textContent='Copier';b.classList.remove('ok')},1800);
+  });
+}));
+</script>
+</body>
+</html>

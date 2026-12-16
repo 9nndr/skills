@@ -1,0 +1,19 @@
+atomVersion: 3
+id: databases-redis.table-data-lost-on-restart
+title: Recent writes lost after a Redis restart
+type: decision-table-row
+layer: 1
+skill: databases/redis
+engine-id: databases-redis-engine
+condition: |
+  Data written just before a restart or crash is gone, because persistence is off
+  or RDB snapshots are too infrequent to capture recent writes.
+action: |
+  Enable AOF (`appendonly yes`, `appendfsync everysec`) for near write-durability,
+  or tighten RDB `save` points; treat volatile cache data as expendable by design.
+verify: "After a controlled restart, keys written within the AOF fsync window are present."
+rule: Recover write loss by enabling AOF or tightening RDB snapshots for durable keys.
+tags: [redis, persistence, aof, rdb, durability]
+confidence: high
+human-reviewed: true
+compile-target: references/decision-engine.md

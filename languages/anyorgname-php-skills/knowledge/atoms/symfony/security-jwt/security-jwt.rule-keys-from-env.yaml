@@ -1,0 +1,22 @@
+atomVersion: 3
+id: security-jwt.rule-keys-from-env
+title: Load signing keys and passphrase from env, not config
+type: decision-rule
+layer: 2
+skill: symfony/security-jwt
+rule: |
+  Point `lexik_jwt_authentication.secret_key` / `public_key` at key files and load the
+  `pass_phrase` from `%env(JWT_PASSPHRASE)%`, keeping the private key out of the repo
+  and the passphrase out of committed config.
+why: |
+  Signing keys are the root of trust for every issued token; a leaked private key lets
+  an attacker mint valid tokens, so keys and passphrase must live outside version
+  control.
+versions:
+  php: ">=8.1"
+  framework:
+    symfony: ">=6.4"
+tags: [security, auth, jwt, env, input]
+confidence: high
+human-reviewed: true
+compile-target: references/core.md

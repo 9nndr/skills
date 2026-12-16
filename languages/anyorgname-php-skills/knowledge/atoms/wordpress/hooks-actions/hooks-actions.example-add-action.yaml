@@ -1,0 +1,50 @@
+atomVersion: 3
+id: hooks-actions.example-add-action
+title: Register an action callback with priority and accepted args
+type: example
+canonical: true
+layer: 1
+skill: wordpress/hooks-actions
+context: |
+  Run code at a WordPress lifecycle point — hook the right action, pass the callable
+  (not its result), and declare priority and accepted args when needed.
+good: |
+  ```php version=8.1
+  add_action('wp_enqueue_scripts', 'acme_enqueue_assets');   // callable, no parentheses
+  function acme_enqueue_assets(): void {
+      wp_enqueue_style('acme', plugins_url('css/app.css', __FILE__), [], '1.0.0');
+  }
+
+  // needs the extra $update arg → accepted_args = 2, later priority
+  add_action('save_post', 'acme_on_save', 20, 2);
+  function acme_on_save(int $postId, WP_Post $post): void {
+      // side-effect only; actions ignore return values
+  }
+  ```
+edge-cases:
+  - title: Detach a default callback
+    when: A theme or core callback must be removed
+    code: |
+      ```php version=8.1
+      // must match the exact callback reference and priority it was added with
+      remove_action('wp_head', 'wp_generator');
+      ```
+wrong: |
+  ```php version=8.1
+  // calls the function now and hooks its return value → never fires on the event
+  add_action('init', acme_setup());
+
+  // callback wants two args but accepted_args left at default 1 → $post is null
+  add_action('save_post', 'acme_on_save');
+  ```
+why: |
+  The good version passes callables by reference, hooks on the correct action, and
+  raises priority and accepted_args when the callback needs later ordering or extra
+  parameters. The wrong version invokes the function at registration time (so nothing
+  is attached) and starves the callback of arguments by leaving accepted_args at 1.
+versions:
+  php: ">=7.4"
+tags: [wordpress, actions, example, canonical, add_action]
+confidence: high
+human-reviewed: true
+compile-target: references/examples.md

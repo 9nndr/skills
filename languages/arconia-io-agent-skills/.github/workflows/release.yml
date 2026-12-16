@@ -1,0 +1,63 @@
+name: Release
+
+on:
+  workflow_dispatch:
+
+env:
+  REGISTRY: ghcr.io
+  VERSION: 0.0.2
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    if: ${{ github.ref == 'refs/heads/main' }}
+    name: Package
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      id-token: write
+      packages: write
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Install Nix
+        uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
+
+      - name: Set up Cachix
+        uses: cachix/cachix-action@982fc1dcbd6f7b2fc2fffb14df5755bd482f4a1d # v18.0.0
+        with:
+          name: devenv
+
+      - name: Install devenv
+        run: nix profile add nixpkgs#devenv
+
+      - name: Build devenv shell
+        run: devenv test
+
+      - name: Login to Docker
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+          registry: ${{ env.REGISTRY }}
+
+      - name: Build and publish Skills OCI artifacts
+        shell: devenv shell bash -- -e {0}
+        run: task skills:publish VERSION=${{ env.VERSION }}
+
+      - name: Sign Skills OCI artifacts
+        shell: devenv shell bash -- -e {0}
+        run: task skills:sign VERSION=${{ env.VERSION }}
+
+      - name: Build and publish Skills Collection OCI artifact
+        shell: devenv shell bash -- -e {0}
+        run: task collection:publish VERSION=${{ env.VERSION }}
+
+      - name: Sign Skills Collection OCI artifact
+        shell: devenv shell bash -- -e {0}
+        run: task collection:sign VERSION=${{ env.VERSION }}

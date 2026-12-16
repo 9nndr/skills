@@ -1,0 +1,22 @@
+atomVersion: 3
+id: sql-injection-prevention.antipattern-emulated-prepares
+title: Leaving PDO emulated prepares on with untrusted queries
+type: anti-pattern
+layer: 2
+skill: security/sql-injection-prevention
+rule: |
+  Do not assume PDO always sends real prepared statements; by default
+  `PDO::ATTR_EMULATE_PREPARES` is on, so PDO interpolates parameters client-side.
+why: |
+  Emulated prepares still parameterize correctly, but they weaken the value/query
+  separation, allow multi-statement payloads on some drivers, and mask driver-level
+  type errors.
+remediation: |
+  Set `PDO::ATTR_EMULATE_PREPARES => false` (and `PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION`)
+  so the server does the parameter binding.
+versions:
+  php: ">=7.4"
+tags: [sql, injection, pdo, emulated-prepares, anti-pattern]
+confidence: high
+human-reviewed: true
+compile-target: references/anti-patterns.md

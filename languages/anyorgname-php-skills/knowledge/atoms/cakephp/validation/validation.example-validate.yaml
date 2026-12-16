@@ -1,0 +1,47 @@
+atomVersion: 3
+id: cakephp-validation.example-validate
+title: Shape rules plus a uniqueness rule vs unique in the wrong place
+type: example
+canonical: true
+layer: 1
+skill: cakephp/validation
+context: A Users table must require a well-formed, unique email.
+good: |
+  ```php version=8.1
+  public function validationDefault(Validator $validator): Validator
+  {
+      return $validator
+          ->requirePresence('email')
+          ->notEmptyString('email')
+          ->email('email');           // shape check at marshalling
+  }
+
+  public function buildRules(RulesChecker $rules): RulesChecker
+  {
+      $rules->add($rules->isUnique(['email'])); // integrity check at save
+      return $rules;
+  }
+  ```
+wrong: |
+  ```php version=8.1
+  public function validationDefault(Validator $validator): Validator
+  {
+      // Uniqueness has no DB access at marshalling time; it races and cannot
+      // guarantee integrity — it belongs in buildRules(), not here.
+      return $validator->add('email', 'unique', [
+          'rule' => fn ($value) => $this->find()->where(['email' => $value])->count() === 0,
+      ]);
+  }
+  ```
+why: |
+  The good version keeps format checks in the Validator (run during marshalling) and
+  the uniqueness check in `buildRules()` (run atomically at save, backed by a DB index).
+  The wrong version puts uniqueness in the Validator, where it queries outside the save
+  transaction and races two concurrent registrations into duplicate rows.
+versions:
+  framework:
+    cakephp: ">=4.0"
+tags: [cakephp, validation, example, canonical, application-rules, input]
+confidence: high
+human-reviewed: true
+compile-target: references/examples.md

@@ -1,0 +1,19 @@
+atomVersion: 3
+id: security.pitfall-orm-false-positive
+title: Flagging ORM calls as injection
+type: pitfall
+layer: 2
+skill: audit/security
+rule: |
+  Reporting every query that touches `$_GET` as SQL injection ignores that ORM and
+  query-builder methods bind parameters by default, producing false positives.
+why: Over-reporting safe ORM usage buries the real raw-SQL injections and erodes trust in the audit.
+remediation: |
+  Only raise an injection finding when input reaches raw SQL (`DB::raw`, `whereRaw`,
+  string-concatenated queries, `mysqli_query` with interpolation); bound ORM calls are safe.
+versions:
+  php: ">=7.4"
+tags: [audit, security, injection, orm-safety, false-positive, pitfall]
+confidence: high
+human-reviewed: true
+compile-target: references/pitfalls.md

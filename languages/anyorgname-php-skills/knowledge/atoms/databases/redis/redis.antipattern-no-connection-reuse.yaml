@@ -1,0 +1,19 @@
+atomVersion: 3
+id: databases-redis.antipattern-no-connection-reuse
+title: Opening a new connection per operation
+type: anti-pattern
+layer: 2
+skill: databases/redis
+rule: Do not connect, run one command, and disconnect on every request or operation.
+why: |
+  A fresh TCP connect plus AUTH per call adds latency and exhausts the server's
+  client limit under load, causing intermittent connection errors.
+remediation: |
+  Reuse a persistent connection with `pconnect()` under PHP-FPM, or a shared client
+  or pool in long-running workers, with sane connect and read timeouts.
+versions:
+  php: ">=7.4"
+tags: [redis, connection-pooling, pconnect, performance, anti-pattern]
+confidence: high
+human-reviewed: true
+compile-target: references/anti-patterns.md

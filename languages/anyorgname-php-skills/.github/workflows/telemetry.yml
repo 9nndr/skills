@@ -1,0 +1,26 @@
+name: telemetry
+
+on:
+  schedule:
+    - cron: "0 6 * * 1" # Monday 06:00 UTC (§32.6)
+  workflow_dispatch:
+
+jobs:
+  rollup:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - run: npm install --no-audit --no-fund
+      - name: prepare graph + compiled artifacts
+        run: |
+          node packages/cli/bin/php-skills.mjs graph merge
+          node packages/cli/bin/php-skills.mjs graph export
+          node packages/cli/bin/php-skills.mjs compile --all
+      - name: rollup + health + learn (dry-run)
+        run: |
+          node packages/cli/bin/php-skills.mjs telemetry rollup
+          node packages/cli/bin/php-skills.mjs telemetry health
+          node packages/cli/bin/php-skills.mjs factory learn

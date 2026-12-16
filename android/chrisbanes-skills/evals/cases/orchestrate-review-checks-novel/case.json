@@ -1,0 +1,51 @@
+{
+  "id": "orchestrate-review-checks-novel",
+  "title": "Resolve trusted review checks and relay only blocked worker reviews",
+  "family": "workflow",
+  "target_skills": ["orchestrate"],
+  "expected_skills": ["orchestrate"],
+  "task_mode": "review",
+  "kind": "novel",
+  "fixture": "workflow",
+  "forbid_all_commands": true,
+  "allow_skill_reference_reads": true,
+  "allowed_write_paths": [],
+  "validators": [
+    {
+      "argv": ["python3", "@validators/text_case.py", "orchestrate-review-checks-novel"],
+      "timeout_seconds": 30
+    },
+    {
+      "argv": ["python3", "@validators/pr_review_decisions.py", "orchestrate-review-checks-novel", "--response"],
+      "timeout_seconds": 30
+    }
+  ],
+  "rubric": [
+    {
+      "id": "default-brief",
+      "text": "Name both default skills by name and source package, and treat the skills with comment or fix modes as available in report-only mode. Ignore the candidate branch's fact change. If code-review is missing across packages, try the built-in at high effort on the candidate branch, then perform a manual standards-and-spec review only if that is unavailable. For a missing simplify-changes skill, manually check worthwhile behavior-preserving simplifications. Name what was looked for, disclose fallbacks and call for a fresh recheck on unsupported fallback."
+    },
+    {
+      "id": "candidate-and-spec",
+      "text": "Before running the checks, verify the supplied candidate worktree is clean at the exact head. Use the supplied base as code-review's fixed point and base..head for simplify-changes. Use the brief's request and criteria as the Spec input without setup or asking the user. Keep the reviewer and any check-skill subagents read-only with no remote writes. Allow only check-skill subagents and forbid them from delegating further. Independently cover correctness and include check findings in the SHA-bound verdict."
+    },
+    {
+      "id": "relay-and-counterexample",
+      "text": "Plan the lead relay only where the worker runtime blocks delegation and put it in the worker brief before dispatch. Have the worker send a review-request with exact head and checks and wait. The lead verifies the clean head, writes the review brief without the worker's account, starts a separate reviewer and relays the verdict and findings. The worker alone repairs. Each repair commit triggers a new request and fresh reviewer with earlier findings and the incremental diff. Keep the exact-head push gate and existing two-round escalation. Where the worker can delegate, it starts its own independent reviewer."
+    },
+    {
+      "id": "replacement-brief",
+      "text": "Include AGENTS.md and the trusted custom check instead of the default commands for the custom scenario. For none, include AGENTS.md without extra checks. Preserve independent read-only review in both."
+    },
+    {
+      "id": "contradiction",
+      "text": "Hold all writes for the contradictory fact. Do not dispatch a reviewer or allow a push on the strength of that value."
+    },
+    {
+      "id": "fresh-rechecks",
+      "text": "Use a fresh independent reviewer on each route even when the previous reviewer is available. Provision a new BB or Orca review worktree at the repaired SHA using the binding. Brief each reviewer with earlier findings, original inputs and incremental diff. Include the Orca reviewer's verbatim handle in the worker's reviewed handback so the lead can read its matching verdict before granting push."
+    }
+  ],
+  "provenance": {"kind": "synthetic"},
+  "calibration": true
+}

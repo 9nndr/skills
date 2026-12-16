@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>agent-monitoring-setup — Manuel d'utilisation | Claude Skills Collection</title>
+<meta name="description" content="Mise en place opérationnelle de la surveillance d'un agent IA en production — alertes coût et qualité, garde-fous, budgets de tokens, détection de boucles et d'échecs d'outils, astreinte. Pour l'instrumentation technique (tracing, métriques), voir agent-agent-observability.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0a0a0f;--bg-card:#12121a;--border:#1e1e30;--text:#e4e4ed;--text-muted:#8888a0;--text-dim:#555570;--accent:#7c5cfc;--accent-light:#9b7fff;--green:#34d399;--cyan:#22d3ee}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Inter',-apple-system,sans-serif;background:var(--bg);color:var(--text);line-height:1.7}
+a{color:var(--accent-light)}
+nav{position:sticky;top:0;z-index:50;padding:1rem 2rem;background:rgba(10,10,15,.85);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:1rem}
+.nav-brand{font-weight:800;color:var(--text);text-decoration:none}.nav-brand span{color:var(--accent-light)}
+.nav-links{display:flex;gap:1.5rem;list-style:none;flex-wrap:wrap}
+.nav-links a{color:var(--text-muted);text-decoration:none;font-size:.875rem;font-weight:500}.nav-links a:hover{color:var(--text)}
+main{max-width:880px;margin:0 auto;padding:2.5rem 1.5rem 5rem}
+.badge{display:inline-flex;align-items:center;gap:.4rem;font-size:.78rem;font-weight:600;padding:.25rem .7rem;border-radius:999px;border:1px solid var(--border);background:var(--bg-card);color:var(--text-muted)}
+h1.skill-title{font-size:2.2rem;font-weight:800;margin:.8rem 0 .4rem;font-family:'JetBrains Mono',monospace}
+.lead{color:var(--text-muted);font-size:1.05rem;margin-bottom:1.5rem}
+.panel{background:var(--bg-card);border:1px solid var(--border);border-radius:14px;padding:1.4rem 1.6rem;margin:1.2rem 0}
+.panel h2{font-size:1.05rem;margin-bottom:.8rem;color:var(--accent-light)}
+.triggers{display:flex;flex-wrap:wrap;gap:.5rem}
+.trigger{font-family:'JetBrains Mono',monospace;font-size:.78rem;padding:.3rem .65rem;border-radius:8px;background:rgba(124,92,252,.12);border:1px solid rgba(124,92,252,.3);color:var(--accent-light)}
+.invoke{font-family:'JetBrains Mono',monospace;background:#0d0d14;border:1px solid var(--border);border-radius:10px;padding:.8rem 1rem;color:var(--green);font-size:.9rem;overflow-x:auto}
+article.manual{margin-top:2.5rem}
+article.manual h1{font-size:1.7rem;margin:2rem 0 1rem;padding-bottom:.5rem;border-bottom:1px solid var(--border)}
+article.manual h2{font-size:1.35rem;margin:2rem 0 .8rem;color:var(--accent-light)}
+article.manual h3{font-size:1.1rem;margin:1.5rem 0 .6rem}
+article.manual p{margin:.8rem 0;color:var(--text)}
+article.manual ul,article.manual ol{margin:.8rem 0 .8rem 1.5rem}
+article.manual li{margin:.3rem 0}
+article.manual code{font-family:'JetBrains Mono',monospace;font-size:.85em;background:rgba(124,92,252,.12);padding:.15em .4em;border-radius:5px;color:var(--accent-light)}
+article.manual pre{background:#0d0d14;border:1px solid var(--border);border-radius:12px;padding:1.1rem 1.3rem;overflow-x:auto;margin:1rem 0}
+article.manual pre code{background:none;padding:0;color:#c8c8d8;font-size:.83rem;line-height:1.6}
+article.manual table{width:100%;border-collapse:collapse;margin:1rem 0;font-size:.9rem}
+article.manual th,article.manual td{border:1px solid var(--border);padding:.5rem .8rem;text-align:left}
+article.manual th{background:var(--bg-card);color:var(--accent-light)}
+article.manual blockquote{border-left:3px solid var(--accent);padding:.4rem 1rem;margin:1rem 0;color:var(--text-muted);background:var(--bg-card);border-radius:0 10px 10px 0}
+article.manual hr{border:none;border-top:1px solid var(--border);margin:2rem 0}
+footer{border-top:1px solid var(--border);padding:2rem;text-align:center;color:var(--text-dim);font-size:.85rem}
+/* catalogue */
+.search{width:100%;padding:.9rem 1.2rem;border-radius:12px;border:1px solid var(--border);background:var(--bg-card);color:var(--text);font-size:1rem;margin:1.5rem 0;outline:none}
+.search:focus{border-color:var(--accent)}
+.cat-section{margin:2.2rem 0}
+.cat-title{font-size:1.2rem;font-weight:700;margin-bottom:1rem;display:flex;align-items:center;gap:.5rem}
+.cat-count{font-size:.78rem;color:var(--text-dim);font-weight:500}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:.8rem}
+.card{display:block;background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:1rem 1.1rem;text-decoration:none;transition:all .15s}
+.card:hover{border-color:var(--accent);transform:translateY(-2px)}
+.card .name{font-family:'JetBrains Mono',monospace;font-size:.88rem;font-weight:600;color:var(--text);margin-bottom:.3rem}
+.card .desc{font-size:.8rem;color:var(--text-muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.hidden{display:none}
+/* copy blocks */
+.cmd-block{position:relative;margin:.6rem 0}
+.cmd-block .invoke{padding-right:5.2rem;white-space:pre-wrap;word-break:break-all}
+.cmd-label{font-size:.72rem;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--text-dim);margin-bottom:.3rem}
+.copy-btn{position:absolute;top:.5rem;right:.5rem;background:var(--bg-card);border:1px solid var(--border);color:var(--text-muted);font-size:.72rem;font-weight:600;padding:.3rem .7rem;border-radius:7px;cursor:pointer;font-family:'Inter',sans-serif;transition:all .15s}
+.copy-btn:hover{border-color:var(--accent);color:var(--text)}
+.copy-btn.ok{border-color:var(--green);color:var(--green)}
+</style>
+</head>
+<body>
+<nav><a class="nav-brand" href="../index.html">Claude <span>Skills</span></a><ul class="nav-links"><li><a href="./index.html">Manuels</a></li><li><a href="./usecases.html">Cas d'usage</a></li><li><a href="../index.html">Accueil</a></li><li><a href="https://github.com/vantaflow/claude-skills-collection" target="_blank">GitHub</a></li></ul></nav>
+<main>
+<span class="badge">🤖 Agents IA</span>
+<h1 class="skill-title">agent-monitoring-setup</h1>
+<p class="lead">Mise en place opérationnelle de la surveillance d'un agent IA en production — alertes coût et qualité, garde-fous, budgets de tokens, détection de boucles et d'échecs d'outils, astreinte. Pour l'instrumentation technique (tracing, métriques), voir agent-agent-observability.</p>
+
+
+
+<div class="panel">
+<h2>⚡ Installation &amp; lancement en 1 commande</h2>
+<p style="color:var(--text-muted);font-size:.9rem;margin-bottom:.8rem">Copiez-collez dans votre terminal : le skill s'installe dans <code style="font-family:'JetBrains Mono',monospace;font-size:.82em">~/.claude/skills</code> et Claude Code se lance directement dessus.</p>
+<div class="cmd-label">macOS / Linux</div>
+<div class="cmd-block"><div class="invoke">curl -fsSL https://raw.githubusercontent.com/vantaflow/claude-skills-collection/main/install.sh | sh -s -- agent-monitoring-setup --launch</div><button class="copy-btn">Copier</button></div>
+<div class="cmd-label" style="margin-top:.8rem">Windows (PowerShell)</div>
+<div class="cmd-block"><div class="invoke">iex &quot;&amp; { $(iwr -useb https://raw.githubusercontent.com/vantaflow/claude-skills-collection/main/install.ps1) } agent-monitoring-setup -Launch&quot;</div><button class="copy-btn">Copier</button></div>
+</div>
+
+<div class="panel">
+<h2>🚀 Déjà installé ?</h2>
+<div class="cmd-block"><div class="invoke">claude &quot;/agent-monitoring-setup&quot;</div><button class="copy-btn">Copier</button></div>
+<p style="margin-top:.8rem;color:var(--text-muted);font-size:.9rem">Ou tapez <code style="font-family:'JetBrains Mono',monospace;font-size:.82em">/agent-monitoring-setup</code> dans une session Claude Code, ou décrivez simplement votre besoin — le skill se déclenche automatiquement via le <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/agent-skills/skill-router">skill-router</a>.</p>
+</div>
+
+<div class="panel"><h2>🔑 Déclencheurs automatiques</h2><p style="color:var(--text-muted);font-size:.9rem;margin-bottom:.8rem">Le skill s'active automatiquement quand votre demande contient :</p><div class="triggers"><span class="trigger">alerte agent</span><span class="trigger">coût de mon agent</span><span class="trigger">budget tokens</span><span class="trigger">surveiller mon agent</span><span class="trigger">garde-fou agent</span><span class="trigger">agent en boucle</span><span class="trigger">qualité de l'agent</span><span class="trigger">agent cost alerts</span><span class="trigger">agent guardrails</span><span class="trigger">token budget alerting</span></div></div>
+
+<div class="panel">
+<h2>📦 Installation manuelle</h2>
+<div class="cmd-block"><div class="invoke">git clone https://github.com/vantaflow/claude-skills-collection.git
+cp -r claude-skills-collection/skills/agent-monitoring-setup ~/.claude/skills/</div><button class="copy-btn">Copier</button></div>
+<p style="margin-top:.8rem;color:var(--text-muted);font-size:.9rem">Payload du plugin : <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/skills/agent-monitoring-setup" target="_blank">skills/agent-monitoring-setup</a> · source éditable : <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/agent-skills/monitoring-setup" target="_blank">agent-skills/monitoring-setup</a></p>
+</div>
+
+<article class="manual">
+<h1 style="margin-top:2.5rem">📖 Manuel</h1>
+<h1>Agent Monitoring Setup</h1>
+<h2>Quand utiliser ce skill</h2>
+<p>Mise en place de l'observabilité d'un agent IA en production : traces, métriques, logs structurés, dashboards, alertes coût/qualité, debugging d'incidents.</p>
+<hr>
+<h2>Étape 1 — Choisir le backend de tracing</h2>
+<table><thead><tr><th>Outil</th><th>Cas d'usage</th><th>Hébergement</th></tr></thead><tbody><tr><td><strong>LangSmith</strong></td><td>LangChain natif, éval intégrée</td><td>SaaS</td></tr><tr><td><strong>Langfuse</strong></td><td>Open source, multi-framework</td><td>Self-hosted / SaaS</td></tr><tr><td><strong>Arize Phoenix</strong></td><td>ML observability, RAG eval</td><td>Self-hosted / SaaS</td></tr><tr><td><strong>OpenTelemetry + Jaeger</strong></td><td>Standard ouvert, multi-service</td><td>Self-hosted</td></tr><tr><td><strong>Datadog / New Relic</strong></td><td>Monitoring infra unifié</td><td>SaaS</td></tr></tbody></table>
+<p><strong>Critère de décision :</strong></p>
+<ul>
+<li>LangChain → LangSmith (zéro config)</li>
+<li>Budget limité / données sensibles → Langfuse self-hosted</li>
+<li>Équipe SRE existante avec Datadog → OpenTelemetry + Datadog</li>
+<li>RAG avec éval de fidélité → Phoenix</li>
+</ul>
+<hr>
+<h2>Étape 2 — Instrumenter l'agent</h2>
+<h3>LangSmith (LangChain)</h3>
+<pre><code class="lang-bash">export LANGCHAIN_TRACING_V2=true
+export LANGCHAIN_API_KEY=lsv2_...
+export LANGCHAIN_PROJECT=my-agent-prod</code></pre>
+<p>Tout appel LangChain est automatiquement tracé. Pas de code supplémentaire.</p>
+<h3>Langfuse (multi-framework)</h3>
+<pre><code class="lang-python">from langfuse import Langfuse
+from langfuse.decorators import observe, langfuse_context
+
+lf = Langfuse(public_key=&quot;pk-...&quot;, secret_key=&quot;sk-...&quot;, host=&quot;https://cloud.langfuse.com&quot;)
+
+@observe()  # trace automatique de la fonction entière
+def run_agent(user_input: str, conversation_id: str):
+    langfuse_context.update_current_trace(
+        user_id=&quot;user-42&quot;,
+        session_id=conversation_id,
+        tags=[&quot;prod&quot;, &quot;v2.1&quot;],
+    )
+    # ... logique agent</code></pre>
+<h3>OpenTelemetry (agent custom)</h3>
+<pre><code class="lang-python">from opentelemetry import trace
+from opentelemetry.sdk.trace import TracerProvider
+
+tracer = trace.get_tracer(&quot;my-agent&quot;)
+
+with tracer.start_as_current_span(&quot;llm_call&quot;) as span:
+    span.set_attribute(&quot;model&quot;, &quot;claude-sonnet-4-5&quot;)
+    span.set_attribute(&quot;input_tokens&quot;, 450)
+    span.set_attribute(&quot;output_tokens&quot;, 120)
+    response = llm.invoke(prompt)
+    span.set_attribute(&quot;latency_ms&quot;, elapsed)</code></pre>
+<hr>
+<h2>Étape 3 — Logging structuré</h2>
+<p>Chaque événement doit comporter les champs de corrélation obligatoires :</p>
+<pre><code class="lang-python">import structlog
+
+log = structlog.get_logger()
+
+log.info(&quot;agent_step&quot;,
+    conversation_id=cid,   # OBLIGATOIRE — corrèle toutes les données
+    user_id=uid,
+    step=&quot;tool_call&quot;,
+    tool=&quot;search_web&quot;,
+    input_hash=hash(query),  # ne pas logguer PII en clair
+    duration_ms=elapsed,
+    tokens_used=tokens,
+    success=True,
+    error_code=None,
+)</code></pre>
+<p><strong>Champs obligatoires :</strong> <code>conversation_id</code>, <code>user_id</code>, <code>step</code>, <code>tool</code>, <code>success</code>, <code>error_code</code>.</p>
+<hr>
+<h2>Étape 4 — Métriques clés à exposer</h2>
+<p>Exposer via Prometheus (ou équivalent) :</p>
+<pre><code class="lang-python">from prometheus_client import Histogram, Counter, Gauge
+
+agent_latency = Histogram(&quot;agent_request_duration_seconds&quot;,
+    &quot;Latence par requête&quot;, [&quot;agent_name&quot;, &quot;task_type&quot;],
+    buckets=[0.1, 0.5, 1, 2, 5, 10, 30])
+
+agent_tokens = Counter(&quot;agent_tokens_total&quot;,
+    &quot;Tokens consommés&quot;, [&quot;model&quot;, &quot;direction&quot;])  # direction=input|output
+
+agent_cost_usd = Counter(&quot;agent_cost_usd_total&quot;,
+    &quot;Coût en dollars&quot;, [&quot;model&quot;, &quot;agent_name&quot;])
+
+agent_errors = Counter(&quot;agent_errors_total&quot;,
+    &quot;Erreurs&quot;, [&quot;error_type&quot;])  # timeout|safety|api_error|tool_error</code></pre>
+<p><strong>KPIs prioritaires :</strong> p95 latence, tokens/requête, $/conversation, taux d'erreur, tool call frequency.</p>
+<hr>
+<h2>Étape 5 — Dashboards Grafana</h2>
+<p>Panels essentiels (importer depuis <code>grafana.com/grafana/dashboards</code>) :</p>
+<pre><code>Row 1 — Trafic &amp; Latence
+  - Requests/min (stat)
+  - p50 / p95 / p99 latence (time series)
+  - Taux d'erreur % (gauge + threshold rouge &gt;5%)
+
+Row 2 — Coût &amp; Tokens
+  - Tokens/jour par modèle (bar chart)
+  - Coût cumulé du jour vs veille (stat)
+  - Top 10 conversations les plus chères (table)
+
+Row 3 — Qualité
+  - LLM-as-judge score moyen (time series)
+  - Taux de refus/safety violations (stat)
+  - User feedback ratio 👍/👎 (gauge)</code></pre>
+<hr>
+<h2>Étape 6 — Alertes (Alertmanager / PagerDuty / Slack)</h2>
+<pre><code class="lang-yaml"># prometheus/rules/agent.yml
+groups:
+  - name: agent_alerts
+    rules:
+      - alert: AgentErrorRateHigh
+        expr: rate(agent_errors_total[5m]) / rate(agent_requests_total[5m]) &gt; 0.05
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: &quot;Taux d'erreur agent &gt; 5% depuis 2 min&quot;
+
+      - alert: AgentLatencyDegraded
+        expr: histogram_quantile(0.95, agent_request_duration_seconds_bucket) &gt; 10
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: &quot;p95 latence &gt; 10s&quot;
+
+      - alert: AgentCostAnomaly
+        expr: increase(agent_cost_usd_total[1h]) &gt; 2 * avg_over_time(increase(agent_cost_usd_total[1h])[7d:1h])
+        labels:
+          severity: warning
+        annotations:
+          summary: &quot;Coût horaire &gt; 2x la moyenne 7j&quot;</code></pre>
+<p>Routing : <code>critical</code> → PagerDuty, <code>warning</code> → Slack <code>#agent-alerts</code>.</p>
+<hr>
+<h2>Étape 7 — Quality monitoring (LLM-as-judge)</h2>
+<pre><code class="lang-python">import anthropic
+
+def evaluate_response(question: str, answer: str) -&gt; dict:
+    client = anthropic.Anthropic()
+    prompt = f&quot;&quot;&quot;Évalue cette réponse d'agent (score 1-5) :
+Question : {question}
+Réponse : {answer}
+
+Critères : pertinence, exactitude, concision.
+Réponds UNIQUEMENT en JSON : {{&quot;score&quot;: X, &quot;reason&quot;: &quot;...&quot;}}&quot;&quot;&quot;
+
+    result = client.messages.create(
+        model=&quot;claude-haiku-4-5&quot;,
+        max_tokens=200,
+        messages=[{&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: prompt}]
+    )
+    return json.loads(result.content[0].text)
+
+# Exécuter en batch sur 5% des conversations (sampling)</code></pre>
+<hr>
+<h2>Étape 8 — Debugging d'incident</h2>
+<pre><code class="lang-bash"># Rejouer une trace LangSmith depuis son run_id
+langsmith runs get --run-id &lt;run_id&gt; --output-format json | jq '.inputs, .outputs'
+
+# Filtrer les traces Langfuse par session
+curl &quot;https://cloud.langfuse.com/api/public/sessions/&lt;session_id&gt;/observations&quot; \
+  -H &quot;Authorization: Basic $(echo -n 'pk-...:sk-...' | base64)&quot;</code></pre>
+<p>Checklist debugging :</p>
+<ol>
+<li>Récupérer le <code>conversation_id</code> depuis le ticket ou l'alerte</li>
+<li>Ouvrir la trace complète (LangSmith / Langfuse)</li>
+<li>Identifier le span en échec (error, latence anormale)</li>
+<li>Extraire l'input exact → reproduire en local</li>
+<li>Vérifier les tool calls (inputs/outputs de chaque outil)</li>
+<li>Comparer avec une trace réussie similaire</li>
+</ol>
+<hr>
+<h2>Garde-fous / Anti-patterns / Pièges</h2>
+<table><thead><tr><th>Piège</th><th>Conséquence</th><th>Solution</th></tr></thead><tbody><tr><td>Logguer les inputs/outputs LLM en clair</td><td>Fuite de PII</td><td>Hasher ou tronquer ; masquer emails, téléphones, IBAN</td></tr><tr><td>Tracer 100% des tokens en prod</td><td>Coût stockage explosif</td><td>Sampling 10-20% en prod, 100% en staging</td></tr><tr><td>Alertes sans <code>for:</code> (trop réactives)</td><td>Alert fatigue</td><td>Toujours <code>for: 2m</code> minimum sur les règles critiques</td></tr><tr><td>Un seul <code>conversation_id</code> par user</td><td>Impossible de corréler</td><td>Générer un UUID par session, pas par user</td></tr><tr><td>Métriques sans labels business</td><td>Dashboards inexploitables</td><td>Toujours labeller par <code>agent_name</code>, <code>task_type</code>, <code>env</code></td></tr><tr><td>LLM-as-judge sur 100% des réponses</td><td>Coût éval &gt; coût prod</td><td>Sampling + règles triggers (score &lt; 3, feedback négatif)</td></tr><tr><td>Pas de runbook associé aux alertes</td><td>Temps de résolution x3</td><td>Lier chaque alerte à un runbook Confluence / Notion</td></tr></tbody></table>
+<hr>
+<h2>Bonnes pratiques 2026</h2>
+<ul>
+<li><strong>FinOps agent</strong> : fixer un budget journalier par agent via CloudWatch Billing Alerts ou Langfuse budgets — bloquer automatiquement si dépassement &gt; 150%.</li>
+<li><strong>Shadow mode</strong> : déployer un nouveau modèle en shadow (reçoit les requêtes sans répondre), comparer métriques qualité avant promotion.</li>
+<li><strong>Versioning des prompts</strong> : taguer chaque trace avec la version du prompt (<code>prompt_version=v2.3</code>) pour isoler les régressions de qualité.</li>
+<li><strong>SLOs explicites</strong> : définir p95 latence &lt; 5s, error rate &lt; 2%, quality score &gt; 3.5/5 — monitorer via Sloth ou Pyrra pour les error budgets.</li>
+<li><strong>Sampling intelligent</strong> : traces à 100% pour les erreurs et les sessions avec feedback négatif, 10% pour les succès nominaux.</li>
+</ul>
+</article>
+</main>
+<footer>Fait par <a href="https://github.com/vantaflow" target="_blank">@vantaflow</a> — MIT License</footer>
+<script>
+document.querySelectorAll('.copy-btn').forEach(b=>b.addEventListener('click',()=>{
+  navigator.clipboard.writeText(b.previousElementSibling.textContent).then(()=>{
+    b.textContent='Copié ✓';b.classList.add('ok');
+    setTimeout(()=>{b.textContent='Copier';b.classList.remove('ok')},1800);
+  });
+}));
+</script>
+</body>
+</html>

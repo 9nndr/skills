@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>dev-websocket-designer — Manuel d'utilisation | Claude Skills Collection</title>
+<meta name="description" content="Conception de systèmes temps réel avec WebSocket — SignalR, Socket.io, scaling horizontal et stratégies de reconnexion.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0a0a0f;--bg-card:#12121a;--border:#1e1e30;--text:#e4e4ed;--text-muted:#8888a0;--text-dim:#555570;--accent:#7c5cfc;--accent-light:#9b7fff;--green:#34d399;--cyan:#22d3ee}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Inter',-apple-system,sans-serif;background:var(--bg);color:var(--text);line-height:1.7}
+a{color:var(--accent-light)}
+nav{position:sticky;top:0;z-index:50;padding:1rem 2rem;background:rgba(10,10,15,.85);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:1rem}
+.nav-brand{font-weight:800;color:var(--text);text-decoration:none}.nav-brand span{color:var(--accent-light)}
+.nav-links{display:flex;gap:1.5rem;list-style:none;flex-wrap:wrap}
+.nav-links a{color:var(--text-muted);text-decoration:none;font-size:.875rem;font-weight:500}.nav-links a:hover{color:var(--text)}
+main{max-width:880px;margin:0 auto;padding:2.5rem 1.5rem 5rem}
+.badge{display:inline-flex;align-items:center;gap:.4rem;font-size:.78rem;font-weight:600;padding:.25rem .7rem;border-radius:999px;border:1px solid var(--border);background:var(--bg-card);color:var(--text-muted)}
+h1.skill-title{font-size:2.2rem;font-weight:800;margin:.8rem 0 .4rem;font-family:'JetBrains Mono',monospace}
+.lead{color:var(--text-muted);font-size:1.05rem;margin-bottom:1.5rem}
+.panel{background:var(--bg-card);border:1px solid var(--border);border-radius:14px;padding:1.4rem 1.6rem;margin:1.2rem 0}
+.panel h2{font-size:1.05rem;margin-bottom:.8rem;color:var(--accent-light)}
+.triggers{display:flex;flex-wrap:wrap;gap:.5rem}
+.trigger{font-family:'JetBrains Mono',monospace;font-size:.78rem;padding:.3rem .65rem;border-radius:8px;background:rgba(124,92,252,.12);border:1px solid rgba(124,92,252,.3);color:var(--accent-light)}
+.invoke{font-family:'JetBrains Mono',monospace;background:#0d0d14;border:1px solid var(--border);border-radius:10px;padding:.8rem 1rem;color:var(--green);font-size:.9rem;overflow-x:auto}
+article.manual{margin-top:2.5rem}
+article.manual h1{font-size:1.7rem;margin:2rem 0 1rem;padding-bottom:.5rem;border-bottom:1px solid var(--border)}
+article.manual h2{font-size:1.35rem;margin:2rem 0 .8rem;color:var(--accent-light)}
+article.manual h3{font-size:1.1rem;margin:1.5rem 0 .6rem}
+article.manual p{margin:.8rem 0;color:var(--text)}
+article.manual ul,article.manual ol{margin:.8rem 0 .8rem 1.5rem}
+article.manual li{margin:.3rem 0}
+article.manual code{font-family:'JetBrains Mono',monospace;font-size:.85em;background:rgba(124,92,252,.12);padding:.15em .4em;border-radius:5px;color:var(--accent-light)}
+article.manual pre{background:#0d0d14;border:1px solid var(--border);border-radius:12px;padding:1.1rem 1.3rem;overflow-x:auto;margin:1rem 0}
+article.manual pre code{background:none;padding:0;color:#c8c8d8;font-size:.83rem;line-height:1.6}
+article.manual table{width:100%;border-collapse:collapse;margin:1rem 0;font-size:.9rem}
+article.manual th,article.manual td{border:1px solid var(--border);padding:.5rem .8rem;text-align:left}
+article.manual th{background:var(--bg-card);color:var(--accent-light)}
+article.manual blockquote{border-left:3px solid var(--accent);padding:.4rem 1rem;margin:1rem 0;color:var(--text-muted);background:var(--bg-card);border-radius:0 10px 10px 0}
+article.manual hr{border:none;border-top:1px solid var(--border);margin:2rem 0}
+footer{border-top:1px solid var(--border);padding:2rem;text-align:center;color:var(--text-dim);font-size:.85rem}
+/* catalogue */
+.search{width:100%;padding:.9rem 1.2rem;border-radius:12px;border:1px solid var(--border);background:var(--bg-card);color:var(--text);font-size:1rem;margin:1.5rem 0;outline:none}
+.search:focus{border-color:var(--accent)}
+.cat-section{margin:2.2rem 0}
+.cat-title{font-size:1.2rem;font-weight:700;margin-bottom:1rem;display:flex;align-items:center;gap:.5rem}
+.cat-count{font-size:.78rem;color:var(--text-dim);font-weight:500}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:.8rem}
+.card{display:block;background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:1rem 1.1rem;text-decoration:none;transition:all .15s}
+.card:hover{border-color:var(--accent);transform:translateY(-2px)}
+.card .name{font-family:'JetBrains Mono',monospace;font-size:.88rem;font-weight:600;color:var(--text);margin-bottom:.3rem}
+.card .desc{font-size:.8rem;color:var(--text-muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.hidden{display:none}
+/* copy blocks */
+.cmd-block{position:relative;margin:.6rem 0}
+.cmd-block .invoke{padding-right:5.2rem;white-space:pre-wrap;word-break:break-all}
+.cmd-label{font-size:.72rem;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--text-dim);margin-bottom:.3rem}
+.copy-btn{position:absolute;top:.5rem;right:.5rem;background:var(--bg-card);border:1px solid var(--border);color:var(--text-muted);font-size:.72rem;font-weight:600;padding:.3rem .7rem;border-radius:7px;cursor:pointer;font-family:'Inter',sans-serif;transition:all .15s}
+.copy-btn:hover{border-color:var(--accent);color:var(--text)}
+.copy-btn.ok{border-color:var(--green);color:var(--green)}
+</style>
+</head>
+<body>
+<nav><a class="nav-brand" href="../index.html">Claude <span>Skills</span></a><ul class="nav-links"><li><a href="./index.html">Manuels</a></li><li><a href="./usecases.html">Cas d'usage</a></li><li><a href="../index.html">Accueil</a></li><li><a href="https://github.com/vantaflow/claude-skills-collection" target="_blank">GitHub</a></li></ul></nav>
+<main>
+<span class="badge">💻 Développement</span>
+<h1 class="skill-title">dev-websocket-designer</h1>
+<p class="lead">Conception de systèmes temps réel avec WebSocket — SignalR, Socket.io, scaling horizontal et stratégies de reconnexion.</p>
+
+
+
+<div class="panel">
+<h2>⚡ Installation &amp; lancement en 1 commande</h2>
+<p style="color:var(--text-muted);font-size:.9rem;margin-bottom:.8rem">Copiez-collez dans votre terminal : le skill s'installe dans <code style="font-family:'JetBrains Mono',monospace;font-size:.82em">~/.claude/skills</code> et Claude Code se lance directement dessus.</p>
+<div class="cmd-label">macOS / Linux</div>
+<div class="cmd-block"><div class="invoke">curl -fsSL https://raw.githubusercontent.com/vantaflow/claude-skills-collection/main/install.sh | sh -s -- dev-websocket-designer --launch</div><button class="copy-btn">Copier</button></div>
+<div class="cmd-label" style="margin-top:.8rem">Windows (PowerShell)</div>
+<div class="cmd-block"><div class="invoke">iex &quot;&amp; { $(iwr -useb https://raw.githubusercontent.com/vantaflow/claude-skills-collection/main/install.ps1) } dev-websocket-designer -Launch&quot;</div><button class="copy-btn">Copier</button></div>
+</div>
+
+<div class="panel">
+<h2>🚀 Déjà installé ?</h2>
+<div class="cmd-block"><div class="invoke">claude &quot;/dev-websocket-designer&quot;</div><button class="copy-btn">Copier</button></div>
+<p style="margin-top:.8rem;color:var(--text-muted);font-size:.9rem">Ou tapez <code style="font-family:'JetBrains Mono',monospace;font-size:.82em">/dev-websocket-designer</code> dans une session Claude Code, ou décrivez simplement votre besoin — le skill se déclenche automatiquement via le <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/agent-skills/skill-router">skill-router</a>.</p>
+</div>
+
+<div class="panel"><h2>🔑 Déclencheurs automatiques</h2><p style="color:var(--text-muted);font-size:.9rem;margin-bottom:.8rem">Le skill s'active automatiquement quand votre demande contient :</p><div class="triggers"><span class="trigger">WebSocket</span><span class="trigger">temps réel</span><span class="trigger">SignalR</span><span class="trigger">Socket.io</span><span class="trigger">real-time</span><span class="trigger">push notifications</span><span class="trigger">WebSocket design</span><span class="trigger">real-time updates</span><span class="trigger">SignalR or Socket.io scaling</span></div></div>
+
+<div class="panel">
+<h2>📦 Installation manuelle</h2>
+<div class="cmd-block"><div class="invoke">git clone https://github.com/vantaflow/claude-skills-collection.git
+cp -r claude-skills-collection/skills/dev-websocket-designer ~/.claude/skills/</div><button class="copy-btn">Copier</button></div>
+<p style="margin-top:.8rem;color:var(--text-muted);font-size:.9rem">Payload du plugin : <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/skills/dev-websocket-designer" target="_blank">skills/dev-websocket-designer</a> · source éditable : <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/dev-skills/websocket-designer" target="_blank">dev-skills/websocket-designer</a></p>
+</div>
+
+<article class="manual">
+<h1 style="margin-top:2.5rem">📖 Manuel</h1>
+<h1>WebSocket Designer</h1>
+<h2>1. Choisir le bon protocole temps réel</h2>
+<table><thead><tr><th>Besoin</th><th>Solution recommandée</th><th>Raison</th></tr></thead><tbody><tr><td>Bidirectionnel, faible latence</td><td>WebSocket natif / SignalR / Socket.io</td><td>Full-duplex sur une seule connexion TCP</td></tr><tr><td>Serveur → client uniquement</td><td>SSE (Server-Sent Events)</td><td>Plus simple, traversée proxy meilleure</td></tr><tr><td>Polling toléré, contraintes infra</td><td>Long polling</td><td>Fonctionne partout sans port spécial</td></tr><tr><td>&lt; 1 000 connexions simultanées</td><td>WebSocket natif</td><td>Pas besoin de lib externe</td></tr><tr><td>Stack .NET</td><td>SignalR</td><td>Négociation automatique + fallback intégré</td></tr><tr><td>Stack Node.js</td><td>Socket.io</td><td>Rooms, namespaces, reconnexion built-in</td></tr></tbody></table>
+<p><strong>Règle décisive</strong> : si un proxy ou load balancer ne supporte pas l'upgrade HTTP→WS, préfère SSE ou assure-toi que le backplane est configuré avant de commencer.</p>
+<hr>
+<h2>2. Concevoir le protocole de messages</h2>
+<p>Définis un contrat JSON structuré avant d'écrire une ligne de code.</p>
+<pre><code class="lang-jsonc">// Enveloppe standard
+{
+  &quot;type&quot;: &quot;CHAT_MESSAGE&quot;,       // action discriminante
+  &quot;channel&quot;: &quot;room:42&quot;,         // scope / destinataire
+  &quot;payload&quot;: { &quot;text&quot;: &quot;...&quot; }, // données métier
+  &quot;correlationId&quot;: &quot;uuid-v4&quot;,   // pour ack / replay
+  &quot;ts&quot;: 1719230400000           // timestamp epoch ms
+}</code></pre>
+<p>Types d'événements minimum à définir :</p>
+<ul>
+<li><code>SUBSCRIBE</code> / <code>UNSUBSCRIBE</code> — gestion des canaux</li>
+<li><code>ACK</code> — acquittement d'un message critique</li>
+<li><code>ERROR</code> — retour d'erreur structuré <code>{ code, message }</code></li>
+<li><code>PING</code> / <code>PONG</code> — heartbeat applicatif</li>
+</ul>
+<hr>
+<h2>3. Implémenter le serveur</h2>
+<h3>SignalR (.NET 8)</h3>
+<pre><code class="lang-csharp">// Program.cs
+builder.Services.AddSignalR(o =&gt; {
+    o.MaximumReceiveMessageSize = 32 * 1024; // 32 KB max
+    o.EnableDetailedErrors = app.Environment.IsDevelopment();
+});
+app.MapHub&lt;ChatHub&gt;(&quot;/hubs/chat&quot;);
+
+// ChatHub.cs
+[Authorize]
+public class ChatHub : Hub
+{
+    public async Task SendMessage(string channel, string text)
+    {
+        // Vérifier l'autorisation sur le canal
+        if (!await _authService.CanWriteAsync(Context.UserIdentifier, channel))
+            throw new HubException(&quot;Forbidden&quot;);
+
+        await Clients.Group(channel).SendAsync(&quot;ReceiveMessage&quot;, new {
+            From = Context.UserIdentifier,
+            Text = text,
+            Ts = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()
+        });
+    }
+
+    public override async Task OnConnectedAsync()
+    {
+        // Rejoindre les canaux de l'utilisateur dès la connexion
+        var channels = await _channelService.GetUserChannelsAsync(Context.UserIdentifier);
+        foreach (var ch in channels)
+            await Groups.AddToGroupAsync(Context.ConnectionId, ch);
+
+        await base.OnConnectedAsync();
+    }
+}</code></pre>
+<h3>Socket.io (Node.js / TypeScript)</h3>
+<pre><code class="lang-typescript">import { Server } from &quot;socket.io&quot;;
+import { createAdapter } from &quot;@socket.io/redis-adapter&quot;;
+
+const io = new Server(httpServer, {
+  cors: { origin: process.env.ALLOWED_ORIGIN },
+  maxHttpBufferSize: 32 * 1024, // 32 KB
+  pingTimeout: 20_000,
+  pingInterval: 10_000,
+});
+
+io.use(async (socket, next) =&gt; {
+  const token = socket.handshake.auth.token;
+  const user = await verifyJwt(token); // lance une erreur si invalide
+  socket.data.user = user;
+  next();
+});
+
+io.on(&quot;connection&quot;, async (socket) =&gt; {
+  const { userId } = socket.data.user;
+  const channels = await getChannels(userId);
+  socket.join(channels);
+
+  socket.on(&quot;CHAT_MESSAGE&quot;, async ({ channel, text }) =&gt; {
+    if (!channels.includes(channel)) return socket.emit(&quot;ERROR&quot;, { code: 403 });
+    io.to(channel).emit(&quot;CHAT_MESSAGE&quot;, { from: userId, text, ts: Date.now() });
+  });
+});</code></pre>
+<hr>
+<h2>4. Implémenter le client avec reconnexion robuste</h2>
+<pre><code class="lang-typescript">// Reconnexion avec exponential backoff + jitter (vanilla WS)
+function createWebSocketClient(url: string) {
+  let ws: WebSocket;
+  let attempt = 0;
+  const MAX_DELAY = 30_000;
+
+  function connect() {
+    ws = new WebSocket(url);
+
+    ws.onopen = () =&gt; {
+      attempt = 0;
+      // Rejouer les messages en attente
+      drainQueue();
+    };
+
+    ws.onmessage = (e) =&gt; handleMessage(JSON.parse(e.data));
+
+    ws.onclose = (e) =&gt; {
+      if (e.code === 1000) return; // fermeture propre
+      const delay = Math.min(1_000 * 2 ** attempt + Math.random() * 500, MAX_DELAY);
+      attempt++;
+      setTimeout(connect, delay);
+    };
+  }
+
+  connect();
+  return { send: (msg: object) =&gt; ws.send(JSON.stringify(msg)) };
+}</code></pre>
+<p><strong>SignalR client</strong> : utilise <code>withAutomaticReconnect([0, 2000, 5000, 10000, 30000])</code> — les intervalles sont en ms.</p>
+<hr>
+<h2>5. Scaler horizontalement</h2>
+<h3>Redis backplane SignalR</h3>
+<pre><code class="lang-csharp">builder.Services.AddSignalR()
+    .AddStackExchangeRedis(&quot;redis:6379,abortConnect=false&quot;, o =&gt; {
+        o.Configuration.ChannelPrefix = RedisChannel.Literal(&quot;myapp&quot;);
+    });</code></pre>
+<h3>Redis adapter Socket.io</h3>
+<pre><code class="lang-typescript">import { createClient } from &quot;redis&quot;;
+import { createAdapter } from &quot;@socket.io/redis-adapter&quot;;
+
+const pub = createClient({ url: &quot;redis://redis:6379&quot; });
+const sub = pub.duplicate();
+await Promise.all([pub.connect(), sub.connect()]);
+io.adapter(createAdapter(pub, sub));</code></pre>
+<p><strong>Points clés</strong> :</p>
+<ul>
+<li>Active les <strong>sticky sessions</strong> sur le load balancer pendant la phase de handshake HTTP (upgrade WS). Après l'upgrade, la connexion TCP est persistante — les sticky sessions ne sont plus nécessaires si le backplane est en place.</li>
+<li>Si tu utilises Nginx : <code>proxy_http_version 1.1; proxy_set_header Upgrade $http_upgrade; proxy_set_header Connection &quot;upgrade&quot;;</code></li>
+</ul>
+<hr>
+<h2>6. Sécurité</h2>
+<ul>
+<li><strong>Authentification</strong> : JWT via <code>Authorization: Bearer</code> header lors du handshake (query string acceptable mais éviter en prod — visible dans les logs).</li>
+<li><strong>Autorisation</strong> : vérifier les droits à chaque message, pas seulement à la connexion.</li>
+<li><strong>Rate limiting</strong> : limiter le nombre de messages par connexion/seconde côté serveur.</li>
+<li><strong>Taille des messages</strong> : impose un maximum (32 KB recommandé) pour éviter les attaques par saturation mémoire.</li>
+<li><strong>Validation</strong> : parse et valide le payload à chaque réception (zod, FluentValidation...).</li>
+</ul>
+<hr>
+<h2>7. Monitoring</h2>
+<p>Métriques essentielles à exposer (Prometheus / OpenTelemetry) :</p>
+<table><thead><tr><th>Métrique</th><th>Seuil d'alerte typique</th></tr></thead><tbody><tr><td><code>ws_connections_active</code></td><td>&gt; 80 % de la capacité max</td></tr><tr><td><code>ws_messages_per_second</code></td><td>pic anormal × 3</td></tr><tr><td><code>ws_reconnect_rate</code></td><td>&gt; 5 % des clients/min</td></tr><tr><td><code>ws_message_latency_p99</code></td><td>&gt; 500 ms</td></tr><tr><td><code>ws_errors_total</code></td><td>toute augmentation soudaine</td></tr></tbody></table>
+<hr>
+<h2>Anti-patterns et pièges</h2>
+<ul>
+<li><strong>Broadcast global sans filtrage</strong> : envoyer un message à tous les clients connectés au lieu d'un groupe/canal = charge inutile et fuite de données.</li>
+<li><strong>Stocker l'état en mémoire du processus</strong> : si plusieurs instances, les clients sur des pods différents ne voient pas le même état. Utilise Redis ou une base partagée.</li>
+<li><strong>Oublier le heartbeat</strong> : les proxys et équilibreurs de charge coupent les connexions TCP inactives après 60-90 s par défaut. Implémente un ping/pong applicatif toutes les 30 s.</li>
+<li><strong>Authentification uniquement au handshake</strong> : un token peut expirer en cours de session. Vérifie périodiquement ou à chaque action sensible.</li>
+<li><strong>Omettre le fallback</strong> : certains réseaux d'entreprise bloquent les WebSockets. SignalR et Socket.io gèrent le fallback automatiquement — ne le désactive pas.</li>
+<li><strong>Ignorer la backpressure</strong> : si le client est lent à consommer, le buffer serveur grossit. Limite la file et déconnecte les clients trop lents.</li>
+<li><strong>Protocole non documenté</strong> : traite le contrat de messages comme une API — versionne-le, documente chaque type d'événement.</li>
+</ul>
+</article>
+</main>
+<footer>Fait par <a href="https://github.com/vantaflow" target="_blank">@vantaflow</a> — MIT License</footer>
+<script>
+document.querySelectorAll('.copy-btn').forEach(b=>b.addEventListener('click',()=>{
+  navigator.clipboard.writeText(b.previousElementSibling.textContent).then(()=>{
+    b.textContent='Copié ✓';b.classList.add('ok');
+    setTimeout(()=>{b.textContent='Copier';b.classList.remove('ok')},1800);
+  });
+}));
+</script>
+</body>
+</html>

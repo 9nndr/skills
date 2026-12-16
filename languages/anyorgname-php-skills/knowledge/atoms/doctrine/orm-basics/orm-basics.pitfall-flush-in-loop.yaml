@@ -1,0 +1,15 @@
+atomVersion: 3
+id: orm-basics.pitfall-flush-in-loop
+title: Flushing inside a tight loop issues one transaction per row
+type: pitfall
+layer: 1
+skill: doctrine/orm-basics
+rule: Calling `flush()` on every iteration of a large loop runs a separate transaction and changeset computation per row.
+why: Each flush commits a transaction and re-computes changesets for all managed entities, turning an O(n) insert into O(n^2) work.
+remediation: Batch the writes — flush once at the end, or every N rows paired with `clear()`, so one transaction covers many entities.
+versions:
+  php: ">=8.1"
+tags: [doctrine, flush, performance, batch, pitfall]
+confidence: high
+human-reviewed: true
+compile-target: references/pitfalls.md

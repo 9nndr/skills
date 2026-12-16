@@ -1,0 +1,66 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://php-skills.dev/schemas/execution-plan/v1",
+  "title": "Execution Plan (php-skills-execution-plan/1.0)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "id", "phases"],
+  "properties": {
+    "schema": { "type": "string", "const": "php-skills-execution-plan/1.0" },
+    "id": { "type": "string" },
+    "goal-template": { "type": "string" },
+    "goal": { "type": "string" },
+    "min-profile": {
+      "type": "object",
+      "properties": {
+        "php": { "type": "string" },
+        "framework": { "type": "object" }
+      }
+    },
+    "phases": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "steps"],
+        "properties": {
+          "id": { "type": "string" },
+          "steps": { "type": "array", "items": { "$ref": "#/definitions/step" }, "minItems": 1 }
+        }
+      }
+    },
+    "on-failure": {
+      "type": "object",
+      "properties": {
+        "default": { "type": "string" },
+        "policy": { "type": "string" },
+        "max-retries": { "type": "integer", "minimum": 0 },
+        "rollback-on": { "type": "array", "items": { "type": "string" } }
+      }
+    }
+  },
+  "definitions": {
+    "step": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "type"],
+      "properties": {
+        "id": { "type": "string" },
+        "type": {
+          "type": "string",
+          "enum": ["load-skills", "resolve-decision", "run-recipe", "apply-patch", "validate", "checkpoint", "human-gate"]
+        },
+        "skills": { "type": "array", "items": { "type": "string" } },
+        "skill": { "type": "string" },
+        "recipe": { "type": "string" },
+        "engine-id": { "type": "string" },
+        "validators": { "type": "array", "items": { "type": "string" } },
+        "parallel": { "type": "boolean" },
+        "checkpoint": { "type": "string", "enum": ["before", "after"] },
+        "rollback-target": { "type": "string" },
+        "depends-on": { "type": "array", "items": { "type": "string" } }
+      }
+    }
+  }
+}

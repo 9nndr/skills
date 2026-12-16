@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>networking-wireshark-analyst — Manuel d'utilisation | Claude Skills Collection</title>
+<meta name="description" content="Analyse de trafic réseau avec Wireshark incluant capture, filtres, protocoles et diagnostic réseau.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0a0a0f;--bg-card:#12121a;--border:#1e1e30;--text:#e4e4ed;--text-muted:#8888a0;--text-dim:#555570;--accent:#7c5cfc;--accent-light:#9b7fff;--green:#34d399;--cyan:#22d3ee}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Inter',-apple-system,sans-serif;background:var(--bg);color:var(--text);line-height:1.7}
+a{color:var(--accent-light)}
+nav{position:sticky;top:0;z-index:50;padding:1rem 2rem;background:rgba(10,10,15,.85);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:1rem}
+.nav-brand{font-weight:800;color:var(--text);text-decoration:none}.nav-brand span{color:var(--accent-light)}
+.nav-links{display:flex;gap:1.5rem;list-style:none;flex-wrap:wrap}
+.nav-links a{color:var(--text-muted);text-decoration:none;font-size:.875rem;font-weight:500}.nav-links a:hover{color:var(--text)}
+main{max-width:880px;margin:0 auto;padding:2.5rem 1.5rem 5rem}
+.badge{display:inline-flex;align-items:center;gap:.4rem;font-size:.78rem;font-weight:600;padding:.25rem .7rem;border-radius:999px;border:1px solid var(--border);background:var(--bg-card);color:var(--text-muted)}
+h1.skill-title{font-size:2.2rem;font-weight:800;margin:.8rem 0 .4rem;font-family:'JetBrains Mono',monospace}
+.lead{color:var(--text-muted);font-size:1.05rem;margin-bottom:1.5rem}
+.panel{background:var(--bg-card);border:1px solid var(--border);border-radius:14px;padding:1.4rem 1.6rem;margin:1.2rem 0}
+.panel h2{font-size:1.05rem;margin-bottom:.8rem;color:var(--accent-light)}
+.triggers{display:flex;flex-wrap:wrap;gap:.5rem}
+.trigger{font-family:'JetBrains Mono',monospace;font-size:.78rem;padding:.3rem .65rem;border-radius:8px;background:rgba(124,92,252,.12);border:1px solid rgba(124,92,252,.3);color:var(--accent-light)}
+.invoke{font-family:'JetBrains Mono',monospace;background:#0d0d14;border:1px solid var(--border);border-radius:10px;padding:.8rem 1rem;color:var(--green);font-size:.9rem;overflow-x:auto}
+article.manual{margin-top:2.5rem}
+article.manual h1{font-size:1.7rem;margin:2rem 0 1rem;padding-bottom:.5rem;border-bottom:1px solid var(--border)}
+article.manual h2{font-size:1.35rem;margin:2rem 0 .8rem;color:var(--accent-light)}
+article.manual h3{font-size:1.1rem;margin:1.5rem 0 .6rem}
+article.manual p{margin:.8rem 0;color:var(--text)}
+article.manual ul,article.manual ol{margin:.8rem 0 .8rem 1.5rem}
+article.manual li{margin:.3rem 0}
+article.manual code{font-family:'JetBrains Mono',monospace;font-size:.85em;background:rgba(124,92,252,.12);padding:.15em .4em;border-radius:5px;color:var(--accent-light)}
+article.manual pre{background:#0d0d14;border:1px solid var(--border);border-radius:12px;padding:1.1rem 1.3rem;overflow-x:auto;margin:1rem 0}
+article.manual pre code{background:none;padding:0;color:#c8c8d8;font-size:.83rem;line-height:1.6}
+article.manual table{width:100%;border-collapse:collapse;margin:1rem 0;font-size:.9rem}
+article.manual th,article.manual td{border:1px solid var(--border);padding:.5rem .8rem;text-align:left}
+article.manual th{background:var(--bg-card);color:var(--accent-light)}
+article.manual blockquote{border-left:3px solid var(--accent);padding:.4rem 1rem;margin:1rem 0;color:var(--text-muted);background:var(--bg-card);border-radius:0 10px 10px 0}
+article.manual hr{border:none;border-top:1px solid var(--border);margin:2rem 0}
+footer{border-top:1px solid var(--border);padding:2rem;text-align:center;color:var(--text-dim);font-size:.85rem}
+/* catalogue */
+.search{width:100%;padding:.9rem 1.2rem;border-radius:12px;border:1px solid var(--border);background:var(--bg-card);color:var(--text);font-size:1rem;margin:1.5rem 0;outline:none}
+.search:focus{border-color:var(--accent)}
+.cat-section{margin:2.2rem 0}
+.cat-title{font-size:1.2rem;font-weight:700;margin-bottom:1rem;display:flex;align-items:center;gap:.5rem}
+.cat-count{font-size:.78rem;color:var(--text-dim);font-weight:500}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:.8rem}
+.card{display:block;background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:1rem 1.1rem;text-decoration:none;transition:all .15s}
+.card:hover{border-color:var(--accent);transform:translateY(-2px)}
+.card .name{font-family:'JetBrains Mono',monospace;font-size:.88rem;font-weight:600;color:var(--text);margin-bottom:.3rem}
+.card .desc{font-size:.8rem;color:var(--text-muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.hidden{display:none}
+/* copy blocks */
+.cmd-block{position:relative;margin:.6rem 0}
+.cmd-block .invoke{padding-right:5.2rem;white-space:pre-wrap;word-break:break-all}
+.cmd-label{font-size:.72rem;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--text-dim);margin-bottom:.3rem}
+.copy-btn{position:absolute;top:.5rem;right:.5rem;background:var(--bg-card);border:1px solid var(--border);color:var(--text-muted);font-size:.72rem;font-weight:600;padding:.3rem .7rem;border-radius:7px;cursor:pointer;font-family:'Inter',sans-serif;transition:all .15s}
+.copy-btn:hover{border-color:var(--accent);color:var(--text)}
+.copy-btn.ok{border-color:var(--green);color:var(--green)}
+</style>
+</head>
+<body>
+<nav><a class="nav-brand" href="../index.html">Claude <span>Skills</span></a><ul class="nav-links"><li><a href="./index.html">Manuels</a></li><li><a href="./usecases.html">Cas d'usage</a></li><li><a href="../index.html">Accueil</a></li><li><a href="https://github.com/vantaflow/claude-skills-collection" target="_blank">GitHub</a></li></ul></nav>
+<main>
+<span class="badge">🌐 Réseaux</span>
+<h1 class="skill-title">networking-wireshark-analyst</h1>
+<p class="lead">Analyse de trafic réseau avec Wireshark incluant capture, filtres, protocoles et diagnostic réseau.</p>
+
+
+
+<div class="panel">
+<h2>⚡ Installation &amp; lancement en 1 commande</h2>
+<p style="color:var(--text-muted);font-size:.9rem;margin-bottom:.8rem">Copiez-collez dans votre terminal : le skill s'installe dans <code style="font-family:'JetBrains Mono',monospace;font-size:.82em">~/.claude/skills</code> et Claude Code se lance directement dessus.</p>
+<div class="cmd-label">macOS / Linux</div>
+<div class="cmd-block"><div class="invoke">curl -fsSL https://raw.githubusercontent.com/vantaflow/claude-skills-collection/main/install.sh | sh -s -- networking-wireshark-analyst --launch</div><button class="copy-btn">Copier</button></div>
+<div class="cmd-label" style="margin-top:.8rem">Windows (PowerShell)</div>
+<div class="cmd-block"><div class="invoke">iex &quot;&amp; { $(iwr -useb https://raw.githubusercontent.com/vantaflow/claude-skills-collection/main/install.ps1) } networking-wireshark-analyst -Launch&quot;</div><button class="copy-btn">Copier</button></div>
+</div>
+
+<div class="panel">
+<h2>🚀 Déjà installé ?</h2>
+<div class="cmd-block"><div class="invoke">claude &quot;/networking-wireshark-analyst&quot;</div><button class="copy-btn">Copier</button></div>
+<p style="margin-top:.8rem;color:var(--text-muted);font-size:.9rem">Ou tapez <code style="font-family:'JetBrains Mono',monospace;font-size:.82em">/networking-wireshark-analyst</code> dans une session Claude Code, ou décrivez simplement votre besoin — le skill se déclenche automatiquement via le <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/agent-skills/skill-router">skill-router</a>.</p>
+</div>
+
+<div class="panel"><h2>🔑 Déclencheurs automatiques</h2><p style="color:var(--text-muted);font-size:.9rem;margin-bottom:.8rem">Le skill s'active automatiquement quand votre demande contient :</p><div class="triggers"><span class="trigger">Wireshark</span><span class="trigger">capture réseau</span><span class="trigger">analyse de trafic</span><span class="trigger">pcap</span><span class="trigger">packet capture</span><span class="trigger">tcpdump. Also triggers on</span></div></div>
+
+<div class="panel">
+<h2>📦 Installation manuelle</h2>
+<div class="cmd-block"><div class="invoke">git clone https://github.com/vantaflow/claude-skills-collection.git
+cp -r claude-skills-collection/skills/networking-wireshark-analyst ~/.claude/skills/</div><button class="copy-btn">Copier</button></div>
+<p style="margin-top:.8rem;color:var(--text-muted);font-size:.9rem">Payload du plugin : <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/skills/networking-wireshark-analyst" target="_blank">skills/networking-wireshark-analyst</a> · source éditable : <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/networking-skills/wireshark-analyst" target="_blank">networking-skills/wireshark-analyst</a></p>
+</div>
+
+<article class="manual">
+<h1 style="margin-top:2.5rem">📖 Manuel</h1>
+<h1>Wireshark Analyst</h1>
+<h2>Workflow</h2>
+<h3>1. Définir le périmètre de capture</h3>
+<ul>
+<li>Identifier l'interface réseau (NIC physique, loopback <code>lo</code>, VPN, VLAN).</li>
+<li>Déterminer le vecteur : client→serveur, serveur→serveur, broadcast.</li>
+<li>Évaluer la durée : capture courte (problème reproductible) vs. capture longue avec rotation.</li>
+</ul>
+<p><strong>Décision — capture embarquée ou déportée ?</strong></p>
+<ul>
+<li>Accès SSH sur la machine cible → <code>tcpdump</code> en CLI, rapatriement du pcap.</li>
+<li>Machine locale → Wireshark directement.</li>
+<li>Équipement réseau → port mirroring (SPAN) ou tap physique.</li>
+</ul>
+<h3>2. Configurer les filtres BPF (capture)</h3>
+<p>Limiter dès la capture réduit le bruit et protège la confidentialité.</p>
+<pre><code class="lang-bash"># Capturer uniquement le trafic HTTP/HTTPS vers un serveur précis
+tcpdump -i eth0 -w /tmp/capture.pcap \
+  'host 10.1.2.3 and (port 80 or port 443)'
+
+# Capturer avec rotation (100 MB max, 5 fichiers)
+tcpdump -i eth0 -C 100 -W 5 -w /tmp/cap.pcap \
+  'tcp and host 192.168.1.0/24'
+
+# Exclure SSH pour ne pas capturer sa propre session
+tcpdump -i eth0 -w /tmp/cap.pcap 'not port 22'
+
+# Capturer DNS + réponses ICMP seulement
+tcpdump -i any -w /tmp/dns.pcap 'port 53 or icmp'</code></pre>
+<p><strong>Filtres BPF courants :</strong></p>
+<table><thead><tr><th>Besoin</th><th>Filtre BPF</th></tr></thead><tbody><tr><td>Un hôte uniquement</td><td><code>host 10.0.0.5</code></td></tr><tr><td>Subnet</td><td><code>net 192.168.1.0/24</code></td></tr><tr><td>Port source ou dest</td><td><code>port 8080</code></td></tr><tr><td>TCP SYN uniquement</td><td><code>tcp[tcpflags] &amp; tcp-syn != 0</code></td></tr><tr><td>UDP + DNS</td><td><code>udp port 53</code></td></tr><tr><td>ICMP</td><td><code>icmp</code></td></tr></tbody></table>
+<h3>3. Lancer la capture (Wireshark ou tcpdump)</h3>
+<pre><code class="lang-bash"># Capture headless longue durée, horodatage dans le nom de fichier
+tcpdump -i eth0 -s 0 -w &quot;/tmp/cap_$(date +%Y%m%dT%H%M%S).pcap&quot; \
+  'host 10.0.0.1'
+
+# Capture Wireshark depuis la CLI (tshark)
+tshark -i eth0 -a duration:60 -w /tmp/cap.pcap \
+  -f 'port 443'
+
+# Lire un pcap existant dans tshark (sans GUI)
+tshark -r /tmp/cap.pcap -Y &quot;http.response.code &gt;= 400&quot;</code></pre>
+<h3>4. Appliquer les filtres d'affichage Wireshark</h3>
+<p>Les filtres d'affichage sont distincts des filtres BPF — syntaxe propre à Wireshark.</p>
+<pre><code># Retransmissions TCP
+tcp.analysis.retransmission
+
+# Erreurs HTTP (4xx/5xx)
+http.response.code &gt;= 400
+
+# Handshake TLS uniquement
+tls.handshake
+
+# Conversations d'un hôte
+ip.addr == 10.0.0.5
+
+# Paquets avec delta-time &gt; 1 seconde (latence)
+frame.time_delta &gt; 1
+
+# RST TCP (connexions coupées brutalement)
+tcp.flags.reset == 1
+
+# ICMP Destination Unreachable
+icmp.type == 3
+
+# Combiner : trafic HTTP d'un hôte précis sans les succès
+ip.addr == 10.0.0.5 &amp;&amp; http.response.code &gt;= 400
+
+# Requêtes DNS avec erreur NXDOMAIN
+dns.flags.rcode == 3</code></pre>
+<h3>5. Analyser les flux et statistiques</h3>
+<p><strong>Outils Wireshark :</strong></p>
+<ul>
+<li><code>Statistics &gt; Conversations</code> → classement par volume, latence par pair.</li>
+<li><code>Statistics &gt; IO Graph</code> → repérer les pics de trafic corrélés aux incidents.</li>
+<li><code>Analyze &gt; Follow &gt; TCP Stream</code> → lire l'échange applicatif en clair.</li>
+<li><code>Statistics &gt; TCP Stream Graphs &gt; Time-Sequence (tcptrace)</code> → visualiser les retransmissions et fenêtres.</li>
+<li><code>Telephony &gt; RTP Streams</code> → qualité VoIP (jitter, perte de paquets).</li>
+</ul>
+<p><strong>tshark — statistiques en ligne de commande :</strong></p>
+<pre><code class="lang-bash"># Top 10 conversations TCP par octets
+tshark -r cap.pcap -q -z conv,tcp | sort -k6 -rn | head -10
+
+# Statistiques HTTP
+tshark -r cap.pcap -q -z http,tree
+
+# Temps de réponse HTTP
+tshark -r cap.pcap -T fields \
+  -e http.request.uri -e http.time \
+  -Y &quot;http.time&quot;</code></pre>
+<h3>6. Identifier les anomalies réseau</h3>
+<p><strong>Checklist rapide :</strong></p>
+<table><thead><tr><th>Anomalie</th><th>Filtre d'affichage</th><th>Signification</th></tr></thead><tbody><tr><td>Retransmissions TCP</td><td><code>tcp.analysis.retransmission</code></td><td>Perte de paquets, congestion</td></tr><tr><td>Fenêtre TCP à zéro</td><td><code>tcp.analysis.zero_window</code></td><td>Récepteur saturé</td></tr><tr><td>Duplicate ACK</td><td><code>tcp.analysis.duplicate_ack</code></td><td>Perte en transit</td></tr><tr><td>Reset inattendu</td><td><code>tcp.flags.reset==1</code></td><td>Connexion refusée ou timeout</td></tr><tr><td>Latence DNS élevée</td><td><code>dns &amp;&amp; frame.time_delta &gt; 0.5</code></td><td>Résolution lente</td></tr><tr><td>Retransmission SYN</td><td><code>tcp.flags==0x002 &amp;&amp; tcp.analysis.retransmission</code></td><td>Serveur injoignable</td></tr><tr><td>TLS Alert</td><td><code>tls.alert_message</code></td><td>Erreur de certificat ou chiffrement</td></tr></tbody></table>
+<p><strong>Analyse de latence :</strong></p>
+<pre><code class="lang-bash"># Extraire RTT TCP (SYN → SYN-ACK) pour chaque connexion
+tshark -r cap.pcap -T fields \
+  -e ip.src -e ip.dst -e tcp.analysis.ack_rtt \
+  -Y &quot;tcp.analysis.ack_rtt &gt; 0.1&quot;</code></pre>
+<h3>7. Croiser avec les logs applicatifs</h3>
+<ul>
+<li>Synchroniser les timestamps : vérifier que le pcap et les logs ont le même fuseau horaire.</li>
+<li>Utiliser <code>frame.time</code> dans Wireshark en UTC (<code>View &gt; Time Display Format &gt; UTC</code>).</li>
+<li>Corréler les erreurs HTTP 5xx avec les pics de retransmissions TCP dans la même fenêtre temporelle.</li>
+<li>Pour les microservices : filtrer par <code>X-Request-Id</code> ou <code>trace-id</code> dans les headers HTTP capturés.</li>
+</ul>
+<pre><code class="lang-bash"># Extraire les timestamps et URLs d'erreur en CSV
+tshark -r cap.pcap -T fields \
+  -e frame.time -e http.request.uri -e http.response.code \
+  -Y &quot;http.response.code &gt;= 500&quot; \
+  -E header=y -E separator=, &gt; erreurs_http.csv</code></pre>
+<h3>8. Produire le rapport</h3>
+<ul>
+<li>Inclure : interface, durée, filtres BPF utilisés, volume capturé.</li>
+<li>Joindre les filtres d'affichage qui reproduisent chaque anomalie.</li>
+<li>Exporter uniquement les paquets pertinents (<code>File &gt; Export Specified Packets</code>).</li>
+<li>Anonymiser les IPs si le pcap est partagé (<code>File &gt; Export Packet Dissections</code> ou <code>editcap</code> avec <code>--anonymize</code>).</li>
+</ul>
+<pre><code class="lang-bash"># Anonymiser un pcap avant partage
+editcap --anonymize -r cap.pcap cap_anonymized.pcap</code></pre>
+<hr>
+<h2>Garde-fous et pièges</h2>
+<p><strong>Pièges courants :</strong></p>
+<ul>
+<li><strong>Capturer sur loopback et manquer le problème</strong> — le trafic loopback bypass le NIC, utiliser <code>lo</code> uniquement pour du local-local.</li>
+<li><strong>Taille de snap incorrecte</strong> — <code>tcpdump -s 0</code> capture le paquet entier ; <code>-s 68</code> (défaut ancien) tronque les payloads applicatifs.</li>
+<li><strong>Timestamps décalés</strong> — NTP non synchronisé rend la corrélation avec les logs impossible ; vérifier avant la capture.</li>
+<li><strong>Volume non maîtrisé</strong> — sans filtre BPF ni rotation, un trafic de 1 Gbps remplit le disque en minutes.</li>
+<li><strong>TLS/HTTPS chiffré</strong> — la capture montre l'enveloppe TCP mais pas le payload ; utiliser le SSLKEYLOGFILE si disponible.</li>
+<li><strong>Confusion BPF vs. display filter</strong> — les filtres BPF s'appliquent à la capture (syntaxe tcpdump) ; les display filters s'appliquent après (syntaxe Wireshark/tshark).</li>
+<li><strong>Capturer la propre session SSH</strong> — toujours exclure <code>not port 22</code> pour éviter la boucle.</li>
+</ul>
+<p><strong>Sécurité et conformité :</strong></p>
+<ul>
+<li>Obtenir une autorisation écrite avant toute capture en production.</li>
+<li>Ne jamais stocker de pcap en clair sur un partage réseau ou un dépôt git.</li>
+<li>Supprimer les fichiers après analyse ; conserver uniquement les extraits anonymisés.</li>
+<li>En environnement réglementé (PCI-DSS, RGPD) : consulter le RSSI avant de capturer un segment portant des données cartes ou PII.</li>
+</ul>
+<hr>
+<h2>Bonnes pratiques 2026</h2>
+<ul>
+<li>Préférer <strong>tshark</strong> en CI/CD pour l'automatisation et les rapports scriptés.</li>
+<li>Utiliser <strong>Zeek</strong> (ex-Bro) pour l'analyse comportementale long terme et la génération de logs structurés.</li>
+<li>Intégrer les pcap dans <strong>Arkime</strong> (Moloch) pour la rétention et la recherche à grande échelle.</li>
+<li>Activer le <strong>SSLKEYLOGFILE</strong> dans les navigateurs/JVMs de test pour décrypter TLS en local sans casser le chiffrement en prod.</li>
+<li>Pour Kubernetes : utiliser <code>kubectl sniff</code> ou <strong>Hubble</strong> (Cilium) plutôt que tcpdump dans les pods.</li>
+</ul>
+</article>
+</main>
+<footer>Fait par <a href="https://github.com/vantaflow" target="_blank">@vantaflow</a> — MIT License</footer>
+<script>
+document.querySelectorAll('.copy-btn').forEach(b=>b.addEventListener('click',()=>{
+  navigator.clipboard.writeText(b.previousElementSibling.textContent).then(()=>{
+    b.textContent='Copié ✓';b.classList.add('ok');
+    setTimeout(()=>{b.textContent='Copier';b.classList.remove('ok')},1800);
+  });
+}));
+</script>
+</body>
+</html>

@@ -1,0 +1,21 @@
+atomVersion: 3
+id: php-readonly-properties.pitfall-clone-cannot-modify
+title: clone cannot reassign a readonly property (pre-8.3)
+type: pitfall
+layer: 1
+skill: php/readonly-properties
+rule: |
+  Before PHP 8.3, you cannot reassign a readonly property inside `__clone()`, so the
+  common "clone then tweak one field" pattern throws `Error: Cannot modify readonly property`.
+why: |
+  A cloned object's readonly properties are already initialized, and reassigning them
+  in `__clone` counts as a second write.
+remediation: |
+  Build a new instance via the constructor (a `withX()` method) instead of clone-then-mutate;
+  on PHP 8.3+ use the `clone with` reinitialization support if available in your runtime.
+versions:
+  php: ">=8.1"
+tags: [readonly-properties, clone, pitfall]
+confidence: high
+human-reviewed: true
+compile-target: references/pitfalls.md

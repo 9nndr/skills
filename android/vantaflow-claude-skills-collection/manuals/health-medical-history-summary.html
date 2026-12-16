@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>health-medical-history-summary — Manuel d'utilisation | Claude Skills Collection</title>
+<meta name="description" content="Résume un historique médical long en version courte, chronologique et réutilisable.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0a0a0f;--bg-card:#12121a;--border:#1e1e30;--text:#e4e4ed;--text-muted:#8888a0;--text-dim:#555570;--accent:#7c5cfc;--accent-light:#9b7fff;--green:#34d399;--cyan:#22d3ee}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Inter',-apple-system,sans-serif;background:var(--bg);color:var(--text);line-height:1.7}
+a{color:var(--accent-light)}
+nav{position:sticky;top:0;z-index:50;padding:1rem 2rem;background:rgba(10,10,15,.85);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:1rem}
+.nav-brand{font-weight:800;color:var(--text);text-decoration:none}.nav-brand span{color:var(--accent-light)}
+.nav-links{display:flex;gap:1.5rem;list-style:none;flex-wrap:wrap}
+.nav-links a{color:var(--text-muted);text-decoration:none;font-size:.875rem;font-weight:500}.nav-links a:hover{color:var(--text)}
+main{max-width:880px;margin:0 auto;padding:2.5rem 1.5rem 5rem}
+.badge{display:inline-flex;align-items:center;gap:.4rem;font-size:.78rem;font-weight:600;padding:.25rem .7rem;border-radius:999px;border:1px solid var(--border);background:var(--bg-card);color:var(--text-muted)}
+h1.skill-title{font-size:2.2rem;font-weight:800;margin:.8rem 0 .4rem;font-family:'JetBrains Mono',monospace}
+.lead{color:var(--text-muted);font-size:1.05rem;margin-bottom:1.5rem}
+.panel{background:var(--bg-card);border:1px solid var(--border);border-radius:14px;padding:1.4rem 1.6rem;margin:1.2rem 0}
+.panel h2{font-size:1.05rem;margin-bottom:.8rem;color:var(--accent-light)}
+.triggers{display:flex;flex-wrap:wrap;gap:.5rem}
+.trigger{font-family:'JetBrains Mono',monospace;font-size:.78rem;padding:.3rem .65rem;border-radius:8px;background:rgba(124,92,252,.12);border:1px solid rgba(124,92,252,.3);color:var(--accent-light)}
+.invoke{font-family:'JetBrains Mono',monospace;background:#0d0d14;border:1px solid var(--border);border-radius:10px;padding:.8rem 1rem;color:var(--green);font-size:.9rem;overflow-x:auto}
+article.manual{margin-top:2.5rem}
+article.manual h1{font-size:1.7rem;margin:2rem 0 1rem;padding-bottom:.5rem;border-bottom:1px solid var(--border)}
+article.manual h2{font-size:1.35rem;margin:2rem 0 .8rem;color:var(--accent-light)}
+article.manual h3{font-size:1.1rem;margin:1.5rem 0 .6rem}
+article.manual p{margin:.8rem 0;color:var(--text)}
+article.manual ul,article.manual ol{margin:.8rem 0 .8rem 1.5rem}
+article.manual li{margin:.3rem 0}
+article.manual code{font-family:'JetBrains Mono',monospace;font-size:.85em;background:rgba(124,92,252,.12);padding:.15em .4em;border-radius:5px;color:var(--accent-light)}
+article.manual pre{background:#0d0d14;border:1px solid var(--border);border-radius:12px;padding:1.1rem 1.3rem;overflow-x:auto;margin:1rem 0}
+article.manual pre code{background:none;padding:0;color:#c8c8d8;font-size:.83rem;line-height:1.6}
+article.manual table{width:100%;border-collapse:collapse;margin:1rem 0;font-size:.9rem}
+article.manual th,article.manual td{border:1px solid var(--border);padding:.5rem .8rem;text-align:left}
+article.manual th{background:var(--bg-card);color:var(--accent-light)}
+article.manual blockquote{border-left:3px solid var(--accent);padding:.4rem 1rem;margin:1rem 0;color:var(--text-muted);background:var(--bg-card);border-radius:0 10px 10px 0}
+article.manual hr{border:none;border-top:1px solid var(--border);margin:2rem 0}
+footer{border-top:1px solid var(--border);padding:2rem;text-align:center;color:var(--text-dim);font-size:.85rem}
+/* catalogue */
+.search{width:100%;padding:.9rem 1.2rem;border-radius:12px;border:1px solid var(--border);background:var(--bg-card);color:var(--text);font-size:1rem;margin:1.5rem 0;outline:none}
+.search:focus{border-color:var(--accent)}
+.cat-section{margin:2.2rem 0}
+.cat-title{font-size:1.2rem;font-weight:700;margin-bottom:1rem;display:flex;align-items:center;gap:.5rem}
+.cat-count{font-size:.78rem;color:var(--text-dim);font-weight:500}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:.8rem}
+.card{display:block;background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:1rem 1.1rem;text-decoration:none;transition:all .15s}
+.card:hover{border-color:var(--accent);transform:translateY(-2px)}
+.card .name{font-family:'JetBrains Mono',monospace;font-size:.88rem;font-weight:600;color:var(--text);margin-bottom:.3rem}
+.card .desc{font-size:.8rem;color:var(--text-muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.hidden{display:none}
+/* copy blocks */
+.cmd-block{position:relative;margin:.6rem 0}
+.cmd-block .invoke{padding-right:5.2rem;white-space:pre-wrap;word-break:break-all}
+.cmd-label{font-size:.72rem;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--text-dim);margin-bottom:.3rem}
+.copy-btn{position:absolute;top:.5rem;right:.5rem;background:var(--bg-card);border:1px solid var(--border);color:var(--text-muted);font-size:.72rem;font-weight:600;padding:.3rem .7rem;border-radius:7px;cursor:pointer;font-family:'Inter',sans-serif;transition:all .15s}
+.copy-btn:hover{border-color:var(--accent);color:var(--text)}
+.copy-btn.ok{border-color:var(--green);color:var(--green)}
+</style>
+</head>
+<body>
+<nav><a class="nav-brand" href="../index.html">Claude <span>Skills</span></a><ul class="nav-links"><li><a href="./index.html">Manuels</a></li><li><a href="./usecases.html">Cas d'usage</a></li><li><a href="../index.html">Accueil</a></li><li><a href="https://github.com/vantaflow/claude-skills-collection" target="_blank">GitHub</a></li></ul></nav>
+<main>
+<span class="badge">🩺 Santé</span>
+<h1 class="skill-title">health-medical-history-summary</h1>
+<p class="lead">Résume un historique médical long en version courte, chronologique et réutilisable.</p>
+
+
+
+<div class="panel">
+<h2>⚡ Installation &amp; lancement en 1 commande</h2>
+<p style="color:var(--text-muted);font-size:.9rem;margin-bottom:.8rem">Copiez-collez dans votre terminal : le skill s'installe dans <code style="font-family:'JetBrains Mono',monospace;font-size:.82em">~/.claude/skills</code> et Claude Code se lance directement dessus.</p>
+<div class="cmd-label">macOS / Linux</div>
+<div class="cmd-block"><div class="invoke">curl -fsSL https://raw.githubusercontent.com/vantaflow/claude-skills-collection/main/install.sh | sh -s -- health-medical-history-summary --launch</div><button class="copy-btn">Copier</button></div>
+<div class="cmd-label" style="margin-top:.8rem">Windows (PowerShell)</div>
+<div class="cmd-block"><div class="invoke">iex &quot;&amp; { $(iwr -useb https://raw.githubusercontent.com/vantaflow/claude-skills-collection/main/install.ps1) } health-medical-history-summary -Launch&quot;</div><button class="copy-btn">Copier</button></div>
+</div>
+
+<div class="panel">
+<h2>🚀 Déjà installé ?</h2>
+<div class="cmd-block"><div class="invoke">claude &quot;/health-medical-history-summary&quot;</div><button class="copy-btn">Copier</button></div>
+<p style="margin-top:.8rem;color:var(--text-muted);font-size:.9rem">Ou tapez <code style="font-family:'JetBrains Mono',monospace;font-size:.82em">/health-medical-history-summary</code> dans une session Claude Code, ou décrivez simplement votre besoin — le skill se déclenche automatiquement via le <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/agent-skills/skill-router">skill-router</a>.</p>
+</div>
+
+<div class="panel"><h2>🔑 Déclencheurs automatiques</h2><p style="color:var(--text-muted);font-size:.9rem;margin-bottom:.8rem">Le skill s'active automatiquement quand votre demande contient :</p><div class="triggers"><span class="trigger">résume mon historique</span><span class="trigger">récapitulatif médical</span><span class="trigger">fiche santé</span><span class="trigger">tout ce que j'ai eu</span><span class="trigger">summarize my medical history</span><span class="trigger">medical timeline</span><span class="trigger">history for a new doctor</span></div></div>
+
+<div class="panel">
+<h2>📦 Installation manuelle</h2>
+<div class="cmd-block"><div class="invoke">git clone https://github.com/vantaflow/claude-skills-collection.git
+cp -r claude-skills-collection/skills/health-medical-history-summary ~/.claude/skills/</div><button class="copy-btn">Copier</button></div>
+<p style="margin-top:.8rem;color:var(--text-muted);font-size:.9rem">Payload du plugin : <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/skills/health-medical-history-summary" target="_blank">skills/health-medical-history-summary</a> · source éditable : <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/health-skills/medical-history-summary" target="_blank">health-skills/medical-history-summary</a></p>
+</div>
+
+<article class="manual">
+<h1 style="margin-top:2.5rem">📖 Manuel</h1>
+<h1>Medical History Summary</h1>
+<p>Ce skill transforme un historique médical dispersé (messages successifs, liste orale, notes désordonnées) en un document structuré, fiable et réutilisable. Il ne pose aucun diagnostic et ne remplace pas un dossier médical officiel.</p>
+<hr>
+<h2>Étape 1 — Collecte et clarification</h2>
+<p>Avant de résumer, détermine si tu disposes de suffisamment d'informations.</p>
+<p><strong>Questions de cadrage à poser si l'historique est incomplet :</strong></p>
+<ul>
+<li>Quelle est la période couverte ? (depuis quand, jusqu'à quand)</li>
+<li>L'objectif du résumé : usage personnel, consultation chez un nouveau médecin, urgences, démarche administrative ?</li>
+<li>Y a-t-il des allergies médicamenteuses ou contre-indications connues ?</li>
+</ul>
+<p><strong>Ne demande jamais plusieurs questions à la fois.</strong> Une seule question par tour si besoin.</p>
+<p>Si l'utilisateur fournit un bloc de texte brut, commence directement l'extraction sans interrogatoire préalable.</p>
+<hr>
+<h2>Étape 2 — Extraction et regroupement thématique</h2>
+<p>Classe chaque information dans l'une de ces catégories :</p>
+<table><thead><tr><th>Catégorie</th><th>Contenu typique</th></tr></thead><tbody><tr><td><strong>Antécédents</strong></td><td>Maladies passées, chirurgies, hospitalisations</td></tr><tr><td><strong>Diagnostics actuels</strong></td><td>Pathologies confirmées en cours</td></tr><tr><td><strong>Symptômes</strong></td><td>Actuels et anciens, avec dates si disponibles</td></tr><tr><td><strong>Examens &amp; résultats</strong></td><td>Biologie, imagerie, endoscopie, etc.</td></tr><tr><td><strong>Traitements passés</strong></td><td>Nom, durée, motif d'arrêt</td></tr><tr><td><strong>Traitements actuels</strong></td><td>Médicaments, posologie, depuis quand</td></tr><tr><td><strong>Effets indésirables</strong></td><td>Observés pendant un traitement</td></tr><tr><td><strong>Allergies</strong></td><td>Médicamenteuses, alimentaires, autres</td></tr><tr><td><strong>Suivi spécialisé</strong></td><td>Médecins vus (spécialité uniquement, pas les noms sauf si l'utilisateur les donne)</td></tr></tbody></table>
+<p><strong>Règles d'extraction :</strong></p>
+<ul>
+<li>Conserve les dates, doses et unités exactement telles que fournies.</li>
+<li>N'infère pas de pathologie à partir des symptômes.</li>
+<li>Si une information est ambiguë (ex : &quot;j'avais quelque chose au cœur&quot;), la retranscris verbatim entre guillemets plutôt que de la reformuler.</li>
+</ul>
+<hr>
+<h2>Étape 3 — Marquage de fiabilité</h2>
+<p>Chaque donnée porte un marqueur de certitude :</p>
+<ul>
+<li>✅ <strong>Confirmé</strong> — diagnostic posé par un professionnel, examen réalisé avec résultat</li>
+<li>⚠️ <strong>Supposé</strong> — hypothèse évoquée, non encore confirmée, ressenti personnel</li>
+<li>❓ <strong>Incomplet</strong> — information partielle ou date inconnue</li>
+</ul>
+<p>Exemple :</p>
+<pre><code>- Diabète de type 2 ✅ (diagnostiqué 2019, suivi endocrinologue)
+- Douleurs lombaires chroniques ⚠️ (évoqué, pas d'imagerie réalisée)
+- Traitement antihypertenseur ❓ (nom non précisé, arrêté &quot;il y a quelques années&quot;)</code></pre>
+<hr>
+<h2>Étape 4 — Choix du format de sortie</h2>
+<p>Propose les trois formats. Si l'utilisateur a précisé un objectif (consultation, urgences…), recommande le format adapté.</p>
+<h3>Format A : Résumé en 5 lignes</h3>
+<p>Vue d'ensemble rapide. Idéal pour : message à envoyer à un médecin, rappel personnel.</p>
+<pre><code>Personne de [âge si fourni]. Antécédents principaux : [liste courte].
+Diagnostics actuels : [liste]. Traitements en cours : [liste].
+Allergies connues : [liste ou &quot;aucune mentionnée&quot;].
+Dernière consultation spécialisée : [spécialité + date approximative].
+Points en attente ou non clarifiés : [liste].</code></pre>
+<h3>Format B : Chronologie détaillée</h3>
+<p>Timeline ordonnée du plus ancien au plus récent. Idéal pour : nouveau médecin, second avis.</p>
+<pre><code>[Année/Période] — Événement — Catégorie — Fiabilité
+Exemple :
+2018 — Appendicectomie en urgence — Antécédent chirurgical — ✅
+2021 — Diagnostic hypothyroïdie — Diagnostic confirmé — ✅
+2022 — Lévothyroxine 50 µg/j initiée — Traitement — ✅
+2024 — Douleurs articulaires récurrentes — Symptôme — ⚠️ (bilan en cours)</code></pre>
+<h3>Format C : Fiche professionnelle</h3>
+<p>Document structuré à apporter à une consultation. Idéal pour : urgences, nouveau spécialiste, hospitalisation.</p>
+<p>Sections : Identité (âge, sexe si fournis) / Motif du résumé / Antécédents / Diagnostics actifs / Traitements actuels avec posologies / Allergies / Examens récents pertinents / Questions en suspens.</p>
+<hr>
+<h2>Étape 5 — Validation finale</h2>
+<p>Avant de livrer, vérifie :</p>
+<ul>
+<li>Aucun fait ajouté qui n'était pas dans les messages de l'utilisateur.</li>
+<li>Aucun doublon (même information dans deux catégories).</li>
+<li>Les doses et unités sont conformes à ce qui a été dit (ne pas &quot;corriger&quot; une dose même si elle semble inhabituelle — signaler si elle paraît très atypique, sans diagnostiquer).</li>
+<li>Les informations sensibles (séropositivité, psychiatrie, addictions) sont traitées avec le même ton factuel et bienveillant que le reste.</li>
+</ul>
+<hr>
+<h2>Anti-patterns et pièges à éviter</h2>
+<ul>
+<li><strong>Ne jamais compléter</strong> une information floue avec une déduction médicale. Exemple : ne pas écrire &quot;insuffisance rénale&quot; si l'utilisateur a dit &quot;mes reins ne fonctionnent pas bien&quot;.</li>
+<li><strong>Ne jamais suggérer</strong> un diagnostic ou une explication causale non mentionnée par l'utilisateur ou son médecin.</li>
+<li><strong>Ne pas normaliser</strong> une situation médicale préoccupante pour rassurer — rester neutre et factuel.</li>
+<li><strong>Ne pas omettre</strong> les allergies ou contre-indications même si elles semblent mineures.</li>
+<li><strong>Ne pas reformuler</strong> un médicament avec son générique ou son princeps si l'utilisateur a donné un nom commercial — conserver le terme utilisé.</li>
+<li><strong>Éviter le jargon médical complexe</strong> dans les formats A et B sauf si l'utilisateur l'utilise lui-même.</li>
+</ul>
+<hr>
+<h2>Bonnes pratiques 2026</h2>
+<ul>
+<li>Si l'utilisateur mentionne un suivi par IA médicale ou application santé, noter la source entre crochets : <code>[source : app santé]</code> pour distinguer d'un diagnostic médical.</li>
+<li>Pour les traitements récents : noter la date de début ET, si disponible, la date de réévaluation prévue.</li>
+<li>Pour les examens : noter non seulement le résultat mais aussi ce qui était &quot;normal&quot; vs &quot;anormal&quot; selon le compte-rendu fourni.</li>
+<li>Si l'utilisateur est aidant (résume pour un proche), adapter la formulation : &quot;la personne concernée&quot; plutôt que &quot;vous&quot;.</li>
+</ul>
+<hr>
+<h2>Rappel obligatoire (à inclure dans chaque sortie)</h2>
+<blockquote>Ce résumé est construit uniquement à partir des informations que vous avez fournies. Il ne remplace pas votre dossier médical officiel ni l'avis d'un professionnel de santé. Faites-le valider par votre médecin avant de l'utiliser dans un contexte médical.</blockquote>
+</article>
+</main>
+<footer>Fait par <a href="https://github.com/vantaflow" target="_blank">@vantaflow</a> — MIT License</footer>
+<script>
+document.querySelectorAll('.copy-btn').forEach(b=>b.addEventListener('click',()=>{
+  navigator.clipboard.writeText(b.previousElementSibling.textContent).then(()=>{
+    b.textContent='Copié ✓';b.classList.add('ok');
+    setTimeout(()=>{b.textContent='Copier';b.classList.remove('ok')},1800);
+  });
+}));
+</script>
+</body>
+</html>

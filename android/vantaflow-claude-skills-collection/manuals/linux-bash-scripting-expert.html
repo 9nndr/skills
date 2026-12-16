@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>linux-bash-scripting-expert — Manuel d'utilisation | Claude Skills Collection</title>
+<meta name="description" content="Écriture de scripts Bash avancés — variables, boucles, fonctions, pipes, gestion d'erreurs et bonnes pratiques.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0a0a0f;--bg-card:#12121a;--border:#1e1e30;--text:#e4e4ed;--text-muted:#8888a0;--text-dim:#555570;--accent:#7c5cfc;--accent-light:#9b7fff;--green:#34d399;--cyan:#22d3ee}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Inter',-apple-system,sans-serif;background:var(--bg);color:var(--text);line-height:1.7}
+a{color:var(--accent-light)}
+nav{position:sticky;top:0;z-index:50;padding:1rem 2rem;background:rgba(10,10,15,.85);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:1rem}
+.nav-brand{font-weight:800;color:var(--text);text-decoration:none}.nav-brand span{color:var(--accent-light)}
+.nav-links{display:flex;gap:1.5rem;list-style:none;flex-wrap:wrap}
+.nav-links a{color:var(--text-muted);text-decoration:none;font-size:.875rem;font-weight:500}.nav-links a:hover{color:var(--text)}
+main{max-width:880px;margin:0 auto;padding:2.5rem 1.5rem 5rem}
+.badge{display:inline-flex;align-items:center;gap:.4rem;font-size:.78rem;font-weight:600;padding:.25rem .7rem;border-radius:999px;border:1px solid var(--border);background:var(--bg-card);color:var(--text-muted)}
+h1.skill-title{font-size:2.2rem;font-weight:800;margin:.8rem 0 .4rem;font-family:'JetBrains Mono',monospace}
+.lead{color:var(--text-muted);font-size:1.05rem;margin-bottom:1.5rem}
+.panel{background:var(--bg-card);border:1px solid var(--border);border-radius:14px;padding:1.4rem 1.6rem;margin:1.2rem 0}
+.panel h2{font-size:1.05rem;margin-bottom:.8rem;color:var(--accent-light)}
+.triggers{display:flex;flex-wrap:wrap;gap:.5rem}
+.trigger{font-family:'JetBrains Mono',monospace;font-size:.78rem;padding:.3rem .65rem;border-radius:8px;background:rgba(124,92,252,.12);border:1px solid rgba(124,92,252,.3);color:var(--accent-light)}
+.invoke{font-family:'JetBrains Mono',monospace;background:#0d0d14;border:1px solid var(--border);border-radius:10px;padding:.8rem 1rem;color:var(--green);font-size:.9rem;overflow-x:auto}
+article.manual{margin-top:2.5rem}
+article.manual h1{font-size:1.7rem;margin:2rem 0 1rem;padding-bottom:.5rem;border-bottom:1px solid var(--border)}
+article.manual h2{font-size:1.35rem;margin:2rem 0 .8rem;color:var(--accent-light)}
+article.manual h3{font-size:1.1rem;margin:1.5rem 0 .6rem}
+article.manual p{margin:.8rem 0;color:var(--text)}
+article.manual ul,article.manual ol{margin:.8rem 0 .8rem 1.5rem}
+article.manual li{margin:.3rem 0}
+article.manual code{font-family:'JetBrains Mono',monospace;font-size:.85em;background:rgba(124,92,252,.12);padding:.15em .4em;border-radius:5px;color:var(--accent-light)}
+article.manual pre{background:#0d0d14;border:1px solid var(--border);border-radius:12px;padding:1.1rem 1.3rem;overflow-x:auto;margin:1rem 0}
+article.manual pre code{background:none;padding:0;color:#c8c8d8;font-size:.83rem;line-height:1.6}
+article.manual table{width:100%;border-collapse:collapse;margin:1rem 0;font-size:.9rem}
+article.manual th,article.manual td{border:1px solid var(--border);padding:.5rem .8rem;text-align:left}
+article.manual th{background:var(--bg-card);color:var(--accent-light)}
+article.manual blockquote{border-left:3px solid var(--accent);padding:.4rem 1rem;margin:1rem 0;color:var(--text-muted);background:var(--bg-card);border-radius:0 10px 10px 0}
+article.manual hr{border:none;border-top:1px solid var(--border);margin:2rem 0}
+footer{border-top:1px solid var(--border);padding:2rem;text-align:center;color:var(--text-dim);font-size:.85rem}
+/* catalogue */
+.search{width:100%;padding:.9rem 1.2rem;border-radius:12px;border:1px solid var(--border);background:var(--bg-card);color:var(--text);font-size:1rem;margin:1.5rem 0;outline:none}
+.search:focus{border-color:var(--accent)}
+.cat-section{margin:2.2rem 0}
+.cat-title{font-size:1.2rem;font-weight:700;margin-bottom:1rem;display:flex;align-items:center;gap:.5rem}
+.cat-count{font-size:.78rem;color:var(--text-dim);font-weight:500}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:.8rem}
+.card{display:block;background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:1rem 1.1rem;text-decoration:none;transition:all .15s}
+.card:hover{border-color:var(--accent);transform:translateY(-2px)}
+.card .name{font-family:'JetBrains Mono',monospace;font-size:.88rem;font-weight:600;color:var(--text);margin-bottom:.3rem}
+.card .desc{font-size:.8rem;color:var(--text-muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.hidden{display:none}
+/* copy blocks */
+.cmd-block{position:relative;margin:.6rem 0}
+.cmd-block .invoke{padding-right:5.2rem;white-space:pre-wrap;word-break:break-all}
+.cmd-label{font-size:.72rem;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--text-dim);margin-bottom:.3rem}
+.copy-btn{position:absolute;top:.5rem;right:.5rem;background:var(--bg-card);border:1px solid var(--border);color:var(--text-muted);font-size:.72rem;font-weight:600;padding:.3rem .7rem;border-radius:7px;cursor:pointer;font-family:'Inter',sans-serif;transition:all .15s}
+.copy-btn:hover{border-color:var(--accent);color:var(--text)}
+.copy-btn.ok{border-color:var(--green);color:var(--green)}
+</style>
+</head>
+<body>
+<nav><a class="nav-brand" href="../index.html">Claude <span>Skills</span></a><ul class="nav-links"><li><a href="./index.html">Manuels</a></li><li><a href="./usecases.html">Cas d'usage</a></li><li><a href="../index.html">Accueil</a></li><li><a href="https://github.com/vantaflow/claude-skills-collection" target="_blank">GitHub</a></li></ul></nav>
+<main>
+<span class="badge">🐧 Linux</span>
+<h1 class="skill-title">linux-bash-scripting-expert</h1>
+<p class="lead">Écriture de scripts Bash avancés — variables, boucles, fonctions, pipes, gestion d'erreurs et bonnes pratiques.</p>
+
+
+
+<div class="panel">
+<h2>⚡ Installation &amp; lancement en 1 commande</h2>
+<p style="color:var(--text-muted);font-size:.9rem;margin-bottom:.8rem">Copiez-collez dans votre terminal : le skill s'installe dans <code style="font-family:'JetBrains Mono',monospace;font-size:.82em">~/.claude/skills</code> et Claude Code se lance directement dessus.</p>
+<div class="cmd-label">macOS / Linux</div>
+<div class="cmd-block"><div class="invoke">curl -fsSL https://raw.githubusercontent.com/vantaflow/claude-skills-collection/main/install.sh | sh -s -- linux-bash-scripting-expert --launch</div><button class="copy-btn">Copier</button></div>
+<div class="cmd-label" style="margin-top:.8rem">Windows (PowerShell)</div>
+<div class="cmd-block"><div class="invoke">iex &quot;&amp; { $(iwr -useb https://raw.githubusercontent.com/vantaflow/claude-skills-collection/main/install.ps1) } linux-bash-scripting-expert -Launch&quot;</div><button class="copy-btn">Copier</button></div>
+</div>
+
+<div class="panel">
+<h2>🚀 Déjà installé ?</h2>
+<div class="cmd-block"><div class="invoke">claude &quot;/linux-bash-scripting-expert&quot;</div><button class="copy-btn">Copier</button></div>
+<p style="margin-top:.8rem;color:var(--text-muted);font-size:.9rem">Ou tapez <code style="font-family:'JetBrains Mono',monospace;font-size:.82em">/linux-bash-scripting-expert</code> dans une session Claude Code, ou décrivez simplement votre besoin — le skill se déclenche automatiquement via le <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/agent-skills/skill-router">skill-router</a>.</p>
+</div>
+
+<div class="panel"><h2>🔑 Déclencheurs automatiques</h2><p style="color:var(--text-muted);font-size:.9rem;margin-bottom:.8rem">Le skill s'active automatiquement quand votre demande contient :</p><div class="triggers"><span class="trigger">bash</span><span class="trigger">script bash</span><span class="trigger">shell script</span><span class="trigger">#!/bin/bash</span><span class="trigger">automatiser avec bash</span><span class="trigger">bash script</span><span class="trigger">shell scripting</span><span class="trigger">write a shell one-liner</span></div></div>
+
+<div class="panel">
+<h2>📦 Installation manuelle</h2>
+<div class="cmd-block"><div class="invoke">git clone https://github.com/vantaflow/claude-skills-collection.git
+cp -r claude-skills-collection/skills/linux-bash-scripting-expert ~/.claude/skills/</div><button class="copy-btn">Copier</button></div>
+<p style="margin-top:.8rem;color:var(--text-muted);font-size:.9rem">Payload du plugin : <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/skills/linux-bash-scripting-expert" target="_blank">skills/linux-bash-scripting-expert</a> · source éditable : <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/linux-skills/bash-scripting-expert" target="_blank">linux-skills/bash-scripting-expert</a></p>
+</div>
+
+<article class="manual">
+<h1 style="margin-top:2.5rem">📖 Manuel</h1>
+<h1>Bash Scripting Expert</h1>
+<h2>Workflow</h2>
+<h3>1. En-tête et mode strict</h3>
+<p>Toujours commencer par :</p>
+<pre><code class="lang-bash">#!/usr/bin/env bash
+# Description : &lt;objectif&gt;
+# Usage       : ./script.sh [OPTIONS] &lt;arg&gt;
+# Auteur      : &lt;nom&gt;  Date : 2026-xx-xx
+set -euo pipefail
+IFS=$'\n\t'</code></pre>
+<ul>
+<li><code>set -e</code> : arrêt immédiat sur erreur non capturée.</li>
+<li><code>set -u</code> : erreur sur variable non définie.</li>
+<li><code>set -o pipefail</code> : propagation du code d'erreur dans les pipes.</li>
+<li><code>IFS=$'\n\t'</code> : sécurise les boucles sur des chemins contenant des espaces.</li>
+</ul>
+<h3>2. Variables et paramètres</h3>
+<pre><code class="lang-bash"># Valeur par défaut
+LOG_DIR=&quot;${LOG_DIR:-/var/log/myapp}&quot;
+
+# Vérification des arguments
+[[ $# -lt 1 ]] &amp;&amp; { echo &quot;Usage: $0 &lt;fichier&gt;&quot; &gt;&amp;2; exit 1; }
+INPUT_FILE=&quot;$1&quot;
+
+# Variable locale dans une fonction
+process_file() {
+  local file=&quot;$1&quot;
+  local line_count
+  line_count=$(wc -l &lt; &quot;$file&quot;)
+  echo &quot;$line_count&quot;
+}</code></pre>
+<p>Règle : <strong>toujours quoter</strong> <code>&quot;$var&quot;</code> pour éviter word-splitting et globbing.</p>
+<h3>3. Structures de contrôle</h3>
+<pre><code class="lang-bash"># Tests avancés avec [[ ]]
+if [[ -f &quot;$file&quot; &amp;&amp; -r &quot;$file&quot; ]]; then
+  echo &quot;Lisible&quot;
+elif [[ &quot;$mode&quot; == &quot;dry-run&quot; ]]; then
+  echo &quot;Simulation&quot;
+else
+  die &quot;Fichier introuvable : $file&quot;
+fi
+
+# Boucle sur fichiers (safe avec espaces)
+while IFS= read -r line; do
+  echo &quot;Traitement : $line&quot;
+done &lt; &quot;$INPUT_FILE&quot;
+
+# Pattern matching
+case &quot;$action&quot; in
+  start|restart) systemctl &quot;$action&quot; myservice ;;
+  stop)          systemctl stop myservice ;;
+  *)             die &quot;Action inconnue : $action&quot; ;;
+esac</code></pre>
+<p><strong>Critère de décision <code>[ ]</code> vs <code>[[ ]]</code></strong> : utiliser <code>[[ ]]</code> par défaut (supporte <code>&amp;&amp;</code>, <code>||</code>, <code>=~</code>, pas de word-splitting) ; <code>[ ]</code> uniquement pour POSIX portability.</p>
+<h3>4. Gestion des erreurs et nettoyage</h3>
+<pre><code class="lang-bash"># Fonction die() standard
+die() { echo &quot;[ERROR] $*&quot; &gt;&amp;2; exit 1; }
+
+# Nettoyage automatique avec trap
+TMPDIR_WORK=$(mktemp -d)
+cleanup() {
+  rm -rf &quot;$TMPDIR_WORK&quot;
+}
+trap cleanup EXIT INT TERM
+
+# Commande optionnelle sans stopper le script
+some_cmd || true
+
+# Capture du code de retour sans déclencher set -e
+if ! rsync -a src/ dst/; then
+  die &quot;Échec rsync&quot;
+fi</code></pre>
+<h3>5. Fonctions utilitaires réutilisables</h3>
+<pre><code class="lang-bash">log()  { echo &quot;[$(date '+%H:%M:%S')] $*&quot;; }
+warn() { echo &quot;[WARN]  $*&quot; &gt;&amp;2; }
+
+require_cmd() {
+  command -v &quot;$1&quot; &amp;&gt;/dev/null || die &quot;Commande manquante : $1&quot;
+}
+
+# Vérification des dépendances en début de script
+require_cmd jq
+require_cmd rsync</code></pre>
+<h3>6. Pipes, redirections et process substitution</h3>
+<pre><code class="lang-bash"># Redirection stdout + stderr vers fichier
+myapp 2&gt;&amp;1 | tee -a &quot;$LOG_DIR/app.log&quot;
+
+# Process substitution (compare deux sorties sans fichier temporaire)
+diff &lt;(sort file1.txt) &lt;(sort file2.txt)
+
+# Here-document
+psql -U postgres &lt;&lt;SQL
+  SELECT count(*) FROM ma_table;
+SQL</code></pre>
+<h3>7. Traitement de texte</h3>
+<pre><code class="lang-bash"># Expansions Bash (préférer aux appels externes)
+filename=&quot;${path##*/}&quot;          # basename
+extension=&quot;${filename##*.}&quot;     # extension
+noext=&quot;${filename%.*}&quot;          # sans extension
+upper=&quot;${var^^}&quot;                # majuscules (Bash 4+)
+
+# Parsing rapide avec awk
+awk -F: '$3 &gt;= 1000 {print $1}' /etc/passwd   # utilisateurs standards
+
+# JSON avec jq
+jq -r '.items[] | select(.status==&quot;active&quot;) | .name' data.json
+
+# sed inline (macOS : sed -i '' ; Linux : sed -i)
+sed -i 's/old/new/g' config.txt</code></pre>
+<p><strong>Critère de décision</strong> : préférer les expansions Bash (<code>${var##...}</code>) pour les opérations simples sur chaînes (pas de fork). Utiliser <code>awk</code>/<code>sed</code> pour des transformations structurées ou multi-lignes.</p>
+<h3>8. Options et usage</h3>
+<pre><code class="lang-bash">usage() {
+  cat &lt;&lt;EOF
+Usage: $(basename &quot;$0&quot;) [OPTIONS] &lt;input&gt;
+  -v, --verbose   Mode verbeux
+  -o, --output    Fichier de sortie (défaut: stdout)
+  -h, --help      Affiche cette aide
+EOF
+}
+
+# Parsing avec getopts (POSIX, options courtes uniquement)
+while getopts &quot;:vo:h&quot; opt; do
+  case $opt in
+    v) VERBOSE=1 ;;
+    o) OUTPUT=&quot;$OPTARG&quot; ;;
+    h) usage; exit 0 ;;
+    :) die &quot;Option -$OPTARG requiert un argument&quot; ;;
+    \?) die &quot;Option inconnue : -$OPTARG&quot; ;;
+  esac
+done
+shift $((OPTIND - 1))</code></pre>
+<h3>9. Tests et débogage</h3>
+<pre><code class="lang-bash"># Trace complète
+bash -x script.sh arg1
+
+# Analyse statique (installer via apt/brew)
+shellcheck -S warning script.sh
+
+# Test unitaire avec bats
+@test &quot;process_file retourne le bon compte&quot; {
+  result=$(process_file fixtures/sample.txt)
+  [ &quot;$result&quot; -eq 10 ]
+}</code></pre>
+<p>Workflow de débogage recommandé : <code>shellcheck</code> → <code>bash -n</code> (syntax check) → <code>bash -x</code> (trace) → <code>bats</code> (tests).</p>
+<h2>Garde-fous et anti-patterns</h2>
+<table><thead><tr><th>Anti-pattern</th><th>Problème</th><th>Correction</th></tr></thead><tbody><tr><td>`ls *.log \</td><td>xargs rm`</td><td>Casse avec espaces/newlines</td><td><code>find . -name '*.log' -delete</code></td></tr><tr><td><code>for f in $(find ...)</code></td><td>Word splitting</td><td><code>while IFS= read -r f; do ... done &lt; &lt;(find ...)</code></td></tr><tr><td><code>[ $var == &quot;val&quot; ]</code></td><td>Erreur si <code>$var</code> vide</td><td><code>[[ &quot;$var&quot; == &quot;val&quot; ]]</code></td></tr><tr><td><code>cp file /dest</code> sans vérif</td><td>Écriture silencieuse sur fichier existant</td><td>Ajouter <code>-i</code> ou vérifier avant</td></tr><tr><td><code>eval &quot;$user_input&quot;</code></td><td>Injection de commandes</td><td>Éviter <code>eval</code> avec données externes</td></tr><tr><td>Script sans <code>set -u</code></td><td>Variable mal nommée passe silencieusement</td><td>Toujours <code>set -euo pipefail</code></td></tr><tr><td>Paths sans guillemets</td><td>Casse avec espaces</td><td>Toujours <code>&quot;$path&quot;</code></td></tr></tbody></table>
+<h2>Bonnes pratiques 2026</h2>
+<ul>
+<li><strong>ShellCheck</strong> intégré en CI (GitHub Actions : <code>shellcheck-action</code>) — bloquant sur <code>error</code>, avertissement sur <code>warning</code>.</li>
+<li><strong>Bats-core</strong> pour les tests unitaires Bash (<code>bats-core/bats-core</code> v1.10+).</li>
+<li><strong>Nommage</strong> : variables d'environnement en <code>UPPER_SNAKE</code>, variables locales en <code>lower_snake</code>, constantes en <code>readonly UPPER</code>.</li>
+<li><strong>Pas de Bash pour du Python</strong> : si le script dépasse ~200 lignes ou manipule du JSON/YAML complexe, migrer vers Python.</li>
+<li><strong>Logs structurés</strong> : préférer <code>echo &quot;[$(date -Iseconds)] [LEVEL] message&quot;</code> ou déléguer à <code>logger</code> (syslog).</li>
+<li><strong>Idempotence</strong> : chaque script doit pouvoir être relancé sans effet de bord — vérifier l'existence avant de créer, <code>mkdir -p</code>, <code>cp -n</code>.</li>
+<li><strong>Secrets</strong> : ne jamais mettre de mot de passe dans le script ; lire depuis <code>$ENV_VAR</code> ou un fichier avec permissions <code>600</code>.</li>
+</ul>
+</article>
+</main>
+<footer>Fait par <a href="https://github.com/vantaflow" target="_blank">@vantaflow</a> — MIT License</footer>
+<script>
+document.querySelectorAll('.copy-btn').forEach(b=>b.addEventListener('click',()=>{
+  navigator.clipboard.writeText(b.previousElementSibling.textContent).then(()=>{
+    b.textContent='Copié ✓';b.classList.add('ok');
+    setTimeout(()=>{b.textContent='Copier';b.classList.remove('ok')},1800);
+  });
+}));
+</script>
+</body>
+</html>

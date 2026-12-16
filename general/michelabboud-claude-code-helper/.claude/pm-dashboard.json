@@ -1,0 +1,289 @@
+{
+  "projectName": "claude-code-helper",
+  "lastAssessment": "2026-03-14T12:00:00Z",
+  "assessmentCount": 21,
+  "overallScore": 9.1,
+  "experts": {
+    "qa": {
+      "score": 9,
+      "status": "excellent",
+      "topFinding": "1,480 total tests across all workspaces: 12 Jest suites (1,224 tests), trigger-matcher (200 tests via node:test), generate-version-index (31 tests), manifest-helper.sh (19 tests), update-component.sh (6 tests). All passing. 97 tests for new project-oversight-mcp. Frontmatter validator checks 64+ files with 0 errors.",
+      "recommendation": "Add project-oversight-mcp to CI test matrix (currently missing). Add integration tests for cross-server activity tracking.",
+      "riskIfIgnored": "Low remaining risk - comprehensive test coverage across all components"
+    },
+    "uiux": {
+      "score": 9,
+      "status": "excellent",
+      "topFinding": "Full dashboard redesign iteration: SVG sparkline trend charts with gradient fill and per-dot hover tooltips (date+score), score delta badges (▲/▼/stable) next to each gauge, clickable domain bars expand inline expert detail panels showing finding + recommendation + risk-if-ignored, new Trend History tab with full score matrix across all assessments. Stats bar avg now shows portfolio trend delta. Glow filter on gauge arcs, gradient sparkline fills, pulse-ring animation on active tool dot. /model-mode skill added for configurable model switching.",
+      "recommendation": "Add ARIA labels and keyboard navigation to expert detail expand panels. Consider search/filter on comparison tab. Add sparkline for individual domain trends (not just overall).",
+      "riskIfIgnored": "Low remaining risk - dashboard is now highly functional and visually polished"
+    },
+    "security": {
+      "score": 9,
+      "status": "excellent",
+      "topFinding": "CORS wildcard fixed - now restricted to localhost origin with Vary header. npm audit enforced in CI (no more warning-only fallback). 62 sanitizePath() calls. Zero exec(). serve.ts binds 127.0.0.1 with session ID validation and path traversal protection.",
+      "recommendation": "Add Content-Security-Policy headers to dashboard HTML response. Consider rate limiting on API endpoints.",
+      "riskIfIgnored": "Low remaining risk - all known security gaps addressed"
+    },
+    "devops": {
+      "score": 10,
+      "status": "excellent",
+      "topFinding": "CI pipeline with 12 jobs: matrix build/test for all 11 servers (including project-oversight-mcp), lint (--max-warnings 0), typecheck, frontmatter validation, version index check, script tests, ShellCheck, security scan with enforced npm audit, benchmark with trend detection. Pre-commit hooks via husky + lint-staged.",
+      "recommendation": "Make ShellCheck and benchmark SLA non-advisory (fail on violation). Consider adding E2E smoke test for MCP server startup.",
+      "riskIfIgnored": "Low remaining risk - full CI coverage for all 11 servers"
+    },
+    "networking": {
+      "score": 8,
+      "status": "good",
+      "topFinding": "Stdio transport for MCP servers (minimal exposure). serve.ts binds to 127.0.0.1 only with auto-shutdown after inactivity. Health checks via commandHealthCheck() for exec-based servers.",
+      "recommendation": "Replace wildcard CORS with origin validation. Add periodic health checks for long-running servers.",
+      "riskIfIgnored": "Low remaining risk - all exec-based servers verify tool availability at startup"
+    },
+    "development": {
+      "score": 9,
+      "status": "excellent",
+      "topFinding": "npm workspaces monorepo with 13 packages. Shared tsconfig.base.json. ESLint zero-tolerance (--max-warnings 0). Pre-commit hooks via husky + lint-staged. mcp-shared exports 8 modules with 20+ named exports covering logging, sanitization, health, responses, server lifecycle, metrics, and activity tracking.",
+      "recommendation": "Add tsc --noEmit for MCP servers to CI typecheck matrix (currently only mcp-shared and trigger-matcher).",
+      "riskIfIgnored": "Type errors in MCP servers only caught at build time, not in dedicated typecheck step"
+    },
+    "architecture": {
+      "score": 9,
+      "status": "excellent",
+      "topFinding": "npm workspaces monorepo with 13 packages. Per-component versioning with 86-component index. All 10+1 servers use runServer() + registerTrackedToolHandler() from mcp-shared. 5 ADRs document key decisions. ActivityTracker provides cross-server instrumentation.",
+      "recommendation": "Add ADR for project-oversight-mcp architecture. Consider workspace dependency constraints.",
+      "riskIfIgnored": "Low remaining risk - clean monorepo with documented decisions"
+    },
+    "product": {
+      "score": 9,
+      "status": "excellent",
+      "topFinding": "68 distributable components: 46 agents, 13 skills, 11 MCP servers, 3 hooks, 6 plugins, 2 integrations. Skills consolidated from 23 to 13 (pm-dashboard absorbed into project-manager agent). 25 changelog entries. 28 release note files. Building Blocks guide added.",
+      "recommendation": "Create GitHub releases for versions v1.1.0-v2.2.0 (19 missing releases).",
+      "riskIfIgnored": "Users can't discover intermediate releases via GitHub Releases page"
+    },
+    "api": {
+      "score": 9,
+      "status": "excellent",
+      "topFinding": "60+ MCP tools across 11 servers (added 11 `hello` handshake tools). Hello Protocol provides universal self-describing discovery: hello {} → greeting, hello {verbose:true} → full catalog. Consistent interfaces: Zod validation, shared errorResponse()/jsonResponse()/successResponse(). registerTrackedToolHandler() provides unified lifecycle. 7 HTTP API routes in project-oversight-mcp.",
+      "recommendation": "Expose MetricsCollector data via a tool or API endpoint. Add input examples to remaining tool descriptions.",
+      "riskIfIgnored": "Low remaining risk - all tools are now self-describing via hello protocol"
+    },
+    "monitoring": {
+      "score": 10,
+      "status": "excellent",
+      "topFinding": "100% instrumentation across all 11 MCP servers. MetricsCollector.recordCall() now wired into registerTrackedToolHandler - p50/p95/p99 latency tracking active for every tool call. ActivityTracker writes structured JSONL. 5MB rotation with field redaction. project-oversight-mcp provides 9 tools + 7 HTTP routes + SSE streaming.",
+      "recommendation": "Expose MetricsCollector data via a dashboard endpoint. Add alerting thresholds for p99 latency.",
+      "riskIfIgnored": "Low remaining risk - all monitoring infrastructure is active"
+    },
+    "database": {
+      "score": 8,
+      "status": "good",
+      "topFinding": "rag-mcp healthCheck() wired into runServer() startup with retry logic. Adapter pattern supports ChromaDB, Qdrant, Redis. Graceful degradation on failure.",
+      "recommendation": "Add periodic health checks and connection pool monitoring.",
+      "riskIfIgnored": "Post-startup connection drops need manual detection"
+    },
+    "performance": {
+      "score": 9,
+      "status": "excellent",
+      "topFinding": "CI benchmark with trend detection: compares per-server build times vs previous artifact, warns on >5s per-server or >20% total regression. 120s total SLA. npm workspaces dependency hoisting. MetricsCollector has p50/p95/p99 ring buffer (1000 samples) but is not wired into production.",
+      "recommendation": "Wire MetricsCollector into registerTrackedToolHandler. Make benchmark SLA enforcement blocking (currently advisory warning only).",
+      "riskIfIgnored": "Runtime performance data is invisible - no production latency percentiles collected"
+    },
+    "documentation": {
+      "score": 10,
+      "status": "excellent",
+      "topFinding": "28 release note files (v1.3.0-v2.9.0 + CLI v2.1.50-v2.1.76). New Building Blocks guide (666 lines) explaining Skills, Agents, Hooks, MCP Servers, Plugins. All skill counts updated across 20+ docs after consolidation. Comprehensive docs: README, QUICKSTART, CONTRIBUTING, CLAUDE.md, CHANGELOG. mcp-shared/API.md. component-browser.html. All 11 MCP servers have CHANGELOG.md.",
+      "recommendation": "Add JSDoc to mcp-shared source. Create missing GitHub releases for v1.1.0-v2.2.0.",
+      "riskIfIgnored": "Low remaining risk - documentation is comprehensive and accurate"
+    },
+    "specifications": {
+      "score": 7,
+      "status": "good",
+      "topFinding": "5 ADRs in docs/decisions/ covering mcp-shared extraction, per-component versioning, manifest v2, npm workspaces, CI pipeline design. Zod schemas serve as implicit API specs. No ADRs for pre-v2.3.0 decisions (agent structure, skill format, hook design).",
+      "recommendation": "Add ADR for project-oversight-mcp and activity tracking architecture. Consider formal schema for component-versions.json.",
+      "riskIfIgnored": "Future decisions may lack documented rationale"
+    },
+    "projectDocs": {
+      "score": 7,
+      "status": "good",
+      "topFinding": "23 CHANGELOG entries, 5 ADRs, 4 GitHub releases. Per-MCP-server CHANGELOG.md files (11 total). pm-dashboard.json tracks 36 tasks across 16 assessments. Auto-memory preserves cross-session context.",
+      "recommendation": "Create missing GitHub releases for v1.1.0-v2.2.0. Add retrospective docs after major milestones.",
+      "riskIfIgnored": "Historical context gaps between changelog and GitHub releases"
+    },
+    "progress": {
+      "score": 10,
+      "status": "excellent",
+      "topFinding": "Hello Protocol deployed across 80 tools (11 MCP servers + 20 skills + 49 agents). Color indicators on all greetings. Protocol documentation added. /greeting skill added: surveys all installed MCP servers, agents, and skills — generates health report. v2.5.0, v2.6.0, and v2.6.1 released.",
+      "recommendation": "Continue with remaining recommendations: JSDoc for mcp-shared, missing GitHub releases, benchmark SLA enforcement.",
+      "riskIfIgnored": "No critical gaps remaining"
+    }
+  },
+  "tasks": [
+    {
+      "id": "t37",
+      "title": "Add project-oversight-mcp to CI build and test matrices",
+      "status": "done",
+      "priority": 1,
+      "impact": "high",
+      "effort": "low",
+      "expert": "devops",
+      "quadrant": "quick-win"
+    },
+    {
+      "id": "t38",
+      "title": "Fix CORS wildcard in serve.ts (replace * with origin validation)",
+      "status": "done",
+      "priority": 2,
+      "impact": "high",
+      "effort": "low",
+      "expert": "security",
+      "quadrant": "quick-win"
+    },
+    {
+      "id": "t39",
+      "title": "Wire MetricsCollector.recordCall() into registerTrackedToolHandler",
+      "status": "done",
+      "priority": 3,
+      "impact": "medium",
+      "effort": "low",
+      "expert": "monitoring",
+      "quadrant": "quick-win"
+    },
+    {
+      "id": "t40",
+      "title": "Redesign multi-project dashboard HTML with proper layout and UX",
+      "status": "done",
+      "priority": 4,
+      "impact": "high",
+      "effort": "high",
+      "expert": "uiux",
+      "quadrant": "major-project"
+    },
+    {
+      "id": "t41",
+      "title": "Make npm audit fail CI on high-severity CVEs",
+      "status": "done",
+      "priority": 5,
+      "impact": "medium",
+      "effort": "low",
+      "expert": "security",
+      "quadrant": "quick-win"
+    },
+    {
+      "id": "t42",
+      "title": "Update TOOLS-INDEX.md Quick Stats table (stale counts)",
+      "status": "done",
+      "priority": 6,
+      "impact": "low",
+      "effort": "low",
+      "expert": "documentation",
+      "quadrant": "fill-in"
+    },
+    {
+      "id": "t43",
+      "title": "Add /greeting skill — health survey for all installed tools",
+      "status": "done",
+      "priority": 7,
+      "impact": "medium",
+      "effort": "low",
+      "expert": "product",
+      "quadrant": "quick-win"
+    }
+  ],
+  "risks": [],
+  "technicalDebt": [
+    {
+      "id": "d9",
+      "item": "19 changelog versions (v1.1.0-v2.2.0) have no GitHub release",
+      "category": "process",
+      "impact": "low",
+      "effort": "hours",
+      "interestRate": "stable"
+    }
+  ],
+  "history": [
+    {
+      "date": "2026-02-20T12:00:00Z",
+      "scores": { "qa": 4, "uiux": 6, "security": 5, "devops": 4, "networking": 5, "development": 7, "architecture": 6, "product": 8, "api": 8, "monitoring": 2, "database": 5, "performance": 5, "documentation": 8, "specifications": 0, "projectDocs": 0, "progress": 0 }
+    },
+    {
+      "date": "2026-02-20T14:00:00Z",
+      "scores": { "qa": 5, "uiux": 6, "security": 6, "devops": 7, "networking": 5, "development": 8, "architecture": 6, "product": 8, "api": 8, "monitoring": 2, "database": 5, "performance": 5, "documentation": 8, "specifications": 0, "projectDocs": 0, "progress": 0 }
+    },
+    {
+      "date": "2026-02-20T17:00:00Z",
+      "scores": { "qa": 7, "uiux": 7, "security": 7, "devops": 7, "networking": 7, "development": 8, "architecture": 7, "product": 8, "api": 8, "monitoring": 6, "database": 8, "performance": 7, "documentation": 8, "specifications": 0, "projectDocs": 0, "progress": 0 }
+    },
+    {
+      "date": "2026-02-20T19:00:00Z",
+      "scores": { "qa": 7, "uiux": 7, "security": 8, "devops": 8, "networking": 7, "development": 9, "architecture": 7, "product": 8, "api": 8, "monitoring": 8, "database": 8, "performance": 8, "documentation": 8, "specifications": 0, "projectDocs": 0, "progress": 0 }
+    },
+    {
+      "date": "2026-02-20T20:00:00Z",
+      "scores": { "qa": 4, "uiux": 7, "security": 6, "devops": 5, "networking": 7, "development": 5, "architecture": 5, "product": 8, "api": 8, "monitoring": 6, "database": 8, "performance": 7, "documentation": 8, "specifications": 0, "projectDocs": 0, "progress": 0 }
+    },
+    {
+      "date": "2026-02-21T06:30:00Z",
+      "scores": { "qa": 7, "uiux": 7, "security": 8, "devops": 7, "networking": 7, "development": 7, "architecture": 8, "product": 8, "api": 8, "monitoring": 6, "database": 8, "performance": 7, "documentation": 8, "specifications": 0, "projectDocs": 0, "progress": 0 }
+    },
+    {
+      "date": "2026-02-21T07:00:00Z",
+      "scores": { "qa": 8, "uiux": 7, "security": 8, "devops": 8, "networking": 7, "development": 8, "architecture": 8, "product": 8, "api": 8, "monitoring": 7, "database": 8, "performance": 7, "documentation": 8, "specifications": 0, "projectDocs": 0, "progress": 0 }
+    },
+    {
+      "date": "2026-02-21T08:00:00Z",
+      "scores": { "qa": 8, "uiux": 8, "security": 8, "devops": 8, "networking": 8, "development": 8, "architecture": 8, "product": 8, "api": 8, "monitoring": 8, "database": 8, "performance": 8, "documentation": 8, "specifications": 0, "projectDocs": 0, "progress": 0 }
+    },
+    {
+      "date": "2026-02-21T10:00:00Z",
+      "scores": { "qa": 8, "uiux": 8, "security": 8, "devops": 8, "networking": 8, "development": 8, "architecture": 8, "product": 8, "api": 8, "monitoring": 8, "database": 8, "performance": 8, "documentation": 8, "specifications": 5, "projectDocs": 5, "progress": 7 }
+    },
+    {
+      "date": "2026-02-21T11:00:00Z",
+      "scores": { "qa": 8, "uiux": 8, "security": 8, "devops": 8, "networking": 8, "development": 8, "architecture": 8, "product": 8, "api": 8, "monitoring": 8, "database": 8, "performance": 8, "documentation": 8, "specifications": 5, "projectDocs": 5, "progress": 8 }
+    },
+    {
+      "date": "2026-02-20T13:00:00Z",
+      "scores": { "qa": 8, "uiux": 8, "security": 8, "devops": 9, "networking": 8, "development": 8, "architecture": 8, "product": 9, "api": 8, "monitoring": 8, "database": 8, "performance": 8, "documentation": 8, "specifications": 5, "projectDocs": 5, "progress": 9 }
+    },
+    {
+      "date": "2026-02-20T14:00:00Z",
+      "scores": { "qa": 9, "uiux": 8, "security": 8, "devops": 9, "networking": 8, "development": 9, "architecture": 9, "product": 9, "api": 8, "monitoring": 8, "database": 8, "performance": 8, "documentation": 8, "specifications": 7, "projectDocs": 7, "progress": 9 }
+    },
+    {
+      "date": "2026-02-20T15:00:00Z",
+      "scores": { "qa": 9, "uiux": 8, "security": 8, "devops": 9, "networking": 8, "development": 9, "architecture": 9, "product": 9, "api": 8, "monitoring": 8, "database": 8, "performance": 8, "documentation": 8, "specifications": 7, "projectDocs": 7, "progress": 10 }
+    },
+    {
+      "date": "2026-02-20T16:00:00Z",
+      "scores": { "qa": 9, "uiux": 8, "security": 8, "devops": 10, "networking": 8, "development": 9, "architecture": 9, "product": 9, "api": 8, "monitoring": 8, "database": 8, "performance": 9, "documentation": 9, "specifications": 7, "projectDocs": 7, "progress": 10 }
+    },
+    {
+      "date": "2026-02-20T18:00:00Z",
+      "scores": { "qa": 9, "uiux": 8, "security": 8, "devops": 10, "networking": 8, "development": 9, "architecture": 9, "product": 9, "api": 8, "monitoring": 9, "database": 8, "performance": 9, "documentation": 9, "specifications": 7, "projectDocs": 7, "progress": 10 }
+    },
+    {
+      "date": "2026-02-20T19:00:00Z",
+      "scores": { "qa": 9, "uiux": 6, "security": 8, "devops": 9, "networking": 8, "development": 9, "architecture": 9, "product": 9, "api": 8, "monitoring": 9, "database": 8, "performance": 9, "documentation": 9, "specifications": 7, "projectDocs": 7, "progress": 9 }
+    },
+    {
+      "date": "2026-02-20T20:30:00Z",
+      "scores": { "qa": 9, "uiux": 8, "security": 9, "devops": 10, "networking": 8, "development": 9, "architecture": 9, "product": 9, "api": 8, "monitoring": 10, "database": 8, "performance": 9, "documentation": 10, "specifications": 7, "projectDocs": 7, "progress": 10 }
+    },
+    {
+      "date": "2026-02-21T14:00:00Z",
+      "scores": { "qa": 9, "uiux": 9, "security": 9, "devops": 10, "networking": 8, "development": 9, "architecture": 9, "product": 9, "api": 8, "monitoring": 10, "database": 8, "performance": 9, "documentation": 10, "specifications": 7, "projectDocs": 7, "progress": 10 }
+    },
+    {
+      "date": "2026-02-21T18:00:00Z",
+      "scores": { "qa": 9, "uiux": 9, "security": 9, "devops": 10, "networking": 8, "development": 9, "architecture": 9, "product": 9, "api": 9, "monitoring": 10, "database": 8, "performance": 9, "documentation": 10, "specifications": 7, "projectDocs": 7, "progress": 10 }
+    },
+    {
+      "date": "2026-02-21T19:00:00Z",
+      "scores": { "qa": 9, "uiux": 9, "security": 9, "devops": 10, "networking": 8, "development": 9, "architecture": 9, "product": 9, "api": 9, "monitoring": 10, "database": 8, "performance": 9, "documentation": 10, "specifications": 7, "projectDocs": 7, "progress": 10 }
+    },
+    {
+      "date": "2026-03-14T12:00:00Z",
+      "scores": { "qa": 9, "uiux": 9, "security": 9, "devops": 10, "networking": 8, "development": 9, "architecture": 9, "product": 9, "api": 9, "monitoring": 10, "database": 8, "performance": 9, "documentation": 10, "specifications": 7, "projectDocs": 8, "progress": 10 }
+    }
+  ]
+}

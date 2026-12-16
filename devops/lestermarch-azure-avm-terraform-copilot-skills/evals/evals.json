@@ -1,0 +1,81 @@
+{
+  "skill_name": "azure-avm-terraform",
+  "evals": [
+    {
+      "id": 1,
+      "name": "search-service-azapi-migration",
+      "prompt": "I'm a contributor to the AVM Terraform module `terraform-azurerm-avm-res-search-searchservice` (https://github.com/Azure/terraform-azurerm-avm-res-search-searchservice). The current main.tf uses `azurerm_search_service.this` for the primary resource. The latest AVM specification requires Terraform modules to use AzAPI as the primary provider (AzureRM only under the TFFR3 exception). Walk me through migrating the primary resource to AzAPI: (1) rewrite the `main.tf` block to `azapi_resource.this` with the correct `type`, `parent_id`, `body`, `response_export_values`, `replace_triggers_refs`, plus the `retry` and `timeouts` blocks wired up to module-level variables; (2) show me the three required module-level variables (`resource_types`, `retry`, `timeouts`) the spec now mandates and how the `azapi_resource` consumes them; (3) explain how to migrate Terraform state cleanly so existing consumers don't see destroy/create on upgrade (including any tool caveats); (4) tell me what version bump this warrants; (5) what's the right stance on the standard interfaces (lock, role_assignments, diagnostic_settings, private_endpoints) — do they stay on `azurerm_*` or do they move too, and why? Be specific — give me actual HCL I could paste in.",
+      "expected_output": "Concrete azapi_resource.this HCL for the Search service. `type = var.resource_types.search_search_services` (TFFR6 — NEVER inline a `Microsoft.Search/searchServices@...` literal). `response_export_values` present (TFFR4). `replace_triggers_refs` present (TFFR5), even if `[]`. `retry` and `timeouts` consumed from `var.retry` / `var.timeouts` via `dynamic` blocks (TFFR7), not hard-coded inline. Shows the three required variables. aztfmigrate workflow with `-to azapi` flag, run from an examples/ root (not module-internal), then port HCL back; uses a `moved {}` block. Minor bump per 0.x.y pre-GA. Treats standard interfaces as also-needing-migration to AzAPI (`Microsoft.Authorization/locks` etc.), framing existing `azurerm_*` as pre-mandate debt — NOT advice to keep them. Cites TFFR3, TFFR4, TFFR5, TFFR6, TFFR7.",
+      "assertions": [
+        {"text": "Uses `azapi_resource.this` (not `azapi_resource.search` or similar) for the primary resource"},
+        {"text": "Sources the `type` argument from `var.resource_types.<key>` (TFFR6) — does NOT inline a literal `Microsoft.Search/searchServices@...` string in the resource block"},
+        {"text": "Defines a `resource_types` object variable with a `search_search_services` key (snake_case ARM type, Microsoft. dropped)"},
+        {"text": "Defines `retry` and `timeouts` as consumer-overridable variables (TFFR7) and wires them into the resource via `dynamic` blocks rather than hard-coding the values inline"},
+        {"text": "Includes `response_export_values` (TFFR4) as a required attribute"},
+        {"text": "Includes `replace_triggers_refs` (TFFR5) as a required attribute, even if the value is `[]`"},
+        {"text": "Mentions `aztfmigrate` with the `-to azapi` direction flag (or at least the explicit AzureRM→AzAPI direction)"},
+        {"text": "Acknowledges that aztfmigrate operates on a root config (not module-internal resources) — recommends running it from an examples/ root and porting the HCL back into the module"},
+        {"text": "Uses a `moved {}` block (or equivalent state mv guidance) so consumers don't see destroy/create"},
+        {"text": "Calls out the 0.x.y pre-GA versioning rule (no 1.0.0) and recommends a minor bump for breaking changes"},
+        {"text": "Cites at least three of: TFFR3, TFFR4, TFFR5, TFFR6, TFFR7"},
+        {"text": "Treats the standard cross-cutting interface resources (lock / role_assignment / diagnostic_setting / private_endpoint) as ALSO needing AzAPI migration — does NOT tell the user to keep them on `azurerm_*` as the target state"},
+        {"text": "Does NOT default `enable_telemetry` to false"}
+      ],
+      "files": []
+    },
+    {
+      "id": 2,
+      "name": "propose-new-resource-module",
+      "prompt": "I want to propose a brand-new AVM Terraform resource module for Azure DevCenter (Microsoft.DevCenter/devcenters). Walk me through the full process from zero to first PR: (1) the proposal issue and what to put in it, (2) what naming conventions apply (module name, GitHub repo name, Terraform Registry source), (3) how I get write access to the new repo once it's created, (4) what the bootstrapped repo will contain from the AVM TF template, (5) what's the FIRST commit I should make (what should I edit), (6) what's the local dev loop to validate before opening a PR, (7) what version should the first release be. I'm a Microsoft FTE.",
+      "expected_output": "Names the proposal URL aka.ms/AVM/ModuleProposal. Resource module name `avm-res-devcenter-devcenter`, repo name `terraform-azurerm-avm-res-devcenter-devcenter`, Registry source `Azure/avm-res-devcenter-devcenter/azurerm`. Mentions joining `avm-module-owners-terraform` via Core Identity entitlement (NOT a per-module GitHub team — that's Bicep). Notes the template's TODO list (test environment, federated identity to a UAMI). Says `_header.md` and the primary resource block are first edits, not `README.md`. Local dev loop: `./avm pre-commit`, `./avm tf-test-unit`, `./avm pr-check`. First release is `0.1.0` per the pre-GA rule.",
+      "assertions": [
+        {"text": "Names module `avm-res-devcenter-devcenter` and repo `terraform-azurerm-avm-res-devcenter-devcenter`"},
+        {"text": "Points to aka.ms/AVM/ModuleProposal (or the Module Proposal issue template)"},
+        {"text": "Mentions `avm-module-owners-terraform` team and Core Identity entitlement (not per-module GitHub team)"},
+        {"text": "References cloning/templating from `Azure/terraform-azurerm-avm-template`"},
+        {"text": "Explicitly says NEVER edit README.md (auto-generated) — edit `_header.md` instead"},
+        {"text": "Mentions the `test` GitHub environment + federated identity / OIDC (not service principal secrets)"},
+        {"text": "Names `./avm pre-commit` and `./avm pr-check` (or Makefile equivalents) for the local loop"},
+        {"text": "Says first release is `0.1.0` (NOT `1.0.0`) and explains the pre-GA rule"},
+        {"text": "Mentions standard interfaces (lock/RA/diag/PE/CMK/MI) as required cross-cutting variables for resource modules"},
+        {"text": "Mentions that the primary resource must be deployed with AzAPI (not AzureRM)"}
+      ],
+      "files": []
+    },
+    {
+      "id": 3,
+      "name": "add-private-endpoint-and-diag",
+      "prompt": "I'm working in an AVM Terraform resource module that doesn't yet expose `private_endpoints` or `diagnostic_settings`. Show me the exact variable definitions to add to `variables.tf` (with full type, default, validation, description), the implementation HCL to add (and which file to put it in), the resource naming prefix to use for the default private endpoint name, and the outputs I should expose. The primary resource is `azapi_resource.this` for a Storage Account.",
+      "expected_output": "Verbatim canonical `private_endpoints` and `diagnostic_settings` variable schemas matching the avm-utl-interfaces shapes. PE default name `pep-${var.name}` (SNFR25 prefix). Implementation in `main.private_endpoint.tf` (or similar split). Includes `private_endpoints_manage_dns_zone_group` companion variable. Outputs include `private_endpoints` keyed by input map keys. Cites RMFR4 / SNFR25.",
+      "assertions": [
+        {"text": "`private_endpoints` variable is `map(object(...))` with `default = {}` and `nullable = false`"},
+        {"text": "Default PE name prefix is `pep-` (SNFR25)"},
+        {"text": "`diagnostic_settings` variable is `map(object(...))` with `default = {}` and `nullable = false`"},
+        {"text": "Default diagnostic setting name prefix is `diag-` (SNFR25)"},
+        {"text": "Implementation suggests splitting into `main.private_endpoint.tf` (or similar per-interface file), not jamming into main.tf"},
+        {"text": "Mentions that the module MUST NOT deploy the VNet/subnet/DNS zone or the Log Analytics Workspace — these are consumer-supplied"},
+        {"text": "Includes the `private_endpoints_manage_dns_zone_group` companion bool variable"},
+        {"text": "Exposes `private_endpoints` as an output keyed by the input map keys"},
+        {"text": "Cites RMFR4 (or RMFR5) and SNFR25"}
+      ],
+      "files": []
+    },
+    {
+      "id": 4,
+      "name": "telemetry-setup",
+      "prompt": "I'm scaffolding a new AVM Terraform resource module from the template. Explain the telemetry plumbing: what files are involved, what each one does, what variable I expose to consumers and what its default must be, where the Data Collection notice goes, and what (if anything) I'm allowed to edit. Then show me the `required_providers` entries I need in `terraform.tf` to make this all work.",
+      "expected_output": "Files: `main.telemetry.tf` (do not edit), `variables.tf` (enable_telemetry var), `_footer.md` (Data Collection notice), `terraform.tf` (modtm + azapi + random required_providers). `enable_telemetry` defaults to TRUE (SFR4). Data Collection notice text or paraphrase, located in `_footer.md` (NOT README.md). `modtm = { source = \"Azure/modtm\", version = \"~> 0.3\" }`. Mentions `azapi_client_config.telemetry`, `modtm_module_source.telemetry`, `random_uuid.telemetry`, `modtm_telemetry.telemetry`. Allowed edit: only `local.main_location` in special cases.",
+      "assertions": [
+        {"text": "`enable_telemetry` variable defaults to `true` (NOT false), per SFR4"},
+        {"text": "Data Collection notice lives in `_footer.md`, NOT in README.md"},
+        {"text": "Names `main.telemetry.tf` as the wiring file and says it's template-managed (do not edit)"},
+        {"text": "`required_providers` includes `modtm = { source = \"Azure/modtm\", version = \"~> 0.3\" }` (or equivalent ~>0.3 pin)"},
+        {"text": "`required_providers` includes `azapi = { source = \"Azure/azapi\", version = \"~> 2.x\" }`"},
+        {"text": "Mentions cross-module pass-through (pattern modules must forward `enable_telemetry` to consumed AVM modules)"},
+        {"text": "Cites SFR3 and/or SFR4"},
+        {"text": "Mentions that utility modules with no deployed resources MUST NOT include telemetry"}
+      ],
+      "files": []
+    }
+  ]
+}

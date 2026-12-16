@@ -1,0 +1,20 @@
+atomVersion: 3
+id: rate-limiting.rule-return-429-retry-after
+title: Signal limits with 429 and Retry-After
+type: decision-rule
+layer: 1
+skill: security/rate-limiting
+rule: |
+  When a client exceeds the limit, respond `429 Too Many Requests` with a
+  `Retry-After` header (and optionally `RateLimit-*` headers), never a generic 500
+  or a silent drop.
+why: |
+  A correct 429 plus `Retry-After` tells well-behaved clients exactly when to retry,
+  keeps error dashboards clean, and avoids leaking whether the limit was internal or
+  a crash.
+versions:
+  php: ">=7.4"
+tags: [rate-limiting, throttling, http, http-429, retry-after]
+confidence: high
+human-reviewed: true
+compile-target: references/core.md

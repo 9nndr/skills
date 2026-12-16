@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>agent-browser-agent-builder — Manuel d'utilisation | Claude Skills Collection</title>
+<meta name="description" content="Construction d'agents de navigation web autonomes incluant scraping intelligent, interaction DOM et gestion de sessions.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0a0a0f;--bg-card:#12121a;--border:#1e1e30;--text:#e4e4ed;--text-muted:#8888a0;--text-dim:#555570;--accent:#7c5cfc;--accent-light:#9b7fff;--green:#34d399;--cyan:#22d3ee}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Inter',-apple-system,sans-serif;background:var(--bg);color:var(--text);line-height:1.7}
+a{color:var(--accent-light)}
+nav{position:sticky;top:0;z-index:50;padding:1rem 2rem;background:rgba(10,10,15,.85);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:1rem}
+.nav-brand{font-weight:800;color:var(--text);text-decoration:none}.nav-brand span{color:var(--accent-light)}
+.nav-links{display:flex;gap:1.5rem;list-style:none;flex-wrap:wrap}
+.nav-links a{color:var(--text-muted);text-decoration:none;font-size:.875rem;font-weight:500}.nav-links a:hover{color:var(--text)}
+main{max-width:880px;margin:0 auto;padding:2.5rem 1.5rem 5rem}
+.badge{display:inline-flex;align-items:center;gap:.4rem;font-size:.78rem;font-weight:600;padding:.25rem .7rem;border-radius:999px;border:1px solid var(--border);background:var(--bg-card);color:var(--text-muted)}
+h1.skill-title{font-size:2.2rem;font-weight:800;margin:.8rem 0 .4rem;font-family:'JetBrains Mono',monospace}
+.lead{color:var(--text-muted);font-size:1.05rem;margin-bottom:1.5rem}
+.panel{background:var(--bg-card);border:1px solid var(--border);border-radius:14px;padding:1.4rem 1.6rem;margin:1.2rem 0}
+.panel h2{font-size:1.05rem;margin-bottom:.8rem;color:var(--accent-light)}
+.triggers{display:flex;flex-wrap:wrap;gap:.5rem}
+.trigger{font-family:'JetBrains Mono',monospace;font-size:.78rem;padding:.3rem .65rem;border-radius:8px;background:rgba(124,92,252,.12);border:1px solid rgba(124,92,252,.3);color:var(--accent-light)}
+.invoke{font-family:'JetBrains Mono',monospace;background:#0d0d14;border:1px solid var(--border);border-radius:10px;padding:.8rem 1rem;color:var(--green);font-size:.9rem;overflow-x:auto}
+article.manual{margin-top:2.5rem}
+article.manual h1{font-size:1.7rem;margin:2rem 0 1rem;padding-bottom:.5rem;border-bottom:1px solid var(--border)}
+article.manual h2{font-size:1.35rem;margin:2rem 0 .8rem;color:var(--accent-light)}
+article.manual h3{font-size:1.1rem;margin:1.5rem 0 .6rem}
+article.manual p{margin:.8rem 0;color:var(--text)}
+article.manual ul,article.manual ol{margin:.8rem 0 .8rem 1.5rem}
+article.manual li{margin:.3rem 0}
+article.manual code{font-family:'JetBrains Mono',monospace;font-size:.85em;background:rgba(124,92,252,.12);padding:.15em .4em;border-radius:5px;color:var(--accent-light)}
+article.manual pre{background:#0d0d14;border:1px solid var(--border);border-radius:12px;padding:1.1rem 1.3rem;overflow-x:auto;margin:1rem 0}
+article.manual pre code{background:none;padding:0;color:#c8c8d8;font-size:.83rem;line-height:1.6}
+article.manual table{width:100%;border-collapse:collapse;margin:1rem 0;font-size:.9rem}
+article.manual th,article.manual td{border:1px solid var(--border);padding:.5rem .8rem;text-align:left}
+article.manual th{background:var(--bg-card);color:var(--accent-light)}
+article.manual blockquote{border-left:3px solid var(--accent);padding:.4rem 1rem;margin:1rem 0;color:var(--text-muted);background:var(--bg-card);border-radius:0 10px 10px 0}
+article.manual hr{border:none;border-top:1px solid var(--border);margin:2rem 0}
+footer{border-top:1px solid var(--border);padding:2rem;text-align:center;color:var(--text-dim);font-size:.85rem}
+/* catalogue */
+.search{width:100%;padding:.9rem 1.2rem;border-radius:12px;border:1px solid var(--border);background:var(--bg-card);color:var(--text);font-size:1rem;margin:1.5rem 0;outline:none}
+.search:focus{border-color:var(--accent)}
+.cat-section{margin:2.2rem 0}
+.cat-title{font-size:1.2rem;font-weight:700;margin-bottom:1rem;display:flex;align-items:center;gap:.5rem}
+.cat-count{font-size:.78rem;color:var(--text-dim);font-weight:500}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:.8rem}
+.card{display:block;background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:1rem 1.1rem;text-decoration:none;transition:all .15s}
+.card:hover{border-color:var(--accent);transform:translateY(-2px)}
+.card .name{font-family:'JetBrains Mono',monospace;font-size:.88rem;font-weight:600;color:var(--text);margin-bottom:.3rem}
+.card .desc{font-size:.8rem;color:var(--text-muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.hidden{display:none}
+/* copy blocks */
+.cmd-block{position:relative;margin:.6rem 0}
+.cmd-block .invoke{padding-right:5.2rem;white-space:pre-wrap;word-break:break-all}
+.cmd-label{font-size:.72rem;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--text-dim);margin-bottom:.3rem}
+.copy-btn{position:absolute;top:.5rem;right:.5rem;background:var(--bg-card);border:1px solid var(--border);color:var(--text-muted);font-size:.72rem;font-weight:600;padding:.3rem .7rem;border-radius:7px;cursor:pointer;font-family:'Inter',sans-serif;transition:all .15s}
+.copy-btn:hover{border-color:var(--accent);color:var(--text)}
+.copy-btn.ok{border-color:var(--green);color:var(--green)}
+</style>
+</head>
+<body>
+<nav><a class="nav-brand" href="../index.html">Claude <span>Skills</span></a><ul class="nav-links"><li><a href="./index.html">Manuels</a></li><li><a href="./usecases.html">Cas d'usage</a></li><li><a href="../index.html">Accueil</a></li><li><a href="https://github.com/vantaflow/claude-skills-collection" target="_blank">GitHub</a></li></ul></nav>
+<main>
+<span class="badge">🤖 Agents IA</span>
+<h1 class="skill-title">agent-browser-agent-builder</h1>
+<p class="lead">Construction d'agents de navigation web autonomes incluant scraping intelligent, interaction DOM et gestion de sessions.</p>
+
+
+
+<div class="panel">
+<h2>⚡ Installation &amp; lancement en 1 commande</h2>
+<p style="color:var(--text-muted);font-size:.9rem;margin-bottom:.8rem">Copiez-collez dans votre terminal : le skill s'installe dans <code style="font-family:'JetBrains Mono',monospace;font-size:.82em">~/.claude/skills</code> et Claude Code se lance directement dessus.</p>
+<div class="cmd-label">macOS / Linux</div>
+<div class="cmd-block"><div class="invoke">curl -fsSL https://raw.githubusercontent.com/vantaflow/claude-skills-collection/main/install.sh | sh -s -- agent-browser-agent-builder --launch</div><button class="copy-btn">Copier</button></div>
+<div class="cmd-label" style="margin-top:.8rem">Windows (PowerShell)</div>
+<div class="cmd-block"><div class="invoke">iex &quot;&amp; { $(iwr -useb https://raw.githubusercontent.com/vantaflow/claude-skills-collection/main/install.ps1) } agent-browser-agent-builder -Launch&quot;</div><button class="copy-btn">Copier</button></div>
+</div>
+
+<div class="panel">
+<h2>🚀 Déjà installé ?</h2>
+<div class="cmd-block"><div class="invoke">claude &quot;/agent-browser-agent-builder&quot;</div><button class="copy-btn">Copier</button></div>
+<p style="margin-top:.8rem;color:var(--text-muted);font-size:.9rem">Ou tapez <code style="font-family:'JetBrains Mono',monospace;font-size:.82em">/agent-browser-agent-builder</code> dans une session Claude Code, ou décrivez simplement votre besoin — le skill se déclenche automatiquement via le <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/agent-skills/skill-router">skill-router</a>.</p>
+</div>
+
+<div class="panel"><h2>🔑 Déclencheurs automatiques</h2><p style="color:var(--text-muted);font-size:.9rem;margin-bottom:.8rem">Le skill s'active automatiquement quand votre demande contient :</p><div class="triggers"><span class="trigger">browser agent</span><span class="trigger">agent navigateur</span><span class="trigger">agent web autonome</span><span class="trigger">Puppeteer agent</span><span class="trigger">Playwright agent. Also triggers on</span></div></div>
+
+<div class="panel">
+<h2>📦 Installation manuelle</h2>
+<div class="cmd-block"><div class="invoke">git clone https://github.com/vantaflow/claude-skills-collection.git
+cp -r claude-skills-collection/skills/agent-browser-agent-builder ~/.claude/skills/</div><button class="copy-btn">Copier</button></div>
+<p style="margin-top:.8rem;color:var(--text-muted);font-size:.9rem">Payload du plugin : <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/skills/agent-browser-agent-builder" target="_blank">skills/agent-browser-agent-builder</a> · source éditable : <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/agent-skills/browser-agent-builder" target="_blank">agent-skills/browser-agent-builder</a></p>
+</div>
+
+<article class="manual">
+<h1 style="margin-top:2.5rem">📖 Manuel</h1>
+<h1>Browser Agent Builder</h1>
+<h2>1. Choisir le framework</h2>
+<table><thead><tr><th>Critère</th><th>Playwright</th><th>Puppeteer</th><th>Selenium</th></tr></thead><tbody><tr><td>Multi-navigateur</td><td>✅ Chromium, Firefox, WebKit</td><td>❌ Chrome/Edge uniquement</td><td>✅ tous</td></tr><tr><td>Auto-wait natif</td><td>✅</td><td>❌ (manuel)</td><td>❌ (manuel)</td></tr><tr><td>Interception réseau</td><td>✅ <code>route()</code></td><td>✅ <code>setRequestInterception</code></td><td>❌ limité</td></tr><tr><td>Support mobile</td><td>✅ <code>devices</code> preset</td><td>❌</td><td>❌</td></tr><tr><td>Ecosystème / doc</td><td>Excellent (2024–2026)</td><td>Bon</td><td>Vieillissant</td></tr></tbody></table>
+<p><strong>Décision</strong> : Playwright par défaut sur tout nouveau projet. Puppeteer si contrainte Chrome-only ou lib existante. Selenium uniquement legacy/Java.</p>
+<pre><code class="lang-bash"># Installation Playwright (Node.js)
+npm init -y &amp;&amp; npm i -D playwright
+npx playwright install chromium   # ou --with-deps pour CI
+
+# Python
+pip install playwright &amp;&amp; playwright install chromium</code></pre>
+<h2>2. Architecture de l'agent</h2>
+<pre><code>┌───────────────────────────────────────────────┐
+│                  Orchestrateur                │
+│  (LLM : planifie, décide, retry si échec)     │
+└────────┬──────────────┬────────────┬──────────┘
+         │              │            │
+    Navigation      Extraction   Mémoire/État
+  (goto/click/fill) (DOM/vision) (cookies, historique)</code></pre>
+<p>Composants minimaux :</p>
+<ul>
+<li><strong>Navigator</strong> : wraps <code>page.goto / click / fill / keyboard</code></li>
+<li><strong>Extractor</strong> : <code>page.$eval</code>, <code>locator</code>, screenshot → LLM</li>
+<li><strong>SessionStore</strong> : persist cookies + localStorage sur disque</li>
+<li><strong>DecisionLoop</strong> : LLM reçoit DOM/screenshot, émet actions structurées</li>
+</ul>
+<h2>3. Implémenter l'interaction DOM robuste</h2>
+<pre><code class="lang-typescript">// Sélecteurs stables — ordre de préférence
+page.getByRole('button', { name: 'Valider' })      // 1er choix
+page.getByTestId('submit-btn')                      // 2e choix
+page.getByLabel('Email')                            // 3e choix
+page.locator('[data-id=&quot;checkout&quot;]')                // 4e choix
+// Jamais : page.locator('.css-1a2b3c')             // ❌ généré dynamiquement
+
+// Auto-wait + retry inclus dans Playwright — ne pas ajouter de sleep manuel
+await page.getByRole('button', { name: 'Valider' }).click()
+
+// Shadow DOM
+const shadow = page.locator('my-component').locator('pierce=button')
+
+// iFrame
+const frame = page.frameLocator('#checkout-iframe')
+await frame.getByLabel('Numéro carte').fill('4111111111111111')</code></pre>
+<h2>4. Intégrer la vision LLM (multimodal)</h2>
+<p>Utiliser les screenshots quand le DOM est insuffisant (canvas, interfaces riches, CAPTCHAs visuels lisibles).</p>
+<pre><code class="lang-typescript">import Anthropic from '@anthropic-ai/sdk'
+
+const client = new Anthropic()
+
+async function describePageAndAct(page: Page): Promise&lt;string&gt; {
+  const screenshot = await page.screenshot({ type: 'png' })
+  const b64 = screenshot.toString('base64')
+
+  const response = await client.messages.create({
+    model: 'claude-sonnet-4-6',
+    max_tokens: 512,
+    messages: [{
+      role: 'user',
+      content: [
+        { type: 'image', source: { type: 'base64', media_type: 'image/png', data: b64 } },
+        { type: 'text', text: 'Quelle action faut-il effectuer ensuite pour compléter le formulaire ?' }
+      ]
+    }]
+  })
+  return (response.content[0] as any).text
+}</code></pre>
+<p><strong>Règle</strong> : vision = fallback coûteux — toujours tenter le sélecteur DOM d'abord.</p>
+<h2>5. Gestion de session et authentification</h2>
+<pre><code class="lang-typescript">// Sauvegarder l'état de session après login
+await page.context().storageState({ path: 'session.json' })
+
+// Réutiliser à la session suivante
+const context = await browser.newContext({
+  storageState: 'session.json'
+})
+
+// TOTP (2FA) avec otplib
+import { totp } from 'otplib'
+const code = totp.generate(process.env.TOTP_SECRET!)
+await page.getByLabel('Code OTP').fill(code)</code></pre>
+<h2>6. Anti-détection — périmètre légal uniquement</h2>
+<pre><code class="lang-typescript">// Playwright : stealth via playwright-extra
+import { chromium } from 'playwright-extra'
+import StealthPlugin from 'puppeteer-extra-plugin-stealth'
+chromium.use(StealthPlugin())
+
+// Profil réaliste
+const context = await chromium.launchPersistentContext('', {
+  userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
+  viewport: { width: 1366, height: 768 },
+  locale: 'fr-FR',
+  timezoneId: 'Africa/Tunis'
+})
+
+// Délais humains : randomiser, ne jamais fixer
+const delay = (ms: number) =&gt; new Promise(r =&gt; setTimeout(r, ms))
+await delay(500 + Math.random() * 1000)</code></pre>
+<h2>7. Orchestration multi-pages et error recovery</h2>
+<pre><code class="lang-typescript">async function withRetry&lt;T&gt;(fn: () =&gt; Promise&lt;T&gt;, maxAttempts = 3): Promise&lt;T&gt; {
+  for (let i = 0; i &lt; maxAttempts; i++) {
+    try {
+      return await fn()
+    } catch (err) {
+      if (i === maxAttempts - 1) throw err
+      await page.screenshot({ path: `error_attempt_${i}.png` })
+      await page.reload()
+      await delay(2000)
+    }
+  }
+  throw new Error('unreachable')
+}
+
+// State machine simple
+type Step = 'login' | 'search' | 'extract' | 'done'
+let step: Step = 'login'
+while (step !== 'done') {
+  switch (step) {
+    case 'login':  await doLogin();  step = 'search'; break
+    case 'search': await doSearch(); step = 'extract'; break
+    case 'extract': await extract(); step = 'done'; break
+  }
+}</code></pre>
+<h2>8. Tests et monitoring</h2>
+<pre><code class="lang-typescript">// Playwright Test — test E2E du workflow critique
+import { test, expect } from '@playwright/test'
+
+test('workflow checkout complet', async ({ page }) =&gt; {
+  await page.goto('https://shop.example.com')
+  await page.getByRole('button', { name: 'Ajouter au panier' }).click()
+  await expect(page.getByText('1 article')).toBeVisible()
+})</code></pre>
+<pre><code class="lang-bash"># Lancer en CI (headless, reporters JUnit)
+npx playwright test --reporter=junit --output=results.xml</code></pre>
+<p>Monitoring : alerter si taux d'échec &gt; 5 % sur 1 h. Versionner les snapshots DOM avec des tests de régression sur les sélecteurs clés.</p>
+<h2>Anti-patterns / Pièges</h2>
+<ul>
+<li><strong><code>page.waitForTimeout(3000)</code></strong> — ne jamais utiliser de sleep fixe ; utiliser <code>waitForSelector</code> ou les auto-waits Playwright.</li>
+<li><strong>Sélecteurs sur classes CSS générées</strong> (<code>css-1x2y3z</code>) — ils changent à chaque build ; toujours utiliser <code>role</code>, <code>label</code>, <code>data-testid</code>.</li>
+<li><strong>Pas de gestion d'erreur sur les navigations</strong> — un réseau lent ou une redirection inattendue fait planter silencieusement. Toujours <code>try/catch</code> + screenshot.</li>
+<li><strong>Scraper sans robots.txt check</strong> — vérifier <code>GET /robots.txt</code> avant d'automatiser et respecter les <code>Crawl-delay</code>.</li>
+<li><strong>Screenshots en fin de workflow uniquement</strong> — capturer à chaque étape critique (avant/après form submit, après login, à chaque page nouvelle).</li>
+<li><strong>Ouvrir un nouveau contexte pour chaque requête</strong> — coûteux ; réutiliser <code>BrowserContext</code> et changer seulement les cookies/state.</li>
+<li><strong>Stocker des credentials en clair dans le code</strong> — utiliser <code>.env</code> + <code>dotenv</code>, ne jamais commit <code>session.json</code>.</li>
+</ul>
+<h2>Bonnes pratiques 2026</h2>
+<ul>
+<li>Playwright MCP (<code>@playwright/mcp</code>) permet à Claude d'appeler directement les outils de navigation — idéal pour les agents LLM-driven sans coder les sélecteurs.</li>
+<li>Préférer les <code>locator</code> chainables aux <code>$</code> / <code>$$</code> (deprecated dans les nouvelles versions).</li>
+<li>Pour le scraping à grande échelle : Crawlee (Node) ou Scrapy + Playwright (Python) &gt; code custom.</li>
+<li>Toujours isoler la logique de navigation de la logique métier pour faciliter les changements de sélecteurs sans modifier l'orchestrateur.</li>
+</ul>
+</article>
+</main>
+<footer>Fait par <a href="https://github.com/vantaflow" target="_blank">@vantaflow</a> — MIT License</footer>
+<script>
+document.querySelectorAll('.copy-btn').forEach(b=>b.addEventListener('click',()=>{
+  navigator.clipboard.writeText(b.previousElementSibling.textContent).then(()=>{
+    b.textContent='Copié ✓';b.classList.add('ok');
+    setTimeout(()=>{b.textContent='Copier';b.classList.remove('ok')},1800);
+  });
+}));
+</script>
+</body>
+</html>

@@ -1,0 +1,20 @@
+atomVersion: 3
+id: rate-limiting.rule-attempts-vs-middleware
+title: Use RateLimiter::attempt for non-HTTP hot paths
+type: decision-rule
+layer: 2
+skill: laravel/rate-limiting
+rule: |
+  For non-route hot paths (login attempts, a console command, a service method)
+  guard the action with `RateLimiter::attempt()` or `tooManyAttempts()` instead of
+  the HTTP throttle middleware.
+why: |
+  The throttle middleware only runs on routes, so protecting a method or command
+  requires calling the RateLimiter facade directly.
+versions:
+  framework:
+    laravel: ">=10.0"
+tags: [rate-limiting, ratelimiter, throttle]
+confidence: high
+human-reviewed: true
+compile-target: references/core.md

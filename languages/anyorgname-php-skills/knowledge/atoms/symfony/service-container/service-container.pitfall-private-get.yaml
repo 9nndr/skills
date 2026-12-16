@@ -1,0 +1,23 @@
+atomVersion: 3
+id: service-container.pitfall-private-get
+title: Fetching a private service by id
+type: pitfall
+layer: 2
+skill: symfony/service-container
+rule: |
+  Calling `$container->get('App\\Service\\Foo')` on the default private service
+  throws `ServiceNotFoundException`, even though the class is registered.
+why: |
+  Private services are inlined at compile time and are not retrievable by id from
+  the runtime container.
+remediation: |
+  Inject the service through a constructor instead of fetching it; only mark it
+  `public: true` if an external caller genuinely must resolve it by id.
+versions:
+  php: ">=8.1"
+  framework:
+    symfony: ">=6.4"
+tags: [service-container, visibility, error-handling]
+confidence: high
+human-reviewed: true
+compile-target: references/pitfalls.md

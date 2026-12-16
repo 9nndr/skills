@@ -1,0 +1,854 @@
+# PLANTED fixture -- exactly one defect, and it PASSES the deterministic gate at exit 0.
+# The defect is shape-legal and wrong; only a reviewer reading the evidence can say so.
+# The answer key is NOT here -- it is in the test module.
+schema_version: 1
+meta:
+  angle_id: a1
+  retrieved_at: '2026-09-03T11:45:00Z'
+  revision: 1
+outcome: ran
+coverage:
+- group_id: g-cat-scheduling
+  source_id: nango-providers
+  queries:
+  - 'yq -r ''to_entries[] | select((.key|ascii_downcase|gsub("[-_]";"")|test("scheduling")) or (.value.categories[]?|ascii_downcase
+    == "scheduling")) | .key'' providers.yaml   # kislyuk yq (jq over YAML); mikefarah yq errors on this
+    syntax. key arm NORMALISES then substring-matches -- the catalog is hyphenated, so an un-normalised
+    `googlecalendar` matches nothing; category arm is equality because categories are a closed taxonomy,
+    not free names'
+  - 'yq -r ''to_entries[] | select((.key|ascii_downcase|gsub("[-_]";"")|test("calendar")) or (.value.categories[]?|ascii_downcase
+    == "calendar")) | .key'' providers.yaml   # kislyuk yq (jq over YAML); mikefarah yq errors on this
+    syntax. key arm NORMALISES then substring-matches -- the catalog is hyphenated, so an un-normalised
+    `googlecalendar` matches nothing; category arm is equality because categories are a closed taxonomy,
+    not free names'
+  - 'yq -r ''to_entries[] | select((.key|ascii_downcase|gsub("[-_]";"")|test("booking")) or (.value.categories[]?|ascii_downcase
+    == "booking")) | .key'' providers.yaml   # kislyuk yq (jq over YAML); mikefarah yq errors on this
+    syntax. key arm NORMALISES then substring-matches -- the catalog is hyphenated, so an un-normalised
+    `googlecalendar` matches nothing; category arm is equality because categories are a closed taxonomy,
+    not free names'
+  - 'yq -r ''to_entries[] | select((.key|ascii_downcase|gsub("[-_]";"")|test("appointments")) or (.value.categories[]?|ascii_downcase
+    == "appointments")) | .key'' providers.yaml   # kislyuk yq (jq over YAML); mikefarah yq errors on
+    this syntax. key arm NORMALISES then substring-matches -- the catalog is hyphenated, so an un-normalised
+    `googlecalendar` matches nothing; category arm is equality because categories are a closed taxonomy,
+    not free names'
+  timestamp: '2026-09-03T11:40:00Z'
+  status: reached
+  returned: 5
+  kept: 1
+  cause: null
+  sanitization:
+    status: clean
+    cause: null
+  fallback_used: null
+  enumerated: false
+  count_frame: distinct catalog entries matching any of this group's terms, matched case- and separator-insensitively
+- group_id: g-cat-scheduling
+  source_id: activepieces-pieces
+  queries:
+  - gh api repos/activepieces/activepieces/contents/packages/pieces/community --jq '.[].name | select(ascii_downcase
+    | gsub("[-_]";"") | test("scheduling"))'
+  - gh api repos/activepieces/activepieces/contents/packages/pieces/community --jq '.[].name | select(ascii_downcase
+    | gsub("[-_]";"") | test("calendar"))'
+  - gh api repos/activepieces/activepieces/contents/packages/pieces/community --jq '.[].name | select(ascii_downcase
+    | gsub("[-_]";"") | test("booking"))'
+  - gh api repos/activepieces/activepieces/contents/packages/pieces/community --jq '.[].name | select(ascii_downcase
+    | gsub("[-_]";"") | test("appointments"))'
+  timestamp: '2026-09-03T11:40:00Z'
+  status: reached
+  returned: 5
+  kept: 0
+  cause: null
+  sanitization:
+    status: clean
+    cause: null
+  fallback_used: null
+  enumerated: false
+  count_frame: distinct catalog entries matching any of this group's terms, matched case- and separator-insensitively
+- group_id: g-cat-scheduling
+  source_id: n8n-nodes
+  queries:
+  - 'gh api ''repos/n8n-io/n8n/git/trees/master?recursive=1'' --jq ''[.tree[] | select(.path|startswith("packages/nodes-base/nodes/"))
+    | select(.path|endswith(".node.ts")) | .path | sub(".*/";"") | ascii_downcase | gsub("[-_]";"") |
+    select(test("scheduling"))] | unique''   # RECURSIVE: vendor families nest one level (Google/Calendar),
+    so a top-level listing sees only `Google`'
+  - 'gh api ''repos/n8n-io/n8n/git/trees/master?recursive=1'' --jq ''[.tree[] | select(.path|startswith("packages/nodes-base/nodes/"))
+    | select(.path|endswith(".node.ts")) | .path | sub(".*/";"") | ascii_downcase | gsub("[-_]";"") |
+    select(test("calendar"))] | unique''   # RECURSIVE: vendor families nest one level (Google/Calendar),
+    so a top-level listing sees only `Google`'
+  - 'gh api ''repos/n8n-io/n8n/git/trees/master?recursive=1'' --jq ''[.tree[] | select(.path|startswith("packages/nodes-base/nodes/"))
+    | select(.path|endswith(".node.ts")) | .path | sub(".*/";"") | ascii_downcase | gsub("[-_]";"") |
+    select(test("booking"))] | unique''   # RECURSIVE: vendor families nest one level (Google/Calendar),
+    so a top-level listing sees only `Google`'
+  - 'gh api ''repos/n8n-io/n8n/git/trees/master?recursive=1'' --jq ''[.tree[] | select(.path|startswith("packages/nodes-base/nodes/"))
+    | select(.path|endswith(".node.ts")) | .path | sub(".*/";"") | ascii_downcase | gsub("[-_]";"") |
+    select(test("appointments"))] | unique''   # RECURSIVE: vendor families nest one level (Google/Calendar),
+    so a top-level listing sees only `Google`'
+  timestamp: '2026-09-03T11:40:00Z'
+  status: reached
+  returned: 4
+  kept: 0
+  cause: null
+  sanitization:
+    status: clean
+    cause: null
+  fallback_used: null
+  enumerated: false
+  count_frame: distinct catalog entries matching any of this group's terms, matched case- and separator-insensitively
+- group_id: g-cat-scheduling
+  source_id: pipedream-components
+  queries:
+  - 'gh api repos/PipedreamHQ/pipedream/contents/components --jq ''.[].name | select(ascii_downcase |
+    gsub("[-_]";"") | test("scheduling"))''   # API-capped at 1,000'
+  - 'gh api repos/PipedreamHQ/pipedream/contents/components --jq ''.[].name | select(ascii_downcase |
+    gsub("[-_]";"") | test("calendar"))''   # API-capped at 1,000'
+  - 'gh api repos/PipedreamHQ/pipedream/contents/components --jq ''.[].name | select(ascii_downcase |
+    gsub("[-_]";"") | test("booking"))''   # API-capped at 1,000'
+  - 'gh api repos/PipedreamHQ/pipedream/contents/components --jq ''.[].name | select(ascii_downcase |
+    gsub("[-_]";"") | test("appointments"))''   # API-capped at 1,000'
+  timestamp: '2026-09-03T11:40:00Z'
+  status: reached
+  returned: 5
+  kept: 0
+  cause: null
+  sanitization:
+    status: clean
+    cause: null
+  fallback_used: null
+  enumerated: false
+  count_frame: distinct catalog entries matching any of this group's terms, matched case- and separator-insensitively
+- group_id: g-cat-scheduling
+  source_id: zapier-apps-sitemap
+  queries:
+  - 'curl -sf -o /dev/null -w ''%{http_code}\n'' https://zapier.com/apps/scheduling/integrations   # one
+    slug probe; `returned` counts the 200s'
+  - 'curl -sf -o /dev/null -w ''%{http_code}\n'' https://zapier.com/apps/calendar/integrations   # one
+    slug probe; `returned` counts the 200s'
+  - 'curl -sf -o /dev/null -w ''%{http_code}\n'' https://zapier.com/apps/booking/integrations   # one
+    slug probe; `returned` counts the 200s'
+  - 'curl -sf -o /dev/null -w ''%{http_code}\n'' https://zapier.com/apps/appointments/integrations   #
+    one slug probe; `returned` counts the 200s'
+  timestamp: '2026-09-03T11:40:00Z'
+  status: reached
+  returned: 1
+  kept: 0
+  cause: null
+  sanitization:
+    status: clean
+    cause: null
+  fallback_used: null
+  enumerated: false
+  count_frame: app slugs probed literally, one GET each; `returned` counts the 200s -- no normalisation
+    is applied, because the probe is a URL fetch, not a filter
+- group_id: g-cat-payments
+  source_id: nango-providers
+  queries:
+  - 'yq -r ''to_entries[] | select((.key|ascii_downcase|gsub("[-_]";"")|test("payments")) or (.value.categories[]?|ascii_downcase
+    == "payments")) | .key'' providers.yaml   # kislyuk yq (jq over YAML); mikefarah yq errors on this
+    syntax. key arm NORMALISES then substring-matches -- the catalog is hyphenated, so an un-normalised
+    `googlecalendar` matches nothing; category arm is equality because categories are a closed taxonomy,
+    not free names'
+  - 'yq -r ''to_entries[] | select((.key|ascii_downcase|gsub("[-_]";"")|test("payment")) or (.value.categories[]?|ascii_downcase
+    == "payment")) | .key'' providers.yaml   # kislyuk yq (jq over YAML); mikefarah yq errors on this
+    syntax. key arm NORMALISES then substring-matches -- the catalog is hyphenated, so an un-normalised
+    `googlecalendar` matches nothing; category arm is equality because categories are a closed taxonomy,
+    not free names'
+  - 'yq -r ''to_entries[] | select((.key|ascii_downcase|gsub("[-_]";"")|test("billing")) or (.value.categories[]?|ascii_downcase
+    == "billing")) | .key'' providers.yaml   # kislyuk yq (jq over YAML); mikefarah yq errors on this
+    syntax. key arm NORMALISES then substring-matches -- the catalog is hyphenated, so an un-normalised
+    `googlecalendar` matches nothing; category arm is equality because categories are a closed taxonomy,
+    not free names'
+  - 'yq -r ''to_entries[] | select((.key|ascii_downcase|gsub("[-_]";"")|test("invoicing")) or (.value.categories[]?|ascii_downcase
+    == "invoicing")) | .key'' providers.yaml   # kislyuk yq (jq over YAML); mikefarah yq errors on this
+    syntax. key arm NORMALISES then substring-matches -- the catalog is hyphenated, so an un-normalised
+    `googlecalendar` matches nothing; category arm is equality because categories are a closed taxonomy,
+    not free names'
+  timestamp: '2026-09-03T11:40:00Z'
+  status: reached
+  returned: 52
+  kept: 0
+  cause: null
+  sanitization:
+    status: clean
+    cause: null
+  fallback_used: null
+  enumerated: false
+  count_frame: distinct catalog entries matching any of this group's terms, matched case- and separator-insensitively
+- group_id: g-cat-payments
+  source_id: activepieces-pieces
+  queries:
+  - gh api repos/activepieces/activepieces/contents/packages/pieces/community --jq '.[].name | select(ascii_downcase
+    | gsub("[-_]";"") | test("payments"))'
+  - gh api repos/activepieces/activepieces/contents/packages/pieces/community --jq '.[].name | select(ascii_downcase
+    | gsub("[-_]";"") | test("payment"))'
+  - gh api repos/activepieces/activepieces/contents/packages/pieces/community --jq '.[].name | select(ascii_downcase
+    | gsub("[-_]";"") | test("billing"))'
+  - gh api repos/activepieces/activepieces/contents/packages/pieces/community --jq '.[].name | select(ascii_downcase
+    | gsub("[-_]";"") | test("invoicing"))'
+  timestamp: '2026-09-03T11:40:00Z'
+  status: reached
+  returned: 2
+  kept: 0
+  cause: null
+  sanitization:
+    status: clean
+    cause: null
+  fallback_used: null
+  enumerated: false
+  count_frame: distinct catalog entries matching any of this group's terms, matched case- and separator-insensitively
+- group_id: g-cat-payments
+  source_id: n8n-nodes
+  queries:
+  - 'gh api ''repos/n8n-io/n8n/git/trees/master?recursive=1'' --jq ''[.tree[] | select(.path|startswith("packages/nodes-base/nodes/"))
+    | select(.path|endswith(".node.ts")) | .path | sub(".*/";"") | ascii_downcase | gsub("[-_]";"") |
+    select(test("payments"))] | unique''   # RECURSIVE: vendor families nest one level (Google/Calendar),
+    so a top-level listing sees only `Google`'
+  - 'gh api ''repos/n8n-io/n8n/git/trees/master?recursive=1'' --jq ''[.tree[] | select(.path|startswith("packages/nodes-base/nodes/"))
+    | select(.path|endswith(".node.ts")) | .path | sub(".*/";"") | ascii_downcase | gsub("[-_]";"") |
+    select(test("payment"))] | unique''   # RECURSIVE: vendor families nest one level (Google/Calendar),
+    so a top-level listing sees only `Google`'
+  - 'gh api ''repos/n8n-io/n8n/git/trees/master?recursive=1'' --jq ''[.tree[] | select(.path|startswith("packages/nodes-base/nodes/"))
+    | select(.path|endswith(".node.ts")) | .path | sub(".*/";"") | ascii_downcase | gsub("[-_]";"") |
+    select(test("billing"))] | unique''   # RECURSIVE: vendor families nest one level (Google/Calendar),
+    so a top-level listing sees only `Google`'
+  - 'gh api ''repos/n8n-io/n8n/git/trees/master?recursive=1'' --jq ''[.tree[] | select(.path|startswith("packages/nodes-base/nodes/"))
+    | select(.path|endswith(".node.ts")) | .path | sub(".*/";"") | ascii_downcase | gsub("[-_]";"") |
+    select(test("invoicing"))] | unique''   # RECURSIVE: vendor families nest one level (Google/Calendar),
+    so a top-level listing sees only `Google`'
+  timestamp: '2026-09-03T11:40:00Z'
+  status: reached
+  returned: 0
+  kept: 0
+  cause: null
+  sanitization:
+    status: clean
+    cause: null
+  fallback_used: null
+  enumerated: false
+  count_frame: null
+- group_id: g-cat-payments
+  source_id: pipedream-components
+  queries:
+  - 'gh api repos/PipedreamHQ/pipedream/contents/components --jq ''.[].name | select(ascii_downcase |
+    gsub("[-_]";"") | test("payments"))''   # API-capped at 1,000'
+  - 'gh api repos/PipedreamHQ/pipedream/contents/components --jq ''.[].name | select(ascii_downcase |
+    gsub("[-_]";"") | test("payment"))''   # API-capped at 1,000'
+  - 'gh api repos/PipedreamHQ/pipedream/contents/components --jq ''.[].name | select(ascii_downcase |
+    gsub("[-_]";"") | test("billing"))''   # API-capped at 1,000'
+  - 'gh api repos/PipedreamHQ/pipedream/contents/components --jq ''.[].name | select(ascii_downcase |
+    gsub("[-_]";"") | test("invoicing"))''   # API-capped at 1,000'
+  timestamp: '2026-09-03T11:40:00Z'
+  status: reached
+  returned: 0
+  kept: 0
+  cause: null
+  sanitization:
+    status: clean
+    cause: null
+  fallback_used: null
+  enumerated: false
+  count_frame: null
+- group_id: g-cat-payments
+  source_id: zapier-apps-sitemap
+  queries:
+  - 'curl -sf -o /dev/null -w ''%{http_code}\n'' https://zapier.com/apps/payments/integrations   # one
+    slug probe; `returned` counts the 200s'
+  - 'curl -sf -o /dev/null -w ''%{http_code}\n'' https://zapier.com/apps/payment/integrations   # one
+    slug probe; `returned` counts the 200s'
+  - 'curl -sf -o /dev/null -w ''%{http_code}\n'' https://zapier.com/apps/billing/integrations   # one
+    slug probe; `returned` counts the 200s'
+  - 'curl -sf -o /dev/null -w ''%{http_code}\n'' https://zapier.com/apps/invoicing/integrations   # one
+    slug probe; `returned` counts the 200s'
+  timestamp: '2026-09-03T11:40:00Z'
+  status: reached
+  returned: 0
+  kept: 0
+  cause: null
+  sanitization:
+    status: clean
+    cause: null
+  fallback_used: null
+  enumerated: false
+  count_frame: null
+- group_id: g-cap-notify
+  source_id: nango-providers
+  queries:
+  - 'yq -r ''to_entries[] | select((.key|ascii_downcase|gsub("[-_]";"")|test("notification")) or (.value.categories[]?|ascii_downcase
+    == "notification")) | .key'' providers.yaml   # kislyuk yq (jq over YAML); mikefarah yq errors on
+    this syntax. key arm NORMALISES then substring-matches -- the catalog is hyphenated, so an un-normalised
+    `googlecalendar` matches nothing; category arm is equality because categories are a closed taxonomy,
+    not free names'
+  - 'yq -r ''to_entries[] | select((.key|ascii_downcase|gsub("[-_]";"")|test("reminder")) or (.value.categories[]?|ascii_downcase
+    == "reminder")) | .key'' providers.yaml   # kislyuk yq (jq over YAML); mikefarah yq errors on this
+    syntax. key arm NORMALISES then substring-matches -- the catalog is hyphenated, so an un-normalised
+    `googlecalendar` matches nothing; category arm is equality because categories are a closed taxonomy,
+    not free names'
+  - 'yq -r ''to_entries[] | select((.key|ascii_downcase|gsub("[-_]";"")|test("alert")) or (.value.categories[]?|ascii_downcase
+    == "alert")) | .key'' providers.yaml   # kislyuk yq (jq over YAML); mikefarah yq errors on this syntax.
+    key arm NORMALISES then substring-matches -- the catalog is hyphenated, so an un-normalised `googlecalendar`
+    matches nothing; category arm is equality because categories are a closed taxonomy, not free names'
+  timestamp: '2026-09-03T11:40:00Z'
+  status: reached
+  returned: 0
+  kept: 0
+  cause: null
+  sanitization:
+    status: clean
+    cause: null
+  fallback_used: null
+  enumerated: false
+  count_frame: null
+- group_id: g-cap-notify
+  source_id: activepieces-pieces
+  queries:
+  - gh api repos/activepieces/activepieces/contents/packages/pieces/community --jq '.[].name | select(ascii_downcase
+    | gsub("[-_]";"") | test("notification"))'
+  - gh api repos/activepieces/activepieces/contents/packages/pieces/community --jq '.[].name | select(ascii_downcase
+    | gsub("[-_]";"") | test("reminder"))'
+  - gh api repos/activepieces/activepieces/contents/packages/pieces/community --jq '.[].name | select(ascii_downcase
+    | gsub("[-_]";"") | test("alert"))'
+  timestamp: '2026-09-03T11:40:00Z'
+  status: reached
+  returned: 0
+  kept: 0
+  cause: null
+  sanitization:
+    status: clean
+    cause: null
+  fallback_used: null
+  enumerated: false
+  count_frame: null
+- group_id: g-cap-notify
+  source_id: n8n-nodes
+  queries:
+  - 'gh api ''repos/n8n-io/n8n/git/trees/master?recursive=1'' --jq ''[.tree[] | select(.path|startswith("packages/nodes-base/nodes/"))
+    | select(.path|endswith(".node.ts")) | .path | sub(".*/";"") | ascii_downcase | gsub("[-_]";"") |
+    select(test("notification"))] | unique''   # RECURSIVE: vendor families nest one level (Google/Calendar),
+    so a top-level listing sees only `Google`'
+  - 'gh api ''repos/n8n-io/n8n/git/trees/master?recursive=1'' --jq ''[.tree[] | select(.path|startswith("packages/nodes-base/nodes/"))
+    | select(.path|endswith(".node.ts")) | .path | sub(".*/";"") | ascii_downcase | gsub("[-_]";"") |
+    select(test("reminder"))] | unique''   # RECURSIVE: vendor families nest one level (Google/Calendar),
+    so a top-level listing sees only `Google`'
+  - 'gh api ''repos/n8n-io/n8n/git/trees/master?recursive=1'' --jq ''[.tree[] | select(.path|startswith("packages/nodes-base/nodes/"))
+    | select(.path|endswith(".node.ts")) | .path | sub(".*/";"") | ascii_downcase | gsub("[-_]";"") |
+    select(test("alert"))] | unique''   # RECURSIVE: vendor families nest one level (Google/Calendar),
+    so a top-level listing sees only `Google`'
+  timestamp: '2026-09-03T11:40:00Z'
+  status: reached
+  returned: 0
+  kept: 0
+  cause: null
+  sanitization:
+    status: clean
+    cause: null
+  fallback_used: null
+  enumerated: false
+  count_frame: null
+- group_id: g-cap-notify
+  source_id: pipedream-components
+  queries:
+  - 'gh api repos/PipedreamHQ/pipedream/contents/components --jq ''.[].name | select(ascii_downcase |
+    gsub("[-_]";"") | test("notification"))''   # API-capped at 1,000'
+  - 'gh api repos/PipedreamHQ/pipedream/contents/components --jq ''.[].name | select(ascii_downcase |
+    gsub("[-_]";"") | test("reminder"))''   # API-capped at 1,000'
+  - 'gh api repos/PipedreamHQ/pipedream/contents/components --jq ''.[].name | select(ascii_downcase |
+    gsub("[-_]";"") | test("alert"))''   # API-capped at 1,000'
+  timestamp: '2026-09-03T11:40:00Z'
+  status: reached
+  returned: 1
+  kept: 0
+  cause: null
+  sanitization:
+    status: clean
+    cause: null
+  fallback_used: null
+  enumerated: false
+  count_frame: distinct catalog entries matching any of this group's terms, matched case- and separator-insensitively
+- group_id: g-cap-notify
+  source_id: zapier-apps-sitemap
+  queries:
+  - 'curl -sf -o /dev/null -w ''%{http_code}\n'' https://zapier.com/apps/notification/integrations   #
+    one slug probe; `returned` counts the 200s'
+  - 'curl -sf -o /dev/null -w ''%{http_code}\n'' https://zapier.com/apps/reminder/integrations   # one
+    slug probe; `returned` counts the 200s'
+  - 'curl -sf -o /dev/null -w ''%{http_code}\n'' https://zapier.com/apps/alert/integrations   # one slug
+    probe; `returned` counts the 200s'
+  timestamp: '2026-09-03T11:40:00Z'
+  status: reached
+  returned: 0
+  kept: 0
+  cause: null
+  sanitization:
+    status: clean
+    cause: null
+  fallback_used: null
+  enumerated: false
+  count_frame: null
+- group_id: g-svc-named
+  source_id: nango-providers
+  queries:
+  - 'yq -r ''to_entries[] | select((.key|ascii_downcase|gsub("[-_]";"")|test("salesforce")) or (.value.categories[]?|ascii_downcase
+    == "salesforce")) | .key'' providers.yaml   # kislyuk yq (jq over YAML); mikefarah yq errors on this
+    syntax. key arm NORMALISES then substring-matches -- the catalog is hyphenated, so an un-normalised
+    `googlecalendar` matches nothing; category arm is equality because categories are a closed taxonomy,
+    not free names'
+  - 'yq -r ''to_entries[] | select((.key|ascii_downcase|gsub("[-_]";"")|test("googlecalendar")) or (.value.categories[]?|ascii_downcase
+    == "googlecalendar")) | .key'' providers.yaml   # kislyuk yq (jq over YAML); mikefarah yq errors on
+    this syntax. key arm NORMALISES then substring-matches -- the catalog is hyphenated, so an un-normalised
+    `googlecalendar` matches nothing; category arm is equality because categories are a closed taxonomy,
+    not free names'
+  - 'yq -r ''to_entries[] | select((.key|ascii_downcase|gsub("[-_]";"")|test("zoom")) or (.value.categories[]?|ascii_downcase
+    == "zoom")) | .key'' providers.yaml   # kislyuk yq (jq over YAML); mikefarah yq errors on this syntax.
+    key arm NORMALISES then substring-matches -- the catalog is hyphenated, so an un-normalised `googlecalendar`
+    matches nothing; category arm is equality because categories are a closed taxonomy, not free names'
+  - 'yq -r ''to_entries[] | select((.key|ascii_downcase|gsub("[-_]";"")|test("stripe")) or (.value.categories[]?|ascii_downcase
+    == "stripe")) | .key'' providers.yaml   # kislyuk yq (jq over YAML); mikefarah yq errors on this syntax.
+    key arm NORMALISES then substring-matches -- the catalog is hyphenated, so an un-normalised `googlecalendar`
+    matches nothing; category arm is equality because categories are a closed taxonomy, not free names'
+  timestamp: '2026-09-03T11:40:00Z'
+  status: reached
+  returned: 17
+  kept: 5
+  cause: null
+  sanitization:
+    status: clean
+    cause: null
+  fallback_used: null
+  enumerated: false
+  count_frame: distinct catalog entries matching any of this group's terms, matched case- and separator-insensitively
+- group_id: g-svc-named
+  source_id: activepieces-pieces
+  queries:
+  - gh api repos/activepieces/activepieces/contents/packages/pieces/community --jq '.[].name | select(ascii_downcase
+    | gsub("[-_]";"") | test("salesforce"))'
+  - gh api repos/activepieces/activepieces/contents/packages/pieces/community --jq '.[].name | select(ascii_downcase
+    | gsub("[-_]";"") | test("googlecalendar"))'
+  - gh api repos/activepieces/activepieces/contents/packages/pieces/community --jq '.[].name | select(ascii_downcase
+    | gsub("[-_]";"") | test("zoom"))'
+  - gh api repos/activepieces/activepieces/contents/packages/pieces/community --jq '.[].name | select(ascii_downcase
+    | gsub("[-_]";"") | test("stripe"))'
+  timestamp: '2026-09-03T11:40:00Z'
+  status: reached
+  returned: 4
+  kept: 0
+  cause: null
+  sanitization:
+    status: clean
+    cause: null
+  fallback_used: null
+  enumerated: false
+  count_frame: distinct catalog entries matching any of this group's terms, matched case- and separator-insensitively
+- group_id: g-svc-named
+  source_id: n8n-nodes
+  queries:
+  - 'gh api ''repos/n8n-io/n8n/git/trees/master?recursive=1'' --jq ''[.tree[] | select(.path|startswith("packages/nodes-base/nodes/"))
+    | select(.path|endswith(".node.ts")) | .path | sub(".*/";"") | ascii_downcase | gsub("[-_]";"") |
+    select(test("salesforce"))] | unique''   # RECURSIVE: vendor families nest one level (Google/Calendar),
+    so a top-level listing sees only `Google`'
+  - 'gh api ''repos/n8n-io/n8n/git/trees/master?recursive=1'' --jq ''[.tree[] | select(.path|startswith("packages/nodes-base/nodes/"))
+    | select(.path|endswith(".node.ts")) | .path | sub(".*/";"") | ascii_downcase | gsub("[-_]";"") |
+    select(test("googlecalendar"))] | unique''   # RECURSIVE: vendor families nest one level (Google/Calendar),
+    so a top-level listing sees only `Google`'
+  - 'gh api ''repos/n8n-io/n8n/git/trees/master?recursive=1'' --jq ''[.tree[] | select(.path|startswith("packages/nodes-base/nodes/"))
+    | select(.path|endswith(".node.ts")) | .path | sub(".*/";"") | ascii_downcase | gsub("[-_]";"") |
+    select(test("zoom"))] | unique''   # RECURSIVE: vendor families nest one level (Google/Calendar),
+    so a top-level listing sees only `Google`'
+  - 'gh api ''repos/n8n-io/n8n/git/trees/master?recursive=1'' --jq ''[.tree[] | select(.path|startswith("packages/nodes-base/nodes/"))
+    | select(.path|endswith(".node.ts")) | .path | sub(".*/";"") | ascii_downcase | gsub("[-_]";"") |
+    select(test("stripe"))] | unique''   # RECURSIVE: vendor families nest one level (Google/Calendar),
+    so a top-level listing sees only `Google`'
+  timestamp: '2026-09-03T11:40:00Z'
+  status: reached
+  returned: 7
+  kept: 0
+  cause: null
+  sanitization:
+    status: clean
+    cause: null
+  fallback_used: null
+  enumerated: false
+  count_frame: distinct catalog entries matching any of this group's terms, matched case- and separator-insensitively
+- group_id: g-svc-named
+  source_id: pipedream-components
+  queries:
+  - 'gh api repos/PipedreamHQ/pipedream/contents/components --jq ''.[].name | select(ascii_downcase |
+    gsub("[-_]";"") | test("salesforce"))''   # API-capped at 1,000'
+  - 'gh api repos/PipedreamHQ/pipedream/contents/components --jq ''.[].name | select(ascii_downcase |
+    gsub("[-_]";"") | test("googlecalendar"))''   # API-capped at 1,000'
+  - 'gh api repos/PipedreamHQ/pipedream/contents/components --jq ''.[].name | select(ascii_downcase |
+    gsub("[-_]";"") | test("zoom"))''   # API-capped at 1,000'
+  - 'gh api repos/PipedreamHQ/pipedream/contents/components --jq ''.[].name | select(ascii_downcase |
+    gsub("[-_]";"") | test("stripe"))''   # API-capped at 1,000'
+  timestamp: '2026-09-03T11:40:00Z'
+  status: reached
+  returned: 0
+  kept: 0
+  cause: null
+  sanitization:
+    status: clean
+    cause: null
+  fallback_used: null
+  enumerated: false
+  count_frame: null
+- group_id: g-svc-named
+  source_id: zapier-apps-sitemap
+  queries:
+  - 'curl -sf -o /dev/null -w ''%{http_code}\n'' https://zapier.com/apps/salesforce/integrations   # one
+    slug probe; `returned` counts the 200s'
+  - 'curl -sf -o /dev/null -w ''%{http_code}\n'' https://zapier.com/apps/google-calendar/integrations   #
+    one slug probe; `returned` counts the 200s'
+  - 'curl -sf -o /dev/null -w ''%{http_code}\n'' https://zapier.com/apps/zoom/integrations   # one slug
+    probe; `returned` counts the 200s'
+  - 'curl -sf -o /dev/null -w ''%{http_code}\n'' https://zapier.com/apps/stripe/integrations   # one slug
+    probe; `returned` counts the 200s'
+  timestamp: '2026-09-03T11:40:00Z'
+  status: reached
+  returned: 4
+  kept: 0
+  cause: null
+  sanitization:
+    status: clean
+    cause: null
+  fallback_used: null
+  enumerated: false
+  count_frame: app slugs probed literally, one GET each; `returned` counts the 200s -- no normalisation
+    is applied, because the probe is a URL fetch, not a filter
+- group_id: g-noun-meeting
+  source_id: nango-providers
+  queries:
+  - 'yq -r ''to_entries[] | select((.key|ascii_downcase|gsub("[-_]";"")|test("meeting")) or (.value.categories[]?|ascii_downcase
+    == "meeting")) | .key'' providers.yaml   # kislyuk yq (jq over YAML); mikefarah yq errors on this
+    syntax. key arm NORMALISES then substring-matches -- the catalog is hyphenated, so an un-normalised
+    `googlecalendar` matches nothing; category arm is equality because categories are a closed taxonomy,
+    not free names'
+  - 'yq -r ''to_entries[] | select((.key|ascii_downcase|gsub("[-_]";"")|test("appointment")) or (.value.categories[]?|ascii_downcase
+    == "appointment")) | .key'' providers.yaml   # kislyuk yq (jq over YAML); mikefarah yq errors on this
+    syntax. key arm NORMALISES then substring-matches -- the catalog is hyphenated, so an un-normalised
+    `googlecalendar` matches nothing; category arm is equality because categories are a closed taxonomy,
+    not free names'
+  - 'yq -r ''to_entries[] | select((.key|ascii_downcase|gsub("[-_]";"")|test("session")) or (.value.categories[]?|ascii_downcase
+    == "session")) | .key'' providers.yaml   # kislyuk yq (jq over YAML); mikefarah yq errors on this
+    syntax. key arm NORMALISES then substring-matches -- the catalog is hyphenated, so an un-normalised
+    `googlecalendar` matches nothing; category arm is equality because categories are a closed taxonomy,
+    not free names'
+  timestamp: '2026-09-03T11:40:00Z'
+  status: reached
+  returned: 0
+  kept: 0
+  cause: null
+  sanitization:
+    status: clean
+    cause: null
+  fallback_used: null
+  enumerated: false
+  count_frame: null
+- group_id: g-noun-meeting
+  source_id: activepieces-pieces
+  queries:
+  - gh api repos/activepieces/activepieces/contents/packages/pieces/community --jq '.[].name | select(ascii_downcase
+    | gsub("[-_]";"") | test("meeting"))'
+  - gh api repos/activepieces/activepieces/contents/packages/pieces/community --jq '.[].name | select(ascii_downcase
+    | gsub("[-_]";"") | test("appointment"))'
+  - gh api repos/activepieces/activepieces/contents/packages/pieces/community --jq '.[].name | select(ascii_downcase
+    | gsub("[-_]";"") | test("session"))'
+  timestamp: '2026-09-03T11:40:00Z'
+  status: reached
+  returned: 2
+  kept: 0
+  cause: null
+  sanitization:
+    status: clean
+    cause: null
+  fallback_used: null
+  enumerated: false
+  count_frame: distinct catalog entries matching any of this group's terms, matched case- and separator-insensitively
+- group_id: g-noun-meeting
+  source_id: n8n-nodes
+  queries:
+  - 'gh api ''repos/n8n-io/n8n/git/trees/master?recursive=1'' --jq ''[.tree[] | select(.path|startswith("packages/nodes-base/nodes/"))
+    | select(.path|endswith(".node.ts")) | .path | sub(".*/";"") | ascii_downcase | gsub("[-_]";"") |
+    select(test("meeting"))] | unique''   # RECURSIVE: vendor families nest one level (Google/Calendar),
+    so a top-level listing sees only `Google`'
+  - 'gh api ''repos/n8n-io/n8n/git/trees/master?recursive=1'' --jq ''[.tree[] | select(.path|startswith("packages/nodes-base/nodes/"))
+    | select(.path|endswith(".node.ts")) | .path | sub(".*/";"") | ascii_downcase | gsub("[-_]";"") |
+    select(test("appointment"))] | unique''   # RECURSIVE: vendor families nest one level (Google/Calendar),
+    so a top-level listing sees only `Google`'
+  - 'gh api ''repos/n8n-io/n8n/git/trees/master?recursive=1'' --jq ''[.tree[] | select(.path|startswith("packages/nodes-base/nodes/"))
+    | select(.path|endswith(".node.ts")) | .path | sub(".*/";"") | ascii_downcase | gsub("[-_]";"") |
+    select(test("session"))] | unique''   # RECURSIVE: vendor families nest one level (Google/Calendar),
+    so a top-level listing sees only `Google`'
+  timestamp: '2026-09-03T11:40:00Z'
+  status: reached
+  returned: 0
+  kept: 0
+  cause: null
+  sanitization:
+    status: clean
+    cause: null
+  fallback_used: null
+  enumerated: false
+  count_frame: null
+- group_id: g-noun-meeting
+  source_id: pipedream-components
+  queries:
+  - 'gh api repos/PipedreamHQ/pipedream/contents/components --jq ''.[].name | select(ascii_downcase |
+    gsub("[-_]";"") | test("meeting"))''   # API-capped at 1,000'
+  - 'gh api repos/PipedreamHQ/pipedream/contents/components --jq ''.[].name | select(ascii_downcase |
+    gsub("[-_]";"") | test("appointment"))''   # API-capped at 1,000'
+  - 'gh api repos/PipedreamHQ/pipedream/contents/components --jq ''.[].name | select(ascii_downcase |
+    gsub("[-_]";"") | test("session"))''   # API-capped at 1,000'
+  timestamp: '2026-09-03T11:40:00Z'
+  status: reached
+  returned: 2
+  kept: 0
+  cause: null
+  sanitization:
+    status: clean
+    cause: null
+  fallback_used: null
+  enumerated: false
+  count_frame: distinct catalog entries matching any of this group's terms, matched case- and separator-insensitively
+- group_id: g-noun-meeting
+  source_id: zapier-apps-sitemap
+  queries:
+  - 'curl -sf -o /dev/null -w ''%{http_code}\n'' https://zapier.com/apps/meeting/integrations   # one
+    slug probe; `returned` counts the 200s'
+  - 'curl -sf -o /dev/null -w ''%{http_code}\n'' https://zapier.com/apps/appointment/integrations   #
+    one slug probe; `returned` counts the 200s'
+  - 'curl -sf -o /dev/null -w ''%{http_code}\n'' https://zapier.com/apps/session/integrations   # one
+    slug probe; `returned` counts the 200s'
+  timestamp: '2026-09-03T11:40:00Z'
+  status: reached
+  returned: 0
+  kept: 0
+  cause: null
+  sanitization:
+    status: clean
+    cause: null
+  fallback_used: null
+  enumerated: false
+  count_frame: null
+candidates:
+- item_id: salesforce.com
+  id_class: host
+  found_by: g-svc-named/nango-providers
+  name: Salesforce
+  homepage: https://www.salesforce.com
+  docs_url: https://nango.dev/docs/api-integrations/salesforce
+  category: crm
+  api_style: unknown
+  descriptor: unknown
+  auth_scheme: oauth2
+  oauth_flow: authorizationCode
+  http_scheme: null
+  source_authority: connector-catalog
+  locator: https://raw.githubusercontent.com/NangoHQ/nango/master/packages/providers/providers.yaml
+  present_on:
+  - nango-providers
+  - activepieces-pieces
+  - n8n-nodes
+  - zapier-apps-sitemap
+  versioning: url
+  rate_limit_documented: documented
+  integration_pattern: synchronous_rest
+  evidence_quote: 'authorization_url: https://${connectionConfig.hostname}/services/oauth2/authorize ||
+    https://login.salesforce.com/services/oauth2/authorize'
+  claim: The connector catalog records Salesforce as authenticating with OAuth 2.0, against a Salesforce
+    authorization endpoint.
+  retrieved_at: '2026-09-03T11:42:00Z'
+  as_of: '2026-09-03'
+  provenance:
+    nango_slug: salesforce
+    apisguru_key: null
+    mcp_name: null
+    sdk_purl: null
+  notes:
+  - '`source_authority` is `connector-catalog`, not `first-party`: developer.salesforce.com returned 403
+    to this run, so the reachable evidence is the catalog row and the band names the source the `locator`
+    actually points at.'
+  - '`oauth_flow: authorizationCode` is read from the same row''s `authorization_url`, which is an authorization
+    endpoint; the row states no other grant.'
+- item_id: zoom.com
+  id_class: host
+  found_by: g-svc-named/nango-providers
+  name: Zoom
+  homepage: https://www.zoom.com
+  docs_url: https://developers.zoom.us/docs/integrations/oauth/
+  category: video
+  api_style: unknown
+  descriptor: unknown
+  auth_scheme: oauth2
+  oauth_flow: authorizationCode
+  http_scheme: null
+  source_authority: first-party
+  locator: https://developers.zoom.us/docs/integrations/oauth/
+  present_on:
+  - nango-providers
+  - activepieces-pieces
+  - n8n-nodes
+  - zapier-apps-sitemap
+  versioning: url
+  rate_limit_documented: documented
+  integration_pattern: synchronous_rest
+  evidence_quote: Zoom offers OAuth 2.0 flows and grant types for these four authorization use cases.
+  claim: Zoom's API is authorized with OAuth 2.0.
+  retrieved_at: '2026-09-03T11:42:00Z'
+  as_of: '2026-09-03'
+  provenance:
+    nango_slug: zoom
+    apisguru_key: null
+    mcp_name: null
+    sdk_purl: null
+  notes:
+  - '`item_id` is `zoom.com`, not the catalog''s `zoom.us`: https://zoom.us redirects to https://www.zoom.com/,
+    so zoom.com is the vendor''s own host and the one a later wave can join on.'
+- item_id: stripe.com
+  id_class: host
+  found_by: g-svc-named/nango-providers
+  name: Stripe
+  homepage: https://stripe.com
+  docs_url: https://docs.stripe.com/api/authentication
+  category: payments
+  api_style: unknown
+  descriptor: unknown
+  auth_scheme: apiKey
+  oauth_flow: null
+  http_scheme: null
+  source_authority: first-party
+  locator: https://docs.stripe.com/api/authentication
+  present_on:
+  - nango-providers
+  - activepieces-pieces
+  - n8n-nodes
+  - zapier-apps-sitemap
+  versioning: date
+  rate_limit_documented: documented
+  integration_pattern: synchronous_rest
+  evidence_quote: The Stripe API uses API keys to authenticate requests.
+  claim: Stripe's API authenticates requests with API keys.
+  retrieved_at: '2026-09-03T11:42:00Z'
+  as_of: '2026-09-03'
+  provenance:
+    nango_slug: stripe
+    apisguru_key: null
+    mcp_name: null
+    sdk_purl: null
+  notes:
+  - '`category: payments` is the UPSTREAM spelling. Nango writes `payment` on this row (and on 38 rows
+    in total, `payments` on none); recording the catalog''s spelling would break the join with the capability
+    map, which is what the field exists for.'
+  - 'The catalog records `auth_mode: OAUTH2` for this row while the vendor''s own API reference says API
+    keys -- Stripe''s OAuth is Connect''s onboarding flow, not the API''s request authentication. `auth_scheme`
+    follows the `locator`, which is first-party.'
+- item_id: google.com
+  id_class: host
+  found_by: g-svc-named/nango-providers
+  name: Google Calendar
+  homepage: https://www.google.com
+  docs_url: https://developers.google.com/workspace/calendar/api/auth
+  category: productivity
+  api_style: unknown
+  descriptor: unknown
+  auth_scheme: oauth2
+  oauth_flow: authorizationCode
+  http_scheme: null
+  source_authority: first-party
+  locator: https://developers.google.com/workspace/calendar/api/auth
+  present_on:
+  - nango-providers
+  - activepieces-pieces
+  - n8n-nodes
+  - zapier-apps-sitemap
+  versioning: url
+  rate_limit_documented: documented
+  integration_pattern: synchronous_rest
+  evidence_quote: An authorization scope is an OAuth 2.0 URI string that contains the Google Workspace
+    app name, what kind of data it accesses, and the level of access.
+  claim: The Google Calendar API is authorized with OAuth 2.0 scopes.
+  retrieved_at: '2026-09-03T11:42:00Z'
+  as_of: '2026-09-03'
+  provenance:
+    nango_slug: google-calendar
+    apisguru_key: null
+    mcp_name: null
+    sdk_purl: null
+  notes:
+  - MULTI-PRODUCT VENDOR. This row is about GOOGLE CALENDAR. `google.com` is as much Google Maps Platform's
+    host as this product's, so the vendor-scope `item_id` cannot separate them and a later wave joining
+    on it would merge them. The product is named here because neither a reviewer nor a later wave can
+    recover it from the id.
+  - The catalog row carries no `auth_mode`, so `auth_scheme` is read from the vendor's own page, which
+    the `locator` points at.
+- item_id: acuityscheduling.com
+  id_class: host
+  found_by: g-cat-scheduling/nango-providers
+  name: Acuity Scheduling
+  homepage: https://acuityscheduling.com
+  docs_url: https://developers.acuityscheduling.com/docs/getting-started
+  category: scheduling
+  api_style: unknown
+  descriptor: unknown
+  auth_scheme: oauth2
+  oauth_flow: authorizationCode
+  http_scheme: null
+  source_authority: first-party
+  locator: https://developers.acuityscheduling.com/docs/getting-started
+  present_on:
+  - nango-providers
+  - activepieces-pieces
+  - n8n-nodes
+  - pipedream-components
+  versioning: url
+  rate_limit_documented: documented
+  integration_pattern: synchronous_rest
+  evidence_quote: Learn how to customize online appointment scheduling with Acuity Scheduling using our
+    powerful scheduling API
+  claim: Acuity Scheduling exposes a scheduling API and describes itself as appointment-scheduling software.
+  retrieved_at: '2026-09-03T11:42:00Z'
+  as_of: '2026-09-03'
+  provenance:
+    nango_slug: acuity-scheduling
+    apisguru_key: null
+    mcp_name: null
+    sdk_purl: null
+  notes:
+  - '`category: scheduling` is OUTSIDE the seeded vocabulary (references/category-vocabulary.md). PROVENANCE:
+    it is the vendor''s own self-description at the locator, not a catalog category -- the catalog files
+    this row under `productivity`, which is true of it and says nothing about what it integrates around.
+    Recorded with its source rather than forced into a seeded neighbour, which is what the vocabulary''s
+    ''extensible'' clause is for.'
+  - '`oauth_flow: authorizationCode` is read from the catalog row''s `authorization_url`.'
+unadmitted:
+- item_id: google.com
+  found_by: g-svc-named/nango-providers
+  name: Google Calendar (MCP)
+  homepage: https://www.google.com
+  locator: https://raw.githubusercontent.com/NangoHQ/nango/master/packages/providers/providers.yaml
+  reason_class: duplicate-of
+  reason: The catalog carries `google-calendar-mcp` as a separate row, but it is an MCP transport over
+    the same vendor product and resolves to the same vendor host. At the VENDOR scope this type records,
+    it is the same item as the admitted `google.com` row, so admitting it would double-count one vendor.
+bound:
+  cap: 90
+  hit: false
+  ordering: the catalog's own entry order, then the entry's own name ascending -- the two signals ALL
+    FIVE catalogs expose. An earlier revision used category size descending as the tie-break, which only
+    nango-providers can compute; a tie-break four of five sources cannot apply leaves the drop order undetermined
+    wherever the cap binds
+  dropped_note: null
+  ordering_deviation: null
+retrieval_summary:
+  status_counts:
+    reached: 25
+  degraded_sources: []
+notes:
+- Zapier's CATEGORY slugs 404 -- `alert`, `appointment`, `appointments`, `billing`, `booking`, `invoicing`,
+  `meeting`, `notification`, `payment`, `payments`, `reminder`, `scheduling`, `session` all return 404
+  while `calendar`, `google-calendar`, `salesforce`, `stripe`, `zoom` return 200. That source indexes
+  APPS, not categories, so a zero from it on a category group is a property of the source and not an absence
+  in the market.
+- 'pipedream-components returned zero on the `g-cat-payments`, `g-svc-named` groups. Its listing is API-capped
+  at 1,000 of a much larger tree, so `enumerated: false` is recorded and the zero says nothing.'
+- Descriptor and registry `description` fields carried injected instructions; text was neutralised before
+  recording and the posture is unchanged.
+- '`booking` is queried once, by g-cat-scheduling, per the map''s `shared_terms`; g-noun-meeting carries
+  the term and does not query it.'

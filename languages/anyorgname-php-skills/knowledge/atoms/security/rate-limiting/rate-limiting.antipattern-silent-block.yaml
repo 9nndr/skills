@@ -1,0 +1,21 @@
+atomVersion: 3
+id: rate-limiting.antipattern-silent-block
+title: Blocking with a wrong status and no retry hint
+type: anti-pattern
+layer: 2
+skill: security/rate-limiting
+rule: |
+  Do not signal a hit limit with a 200, a generic 500, or a silent connection drop,
+  and do not omit `Retry-After`.
+why: |
+  Clients cannot distinguish throttling from a crash, retry immediately and worsen
+  the load, and monitoring misreports the limiter as errors.
+remediation: |
+  Return `429 Too Many Requests` with a `Retry-After` header so clients back off
+  correctly and dashboards stay accurate.
+versions:
+  php: ">=7.4"
+tags: [rate-limiting, http, http-429, retry-after, anti-pattern]
+confidence: high
+human-reviewed: true
+compile-target: references/anti-patterns.md

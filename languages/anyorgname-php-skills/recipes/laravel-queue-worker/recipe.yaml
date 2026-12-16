@@ -1,0 +1,36 @@
+recipeVersion: 1
+id: laravel-queue-worker
+title: Laravel background worker
+description: >-
+  Reliable Laravel background processing: Redis-backed queues, container-resolved jobs,
+  retries and failure handling. Use when adding async work to a Laravel app.
+license: MIT
+version: "1.0.0"
+status: stable
+review-by: "2027-06-01"
+layer: 2
+metadata:
+  php: ">=8.1"
+  framework:
+    laravel: ">=10"
+  tags: [laravel, queues, redis, async]
+skills:
+  required:
+    - path: laravel/service-container
+      role: Resolve job dependencies
+    - path: databases/redis
+      role: Queue backend and locks
+    - path: laravel/queues
+      role: Jobs, workers, retries, failed jobs
+load-order:
+  - laravel/service-container
+  - databases/redis
+  - laravel/queues
+extends: null
+wiring:
+  - skills: [laravel/queues, databases/redis]
+    integration: Use the Redis driver; size retry_after above the longest job runtime.
+checklist:
+  - retry_after > longest job runtime
+  - Failed jobs table configured
+  - Not using the sync driver in production

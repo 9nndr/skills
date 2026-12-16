@@ -1,0 +1,19 @@
+atomVersion: 3
+id: laravel-queues.table-memory-growth
+title: Worker memory grows until the job is killed
+type: decision-table-row
+layer: 1
+skill: laravel/queues
+engine-id: laravel-queues-engine
+condition: |
+  A long-lived worker's memory climbs over time and jobs are eventually killed for
+  exceeding the memory limit.
+action: |
+  Cap memory with `--memory`, cycle the worker with `--max-jobs`/`--max-time`, and
+  free large models inside the job so the process restarts before it leaks.
+verify: "`queue:work --max-jobs=1000` recycles the process and resident memory stays bounded across runs."
+rule: Bound worker memory with --memory and recycle via --max-jobs/--max-time.
+tags: [queue, workers, memory, performance]
+confidence: high
+human-reviewed: true
+compile-target: references/decision-engine.md

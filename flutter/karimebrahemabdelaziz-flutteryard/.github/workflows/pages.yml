@@ -1,0 +1,65 @@
+name: Deploy docs site
+
+# The documentation site tracks releases, not commits — it is deployed when a
+# version tag is pushed. workflow_dispatch is the escape hatch for fixing a typo
+# on the live site without cutting a release.
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Never let two deploys race; let a newer one win.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Verify the site is deployable
+        run: |
+          fail=0
+          for f in site/index.html site/docs.html site/404.html; do
+            [ -f "$f" ] || { echo "::error::$f missing"; fail=1; continue; }
+            grep -qi '<!doctype html>' "$f" || { echo "::error file=$f::no doctype"; fail=1; }
+          done
+          [ -f site/.nojekyll ] || { echo "::error::site/.nojekyll missing"; fail=1; }
+          exit $fail
+
+      - name: Check links
+        run: python3 .github/scripts/check_site.py
+
+      - name: Stamp the release version into the site
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          # The docs page carries a "Documentation · vX.Y" chip; keep it truthful.
+          sed -i "s|Documentation · v[0-9][0-9.]*|Documentation · v${version}|g" site/docs.html
+          echo "stamped v${version}"
+
+      - uses: actions/configure-pages@v6
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site/
+
+  deploy:
+    name: Deploy
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

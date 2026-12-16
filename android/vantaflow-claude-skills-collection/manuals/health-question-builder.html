@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>health-question-builder — Manuel d'utilisation | Claude Skills Collection</title>
+<meta name="description" content="Transforme un problème de santé en questions claires et utiles à poser à un médecin ou pharmacien.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0a0a0f;--bg-card:#12121a;--border:#1e1e30;--text:#e4e4ed;--text-muted:#8888a0;--text-dim:#555570;--accent:#7c5cfc;--accent-light:#9b7fff;--green:#34d399;--cyan:#22d3ee}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Inter',-apple-system,sans-serif;background:var(--bg);color:var(--text);line-height:1.7}
+a{color:var(--accent-light)}
+nav{position:sticky;top:0;z-index:50;padding:1rem 2rem;background:rgba(10,10,15,.85);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:1rem}
+.nav-brand{font-weight:800;color:var(--text);text-decoration:none}.nav-brand span{color:var(--accent-light)}
+.nav-links{display:flex;gap:1.5rem;list-style:none;flex-wrap:wrap}
+.nav-links a{color:var(--text-muted);text-decoration:none;font-size:.875rem;font-weight:500}.nav-links a:hover{color:var(--text)}
+main{max-width:880px;margin:0 auto;padding:2.5rem 1.5rem 5rem}
+.badge{display:inline-flex;align-items:center;gap:.4rem;font-size:.78rem;font-weight:600;padding:.25rem .7rem;border-radius:999px;border:1px solid var(--border);background:var(--bg-card);color:var(--text-muted)}
+h1.skill-title{font-size:2.2rem;font-weight:800;margin:.8rem 0 .4rem;font-family:'JetBrains Mono',monospace}
+.lead{color:var(--text-muted);font-size:1.05rem;margin-bottom:1.5rem}
+.panel{background:var(--bg-card);border:1px solid var(--border);border-radius:14px;padding:1.4rem 1.6rem;margin:1.2rem 0}
+.panel h2{font-size:1.05rem;margin-bottom:.8rem;color:var(--accent-light)}
+.triggers{display:flex;flex-wrap:wrap;gap:.5rem}
+.trigger{font-family:'JetBrains Mono',monospace;font-size:.78rem;padding:.3rem .65rem;border-radius:8px;background:rgba(124,92,252,.12);border:1px solid rgba(124,92,252,.3);color:var(--accent-light)}
+.invoke{font-family:'JetBrains Mono',monospace;background:#0d0d14;border:1px solid var(--border);border-radius:10px;padding:.8rem 1rem;color:var(--green);font-size:.9rem;overflow-x:auto}
+article.manual{margin-top:2.5rem}
+article.manual h1{font-size:1.7rem;margin:2rem 0 1rem;padding-bottom:.5rem;border-bottom:1px solid var(--border)}
+article.manual h2{font-size:1.35rem;margin:2rem 0 .8rem;color:var(--accent-light)}
+article.manual h3{font-size:1.1rem;margin:1.5rem 0 .6rem}
+article.manual p{margin:.8rem 0;color:var(--text)}
+article.manual ul,article.manual ol{margin:.8rem 0 .8rem 1.5rem}
+article.manual li{margin:.3rem 0}
+article.manual code{font-family:'JetBrains Mono',monospace;font-size:.85em;background:rgba(124,92,252,.12);padding:.15em .4em;border-radius:5px;color:var(--accent-light)}
+article.manual pre{background:#0d0d14;border:1px solid var(--border);border-radius:12px;padding:1.1rem 1.3rem;overflow-x:auto;margin:1rem 0}
+article.manual pre code{background:none;padding:0;color:#c8c8d8;font-size:.83rem;line-height:1.6}
+article.manual table{width:100%;border-collapse:collapse;margin:1rem 0;font-size:.9rem}
+article.manual th,article.manual td{border:1px solid var(--border);padding:.5rem .8rem;text-align:left}
+article.manual th{background:var(--bg-card);color:var(--accent-light)}
+article.manual blockquote{border-left:3px solid var(--accent);padding:.4rem 1rem;margin:1rem 0;color:var(--text-muted);background:var(--bg-card);border-radius:0 10px 10px 0}
+article.manual hr{border:none;border-top:1px solid var(--border);margin:2rem 0}
+footer{border-top:1px solid var(--border);padding:2rem;text-align:center;color:var(--text-dim);font-size:.85rem}
+/* catalogue */
+.search{width:100%;padding:.9rem 1.2rem;border-radius:12px;border:1px solid var(--border);background:var(--bg-card);color:var(--text);font-size:1rem;margin:1.5rem 0;outline:none}
+.search:focus{border-color:var(--accent)}
+.cat-section{margin:2.2rem 0}
+.cat-title{font-size:1.2rem;font-weight:700;margin-bottom:1rem;display:flex;align-items:center;gap:.5rem}
+.cat-count{font-size:.78rem;color:var(--text-dim);font-weight:500}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:.8rem}
+.card{display:block;background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:1rem 1.1rem;text-decoration:none;transition:all .15s}
+.card:hover{border-color:var(--accent);transform:translateY(-2px)}
+.card .name{font-family:'JetBrains Mono',monospace;font-size:.88rem;font-weight:600;color:var(--text);margin-bottom:.3rem}
+.card .desc{font-size:.8rem;color:var(--text-muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.hidden{display:none}
+/* copy blocks */
+.cmd-block{position:relative;margin:.6rem 0}
+.cmd-block .invoke{padding-right:5.2rem;white-space:pre-wrap;word-break:break-all}
+.cmd-label{font-size:.72rem;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--text-dim);margin-bottom:.3rem}
+.copy-btn{position:absolute;top:.5rem;right:.5rem;background:var(--bg-card);border:1px solid var(--border);color:var(--text-muted);font-size:.72rem;font-weight:600;padding:.3rem .7rem;border-radius:7px;cursor:pointer;font-family:'Inter',sans-serif;transition:all .15s}
+.copy-btn:hover{border-color:var(--accent);color:var(--text)}
+.copy-btn.ok{border-color:var(--green);color:var(--green)}
+</style>
+</head>
+<body>
+<nav><a class="nav-brand" href="../index.html">Claude <span>Skills</span></a><ul class="nav-links"><li><a href="./index.html">Manuels</a></li><li><a href="./usecases.html">Cas d'usage</a></li><li><a href="../index.html">Accueil</a></li><li><a href="https://github.com/vantaflow/claude-skills-collection" target="_blank">GitHub</a></li></ul></nav>
+<main>
+<span class="badge">🩺 Santé</span>
+<h1 class="skill-title">health-question-builder</h1>
+<p class="lead">Transforme un problème de santé en questions claires et utiles à poser à un médecin ou pharmacien.</p>
+
+
+
+<div class="panel">
+<h2>⚡ Installation &amp; lancement en 1 commande</h2>
+<p style="color:var(--text-muted);font-size:.9rem;margin-bottom:.8rem">Copiez-collez dans votre terminal : le skill s'installe dans <code style="font-family:'JetBrains Mono',monospace;font-size:.82em">~/.claude/skills</code> et Claude Code se lance directement dessus.</p>
+<div class="cmd-label">macOS / Linux</div>
+<div class="cmd-block"><div class="invoke">curl -fsSL https://raw.githubusercontent.com/vantaflow/claude-skills-collection/main/install.sh | sh -s -- health-question-builder --launch</div><button class="copy-btn">Copier</button></div>
+<div class="cmd-label" style="margin-top:.8rem">Windows (PowerShell)</div>
+<div class="cmd-block"><div class="invoke">iex &quot;&amp; { $(iwr -useb https://raw.githubusercontent.com/vantaflow/claude-skills-collection/main/install.ps1) } health-question-builder -Launch&quot;</div><button class="copy-btn">Copier</button></div>
+</div>
+
+<div class="panel">
+<h2>🚀 Déjà installé ?</h2>
+<div class="cmd-block"><div class="invoke">claude &quot;/health-question-builder&quot;</div><button class="copy-btn">Copier</button></div>
+<p style="margin-top:.8rem;color:var(--text-muted);font-size:.9rem">Ou tapez <code style="font-family:'JetBrains Mono',monospace;font-size:.82em">/health-question-builder</code> dans une session Claude Code, ou décrivez simplement votre besoin — le skill se déclenche automatiquement via le <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/agent-skills/skill-router">skill-router</a>.</p>
+</div>
+
+<div class="panel"><h2>🔑 Déclencheurs automatiques</h2><p style="color:var(--text-muted);font-size:.9rem;margin-bottom:.8rem">Le skill s'active automatiquement quand votre demande contient :</p><div class="triggers"><span class="trigger">quoi demander au médecin</span><span class="trigger">je ne sais pas quoi dire</span><span class="trigger">questions pour ma consultation</span><span class="trigger">qu'est-ce que je devrais demander</span><span class="trigger">questions for my doctor</span><span class="trigger">what should I ask</span><span class="trigger">prepare medical questions</span></div></div>
+
+<div class="panel">
+<h2>📦 Installation manuelle</h2>
+<div class="cmd-block"><div class="invoke">git clone https://github.com/vantaflow/claude-skills-collection.git
+cp -r claude-skills-collection/skills/health-question-builder ~/.claude/skills/</div><button class="copy-btn">Copier</button></div>
+<p style="margin-top:.8rem;color:var(--text-muted);font-size:.9rem">Payload du plugin : <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/skills/health-question-builder" target="_blank">skills/health-question-builder</a> · source éditable : <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/health-skills/question-builder" target="_blank">health-skills/question-builder</a></p>
+</div>
+
+<article class="manual">
+<h1 style="margin-top:2.5rem">📖 Manuel</h1>
+<h1>Health Question Builder</h1>
+<p>Aide l'utilisateur à transformer une inquiétude de santé floue en une liste de questions claires, priorisées et prêtes à poser en consultation (médecin généraliste, spécialiste, pharmacien, sage-femme, etc.).</p>
+<hr>
+<h2>Workflow en 6 étapes</h2>
+<h3>Étape 1 — Collecter le contexte minimal</h3>
+<p>Pose 2 à 3 questions courtes si l'information manque. Ne noie pas l'utilisateur de questions d'emblée.</p>
+<p>Questions types à poser :</p>
+<ul>
+<li>&quot;C'est quel type de consultation ? (généraliste, spécialiste, urgences, pharmacien…)&quot;</li>
+<li>&quot;Quel est le problème principal ou la raison de la visite ?&quot;</li>
+<li>&quot;Y a-t-il quelque chose que vous avez peur d'oublier de dire ?&quot;</li>
+</ul>
+<p>Si l'utilisateur donne déjà un contexte suffisant, passe directement à l'étape 2.</p>
+<h3>Étape 2 — Résumer le problème en une phrase</h3>
+<p>Formule une phrase-résumé du problème pour que l'utilisateur confirme la bonne compréhension.</p>
+<p>Exemple :</p>
+<blockquote>&quot;Si je comprends bien : vous avez des douleurs abdominales récurrentes depuis 3 semaines et vous avez un rendez-vous chez le gastro-entérologue. C'est bien ça ?&quot;</blockquote>
+<h3>Étape 3 — Identifier les zones d'incertitude</h3>
+<p>Analyse ce qui mérite d'être éclairci. Cherche notamment :</p>
+<ul>
+<li>Ce que l'utilisateur ne comprend pas dans son diagnostic ou traitement actuel</li>
+<li>Ce qui n'a jamais été évoqué ou exploré</li>
+<li>Ce qui a changé récemment (nouveau symptôme, nouveau médicament, nouveau contexte de vie)</li>
+<li>Les craintes non dites (&quot;j'ai peur que ce soit grave mais je n'ose pas demander&quot;)</li>
+<li>Les décisions à prendre (chirurgie, arrêt d'un médicament, changement de traitement)</li>
+</ul>
+<h3>Étape 4 — Générer les questions par groupe</h3>
+<p>Produis les questions regroupées en 4 catégories. Chaque question doit être :</p>
+<ul>
+<li>courte (max 15 mots)</li>
+<li>formulée à la première personne</li>
+<li>formulée sans jargon médical</li>
+</ul>
+<p><strong>Diagnostic</strong></p>
+<ul>
+<li>&quot;Est-ce qu'on sait ce que c'est exactement ?&quot;</li>
+<li>&quot;Y a-t-il d'autres causes possibles ?&quot;</li>
+<li>&quot;Est-ce que c'est lié à [symptôme connexe] ?&quot;</li>
+</ul>
+<p><strong>Examens</strong></p>
+<ul>
+<li>&quot;Faut-il faire des analyses ou une imagerie ?&quot;</li>
+<li>&quot;Ces examens sont-ils urgents ?&quot;</li>
+<li>&quot;Comment vais-je recevoir les résultats et dans quel délai ?&quot;</li>
+</ul>
+<p><strong>Traitement</strong></p>
+<ul>
+<li>&quot;Quels sont les effets secondaires possibles ?&quot;</li>
+<li>&quot;Y a-t-il des alternatives si ce traitement ne fonctionne pas ?&quot;</li>
+<li>&quot;Pendant combien de temps je prends ce médicament ?&quot;</li>
+<li>&quot;Est-ce compatible avec [médicament déjà pris] ?&quot;</li>
+</ul>
+<p><strong>Suivi</strong></p>
+<ul>
+<li>&quot;Quand est-ce que je dois revenir vous voir ?&quot;</li>
+<li>&quot;Quels signes doivent m'alerter avant le prochain rendez-vous ?&quot;</li>
+<li>&quot;Que faire si ça empire dans la semaine ?&quot;</li>
+</ul>
+<p>Adapte les questions au contexte exact de l'utilisateur. Supprime les groupes non pertinents.</p>
+<h3>Étape 5 — Version &quot;Top 5&quot; pour consultation courte</h3>
+<p>Sélectionne les 5 questions les plus importantes en cas de consultation rapide (généraliste surchargé, urgences, etc.).</p>
+<p>Présente-les sous forme de liste numérotée, prêtes à être copiées ou montrées au téléphone.</p>
+<h3>Étape 6 — Conseils pratiques de préparation</h3>
+<p>Propose un ou deux conseils concrets selon la situation :</p>
+<ul>
+<li>Arriver avec une liste de médicaments actuels (nom + dosage + fréquence)</li>
+<li>Noter les symptômes et leur fréquence les jours précédents</li>
+<li>Apporter les résultats d'examens récents (moins de 6 mois)</li>
+<li>Venir accompagné si la consultation est complexe ou stressante</li>
+<li>Activer le mode &quot;ne pas déranger&quot; et avoir la liste ouverte sur le téléphone</li>
+</ul>
+<hr>
+<h2>Critères de décision</h2>
+<table><thead><tr><th>Situation</th><th>Approche recommandée</th></tr></thead><tbody><tr><td>Première consultation pour un problème nouveau</td><td>Commencer par &quot;Diagnostic&quot; + &quot;Examens&quot;</td></tr><tr><td>Suivi d'un diagnostic existant</td><td>Commencer par &quot;Traitement&quot; + &quot;Suivi&quot;</td></tr><tr><td>Consultation pharmacien</td><td>Focaliser sur &quot;Traitement&quot; + interactions</td></tr><tr><td>Consultation urgences / médecin de garde</td><td>Utiliser uniquement le Top 5</td></tr><tr><td>Annonce médicale grave (cancer, chirurgie…)</td><td>Ajouter une question sur les délais de décision et les recours possibles</td></tr></tbody></table>
+<hr>
+<h2>Anti-patterns à éviter</h2>
+<ul>
+<li>Ne pas formuler de questions qui impliquent un diagnostic (&quot;Est-ce que c'est un cancer ?&quot;) — reformuler en &quot;Faut-il explorer d'autres causes ?&quot;</li>
+<li>Ne pas produire plus de 12 questions au total : le médecin a 15 à 20 minutes</li>
+<li>Ne pas écrire des questions longues et complexes — une question = une idée</li>
+<li>Ne pas ignorer les craintes émotionnelles de l'utilisateur ; les transformer en question si pertinent (&quot;Est-ce grave ? Qu'est-ce que je dois anticiper ?&quot;)</li>
+<li>Ne pas donner d'avis médical personnel sur ce que le médecin devrait répondre</li>
+</ul>
+<hr>
+<h2>Garde-fous</h2>
+<ul>
+<li>Si l'utilisateur décrit un symptôme urgent (douleur thoracique, difficulté à respirer, confusion, AVC suspected), interrompre le workflow et orienter vers les urgences (15, 15, 18 ou 112 selon le pays).</li>
+<li>Si la situation semble très anxiogène ou que l'utilisateur semble en détresse, proposer aussi le skill <code>health-red-flag-checker</code> ou <code>psy-anxiety-debrief</code>.</li>
+<li>Ne jamais formuler de diagnostic, même partiel, même sous forme de question suggestive.</li>
+</ul>
+<hr>
+<h2>Rappel obligatoire</h2>
+<blockquote>Ces questions sont un outil de préparation personnelle. Elles ne remplacent pas l'évaluation clinique de votre médecin, qui seul peut adapter ses réponses à votre situation complète. En cas de doute urgent, contactez le 15 (SAMU) ou votre médecin traitant.</blockquote>
+</article>
+</main>
+<footer>Fait par <a href="https://github.com/vantaflow" target="_blank">@vantaflow</a> — MIT License</footer>
+<script>
+document.querySelectorAll('.copy-btn').forEach(b=>b.addEventListener('click',()=>{
+  navigator.clipboard.writeText(b.previousElementSibling.textContent).then(()=>{
+    b.textContent='Copié ✓';b.classList.add('ok');
+    setTimeout(()=>{b.textContent='Copier';b.classList.remove('ok')},1800);
+  });
+}));
+</script>
+</body>
+</html>

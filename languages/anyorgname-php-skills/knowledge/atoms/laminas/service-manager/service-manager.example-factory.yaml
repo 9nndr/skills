@@ -1,0 +1,53 @@
+atomVersion: 3
+id: laminas-service-manager.example-factory
+title: A factory that injects a dependency vs an invokable that cannot
+type: example
+canonical: true
+layer: 1
+skill: laminas/service-manager
+context: A UserService needs a UserRepository injected by the container.
+good: |
+  ```php version=8.1
+  use Laminas\ServiceManager\Factory\FactoryInterface;
+  use Psr\Container\ContainerInterface;
+
+  final class UserServiceFactory implements FactoryInterface
+  {
+      public function __invoke(ContainerInterface $container, $name, ?array $options = null): UserService
+      {
+          return new UserService($container->get(UserRepository::class));
+      }
+  }
+
+  // module.config.php
+  return [
+      'service_manager' => [
+          'factories' => [
+              UserService::class => UserServiceFactory::class,
+          ],
+      ],
+  ];
+  ```
+wrong: |
+  ```php version=8.1
+  // UserService requires a UserRepository, but invokables construct with no args,
+  // so resolving it throws ArgumentCountError.
+  return [
+      'service_manager' => [
+          'invokables' => [
+              UserService::class => UserService::class,
+          ],
+      ],
+  ];
+  ```
+why: |
+  The factory receives the PSR-11 container and injects the `UserRepository`, honoring
+  that dependency's own wiring. The invokable form constructs `UserService` with no
+  arguments, so the required repository is never supplied and resolution fails at runtime.
+versions:
+  framework:
+    laminas: ">=3.0"
+tags: [laminas, service-manager, example, canonical, factories]
+confidence: high
+human-reviewed: true
+compile-target: references/examples.md

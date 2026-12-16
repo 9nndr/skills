@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>agent-handoff-designer — Manuel d'utilisation | Claude Skills Collection</title>
+<meta name="description" content="Design de handoffs fluides entre agents — transfert de contexte, d'état et de responsabilité.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0a0a0f;--bg-card:#12121a;--border:#1e1e30;--text:#e4e4ed;--text-muted:#8888a0;--text-dim:#555570;--accent:#7c5cfc;--accent-light:#9b7fff;--green:#34d399;--cyan:#22d3ee}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Inter',-apple-system,sans-serif;background:var(--bg);color:var(--text);line-height:1.7}
+a{color:var(--accent-light)}
+nav{position:sticky;top:0;z-index:50;padding:1rem 2rem;background:rgba(10,10,15,.85);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:1rem}
+.nav-brand{font-weight:800;color:var(--text);text-decoration:none}.nav-brand span{color:var(--accent-light)}
+.nav-links{display:flex;gap:1.5rem;list-style:none;flex-wrap:wrap}
+.nav-links a{color:var(--text-muted);text-decoration:none;font-size:.875rem;font-weight:500}.nav-links a:hover{color:var(--text)}
+main{max-width:880px;margin:0 auto;padding:2.5rem 1.5rem 5rem}
+.badge{display:inline-flex;align-items:center;gap:.4rem;font-size:.78rem;font-weight:600;padding:.25rem .7rem;border-radius:999px;border:1px solid var(--border);background:var(--bg-card);color:var(--text-muted)}
+h1.skill-title{font-size:2.2rem;font-weight:800;margin:.8rem 0 .4rem;font-family:'JetBrains Mono',monospace}
+.lead{color:var(--text-muted);font-size:1.05rem;margin-bottom:1.5rem}
+.panel{background:var(--bg-card);border:1px solid var(--border);border-radius:14px;padding:1.4rem 1.6rem;margin:1.2rem 0}
+.panel h2{font-size:1.05rem;margin-bottom:.8rem;color:var(--accent-light)}
+.triggers{display:flex;flex-wrap:wrap;gap:.5rem}
+.trigger{font-family:'JetBrains Mono',monospace;font-size:.78rem;padding:.3rem .65rem;border-radius:8px;background:rgba(124,92,252,.12);border:1px solid rgba(124,92,252,.3);color:var(--accent-light)}
+.invoke{font-family:'JetBrains Mono',monospace;background:#0d0d14;border:1px solid var(--border);border-radius:10px;padding:.8rem 1rem;color:var(--green);font-size:.9rem;overflow-x:auto}
+article.manual{margin-top:2.5rem}
+article.manual h1{font-size:1.7rem;margin:2rem 0 1rem;padding-bottom:.5rem;border-bottom:1px solid var(--border)}
+article.manual h2{font-size:1.35rem;margin:2rem 0 .8rem;color:var(--accent-light)}
+article.manual h3{font-size:1.1rem;margin:1.5rem 0 .6rem}
+article.manual p{margin:.8rem 0;color:var(--text)}
+article.manual ul,article.manual ol{margin:.8rem 0 .8rem 1.5rem}
+article.manual li{margin:.3rem 0}
+article.manual code{font-family:'JetBrains Mono',monospace;font-size:.85em;background:rgba(124,92,252,.12);padding:.15em .4em;border-radius:5px;color:var(--accent-light)}
+article.manual pre{background:#0d0d14;border:1px solid var(--border);border-radius:12px;padding:1.1rem 1.3rem;overflow-x:auto;margin:1rem 0}
+article.manual pre code{background:none;padding:0;color:#c8c8d8;font-size:.83rem;line-height:1.6}
+article.manual table{width:100%;border-collapse:collapse;margin:1rem 0;font-size:.9rem}
+article.manual th,article.manual td{border:1px solid var(--border);padding:.5rem .8rem;text-align:left}
+article.manual th{background:var(--bg-card);color:var(--accent-light)}
+article.manual blockquote{border-left:3px solid var(--accent);padding:.4rem 1rem;margin:1rem 0;color:var(--text-muted);background:var(--bg-card);border-radius:0 10px 10px 0}
+article.manual hr{border:none;border-top:1px solid var(--border);margin:2rem 0}
+footer{border-top:1px solid var(--border);padding:2rem;text-align:center;color:var(--text-dim);font-size:.85rem}
+/* catalogue */
+.search{width:100%;padding:.9rem 1.2rem;border-radius:12px;border:1px solid var(--border);background:var(--bg-card);color:var(--text);font-size:1rem;margin:1.5rem 0;outline:none}
+.search:focus{border-color:var(--accent)}
+.cat-section{margin:2.2rem 0}
+.cat-title{font-size:1.2rem;font-weight:700;margin-bottom:1rem;display:flex;align-items:center;gap:.5rem}
+.cat-count{font-size:.78rem;color:var(--text-dim);font-weight:500}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:.8rem}
+.card{display:block;background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:1rem 1.1rem;text-decoration:none;transition:all .15s}
+.card:hover{border-color:var(--accent);transform:translateY(-2px)}
+.card .name{font-family:'JetBrains Mono',monospace;font-size:.88rem;font-weight:600;color:var(--text);margin-bottom:.3rem}
+.card .desc{font-size:.8rem;color:var(--text-muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.hidden{display:none}
+/* copy blocks */
+.cmd-block{position:relative;margin:.6rem 0}
+.cmd-block .invoke{padding-right:5.2rem;white-space:pre-wrap;word-break:break-all}
+.cmd-label{font-size:.72rem;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--text-dim);margin-bottom:.3rem}
+.copy-btn{position:absolute;top:.5rem;right:.5rem;background:var(--bg-card);border:1px solid var(--border);color:var(--text-muted);font-size:.72rem;font-weight:600;padding:.3rem .7rem;border-radius:7px;cursor:pointer;font-family:'Inter',sans-serif;transition:all .15s}
+.copy-btn:hover{border-color:var(--accent);color:var(--text)}
+.copy-btn.ok{border-color:var(--green);color:var(--green)}
+</style>
+</head>
+<body>
+<nav><a class="nav-brand" href="../index.html">Claude <span>Skills</span></a><ul class="nav-links"><li><a href="./index.html">Manuels</a></li><li><a href="./usecases.html">Cas d'usage</a></li><li><a href="../index.html">Accueil</a></li><li><a href="https://github.com/vantaflow/claude-skills-collection" target="_blank">GitHub</a></li></ul></nav>
+<main>
+<span class="badge">🤖 Agents IA</span>
+<h1 class="skill-title">agent-handoff-designer</h1>
+<p class="lead">Design de handoffs fluides entre agents — transfert de contexte, d'état et de responsabilité.</p>
+
+
+
+<div class="panel">
+<h2>⚡ Installation &amp; lancement en 1 commande</h2>
+<p style="color:var(--text-muted);font-size:.9rem;margin-bottom:.8rem">Copiez-collez dans votre terminal : le skill s'installe dans <code style="font-family:'JetBrains Mono',monospace;font-size:.82em">~/.claude/skills</code> et Claude Code se lance directement dessus.</p>
+<div class="cmd-label">macOS / Linux</div>
+<div class="cmd-block"><div class="invoke">curl -fsSL https://raw.githubusercontent.com/vantaflow/claude-skills-collection/main/install.sh | sh -s -- agent-handoff-designer --launch</div><button class="copy-btn">Copier</button></div>
+<div class="cmd-label" style="margin-top:.8rem">Windows (PowerShell)</div>
+<div class="cmd-block"><div class="invoke">iex &quot;&amp; { $(iwr -useb https://raw.githubusercontent.com/vantaflow/claude-skills-collection/main/install.ps1) } agent-handoff-designer -Launch&quot;</div><button class="copy-btn">Copier</button></div>
+</div>
+
+<div class="panel">
+<h2>🚀 Déjà installé ?</h2>
+<div class="cmd-block"><div class="invoke">claude &quot;/agent-handoff-designer&quot;</div><button class="copy-btn">Copier</button></div>
+<p style="margin-top:.8rem;color:var(--text-muted);font-size:.9rem">Ou tapez <code style="font-family:'JetBrains Mono',monospace;font-size:.82em">/agent-handoff-designer</code> dans une session Claude Code, ou décrivez simplement votre besoin — le skill se déclenche automatiquement via le <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/agent-skills/skill-router">skill-router</a>.</p>
+</div>
+
+<div class="panel"><h2>🔑 Déclencheurs automatiques</h2><p style="color:var(--text-muted);font-size:.9rem;margin-bottom:.8rem">Le skill s'active automatiquement quand votre demande contient :</p><div class="triggers"><span class="trigger">handoff</span><span class="trigger">transfert agent</span><span class="trigger">agent handoff</span><span class="trigger">passer la main</span><span class="trigger">relay agent</span><span class="trigger">agent transition</span><span class="trigger">changement d'agent</span><span class="trigger">routing entre agents</span><span class="trigger">transfer context between agents</span><span class="trigger">agent escalation flow</span></div></div>
+
+<div class="panel">
+<h2>📦 Installation manuelle</h2>
+<div class="cmd-block"><div class="invoke">git clone https://github.com/vantaflow/claude-skills-collection.git
+cp -r claude-skills-collection/skills/agent-handoff-designer ~/.claude/skills/</div><button class="copy-btn">Copier</button></div>
+<p style="margin-top:.8rem;color:var(--text-muted);font-size:.9rem">Payload du plugin : <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/skills/agent-handoff-designer" target="_blank">skills/agent-handoff-designer</a> · source éditable : <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/agent-skills/handoff-designer" target="_blank">agent-skills/handoff-designer</a></p>
+</div>
+
+<article class="manual">
+<h1 style="margin-top:2.5rem">📖 Manuel</h1>
+<h1>Agent Handoff Designer</h1>
+<h2>Quand utiliser ce skill</h2>
+<p>Un handoff est nécessaire dans quatre situations :</p>
+<table><thead><tr><th>Situation</th><th>Signal</th><th>Agent cible</th></tr></thead><tbody><tr><td><strong>Capability boundary</strong></td><td>Outil ou connaissance manquant</td><td>Spécialiste équipé</td></tr><tr><td><strong>Spécialisation</strong></td><td>Sous-tâche mieux traitée ailleurs</td><td>Agent optimisé</td></tr><tr><td><strong>Escalation</strong></td><td>Risque ou complexité dépassant le seuil</td><td>Agent senior / humain</td></tr><tr><td><strong>Load balancing</strong></td><td>Queue saturée</td><td>Instance parallèle</td></tr></tbody></table>
+<p>Décision : si l'agent courant peut compléter la tâche avec une qualité ≥ 80 % sans outil supplémentaire, <strong>ne pas handoff</strong> — le coût de transition n'est pas justifié.</p>
+<hr>
+<h2>Workflow en étapes</h2>
+<h3>1. Évaluer le déclenchement</h3>
+<pre><code class="lang-python">from enum import Enum
+
+class HandoffReason(Enum):
+    CAPABILITY_BOUNDARY = &quot;capability_boundary&quot;
+    SPECIALIZATION      = &quot;specialization&quot;
+    ESCALATION          = &quot;escalation&quot;
+    LOAD_BALANCING      = &quot;load_balancing&quot;
+
+def should_handoff(task: dict, agent_caps: list[str]) -&gt; tuple[bool, HandoffReason | None]:
+    missing = [c for c in task.get(&quot;required_capabilities&quot;, []) if c not in agent_caps]
+    if missing:
+        return True, HandoffReason.CAPABILITY_BOUNDARY
+    if task.get(&quot;risk_level&quot;, 0) &gt; 7:
+        return True, HandoffReason.ESCALATION
+    return False, None</code></pre>
+<p>Critères de seuil recommandés : <code>risk_level &gt; 7</code>, <code>complexity_score &gt; 8</code>, <code>sentiment_score &lt; 0.3</code>.</p>
+<hr>
+<h3>2. Packager le contexte (≤ 2 000 tokens)</h3>
+<p>Contenu obligatoire du <code>HandoffContext</code> :</p>
+<pre><code class="lang-python">from dataclasses import dataclass, field
+from typing import Any
+import uuid
+
+@dataclass
+class HandoffContext:
+    correlation_id: str          # inchangé sur toute la chaîne
+    source_agent: str
+    target_agent: str
+    handoff_reason: str
+    conversation_summary: str    # 5–10 phrases max
+    user_intent: str             # reformulé explicitement
+    key_facts: dict[str, Any]    # entités, montants, références
+    task_progress: dict          # {&quot;step&quot;: 3, &quot;total&quot;: 7, &quot;completed&quot;: [...]}
+    user_preferences: dict       # langue, ton, contraintes détectées
+    context_ref: str             # clé du snapshot complet dans le state store
+    hop_count: int = 0
+    handoff_chain: list[str] = field(default_factory=list)
+
+def package_context(history: list, source: str, target: str, reason: str) -&gt; HandoffContext:
+    summary  = summarize_conversation(history)     # appel LLM interne
+    facts    = extract_key_facts(history)
+    ref      = store_context_snapshot(history)     # Redis / DynamoDB / mémoire partagée
+    return HandoffContext(
+        correlation_id=str(uuid.uuid4()),
+        source_agent=source, target_agent=target,
+        handoff_reason=reason,
+        conversation_summary=summary,
+        user_intent=detect_intent(history),
+        key_facts=facts,
+        task_progress={},
+        user_preferences={},
+        context_ref=ref,
+        handoff_chain=[source],
+    )</code></pre>
+<p><strong>Règle de taille</strong> : résumé + faits = max 2 000 tokens. Le transcript complet va dans le state store, pas dans le package.</p>
+<hr>
+<h3>3. Exécuter le protocole (avec ACK obligatoire)</h3>
+<pre><code class="lang-python">import asyncio
+
+MAX_HOPS     = 5
+TIMEOUT_S    = 5.0
+RETRY_DELAY  = 2.0
+
+async def execute_handoff(
+    source_agent,
+    target_agent,
+    ctx: HandoffContext,
+) -&gt; dict:
+    # Garde anti-boucle
+    if ctx.hop_count &gt;= MAX_HOPS:
+        return {&quot;success&quot;: False, &quot;reason&quot;: &quot;max_hops_exceeded&quot;}
+    if target_agent.id in ctx.handoff_chain:
+        return {&quot;success&quot;: False, &quot;reason&quot;: &quot;cycle_detected&quot;}
+
+    ctx.hop_count += 1
+    ctx.handoff_chain.append(target_agent.id)
+
+    for attempt in range(2):            # 1 essai + 1 retry
+        try:
+            ack = await asyncio.wait_for(
+                target_agent.notify_handoff(ctx), timeout=TIMEOUT_S
+            )
+            if ack.get(&quot;ready&quot;):
+                source_agent.set_state(&quot;standby&quot;)
+                return {&quot;success&quot;: True, &quot;target&quot;: target_agent.id}
+        except asyncio.TimeoutError:
+            if attempt == 0:
+                await asyncio.sleep(RETRY_DELAY)
+
+    # Fallback hiérarchique
+    alt = find_alternative_agent(target_agent.id)
+    if alt:
+        return await execute_handoff(source_agent, alt, ctx)
+
+    source_agent.set_state(&quot;active&quot;)    # return-to-sender
+    return {&quot;success&quot;: False, &quot;reason&quot;: &quot;target_unavailable&quot;}</code></pre>
+<p>Séquence obligatoire : <strong>notify → ACK ready → switch source → confirm orchestrateur</strong>. Ne jamais passer en <code>standby</code> sans ACK.</p>
+<hr>
+<h3>4. Routing conditionnel</h3>
+<p>Définis les règles dans une table pure (testable unitairement) :</p>
+<pre><code class="lang-python">ROUTING_RULES = [
+    {&quot;cond&quot;: lambda c: c.get(&quot;intent&quot;) == &quot;billing&quot;,        &quot;target&quot;: &quot;billing_agent&quot;},
+    {&quot;cond&quot;: lambda c: c.get(&quot;sentiment_score&quot;, 1.0) &lt; 0.3, &quot;target&quot;: &quot;escalation_agent&quot;},
+    {&quot;cond&quot;: lambda c: c.get(&quot;complexity_score&quot;, 0) &gt; 8,    &quot;target&quot;: &quot;senior_agent&quot;},
+    {&quot;cond&quot;: lambda c: c.get(&quot;language&quot;) == &quot;ar&quot;,           &quot;target&quot;: &quot;arabic_specialist&quot;},
+]
+
+def route_handoff(context: dict) -&gt; str:
+    for rule in ROUTING_RULES:
+        if rule[&quot;cond&quot;](context):
+            return rule[&quot;target&quot;]
+    return &quot;default_agent&quot;</code></pre>
+<p><strong>LangGraph (2026)</strong> — utilise <code>Command(goto=&quot;node&quot;, update={...})</code> dans le nœud source :</p>
+<pre><code class="lang-python">from langgraph.types import Command
+
+def billing_router(state):
+    if state[&quot;intent&quot;] == &quot;billing&quot;:
+        return Command(goto=&quot;billing_node&quot;, update={&quot;ctx&quot;: package_context(...)})
+    return Command(goto=&quot;default_node&quot;)</code></pre>
+<p><strong>OpenAI Assistants</strong> — partage le <code>thread_id</code>, annule le run courant, démarre un run sur l'assistant cible :</p>
+<pre><code class="lang-python">client.beta.threads.runs.cancel(thread_id=tid, run_id=rid)
+new_run = client.beta.threads.runs.create(thread_id=tid, assistant_id=TARGET_ASST_ID)</code></pre>
+<p><strong>CrewAI</strong> — <code>Agent.delegate(task, agent=target_agent)</code> + inject le contexte dans la description de la tâche.</p>
+<p><strong>Google A2A (2026)</strong> — expose un <code>AgentCard</code> avec <code>capabilities</code>, envoie un <code>Task</code> JSON via POST <code>/tasks/send</code> avec <code>metadata.handoff_context</code>.</p>
+<hr>
+<h3>5. UX transparente côté utilisateur</h3>
+<p>L'agent récepteur doit <strong>toujours</strong> :</p>
+<ol>
+<li>S'introduire brièvement : _&quot;Je prends en charge votre demande depuis [Agent A].&quot;_</li>
+<li>Démontrer le contexte : _&quot;Je vois que vous recherchez une facture pour le mois de mars…&quot;_</li>
+<li>Ne pas reposer une question déjà répondue — vérifier <code>key_facts</code> avant toute question.</li>
+<li>Si une info manque, expliquer pourquoi : _&quot;J'ai besoin de votre numéro client car il n'est pas encore dans le dossier.&quot;_</li>
+</ol>
+<p>Message de transition UI (optionnel) :</p>
+<pre><code class="lang-json">{ &quot;type&quot;: &quot;system_event&quot;, &quot;event&quot;: &quot;handoff_started&quot;,
+  &quot;message&quot;: &quot;Transfert vers le spécialiste Facturation en cours…&quot;,
+  &quot;target_agent&quot;: &quot;billing_agent&quot; }</code></pre>
+<hr>
+<h3>6. Chaînes multi-hop</h3>
+<p>À chaque hop :</p>
+<ul>
+<li>Incrémenter <code>hop_count</code>, bloquer si <code>&gt;= MAX_HOPS</code>.</li>
+<li><strong>Accumuler</strong> les résumés (pas re-résumer le résumé — perte de signal garanti).</li>
+<li>Conserver le <code>correlation_id</code> original pour le tracing distribué.</li>
+<li>Stocker un snapshot immutable dans le state store (<code>ctx_snap_{hop}.json</code>).</li>
+</ul>
+<pre><code class="lang-python">def accumulate_summary(existing: str, new_segment: str) -&gt; str:
+    # Concatène avec séparateur de hop — ne pas re-résumer
+    return f&quot;{existing}\n---hop---\n{new_segment}&quot;</code></pre>
+<hr>
+<h3>7. Métriques à suivre</h3>
+<table><thead><tr><th>Métrique</th><th>Calcul</th><th>Seuil alerte</th></tr></thead><tbody><tr><td>Taux de succès</td><td>handoffs réussis / total</td><td>&lt; 95 %</td></tr><tr><td>Context loss score</td><td>éval LLM du contexte reçu (0–1)</td><td>&lt; 0.8</td></tr><tr><td>Latence de transition</td><td>fin agent A → 1er message agent B</td><td>&gt; 3 s</td></tr><tr><td>Fréquence de retry</td><td>retries / total handoffs</td><td>&gt; 10 %</td></tr><tr><td>Task completion post-handoff</td><td>tâches complétées après handoff</td><td>&lt; 80 %</td></tr></tbody></table>
+<hr>
+<h2>Garde-fous et anti-patterns</h2>
+<p><strong>Boucle infinie (A → B → A)</strong> — Sans détection de cycle, deux agents se renvoient la tâche indéfiniment. Fix : vérifier <code>target in handoff_chain</code> avant d'exécuter.</p>
+<p><strong>Handoff sans ACK</strong> — Switcher l'agent source avant que la cible soit prête provoque des messages perdus. Fix : ACK <code>ready: true</code> obligatoire, sinon fallback.</p>
+<p><strong>Contexte tronqué à l'intent seul</strong> — L'agent récepteur ne sait pas ce qui a déjà été répondu et refait les mêmes questions. Fix : packager <code>key_facts</code> + <code>task_progress</code> systématiquement.</p>
+<p><strong>Re-résumer le résumé à chaque hop</strong> — Chaque compression successive perd de l'information jusqu'à rendre le contexte inutilisable. Fix : accumulation par concaténation, re-résumé seulement au hop 1.</p>
+<p><strong>Handoff silencieux sans fallback</strong> — Si la cible ne répond pas et qu'il n'y a pas de return-to-sender, la tâche est perdue. Fix : toujours implémenter le chemin <code>return-to-sender</code> comme dernier recours.</p>
+<p><strong>Over-handoff</strong> — Créer des handoffs pour chaque micro-tâche gonfle la latence et le bruit de logs. Fix : handoff seulement si la tâche ne peut pas être complétée à ≥ 80 % par l'agent courant.</p>
+<p><strong>Contexte package &gt; 2 000 tokens</strong> — Surcharger l'agent récepteur ralentit son inference et noie les faits clés. Fix : le transcript complet va dans le state store, le package ne contient que le résumé structuré.</p>
+<hr>
+<h2>Règles non-négociables</h2>
+<ol>
+<li><strong>HandoffContext obligatoire</strong> — Aucun handoff sans résumé + intent + key_facts, même minimal.</li>
+<li><strong>ACK avant switch</strong> — Source reste <code>active</code> jusqu'à réception du <code>ready: true</code>.</li>
+<li><strong>MAX_HOPS = 5</strong> — Au-delà : escalade superviseur ou humain, jamais de boucle supplémentaire.</li>
+<li><strong>correlation_id inchangé</strong> — Permet le tracing end-to-end sur toute la chaîne.</li>
+<li><strong>Documente le trade-off</strong> — Contexte minimal = latence réduite, risque context loss élevé. Contexte riche = fiabilité élevée, latence +. Choix explicite selon le SLA.</li>
+</ol>
+</article>
+</main>
+<footer>Fait par <a href="https://github.com/vantaflow" target="_blank">@vantaflow</a> — MIT License</footer>
+<script>
+document.querySelectorAll('.copy-btn').forEach(b=>b.addEventListener('click',()=>{
+  navigator.clipboard.writeText(b.previousElementSibling.textContent).then(()=>{
+    b.textContent='Copié ✓';b.classList.add('ok');
+    setTimeout(()=>{b.textContent='Copier';b.classList.remove('ok')},1800);
+  });
+}));
+</script>
+</body>
+</html>

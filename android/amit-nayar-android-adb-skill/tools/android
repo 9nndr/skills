@@ -1,0 +1,1329 @@
+#!/usr/bin/env python3
+
+import argparse
+import json
+import os
+import pathlib
+import re
+import shutil
+import struct
+import subprocess
+import sys
+import tempfile
+import time
+import xml.etree.ElementTree as ET
+
+
+KEYCODES = {
+    "back": 4,
+    "home": 3,
+    "enter": 66,
+    "tab": 61,
+    "delete": 67,
+    "menu": 82,
+    "recent_apps": 187,
+    "volume_up": 24,
+    "volume_down": 25,
+    "power": 26,
+    "search": 84,
+    "dpad_up": 19,
+    "dpad_down": 20,
+    "dpad_left": 21,
+    "dpad_right": 22,
+    "dpad_center": 23,
+}
+
+
+UI_DUMP_RETRIES = 3
+REPO_ROOT = pathlib.Path(__file__).resolve().parent.parent
+
+
+class ToolError(RuntimeError):
+    pass
+
+
+class DeadlineReached(ToolError):
+    pass
+
+
+def discover_sdk_roots():
+    roots = []
+    for env_name in ("ANDROID_HOME", "ANDROID_SDK_ROOT"):
+        value = os.environ.get(env_name)
+        if value:
+            roots.append(value)
+
+    home = pathlib.Path.home()
+    roots.append(str(home / "Library" / "Android" / "sdk"))
+    roots.append(str(home / "Android" / "Sdk"))
+
+    unique = []
+    for root in roots:
+        if root and root not in unique:
+            unique.append(root)
+    return unique
+
+
+def discover_binary(relative_path, fallback_name):
+    for sdk_root in discover_sdk_roots():
+        candidate = pathlib.Path(sdk_root) / relative_path
+        if candidate.exists():
+            return str(candidate)
+
+    on_path = shutil.which(fallback_name)
+    return on_path or fallback_name
+
+
+ADB_PATH = discover_binary("platform-tools/adb", "adb")
+EMULATOR_PATH = discover_binary("emulator/emulator", "emulator")
+
+
+def discover_build_tool(name):
+    for sdk_root in discover_sdk_roots():
+        build_tools = pathlib.Path(sdk_root) / "build-tools"
+        if build_tools.exists():
+            versions = sorted(build_tools.iterdir(), reverse=True)
+            for version_dir in versions:
+                candidate = version_dir / name
+                if candidate.exists():
+                    return str(candidate)
+
+        cmdline_candidates = [
+            pathlib.Path(sdk_root) / "cmdline-tools" / "latest" / "bin" / name,
+            pathlib.Path(sdk_root) / "cmdline-tools" / "bin" / name,
+            pathlib.Path(sdk_root) / "tools" / "bin" / name,
+        ]
+        for candidate in cmdline_candidates:
+            if candidate.exists():
+                return str(candidate)
+
+    return shutil.which(name)
+
+
+def run_command(command, *, text=True, check=True, timeout=10):
+    try:
+        return subprocess.run(
+            command,
+            check=check,
+            capture_output=True,
+            text=text,
+            timeout=timeout,
+        )
+    except subprocess.CalledProcessError as exc:
+        stderr = exc.stderr.decode() if isinstance(exc.stderr, bytes) else exc.stderr
+        stdout = exc.stdout.decode() if isinstance(exc.stdout, bytes) else exc.stdout
+        output = "\n".join(part for part in [stdout, stderr] if part).strip()
+        raise ToolError(output or f"Command failed: {' '.join(command)}") from exc
+    except FileNotFoundError as exc:
+        raise ToolError(f"Command not found: {command[0]}") from exc
+    except subprocess.TimeoutExpired as exc:
+        raise ToolError(f"Command timed out after {timeout:.1f}s: {' '.join(command)}") from exc
+
+
+def adb_base(device_id=None):
+    base = [ADB_PATH]
+    if device_id:
+        base.extend(["-s", device_id])
+    return base
+
+
+def adb_text(args, *, device_id=None, check=True, timeout=10):
+    result = run_command(adb_base(device_id) + args, text=True, check=check, timeout=timeout)
+    return result.stdout
+
+
+def adb_result(args, *, device_id=None, check=True, timeout=10):
+    return run_command(adb_base(device_id) + args, text=True, check=check, timeout=timeout)
+
+
+def adb_bytes(args, *, device_id=None, timeout=10):
+    result = run_command(adb_base(device_id) + args, text=False, check=True, timeout=timeout)
+    return result.stdout
+
+
+def command_output(result):
+    return "\n".join(part for part in [result.stdout, result.stderr] if part).strip()
+
+
+def parse_devices(output):
+    devices = []
+    for raw_line in output.splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith("List of devices"):
+            continue
+        parts = re.split(r"\s+", line)
+        if len(parts) < 2:
+            continue
+        device_id = parts[0]
+        state = parts[1]
+        model_match = re.search(r"model:(\S+)", line)
+        devices.append(
+            {
+                "id": device_id,
+                "state": state,
+                "model": model_match.group(1) if model_match else None,
+                "raw": line,
+            }
+        )
+    return devices
+
+
+def get_devices(timeout=10):
+    return parse_devices(adb_text(["devices", "-l"], timeout=timeout))
+
+
+def bounded_timeout(deadline, cap):
+    """Per-call timeout that never runs past `deadline` (None means no deadline)."""
+    if deadline is None:
+        return cap
+    remaining = deadline - time.time()
+    if remaining <= 0:
+        raise DeadlineReached("Deadline reached.")
+    return min(cap, remaining)
+
+
+def choose_device(explicit_device=None):
+    if explicit_device:
+        return explicit_device
+
+    env_device = os.environ.get("ANDROID_SERIAL")
+    if env_device:
+        return env_device
+
+    ready = [device for device in get_devices() if device["state"] == "device"]
+    if not ready:
+        raise ToolError("No ready Android devices detected. Connect a device or start an emulator.")
+    if len(ready) > 1:
+        device_lines = "\n".join(f"- {device['id']}" for device in ready)
+        raise ToolError(f"Multiple devices detected. Re-run with --device.\n{device_lines}")
+    return ready[0]["id"]
+
+
+def parse_bounds(bounds_str):
+    match = re.fullmatch(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", bounds_str or "")
+    if not match:
+        return None
+
+    left, top, right, bottom = [int(group) for group in match.groups()]
+    if right <= left or bottom <= top:
+        return None
+    return {
+        "x": left,
+        "y": top,
+        "width": right - left,
+        "height": bottom - top,
+    }
+
+
+def center_from_bounds(bounds):
+    return {
+        "x": round(bounds["x"] + bounds["width"] / 2),
+        "y": round(bounds["y"] + bounds["height"] / 2),
+    }
+
+
+def dump_ui_to_file(device_id, deadline):
+    # A unique path per call, removed afterwards, so a failed dump can never be
+    # answered with a file left behind by an earlier or concurrent command.
+    path = f"/data/local/tmp/android-adb-{os.getpid()}-{time.time_ns()}.xml"
+    try:
+        dump = adb_result(
+            ["shell", "uiautomator", "dump", path],
+            device_id=device_id,
+            check=False,
+            timeout=bounded_timeout(deadline, 20),
+        )
+        dump_output = command_output(dump)
+        if dump.returncode != 0 or "dumped to" not in dump_output:
+            return None, dump_output
+        cat = adb_result(["shell", "cat", path], device_id=device_id, check=False, timeout=bounded_timeout(deadline, 20))
+        return extract_xml(command_output(cat)), dump_output
+    finally:
+        # Best-effort cleanup: a leftover file is harmless because every call uses a
+        # new path, and a cleanup error must not hide the dump's own result or error.
+        try:
+            adb_result(["shell", "rm", "-f", path], device_id=device_id, check=False, timeout=bounded_timeout(deadline, 10))
+        except ToolError:
+            pass
+
+
+def get_ui_xml(device_id, deadline=None):
+    attempts = []
+    try:
+        return read_ui_xml_with_retries(device_id, deadline, attempts)
+    except DeadlineReached as exc:
+        if not attempts:
+            raise
+        last = attempts[-1]
+        detail = last.get("primary") or last.get("fallback") or "uiautomator dump returned no XML"
+        raise ToolError(f"Unable to read UI hierarchy before the deadline. Last output: {detail}") from exc
+
+
+def read_ui_xml_with_retries(device_id, deadline, attempts):
+    for attempt in range(UI_DUMP_RETRIES):
+        primary = adb_result(
+            ["shell", "uiautomator", "dump", "/dev/tty"],
+            device_id=device_id,
+            check=False,
+            timeout=bounded_timeout(deadline, 20),
+        )
+        primary_output = command_output(primary)
+        xml = extract_xml(primary_output)
+        if xml:
+            return xml
+
+        xml, fallback_output = dump_ui_to_file(device_id, deadline)
+        if xml:
+            return xml
+
+        attempts.append(
+            {
+                "primary": primary_output,
+                "fallback": fallback_output,
+            }
+        )
+        if attempt + 1 < UI_DUMP_RETRIES:
+            time.sleep(min(0.5, bounded_timeout(deadline, 0.5)))
+
+    last_attempt = attempts[-1] if attempts else {}
+    detail = last_attempt.get("primary") or last_attempt.get("fallback") or "uiautomator dump returned no XML"
+    raise ToolError(f"Unable to read UI hierarchy from the device. Last output: {detail}")
+
+
+def extract_xml(output):
+    xml_start = output.find("<?xml")
+    hierarchy_start = output.find("<hierarchy")
+    start = xml_start if xml_start != -1 else hierarchy_start
+    if start == -1:
+        return None
+    return output[start:].strip()
+
+
+def parse_ui_xml(xml_text):
+    try:
+        root = ET.fromstring(xml_text)
+    except ET.ParseError as exc:
+        raise ToolError(f"Failed to parse UI XML: {exc}") from exc
+
+    elements = []
+    for node in root.iter("node"):
+        resource_id = node.attrib.get("resource-id", "")
+        text = node.attrib.get("text", "")
+        content_desc = node.attrib.get("content-desc", "")
+        clickable = node.attrib.get("clickable") == "true"
+        bounds = parse_bounds(node.attrib.get("bounds", ""))
+        if not bounds:
+            continue
+        scrollable = node.attrib.get("scrollable") == "true"
+        if not (resource_id or text or content_desc or clickable or scrollable):
+            continue
+
+        elements.append(
+            {
+                "index": int(node.attrib.get("index", "0") or "0"),
+                "resourceId": resource_id,
+                "text": text,
+                "contentDesc": content_desc,
+                "className": node.attrib.get("class", ""),
+                "bounds": bounds,
+                "center": center_from_bounds(bounds),
+                "clickable": clickable,
+                "enabled": node.attrib.get("enabled") == "true",
+                "focused": node.attrib.get("focused") == "true",
+                "checked": node.attrib.get("checked") == "true",
+                "scrollable": scrollable,
+            }
+        )
+    return elements
+
+
+SELECTOR_FIELDS = {
+    "resource-id": "resourceId",
+    "text": "text",
+    "content-desc": "contentDesc",
+}
+
+
+def match_element(element, by, value, exact=False):
+    if by not in SELECTOR_FIELDS:
+        raise ToolError(f"Unsupported selector: {by}")
+    candidate = element[SELECTOR_FIELDS[by]]
+    if by == "resource-id":
+        return candidate == value or candidate.endswith(f":id/{value}") or candidate.endswith(f"/{value}")
+    if exact:
+        return candidate == value
+    return value.lower() in candidate.lower()
+
+
+def element_score(element, by, value):
+    candidate = element[SELECTOR_FIELDS[by]]
+
+    # Match quality must outweigh the clickable/enabled bonuses (max 5), so an
+    # exact label is never beaten by a partial match on a clickable element.
+    if candidate == value:
+        score = 20
+    elif candidate.endswith(f":id/{value}") or candidate.endswith(f"/{value}"):
+        score = 15
+    elif candidate.lower() == value.lower():
+        score = 12
+    else:
+        score = 5
+
+    if element["clickable"]:
+        score += 3
+    if element["enabled"]:
+        score += 2
+    return score
+
+
+def find_elements(elements, by, value, exact=False):
+    matches = [element for element in elements if match_element(element, by, value, exact)]
+    matches.sort(key=lambda item: element_score(item, by, value), reverse=True)
+    return matches
+
+
+TEXT_KEYS = {"\n": "enter", "\t": "tab"}
+
+
+def plan_text_input(text):
+    """Split text into `input text` segments and key presses.
+
+    `input text` turns every "%s" into a space and cannot type newlines or
+    non-ASCII characters, so a literal "%s" is split across two segments and
+    newlines/tabs become key events.
+    """
+    if not text:
+        raise ToolError("--text must not be empty.")
+    unsupported = sorted({char for char in text if char not in TEXT_KEYS and not (" " <= char <= "~")})
+    if unsupported:
+        listed = " ".join(repr(char) for char in unsupported)
+        raise ToolError(
+            f"adb input text only supports printable ASCII, newline and tab. Unsupported characters: {listed}"
+        )
+
+    steps = []
+    segment = ""
+    for index, char in enumerate(text):
+        if char in TEXT_KEYS:
+            if segment:
+                steps.append({"text": segment})
+                segment = ""
+            steps.append({"key": TEXT_KEYS[char]})
+            continue
+        segment += char
+        if char == "%" and text[index + 1 : index + 2] == "s":
+            steps.append({"text": segment})
+            segment = ""
+    if segment:
+        steps.append({"text": segment})
+    return steps
+
+
+def shell_quote_input_text(segment):
+    # adb joins arguments into one device shell command line, so quote for sh.
+    # Spaces become %s because `input text` splits on them on older Android.
+    return "'" + segment.replace(" ", "%s").replace("'", "'\\''") + "'"
+
+
+def effective_wm_value(output, pattern):
+    """Return the Override value from `wm size`/`wm density` output, else the Physical one."""
+    override = re.search(r"Override \w+:\s*" + pattern, output)
+    if override:
+        return override
+    return re.search(pattern, output)
+
+
+def get_screen_size(device_id):
+    # Input and UI-dump coordinates follow the override size when one is set.
+    output = adb_text(["shell", "wm", "size"], device_id=device_id, timeout=10)
+    match = effective_wm_value(output, r"(\d+)x(\d+)")
+    if not match:
+        raise ToolError(f"Could not parse screen size from: {output.strip()}")
+    return int(match.group(1)), int(match.group(2))
+
+
+def get_current_activity(device_id):
+    output = adb_text(["shell", "dumpsys", "activity", "activities"], device_id=device_id, timeout=15)
+    patterns = [
+        r"topResumedActivity=.*?\{[^ ]* [^ ]* ([^\s/}]+)\/([^\s}]+)",
+        r"mResumedActivity=.*?\{[^ ]* [^ ]* ([^\s/}]+)\/([^\s}]+)",
+    ]
+    for pattern in patterns:
+        match = re.search(pattern, output)
+        if match:
+            return {"packageName": match.group(1), "activity": match.group(2)}
+    raise ToolError("Could not determine the current foreground activity.")
+
+
+def get_device_info(device_id):
+    fields = {
+        "model": ["shell", "getprop", "ro.product.model"],
+        "manufacturer": ["shell", "getprop", "ro.product.manufacturer"],
+        "androidVersion": ["shell", "getprop", "ro.build.version.release"],
+        "apiLevel": ["shell", "getprop", "ro.build.version.sdk"],
+        "screenSize": ["shell", "wm", "size"],
+        "density": ["shell", "wm", "density"],
+        "serial": ["shell", "getprop", "ro.serialno"],
+        "build": ["shell", "getprop", "ro.build.display.id"],
+    }
+
+    info = {}
+    for key, command in fields.items():
+        info[key] = adb_text(command, device_id=device_id, timeout=10).strip()
+
+    size_match = effective_wm_value(info["screenSize"], r"(\d+x\d+)")
+    density_match = effective_wm_value(info["density"], r"(\d+)")
+    info["screenSize"] = size_match.group(1) if size_match else info["screenSize"]
+    info["density"] = density_match.group(1) if density_match else info["density"]
+    return info
+
+
+def png_dimensions(data):
+    if data[:8] != b"\x89PNG\r\n\x1a\n":
+        return None
+    if len(data) < 24:
+        return None
+    width, height = struct.unpack(">II", data[16:24])
+    return width, height
+
+
+def detect_package_from_apk(apk_path):
+    aapt = discover_build_tool("aapt")
+    if aapt:
+        result = run_command([aapt, "dump", "badging", apk_path], text=True, check=False, timeout=20)
+        match = re.search(r"package: name='([^']+)'", result.stdout + result.stderr)
+        if match:
+            return match.group(1)
+
+    apkanalyzer = discover_build_tool("apkanalyzer")
+    if apkanalyzer:
+        result = run_command(
+            [apkanalyzer, "manifest", "application-id", apk_path],
+            text=True,
+            check=False,
+            timeout=20,
+        )
+        package_name = (result.stdout or "").strip()
+        if package_name:
+            return package_name
+
+    return None
+
+
+def get_app_pids(device_id, package_name):
+    """PIDs of every process of the app, including secondary ones such as "pkg:remote"."""
+    output = adb_text(["shell", "ps", "-A", "-o", "PID,NAME"], device_id=device_id, timeout=10)
+    pids = []
+    for line in output.splitlines()[1:]:
+        parts = line.split()
+        if len(parts) != 2 or not parts[0].isdigit():
+            continue
+        pid, name = parts
+        if name == package_name or name.startswith(package_name + ":"):
+            pids.append(pid)
+    return pids
+
+
+def get_logs(device_id, package_name=None, level=None, lines=200, since=None):
+    pids = None
+    if package_name:
+        pids = set(get_app_pids(device_id, package_name))
+        if not pids:
+            raise ToolError(
+                f"{package_name} is not running, so its logs cannot be filtered by process. "
+                "Logs from an exited process (for example a crash) are still in the buffer: "
+                "omit --package and use --level E or --since instead."
+            )
+
+    args = ["logcat", "-d"]
+    if since:
+        args.extend(["-T", since])
+    elif pids is None:
+        args.extend(["-t", str(lines)])
+    if level:
+        args.append(f"*:{level.upper()}")
+
+    output = adb_text(args, device_id=device_id, timeout=30)
+    if pids is None:
+        return output
+
+    # Filter by every process of the app (multi-process apps have several), then
+    # apply the line limit, so the limit counts the app's lines, not the device's.
+    filtered = []
+    for line in output.splitlines():
+        match = re.match(r"^\S+\s+\S+\s+(\d+)\s", line)
+        if match and match.group(1) in pids:
+            filtered.append(line)
+    if not since:
+        filtered = filtered[-lines:]
+    return "\n".join(filtered)
+
+
+def ensure_package_installed(device_id, package_name):
+    result = adb_result(["shell", "pm", "path", package_name], device_id=device_id, check=False, timeout=10)
+    if "package:" not in (result.stdout or ""):
+        raise ToolError(f"Package {package_name} is not installed on {device_id}.")
+
+
+def is_device_ready(device_id, timeout=10):
+    return any(device["id"] == device_id and device["state"] == "device" for device in get_devices(timeout))
+
+
+def print_output(payload, as_json):
+    if as_json:
+        print(json.dumps(payload, indent=2))
+        return
+
+    if isinstance(payload, str):
+        print(payload)
+        return
+
+    print(json.dumps(payload, indent=2))
+
+
+def add_common_json(parser):
+    parser.add_argument("--json", action="store_true", help="Emit structured JSON output")
+
+
+def add_common_device(parser):
+    parser.add_argument("--device", help="Target a specific device ID")
+
+
+def cmd_device_list(args):
+    devices = get_devices()
+    payload = {"devices": devices, "count": len(devices)}
+    if args.json:
+        print_output(payload, True)
+        return
+
+    if not devices:
+        print("No devices connected.")
+        return
+
+    for device in devices:
+        model = f" model:{device['model']}" if device["model"] else ""
+        print(f"{device['id']} [{device['state']}]{model}")
+
+
+def cmd_device_info(args):
+    device_id = choose_device(args.device)
+    info = get_device_info(device_id)
+    payload = {"deviceId": device_id, **info}
+    if args.json:
+        print_output(payload, True)
+        return
+
+    print(f"Device: {device_id}")
+    print(f"Model: {info['manufacturer']} {info['model']}")
+    print(f"Android: {info['androidVersion']} (API {info['apiLevel']})")
+    print(f"Screen: {info['screenSize']} @ {info['density']}dpi")
+    print(f"Build: {info['build']}")
+
+
+def cmd_device_avds(args):
+    result = run_command([EMULATOR_PATH, "-list-avds"], text=True, check=True, timeout=10)
+    avds = [line.strip() for line in result.stdout.splitlines() if line.strip()]
+    payload = {"avds": avds, "count": len(avds)}
+    if args.json:
+        print_output(payload, True)
+        return
+    if not avds:
+        print("No AVDs found.")
+        return
+    print("\n".join(avds))
+
+
+def select_started_device(current_devices, before_ids, explicit_device=None):
+    ready_ids = {device["id"] for device in current_devices if device["state"] == "device"}
+    if explicit_device:
+        return explicit_device if explicit_device in ready_ids else None
+
+    new_ready = sorted(ready_ids - before_ids)
+    if len(new_ready) > 1:
+        device_lines = "\n".join(f"- {device_id}" for device_id in new_ready)
+        raise ToolError(f"Multiple new devices detected. Re-run with --device.\n{device_lines}")
+    return new_ready[0] if new_ready else None
+
+
+def read_tail(path, max_lines=20):
+    try:
+        lines = pathlib.Path(path).read_text(errors="replace").splitlines()
+    except OSError:
+        return ""
+    return "\n".join(lines[-max_lines:])
+
+
+def cmd_device_start(args):
+    before_ids = {device["id"] for device in get_devices()}
+    log_handle = tempfile.NamedTemporaryFile(
+        prefix=f"emulator-{args.avd_name}-", suffix=".log", delete=False
+    )
+    log_path = log_handle.name
+    try:
+        process = subprocess.Popen(
+            [EMULATOR_PATH, "-avd", args.avd_name, "-no-snapshot-load"],
+            stdout=log_handle,
+            stderr=subprocess.STDOUT,
+            start_new_session=True,
+        )
+    except FileNotFoundError as exc:
+        raise ToolError(f"Command not found: {EMULATOR_PATH}") from exc
+    finally:
+        log_handle.close()
+
+    deadline = time.time() + args.timeout / 1000.0
+    last_error = None
+    while time.time() < deadline:
+        exit_code = process.poll()
+        if exit_code is not None:
+            raise ToolError(
+                f"Emulator {args.avd_name} exited with code {exit_code} before booting. "
+                f"Log: {log_path}\n{read_tail(log_path)}"
+            )
+        try:
+            current_devices = get_devices()
+            device_id = select_started_device(current_devices, before_ids, explicit_device=args.device)
+            if device_id:
+                boot = adb_text(["shell", "getprop", "sys.boot_completed"], device_id=device_id, timeout=5).strip()
+                if boot == "1":
+                    payload = {"deviceId": device_id, "bootCompleted": True, "logPath": log_path}
+                    print_output(payload, args.json)
+                    return
+        except ToolError as exc:
+            # adb errors are expected while the emulator is still coming up.
+            last_error = str(exc)
+        time.sleep(2)
+    detail = f" Last adb error: {last_error}" if last_error else ""
+    raise ToolError(
+        f"Emulator {args.avd_name} did not finish booting within {args.timeout}ms. Log: {log_path}.{detail}"
+    )
+
+
+def cmd_screenshot(args):
+    device_id = choose_device(args.device)
+    data = adb_bytes(["exec-out", "screencap", "-p"], device_id=device_id, timeout=20)
+    out_path = args.out
+    if not out_path:
+        handle = tempfile.NamedTemporaryFile(prefix="android-screenshot-", suffix=".png", delete=False)
+        handle.close()
+        out_path = handle.name
+    out_file = pathlib.Path(out_path)
+    out_file.parent.mkdir(parents=True, exist_ok=True)
+    out_file.write_bytes(data)
+
+    dimensions = png_dimensions(data) or (None, None)
+    payload = {
+        "deviceId": device_id,
+        "path": str(out_file.resolve()),
+        "bytes": len(data),
+        "width": dimensions[0],
+        "height": dimensions[1],
+    }
+    if args.json:
+        print_output(payload, True)
+        return
+
+    print(f"Saved screenshot to {payload['path']}")
+    if payload["width"] and payload["height"]:
+        print(f"Dimensions: {payload['width']}x{payload['height']}")
+
+
+def load_ui_elements(device_id, deadline=None):
+    xml = get_ui_xml(device_id, deadline)
+    return xml, parse_ui_xml(xml)
+
+
+def cmd_ui_dump(args):
+    device_id = choose_device(args.device)
+    xml, elements = load_ui_elements(device_id)
+    payload = {"deviceId": device_id, "count": len(elements), "elements": elements}
+    if args.json:
+        print_output(payload, True)
+        return
+
+    print(f"Found {len(elements)} elements")
+    for index, element in enumerate(elements):
+        parts = [f"[{index}]"]
+        if element["resourceId"]:
+            parts.append(f"id:{element['resourceId']}")
+        if element["text"]:
+            parts.append(f'text:"{element["text"]}"')
+        if element["contentDesc"]:
+            parts.append(f'desc:"{element["contentDesc"]}"')
+        parts.append(f"class:{element['className'].split('.')[-1]}")
+        parts.append(f"center:({element['center']['x']},{element['center']['y']})")
+        print(" ".join(parts))
+    if args.raw_xml:
+        print()
+        print(xml)
+
+
+def cmd_ui_find(args):
+    device_id = choose_device(args.device)
+    _, elements = load_ui_elements(device_id)
+    matches = find_elements(elements, args.by, args.value, args.exact)
+    payload = {
+        "deviceId": device_id,
+        "selector": selector_payload(args),
+        "count": len(matches),
+        "bestMatch": matches[0] if matches else None,
+        "matches": matches,
+    }
+    if args.json:
+        print_output(payload, True)
+        return
+
+    if not matches:
+        print(f'No element found for {args.by}="{args.value}"')
+        return
+
+    best = matches[0]
+    print(f'Found {len(matches)} match(es) for {args.by}="{args.value}"')
+    print(json.dumps(best, indent=2))
+
+
+def cmd_input_tap(args):
+    device_id = choose_device(args.device)
+    adb_text(["shell", "input", "tap", str(args.x), str(args.y)], device_id=device_id, timeout=10)
+    print_output({"deviceId": device_id, "x": args.x, "y": args.y, "action": "tap"}, args.json)
+
+
+def cmd_input_text(args):
+    device_id = choose_device(args.device)
+    steps = plan_text_input(args.text)
+    for step in steps:
+        if "key" in step:
+            adb_text(["shell", "input", "keyevent", str(KEYCODES[step["key"]])], device_id=device_id, timeout=10)
+        else:
+            adb_text(["shell", "input", "text", shell_quote_input_text(step["text"])], device_id=device_id, timeout=10)
+    print_output(
+        {"deviceId": device_id, "action": "text", "text": args.text, "steps": steps},
+        args.json,
+    )
+
+
+def cmd_input_double_tap(args):
+    device_id = choose_device(args.device)
+    # Each `input` call starts a new process on the device, and two separate adb
+    # calls land too far apart to count as a double tap. Run both in one shell,
+    # the second started 100 ms after the first, so the taps arrive close together.
+    tap = f"input tap {args.x} {args.y}"
+    adb_text(["shell", f"{tap} & sleep 0.1; {tap}; wait"], device_id=device_id, timeout=10)
+    print_output({"deviceId": device_id, "x": args.x, "y": args.y, "action": "double-tap"}, args.json)
+
+
+def cmd_input_key(args):
+    device_id = choose_device(args.device)
+    if args.code is None and args.key is None:
+        raise ToolError("Provide either --key or --code.")
+    code = args.code if args.code is not None else KEYCODES.get(args.key)
+    if code is None:
+        raise ToolError(f"Unknown key: {args.key}")
+    adb_text(["shell", "input", "keyevent", str(code)], device_id=device_id, timeout=10)
+    print_output({"deviceId": device_id, "action": "key", "code": code, "key": args.key}, args.json)
+
+
+def cmd_input_swipe(args):
+    device_id = choose_device(args.device)
+    command = [
+        "shell",
+        "input",
+        "swipe",
+        str(args.x1),
+        str(args.y1),
+        str(args.x2),
+        str(args.y2),
+    ]
+    if args.duration is not None:
+        command.append(str(args.duration))
+    adb_text(command, device_id=device_id, timeout=10)
+    print_output(
+        {
+            "deviceId": device_id,
+            "action": "swipe",
+            "from": {"x": args.x1, "y": args.y1},
+            "to": {"x": args.x2, "y": args.y2},
+            "durationMs": args.duration,
+        },
+        args.json,
+    )
+
+
+def cmd_input_tap_element(args):
+    device_id = choose_device(args.device)
+    _, elements = load_ui_elements(device_id)
+    matches = find_elements(elements, args.by, args.value, args.exact)
+    if not matches:
+        raise ToolError(f'No element found for {args.by}="{args.value}"')
+    best = matches[0]
+    adb_text(
+        ["shell", "input", "tap", str(best["center"]["x"]), str(best["center"]["y"])],
+        device_id=device_id,
+        timeout=10,
+    )
+    print_output(
+        {"deviceId": device_id, "selector": selector_payload(args), "element": best},
+        args.json,
+    )
+
+
+def cmd_wait_element(args):
+    device_id = choose_device(args.device)
+    start = time.time()
+    deadline = start + args.timeout / 1000.0
+    last_error = None
+    while time.time() < deadline:
+        try:
+            _, elements = load_ui_elements(device_id, deadline)
+        except ToolError as exc:
+            if time.time() >= deadline:
+                if not isinstance(exc, DeadlineReached):
+                    last_error = str(exc)
+                break
+            # UI dumps fail transiently during animations, but a vanished device never recovers.
+            if not is_device_ready(device_id, bounded_timeout(deadline, 10)):
+                raise ToolError(f"Device {device_id} is no longer connected. Last error: {exc}") from exc
+            last_error = str(exc)
+            time.sleep(args.interval / 1000.0)
+            continue
+        last_error = None
+        matches = find_elements(elements, args.by, args.value, args.exact)
+        if matches:
+            print_output(
+                {
+                    "deviceId": device_id,
+                    "selector": selector_payload(args),
+                    "elapsedMs": int((time.time() - start) * 1000),
+                    "element": matches[0],
+                },
+                args.json,
+            )
+            return
+        time.sleep(args.interval / 1000.0)
+    detail = f" The last UI dump failed: {last_error}" if last_error else ""
+    raise ToolError(f'Element {args.by}="{args.value}" did not appear within {args.timeout}ms.{detail}')
+
+
+def scroll_swipe(area, direction):
+    """Return swipe start/end points that reveal content in `direction` within `area`."""
+    left, top = area["x"], area["y"]
+    width, height = area["width"], area["height"]
+    center_x = left + round(width / 2)
+    center_y = top + round(height / 2)
+    near_y, far_y = top + round(height * 0.25), top + round(height * 0.75)
+    near_x, far_x = left + round(width * 0.25), left + round(width * 0.75)
+    # Revealing content below means dragging the finger up, and so on.
+    return {
+        "down": (center_x, far_y, center_x, near_y),
+        "up": (center_x, near_y, center_x, far_y),
+        "right": (far_x, center_y, near_x, center_y),
+        "left": (near_x, center_y, far_x, center_y),
+    }[direction]
+
+
+def resolve_scroll_area(device_id, elements, args):
+    if not args.container_by:
+        width, height = get_screen_size(device_id)
+        return {"x": 0, "y": 0, "width": width, "height": height}
+    containers = find_elements(elements, args.container_by, args.container_value, exact=False)
+    if not containers:
+        raise ToolError(f'No scroll container found for {args.container_by}="{args.container_value}"')
+    return containers[0]["bounds"]
+
+
+def cmd_scroll_find(args):
+    if bool(args.container_by) != bool(args.container_value):
+        raise ToolError("Pass --container-by and --container-value together.")
+    device_id = choose_device(args.device)
+    previous_signature = None
+    area = None
+
+    for scroll_count in range(args.max_scrolls + 1):
+        _, elements = load_ui_elements(device_id)
+        matches = find_elements(elements, args.by, args.value, args.exact)
+        if matches:
+            print_output(
+                {
+                    "deviceId": device_id,
+                    "selector": selector_payload(args),
+                    "direction": args.direction,
+                    "scrolls": scroll_count,
+                    "element": matches[0],
+                },
+                args.json,
+            )
+            return
+
+        if scroll_count == args.max_scrolls:
+            break
+
+        signature = json.dumps(elements, sort_keys=True)
+        if signature == previous_signature:
+            break
+        previous_signature = signature
+
+        if area is None:
+            area = resolve_scroll_area(device_id, elements, args)
+        x1, y1, x2, y2 = scroll_swipe(area, args.direction)
+        adb_text(
+            ["shell", "input", "swipe", str(x1), str(y1), str(x2), str(y2), str(args.duration)],
+            device_id=device_id,
+            timeout=10,
+        )
+        time.sleep(args.pause / 1000.0)
+
+    raise ToolError(f'Element {args.by}="{args.value}" was not found after scrolling {args.direction}.')
+
+
+def cmd_app_install(args):
+    device_id = choose_device(args.device)
+    apk_path = pathlib.Path(args.apk)
+    if not apk_path.exists():
+        raise ToolError(f"APK not found: {apk_path}")
+
+    output = adb_text(["install", "-r", str(apk_path)], device_id=device_id, timeout=90)
+    package_name = args.package or detect_package_from_apk(str(apk_path))
+    payload = {
+        "deviceId": device_id,
+        "apk": str(apk_path.resolve()),
+        "packageName": package_name,
+        "output": output.strip(),
+    }
+    print_output(payload, args.json)
+
+
+def cmd_app_launch(args):
+    device_id = choose_device(args.device)
+    if args.activity:
+        output = adb_text(
+            ["shell", "am", "start", "-n", f"{args.package}/{args.activity}"],
+            device_id=device_id,
+            timeout=20,
+        )
+    else:
+        output = adb_text(
+            ["shell", "monkey", "-p", args.package, "-c", "android.intent.category.LAUNCHER", "1"],
+            device_id=device_id,
+            timeout=20,
+        )
+    payload = {"deviceId": device_id, "packageName": args.package, "activity": args.activity, "output": output.strip()}
+    print_output(payload, args.json)
+
+
+def cmd_app_stop(args):
+    device_id = choose_device(args.device)
+    ensure_package_installed(device_id, args.package)
+    adb_text(["shell", "am", "force-stop", args.package], device_id=device_id, timeout=10)
+    print_output({"deviceId": device_id, "packageName": args.package, "action": "stop"}, args.json)
+
+
+def cmd_app_clear_data(args):
+    device_id = choose_device(args.device)
+    ensure_package_installed(device_id, args.package)
+    result = adb_result(["shell", "pm", "clear", args.package], device_id=device_id, check=False, timeout=30)
+    output = command_output(result)
+    if "Success" not in output:
+        raise ToolError(f"Failed to clear data for {args.package}: {output}")
+    print_output({"deviceId": device_id, "packageName": args.package, "action": "clear-data"}, args.json)
+
+
+def cmd_app_uninstall(args):
+    device_id = choose_device(args.device)
+    result = adb_result(["uninstall", args.package], device_id=device_id, check=False, timeout=60)
+    output = command_output(result)
+    if "Success" not in output:
+        raise ToolError(f"Failed to uninstall {args.package}: {output}")
+    print_output({"deviceId": device_id, "packageName": args.package, "action": "uninstall"}, args.json)
+
+
+def cmd_app_current(args):
+    device_id = choose_device(args.device)
+    payload = {"deviceId": device_id, **get_current_activity(device_id)}
+    print_output(payload, args.json)
+
+
+def cmd_debug_logs(args):
+    device_id = choose_device(args.device)
+    output = get_logs(
+        device_id,
+        package_name=args.package,
+        level=args.level,
+        lines=args.lines,
+        since=args.since,
+    )
+    payload = {
+        "deviceId": device_id,
+        "packageName": args.package,
+        "level": args.level,
+        "lines": output.splitlines(),
+        "lineCount": len(output.splitlines()) if output else 0,
+    }
+    if args.json:
+        print_output(payload, True)
+        return
+    print(output or "(no log output)")
+
+
+def cmd_debug_clear_logs(args):
+    device_id = choose_device(args.device)
+    adb_text(["logcat", "-c"], device_id=device_id, timeout=10)
+    print_output({"deviceId": device_id, "cleared": True}, args.json)
+
+
+def guide_paths():
+    guides = {"contract": REPO_ROOT / "docs" / "command-contract.md"}
+    for skill_file in sorted((REPO_ROOT / "skills").glob("*/SKILL.md")):
+        guides[skill_file.parent.name] = skill_file
+    return guides
+
+
+def cmd_guide(args):
+    guides = guide_paths()
+    if not args.name:
+        print_output({"guides": sorted(guides)}, args.json)
+        return
+    path = guides.get(args.name)
+    if path is None or not path.exists():
+        raise ToolError(f"Unknown guide: {args.name}. Available: {', '.join(sorted(guides))}")
+    text = path.read_text()
+    if args.json:
+        print_output({"name": args.name, "path": str(path), "content": text}, True)
+        return
+    print(text)
+
+
+def selector_payload(args):
+    return {"by": args.by, "value": args.value, "exact": args.exact}
+
+
+def add_selector(parser):
+    parser.add_argument("--by", choices=list(SELECTOR_FIELDS), required=True)
+    parser.add_argument("--value", required=True)
+    parser.add_argument(
+        "--exact",
+        action="store_true",
+        help="Require the whole text or content description to match (case-sensitive) instead of a substring",
+    )
+
+
+def build_parser():
+    parser = argparse.ArgumentParser(
+        prog="android-adb",
+        description="Command-first Android automation helpers for skill-based agents.",
+    )
+    subparsers = parser.add_subparsers(dest="group")
+    subparsers.required = True
+
+    guide = subparsers.add_parser("guide", help="Print the command contract or a skill workflow")
+    guide.add_argument("name", nargs="?", help="Guide to print: contract or a skill name. Omit to list them.")
+    add_common_json(guide)
+    guide.set_defaults(func=cmd_guide)
+
+    device = subparsers.add_parser("device", help="Device and emulator commands")
+    device_subparsers = device.add_subparsers(dest="action")
+    device_subparsers.required = True
+
+    device_list = device_subparsers.add_parser("list", help="List connected devices")
+    add_common_json(device_list)
+    device_list.set_defaults(func=cmd_device_list)
+
+    device_info = device_subparsers.add_parser("info", help="Show device info")
+    add_common_device(device_info)
+    add_common_json(device_info)
+    device_info.set_defaults(func=cmd_device_info)
+
+    device_avds = device_subparsers.add_parser("avds", help="List available AVDs")
+    add_common_json(device_avds)
+    device_avds.set_defaults(func=cmd_device_avds)
+
+    device_start = device_subparsers.add_parser("start-emulator", help="Start an emulator by AVD name")
+    device_start.add_argument("--avd-name", required=True)
+    device_start.add_argument("--timeout", type=int, default=60000, help="Boot timeout in milliseconds")
+    add_common_device(device_start)
+    add_common_json(device_start)
+    device_start.set_defaults(func=cmd_device_start)
+
+    screenshot = subparsers.add_parser("screenshot", help="Capture a screenshot")
+    add_common_device(screenshot)
+    add_common_json(screenshot)
+    screenshot.add_argument("--out", help="Write the screenshot to a specific path")
+    screenshot.set_defaults(func=cmd_screenshot)
+
+    ui = subparsers.add_parser("ui", help="UI hierarchy commands")
+    ui_subparsers = ui.add_subparsers(dest="action")
+    ui_subparsers.required = True
+
+    ui_dump = ui_subparsers.add_parser("dump", help="Dump the current UI tree")
+    add_common_device(ui_dump)
+    add_common_json(ui_dump)
+    ui_dump.add_argument("--raw-xml", action="store_true", help="Also print the raw XML when not using --json")
+    ui_dump.set_defaults(func=cmd_ui_dump)
+
+    ui_find = ui_subparsers.add_parser("find", help="Find UI elements")
+    add_common_device(ui_find)
+    add_common_json(ui_find)
+    add_selector(ui_find)
+    ui_find.set_defaults(func=cmd_ui_find)
+
+    input_parser = subparsers.add_parser("input", help="Input commands")
+    input_subparsers = input_parser.add_subparsers(dest="action")
+    input_subparsers.required = True
+
+    input_tap = input_subparsers.add_parser("tap", help="Tap at coordinates")
+    add_common_device(input_tap)
+    add_common_json(input_tap)
+    input_tap.add_argument("--x", type=int, required=True)
+    input_tap.add_argument("--y", type=int, required=True)
+    input_tap.set_defaults(func=cmd_input_tap)
+
+    input_text = input_subparsers.add_parser("text", help="Type text into the focused field")
+    add_common_device(input_text)
+    add_common_json(input_text)
+    input_text.add_argument("--text", required=True)
+    input_text.set_defaults(func=cmd_input_text)
+
+    input_double_tap = input_subparsers.add_parser("double-tap", help="Double-tap at coordinates")
+    add_common_device(input_double_tap)
+    add_common_json(input_double_tap)
+    input_double_tap.add_argument("--x", type=int, required=True)
+    input_double_tap.add_argument("--y", type=int, required=True)
+    input_double_tap.set_defaults(func=cmd_input_double_tap)
+
+    input_key = input_subparsers.add_parser("key", help="Send a key event")
+    add_common_device(input_key)
+    add_common_json(input_key)
+    input_key.add_argument("--key", choices=sorted(KEYCODES.keys()))
+    input_key.add_argument("--code", type=int)
+    input_key.set_defaults(func=cmd_input_key)
+
+    input_swipe = input_subparsers.add_parser("swipe", help="Perform a swipe")
+    add_common_device(input_swipe)
+    add_common_json(input_swipe)
+    input_swipe.add_argument("--x1", type=int, required=True)
+    input_swipe.add_argument("--y1", type=int, required=True)
+    input_swipe.add_argument("--x2", type=int, required=True)
+    input_swipe.add_argument("--y2", type=int, required=True)
+    input_swipe.add_argument("--duration", type=int, default=300)
+    input_swipe.set_defaults(func=cmd_input_swipe)
+
+    input_tap_element = input_subparsers.add_parser("tap-element", help="Find and tap an element")
+    add_common_device(input_tap_element)
+    add_common_json(input_tap_element)
+    add_selector(input_tap_element)
+    input_tap_element.set_defaults(func=cmd_input_tap_element)
+
+    wait = subparsers.add_parser("wait", help="Wait for UI conditions")
+    wait_subparsers = wait.add_subparsers(dest="action")
+    wait_subparsers.required = True
+
+    wait_element = wait_subparsers.add_parser("element", help="Wait for an element to appear")
+    add_common_device(wait_element)
+    add_common_json(wait_element)
+    add_selector(wait_element)
+    wait_element.add_argument("--timeout", type=int, default=10000)
+    wait_element.add_argument("--interval", type=int, default=500)
+    wait_element.set_defaults(func=cmd_wait_element)
+
+    scroll = subparsers.add_parser("scroll", help="Scrolling helpers")
+    scroll_subparsers = scroll.add_subparsers(dest="action")
+    scroll_subparsers.required = True
+
+    scroll_find = scroll_subparsers.add_parser("find", help="Scroll until an element is visible")
+    add_common_device(scroll_find)
+    add_common_json(scroll_find)
+    add_selector(scroll_find)
+    scroll_find.add_argument(
+        "--direction",
+        choices=["down", "up", "left", "right"],
+        default="down",
+        help="Direction of the content to reveal",
+    )
+    scroll_find.add_argument(
+        "--container-by",
+        choices=list(SELECTOR_FIELDS),
+        help="Scroll inside this element instead of the whole screen",
+    )
+    scroll_find.add_argument("--container-value")
+    scroll_find.add_argument("--max-scrolls", type=int, default=10)
+    scroll_find.add_argument("--duration", type=int, default=500)
+    scroll_find.add_argument("--pause", type=int, default=500)
+    scroll_find.set_defaults(func=cmd_scroll_find)
+
+    app = subparsers.add_parser("app", help="App management commands")
+    app_subparsers = app.add_subparsers(dest="action")
+    app_subparsers.required = True
+
+    app_install = app_subparsers.add_parser("install", help="Install an APK")
+    add_common_device(app_install)
+    add_common_json(app_install)
+    app_install.add_argument("--apk", required=True)
+    app_install.add_argument("--package", help="Explicit package name to associate with the APK")
+    app_install.set_defaults(func=cmd_app_install)
+
+    app_launch = app_subparsers.add_parser("launch", help="Launch an app")
+    add_common_device(app_launch)
+    add_common_json(app_launch)
+    app_launch.add_argument("--package", required=True)
+    app_launch.add_argument("--activity")
+    app_launch.set_defaults(func=cmd_app_launch)
+
+    app_stop = app_subparsers.add_parser("stop", help="Force-stop an app")
+    add_common_device(app_stop)
+    add_common_json(app_stop)
+    app_stop.add_argument("--package", required=True)
+    app_stop.set_defaults(func=cmd_app_stop)
+
+    app_clear = app_subparsers.add_parser("clear-data", help="Clear an app's data and cache")
+    add_common_device(app_clear)
+    add_common_json(app_clear)
+    app_clear.add_argument("--package", required=True)
+    app_clear.set_defaults(func=cmd_app_clear_data)
+
+    app_uninstall = app_subparsers.add_parser("uninstall", help="Uninstall an app")
+    add_common_device(app_uninstall)
+    add_common_json(app_uninstall)
+    app_uninstall.add_argument("--package", required=True)
+    app_uninstall.set_defaults(func=cmd_app_uninstall)
+
+    app_current = app_subparsers.add_parser("current", help="Get the foreground activity")
+    add_common_device(app_current)
+    add_common_json(app_current)
+    app_current.set_defaults(func=cmd_app_current)
+
+    debug = subparsers.add_parser("debug", help="Debugging helpers")
+    debug_subparsers = debug.add_subparsers(dest="action")
+    debug_subparsers.required = True
+
+    debug_logs = debug_subparsers.add_parser("logs", help="Read logcat output")
+    add_common_device(debug_logs)
+    add_common_json(debug_logs)
+    debug_logs.add_argument("--package")
+    debug_logs.add_argument("--level", choices=["V", "D", "I", "W", "E", "F"])
+    debug_logs.add_argument("--lines", type=int, default=200)
+    debug_logs.add_argument("--since")
+    debug_logs.set_defaults(func=cmd_debug_logs)
+
+    debug_clear = debug_subparsers.add_parser("clear-logs", help="Clear logcat")
+    add_common_device(debug_clear)
+    add_common_json(debug_clear)
+    debug_clear.set_defaults(func=cmd_debug_clear_logs)
+
+    return parser
+
+
+def main():
+    parser = build_parser()
+    args = parser.parse_args()
+    try:
+        args.func(args)
+    except ToolError as exc:
+        if getattr(args, "json", False):
+            print(json.dumps({"error": str(exc)}, indent=2), file=sys.stderr)
+        else:
+            print(f"Error: {exc}", file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

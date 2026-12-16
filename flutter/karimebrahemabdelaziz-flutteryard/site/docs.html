@@ -1,0 +1,1413 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FlutterYard — documentation</title>
+<meta name="description" content="The full FlutterYard reference: all 16 skills, 7 agents and 8 hooks, the six verification gates, the run viewer's event schema, and the standard for authoring a new skill.">
+<meta name="author" content="Karem Ebrahim">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#F5F7F9" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#080C12" media="(prefers-color-scheme: dark)">
+<link rel="canonical" href="https://karimebrahemabdelaziz.github.io/FlutterYard/docs.html">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230B1017'/%3E%3Cpath d='M9 22.5 L15 9.5 L17.6 9.5 L11.6 22.5 Z' fill='%2394A0F8'/%3E%3Cpath d='M16.4 22.5 L22.4 9.5 L25 9.5 L19 22.5 Z' fill='%234EC486'/%3E%3C/svg%3E">
+
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="FlutterYard">
+<meta property="og:title" content="FlutterYard — documentation">
+<meta property="og:description" content="The full FlutterYard reference: all 16 skills, 7 agents and 8 hooks, the six verification gates, the run viewer's event schema, and the standard for authoring a new skill.">
+<meta property="og:url" content="https://karimebrahemabdelaziz.github.io/FlutterYard/docs.html">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="FlutterYard — documentation">
+<meta name="twitter:description" content="The full FlutterYard reference: all 16 skills, 7 agents and 8 hooks, the six verification gates, the run viewer's event schema, and the standard for authoring a new skill.">
+
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+  body { margin: 0; }
+  img { max-width: 100%; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<style>
+  :root {
+    --ground:      #F5F7F9;
+    --surface:     #FFFFFF;
+    --surface-2:   #E9EEF3;
+    --ink:         #0B1017;
+    --ink-2:       #38434F;
+    --muted:       #66727F;
+    --line:        #D9DFE7;
+    --line-2:      #B2BDC9;
+    --accent:      #2E3BA6;
+    --accent-soft: #E6E9F9;
+    --pass:        #12703C;
+    --fail:        #A82B22;
+    --skip:        #7A5A0E;
+    --shadow:      0 1px 2px rgba(11,16,23,.05), 0 4px 18px rgba(11,16,23,.04);
+
+    --night:       #080C12;
+    --night-2:     #0F151E;
+    --night-ink:   #EAEEF4;
+    --night-muted: #7A8797;
+    --night-line:  #1D2734;
+    --night-acc:   #94A0F8;
+    --night-fail:  #F2796D;
+    --night-pass:  #4EC486;
+    --night-skip:  #DBAC3E;
+
+    --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, system-ui, sans-serif;
+    --sb: 268px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --ground: #0B0F15; --surface: #12181F; --surface-2: #1A222C;
+      --ink: #E9EDF3; --ink-2: #BCC6D2; --muted: #8794A3;
+      --line: #222A35; --line-2: #3A4653;
+      --accent: #94A0F8; --accent-soft: #191F44;
+      --pass: #4EC486; --fail: #F2796D; --skip: #DBAC3E;
+      --shadow: 0 1px 2px rgba(0,0,0,.35), 0 4px 18px rgba(0,0,0,.22);
+    }
+  }
+  :root[data-theme="dark"] {
+    --ground: #0B0F15; --surface: #12181F; --surface-2: #1A222C;
+    --ink: #E9EDF3; --ink-2: #BCC6D2; --muted: #8794A3;
+    --line: #222A35; --line-2: #3A4653;
+    --accent: #94A0F8; --accent-soft: #191F44;
+    --pass: #4EC486; --fail: #F2796D; --skip: #DBAC3E;
+    --shadow: 0 1px 2px rgba(0,0,0,.35), 0 4px 18px rgba(0,0,0,.22);
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--ground); color: var(--ink);
+    font-family: var(--sans); font-size: 16px; line-height: 1.68;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: 2px; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 3px; }
+  code {
+    font-family: var(--mono); font-size: .875em;
+    background: var(--surface-2); padding: .1em .34em; border-radius: 3px;
+  }
+
+  /* ══ Top strip ═══════════════════════════════════════════════════ */
+  .strip {
+    background: var(--night); color: var(--night-ink);
+    padding: .85rem clamp(1rem, 3vw, 2rem);
+    display: flex; align-items: baseline; gap: 1.25rem; flex-wrap: wrap;
+    position: sticky; top: 0; z-index: 30;
+  }
+  .mark {
+    font-family: var(--mono); font-size: .9rem; font-weight: 650;
+    letter-spacing: -.02em; color: var(--night-ink); text-decoration: none;
+  }
+  .mark i { color: var(--night-acc); font-style: normal; }
+  .strip .tag {
+    font-family: var(--mono); font-size: .68rem; letter-spacing: .14em;
+    text-transform: uppercase; color: var(--night-muted);
+  }
+  .strip .sp { flex: 1; }
+  .strip a.sl { font-family: var(--mono); font-size: .75rem; color: var(--night-muted); text-decoration: none; }
+  .strip a.sl:hover { color: var(--night-ink); }
+  #menu {
+    display: none; font-family: var(--mono); font-size: .72rem; cursor: pointer;
+    background: none; border: 1px solid var(--night-line); color: var(--night-ink);
+    padding: .25rem .6rem; border-radius: 4px;
+  }
+
+  /* ══ Shell ═══════════════════════════════════════════════════════ */
+  .shell { display: grid; grid-template-columns: var(--sb) minmax(0, 1fr); align-items: start; }
+
+  aside {
+    position: sticky; top: 3.1rem; align-self: start;
+    height: calc(100vh - 3.1rem); overflow-y: auto;
+    border-right: 1px solid var(--line); background: var(--surface);
+    padding: 1.5rem 1rem 4rem;
+  }
+  aside h4 {
+    font-family: var(--mono); font-size: .64rem; letter-spacing: .15em;
+    text-transform: uppercase; color: var(--muted); font-weight: 600;
+    margin: 1.5rem 0 .45rem; padding-left: .55rem;
+  }
+  aside h4:first-child { margin-top: 0; }
+  aside a {
+    display: block; font-family: var(--mono); font-size: .795rem;
+    padding: .2rem .55rem; border-radius: 4px; color: var(--ink-2);
+    text-decoration: none; border-left: 2px solid transparent; line-height: 1.5;
+  }
+  aside a:hover { background: var(--surface-2); color: var(--ink); }
+  aside a.act { color: var(--accent); border-left-color: var(--accent); background: var(--accent-soft); font-weight: 600; }
+
+  main { padding: clamp(1.75rem, 4vw, 3rem) clamp(1.25rem, 4vw, 3.5rem) 6rem; max-width: 1000px; }
+
+  @media (max-width: 900px) {
+    .shell { grid-template-columns: 1fr; }
+    aside {
+      position: fixed; inset: 3.1rem 0 auto 0; height: auto; max-height: 70vh;
+      z-index: 25; border-right: none; border-bottom: 1px solid var(--line);
+      display: none; box-shadow: var(--shadow);
+    }
+    aside.open { display: block; }
+    #menu { display: block; }
+  }
+
+  /* ══ Type ════════════════════════════════════════════════════════ */
+  h1 {
+    font-family: var(--mono); font-weight: 620; letter-spacing: -.035em;
+    font-size: clamp(1.9rem, 4vw, 2.6rem); line-height: 1.1; margin: 0 0 .75rem;
+  }
+  h2 {
+    font-family: var(--mono); font-weight: 620; letter-spacing: -.025em;
+    font-size: clamp(1.25rem, 2.4vw, 1.6rem); line-height: 1.2;
+    margin: 3.5rem 0 .85rem; padding-top: 1.5rem; border-top: 1px solid var(--line);
+    scroll-margin-top: 4.5rem;
+  }
+  h2:first-of-type { border-top: none; padding-top: 0; margin-top: 2rem; }
+  h3 {
+    font-family: var(--mono); font-size: 1.02rem; font-weight: 620;
+    letter-spacing: -.015em; margin: 0 0 .3rem; color: var(--accent);
+    scroll-margin-top: 4.5rem;
+  }
+  p { margin: 0 0 1rem; max-width: 72ch; }
+  .sub { color: var(--ink-2); }
+  .kick {
+    font-family: var(--mono); font-size: .66rem; letter-spacing: .15em;
+    text-transform: uppercase; color: var(--muted); margin: 0 0 .5rem;
+  }
+  ul { max-width: 72ch; padding-left: 1.15rem; margin: 0 0 1rem; }
+  li { margin-bottom: .3rem; }
+
+  /* ══ Reference blocks ════════════════════════════════════════════ */
+  .ref {
+    background: var(--surface); border: 1px solid var(--line); border-radius: 7px;
+    padding: 1.15rem 1.25rem 1.25rem; margin: 0 0 1rem; box-shadow: var(--shadow);
+  }
+  .ref .one { font-size: .95rem; color: var(--ink-2); margin: 0 0 .8rem; max-width: 70ch; }
+  .meta { display: flex; flex-direction: column; gap: .3rem; margin: 0 0 .9rem;
+          padding: .6rem .75rem; background: var(--surface-2); border-radius: 5px; }
+  .meta span { font-size: .82rem; color: var(--ink-2); line-height: 1.5; }
+  .meta b {
+    font-family: var(--mono); font-size: .66rem; letter-spacing: .1em;
+    text-transform: uppercase; color: var(--muted); margin-right: .5rem; font-weight: 600;
+  }
+  .ref p:last-child, .ref pre:last-child { margin-bottom: 0; }
+  .ref p { font-size: .92rem; }
+
+  pre {
+    margin: 0 0 1rem; padding: .8rem .9rem; background: var(--night);
+    color: var(--night-ink); border-radius: 5px; overflow-x: auto;
+    font-family: var(--mono); font-size: .775rem; line-height: 1.65;
+  }
+  /* pre always sits on --night, so its semantics use the night set in BOTH themes */
+  pre .m { color: var(--night-muted); }
+  pre .p { color: var(--night-pass); font-weight: 600; }
+  pre .f { color: var(--night-fail); font-weight: 600; }
+  pre .s { color: var(--night-skip); font-weight: 600; }
+  pre .a { color: var(--night-acc); font-weight: 600; }
+  pre code { background: none; padding: 0; font-size: 1em; color: inherit; }
+
+  .say {
+    font-family: var(--mono); font-size: .8rem; line-height: 1.5;
+    padding: .5rem .7rem; margin: 0 0 .85rem;
+    border-left: 2px solid var(--line-2); background: var(--surface-2);
+    border-radius: 0 4px 4px 0; color: var(--ink);
+  }
+  .say::before { content: "you  "; color: var(--muted); }
+
+  /* ══ Figures ═════════════════════════════════════════════════════ */
+  figure {
+    margin: 1.5rem 0; padding: 1.35rem 1.35rem 1.1rem; background: var(--surface);
+    border: 1px solid var(--line); border-radius: 7px; box-shadow: var(--shadow); overflow-x: auto;
+  }
+  figure svg { display: block; width: 100%; min-width: 620px; height: auto; }
+  figcaption {
+    margin-top: 1rem; padding-top: .85rem; border-top: 1px solid var(--line);
+    font-size: .855rem; color: var(--muted); line-height: 1.55; max-width: 74ch;
+  }
+  figcaption b { color: var(--ink-2); font-weight: 620; }
+  .d-box{fill:var(--surface);stroke:var(--line-2);stroke-width:1.25}
+  .d-box2{fill:var(--surface-2);stroke:var(--line-2);stroke-width:1.25}
+  .d-acc{fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.6}
+  .d-t{font-family:var(--mono);font-size:13px;font-weight:600;fill:var(--ink)}
+  .d-ta{font-family:var(--mono);font-size:13px;font-weight:600;fill:var(--accent)}
+  .d-s{font-family:var(--mono);font-size:10.5px;fill:var(--muted)}
+  .d-c{font-family:var(--mono);font-size:9.5px;letter-spacing:.1em;fill:var(--muted)}
+  .d-e{stroke:var(--line-2);stroke-width:1.4;fill:none}
+  .d-ea{stroke:var(--accent);stroke-width:1.7;fill:none}
+  .d-ef{stroke:var(--fail);stroke-width:1.5;fill:none}
+  .dash{stroke-dasharray:5 4}
+  .d-n{font-family:var(--mono);font-size:10.5px;fill:var(--ink-2)}
+  .d-na{font-family:var(--mono);font-size:10.5px;fill:var(--accent);font-weight:600}
+  .d-nf{font-family:var(--mono);font-size:10.5px;fill:var(--fail)}
+  .hd{fill:var(--line-2)} .hda{fill:var(--accent)} .hdf{fill:var(--fail)}
+  .rule{stroke:var(--line);stroke-width:1}
+
+  /* ══ Tables ══════════════════════════════════════════════════════ */
+  .tw { overflow-x: auto; margin: 0 0 1.25rem; }
+  table { border-collapse: collapse; width: 100%; font-size: .87rem;
+          background: var(--surface); border: 1px solid var(--line); border-radius: 6px; }
+  th, td { padding: .55rem .75rem; text-align: left; border-bottom: 1px solid var(--line); vertical-align: top; }
+  thead th {
+    font-family: var(--mono); font-size: .65rem; letter-spacing: .1em;
+    text-transform: uppercase; color: var(--muted); background: var(--surface-2);
+    font-weight: 600; white-space: nowrap;
+  }
+  tbody tr:last-child td { border-bottom: none; }
+  td code { background: none; padding: 0; color: var(--accent); }
+  td.c, th.c { text-align: center; width: 3rem; font-variant-numeric: tabular-nums; }
+  .dot { color: var(--accent); }
+
+  .note {
+    border-left: 3px solid var(--skip); background: var(--surface);
+    padding: .85rem 1.1rem; margin: 0 0 1.25rem; font-size: .9rem;
+    color: var(--ink-2); max-width: 72ch;
+  }
+  .note b { color: var(--ink); font-weight: 620; }
+  .note.acc { border-left-color: var(--accent); }
+
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+
+<div class="strip">
+  <a class="mark" href="index.html">flutter<i>yard</i></a>
+  <span class="tag">Documentation · v0.1</span>
+  <span class="sp"></span>
+  <button id="menu" type="button">Contents</button>
+  <a class="sl" href="#skills">Skills</a>
+  <a class="sl" href="#agents">Agents</a>
+  <a class="sl" href="#authoring">Authoring</a>
+  <a class="sl" href="https://github.com/KarimEbrahemAbdelaziz/FlutterYard">GitHub&nbsp;&#8599;</a>
+</div>
+
+<div class="shell">
+  <aside id="side">
+    <h4>Getting started</h4>
+    <a href="#overview">Overview</a>
+    <a href="#install">Install</a>
+    <a href="#profile">The profile</a>
+
+    <h4>How it works</h4>
+    <a href="#build-path">The build path</a>
+    <a href="#ladder">The gate ladder</a>
+    <a href="#flow-figma">Flow · Figma → widget</a>
+    <a href="#flow-motion">Flow · video → motion</a>
+
+    <h4>Gates</h4>
+    <a href="#gates">All six gates</a>
+    <a href="#reporting">Reporting a gate</a>
+
+    <h4>Skills · 16</h4>
+    <a href="#s-onboard">onboard</a>
+    <a href="#s-design-system">design-system</a>
+    <a href="#s-figma-to-widget">figma-to-widget</a>
+    <a href="#s-figma-to-screen">figma-to-screen</a>
+    <a href="#s-widgetbook">widgetbook</a>
+    <a href="#s-motion-from-video">motion-from-video</a>
+    <a href="#s-maestro">maestro</a>
+    <a href="#s-architecture">architecture</a>
+    <a href="#s-state-management">state-management</a>
+    <a href="#s-feature">feature</a>
+    <a href="#s-widget-craft">widget-craft</a>
+    <a href="#s-test-strategy">test-strategy</a>
+    <a href="#s-golden-tests">golden-tests</a>
+    <a href="#s-code-review">code-review</a>
+    <a href="#s-perf-audit">perf-audit</a>
+    <a href="#s-release">release</a>
+
+    <h4>Agents · 7</h4>
+    <a href="#agents">All seven</a>
+
+    <h4>Hooks · 8</h4>
+    <a href="#hooks">The deterministic layer</a>
+
+    <h4>Guardrail</h4>
+    <a href="#guardrail">The widget guardrail</a>
+    <a href="#guardrail-privacy">The privacy cascade</a>
+    <a href="#guardrail-locales">Locales are an axis</a>
+
+    <h4>Viewer</h4>
+    <a href="#viewer">Watching a run</a>
+    <a href="#viewer-demo">See it with no project</a>
+    <a href="#viewer-events">The event stream</a>
+
+    <h4>Harnesses</h4>
+    <a href="#cursor">Claude Code &amp; Cursor</a>
+
+    <h4>Extending</h4>
+    <a href="#authoring">Authoring a skill</a>
+    <a href="#doc-standard">Documenting it</a>
+    <a href="#layout">Repo layout</a>
+  </aside>
+
+  <main id="top">
+    <!-- ══ OVERVIEW ══ -->
+    <p class="kick">Claude Code + Cursor · Flutter</p>
+    <h1>FlutterYard documentation</h1>
+    <p class="sub" style="font-size:1.06rem;max-width:66ch">
+      A Flutter engineering kit where every skill ends in a machine-checkable gate — and the one thing
+      no tool can judge ends with you.
+    </p>
+
+    <h2 id="overview">Overview</h2>
+    <p>
+      Flutter is unusually good at telling you the truth about your code. The analyzer, the widget
+      tester, golden images, DevTools frame timings and a real simulator are each one command away.
+      FlutterYard's premise is that an agent working in Flutter should be held to those tools rather
+      than to its own confidence.
+    </p>
+    <div class="note acc">
+      <b>The rule the whole kit is built on:</b> a claim is not a result. Work is done when a tool says
+      so — or, for motion, when you do.
+    </div>
+    <p>Five moving parts:</p>
+    <ul>
+      <li><b>A profile</b> that records what your project actually is, so nothing has to guess.</li>
+      <li><b>16 skills</b> — how each kind of work is done, each terminating in a gate.</li>
+      <li><b>7 agents</b> — who does it, under boundaries written into their own files.</li>
+      <li><b>8 hooks</b> — what is mechanically enforced, in shell, with exit codes.</li>
+      <li><b><a href="#viewer">A viewer</a></b> — where the gates, and the one waiting on you, are visible.</li>
+    </ul>
+
+    <!-- ══ INSTALL ══ -->
+    <h2 id="install">Install</h2>
+    <pre><code><span class="m">// 1a — Claude Code: install the plugin</span>
+/plugin marketplace add KarimEbrahemAbdelaziz/FlutterYard
+/plugin install flutteryard@flutteryard
+
+<span class="m">// 1b — Cursor: place the same source tree in your project</span>
+git clone https://github.com/KarimEbrahemAbdelaziz/FlutterYard
+FlutterYard/tools/install-cursor.sh /path/to/your/flutter/app
+
+<span class="m">// 2 — profile your project (writes .flutteryard/profile.md)</span>
+/flutteryard:onboard
+
+<span class="m">// 3 — connect the verification surfaces (both optional)</span>
+claude mcp add maestro -- maestro mcp
+<span class="m">// + the Figma MCP: developers.figma.com/docs/figma-mcp-server</span></code></pre>
+
+    <div class="tw">
+      <table>
+        <thead><tr><th>Companion</th><th>Enables</th><th>Without it</th></tr></thead>
+        <tbody>
+          <tr><td>Figma MCP</td><td>Live tokens, node screenshots, motion curves</td><td>Gate 2 reports <code>SKIPPED</code></td></tr>
+          <tr><td>Maestro MCP</td><td>Driving and recording the app on a device</td><td>Gate 3 reports <code>SKIPPED</code></td></tr>
+          <tr><td>Widgetbook</td><td>The catalogue goldens and a11y run against</td><td>Gate 1 reports <code>SKIPPED</code></td></tr>
+          <tr><td><code>ffmpeg</code></td><td>Frame analysis of motion references</td><td>Motion specs are guesswork — the skill says so</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="sub">
+      FlutterYard degrades honestly. A gate that can't run is reported <code>SKIPPED</code> with a
+      reason, never quietly omitted.
+    </p>
+
+    <!-- ══ PROFILE ══ -->
+    <h2 id="profile">The profile</h2>
+    <p>
+      <code>.flutteryard/profile.md</code> is the kit's memory of <em>your</em> project. It's written by
+      <code>onboard</code>, committed to your repo, and hand-editable. <b>Every skill reads it before
+      proposing anything.</b>
+    </p>
+    <p>
+      It exists so the kit can be opinionated for greenfield code and respectful of brownfield code from
+      the same set of skills. If your project uses Bloc, FlutterYard teaches Bloc well — it does not nag
+      about Riverpod.
+    </p>
+    <pre><code>flutter: 3.35.2            <span class="m"># from flutter --version (fvm-aware)</span>
+structure: feature-first   <span class="m"># feature-first | layer-first | mixed</span>
+state: riverpod            <span class="m"># riverpod | bloc | provider | getx | setstate | mixed</span>
+routing: go_router
+di: riverpod
+codegen: [freezed, json_serializable, riverpod_generator]
+lints: very_good_analysis
+
+i18n:
+  locales: [en, ar]        <span class="m"># what the app ships — Gate 1 renders against exactly these</span>
+  rtl: true                <span class="m"># true if any shipped locale is RTL</span>
+
+widgetbook:
+  present: true
+  version: 3               <span class="m"># 3 = @UseCase · 4 = *.stories.dart (still beta)</span>
+  cloud: true
+
+design_system:
+  source: figma
+  tokens_path: lib/theme
+  synced: 2026-08-16       <span class="m"># stale >14d triggers a session warning</span>
+
+test: {unit: true, widget: true, golden: alchemist, mocks: mocktail}
+maestro: {present: true, mcp: true, example_app: example}
+
+baseline: {analyze: clean, tests: "142 passed", coverage: 61.4}
+
+deviations:                <span class="m"># your explicit overrides — never re-litigated</span>
+  - "Uses Bloc, not Riverpod. Migration is out of scope."</code></pre>
+    <div class="note">
+      <b>Rules for skills.</b> Read it first. Never contradict <code>deviations</code>.
+      <code>unknown</code> and <code>mixed</code> are real answers — a field is never guessed to fill
+      it in. Only write back your own fields.
+    </div>
+
+    <!-- ══ BUILD PATH ══ -->
+    <h2 id="build-path">The build path</h2>
+    <p>
+      Two files hold everything the kit knows. Then the edit path is intercepted — there is no route
+      from an agent to a <code>.dart</code> file that skips the analyzer.
+    </p>
+    <figure>
+      <svg viewBox="0 0 960 288" role="img" aria-label="Project memory files feed a skill, which dispatches an agent, whose every write passes through a hook that formats and analyzes the file and blocks on error before it reaches lib.">
+        <defs>
+          <marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><polygon points="0,1 10,5 0,9" class="hd"/></marker>
+          <marker id="a1f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><polygon points="0,1 10,5 0,9" class="hdf"/></marker>
+        </defs>
+        <text x="16" y="30" class="d-c">PROJECT MEMORY</text><text x="252" y="30" class="d-c">HOW</text>
+        <text x="442" y="30" class="d-c">WHO</text><text x="632" y="30" class="d-c">ENFORCED</text>
+        <text x="842" y="30" class="d-c">DISK</text>
+        <line x1="16" y1="38" x2="944" y2="38" class="rule"/>
+        <rect x="16" y="62" width="196" height="86" rx="4" class="d-box"/>
+        <text x="30" y="86" class="d-s">.flutteryard/</text>
+        <text x="30" y="108" class="d-t">profile.md</text><text x="30" y="130" class="d-t">design-system.md</text>
+        <line x1="212" y1="105" x2="244" y2="105" class="d-e" marker-end="url(#a1)"/><text x="215" y="96" class="d-s">read</text>
+        <rect x="252" y="70" width="150" height="70" rx="4" class="d-box"/>
+        <text x="272" y="100" class="d-t">skill</text><text x="272" y="120" class="d-s">15 of them</text>
+        <line x1="402" y1="105" x2="434" y2="105" class="d-e" marker-end="url(#a1)"/><text x="399" y="96" class="d-s">dispatch</text>
+        <rect x="442" y="70" width="150" height="70" rx="4" class="d-box"/>
+        <text x="462" y="100" class="d-t">agent</text><text x="462" y="120" class="d-s">builds the code</text>
+        <line x1="592" y1="105" x2="624" y2="105" class="d-e" marker-end="url(#a1)"/><text x="583" y="96" class="d-s">Write / Edit</text>
+        <rect x="632" y="70" width="170" height="70" rx="4" class="d-acc"/>
+        <text x="650" y="98" class="d-ta">hook</text><text x="650" y="118" class="d-s">dart format + analyze</text>
+        <line x1="802" y1="105" x2="834" y2="105" class="d-e" marker-end="url(#a1)"/><text x="806" y="96" class="d-s">pass</text>
+        <rect x="842" y="70" width="102" height="70" rx="4" class="d-box2"/><text x="856" y="110" class="d-t">lib/*.dart</text>
+        <path d="M 680 140 L 680 190 L 517 190 L 517 148" class="d-ef" marker-end="url(#a1f)"/>
+        <text x="190" y="182" class="d-nf">blocks on error</text>
+        <text x="190" y="200" class="d-n">the analyzer's own text, verbatim</text>
+        <path d="M 760 140 L 760 222" class="d-e dash"/>
+        <rect x="596" y="222" width="348" height="46" rx="4" class="d-box2"/>
+        <text x="612" y="240" class="d-s">also refused, before it starts:</text>
+        <text x="612" y="258" class="d-t">*.g.dart · *.freezed.dart · *.mocks.dart</text>
+      </svg>
+      <figcaption>
+        <b>Nothing reaches disk unchecked.</b> A <code>PostToolUse</code> hook formats the file, runs
+        <code>dart analyze</code> on it, and returns the analyzer's own error text on failure. A second
+        hook refuses hand-edits to generated files — the next <code>build_runner</code> run reverts them
+        silently, so the fix is always to edit the source.
+      </figcaption>
+    </figure>
+
+    <!-- ══ LADDER ══ -->
+    <h2 id="ladder">The gate ladder</h2>
+    <figure>
+      <svg viewBox="0 0 960 300" role="img" aria-label="Six gates ordered by cost: Gate 0 static at one second, Gate 4 behaviour at five seconds, Gate 1 Widgetbook at ten seconds, Gate 2 Figma parity at thirty seconds, Gate 5 performance in minutes, and Gate 3 device which additionally requires human approval.">
+        <defs><marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><polygon points="0,1 10,5 0,9" class="hd"/></marker></defs>
+        <g><rect x="20" y="34" width="140" height="118" rx="4" class="d-box"/><text x="34" y="60" class="d-t">Gate 0</text><text x="34" y="80" class="d-s">Static</text><line x1="34" y1="90" x2="146" y2="90" class="rule"/><text x="34" y="110" class="d-s">dart format</text><text x="34" y="126" class="d-s">dart analyze</text><text x="34" y="144" class="d-n">~1s</text></g>
+        <g><rect x="176" y="34" width="140" height="118" rx="4" class="d-box"/><text x="190" y="60" class="d-t">Gate 4</text><text x="190" y="80" class="d-s">Behaviour</text><line x1="190" y1="90" x2="302" y2="90" class="rule"/><text x="190" y="110" class="d-s">flutter test</text><text x="190" y="126" class="d-s">changed-file cov</text><text x="190" y="144" class="d-n">~5s</text></g>
+        <g><rect x="332" y="34" width="140" height="118" rx="4" class="d-box"/><text x="346" y="60" class="d-t">Gate 1</text><text x="346" y="80" class="d-s">Widgetbook</text><line x1="346" y1="90" x2="458" y2="90" class="rule"/><text x="346" y="110" class="d-s">stories · goldens</text><text x="346" y="126" class="d-s">meetsGuideline</text><text x="346" y="144" class="d-n">~10s</text></g>
+        <g><rect x="488" y="34" width="140" height="118" rx="4" class="d-box"/><text x="502" y="60" class="d-t">Gate 2</text><text x="502" y="80" class="d-s">Figma parity</text><line x1="502" y1="90" x2="614" y2="90" class="rule"/><text x="502" y="110" class="d-s">screenshot diff</text><text x="502" y="126" class="d-s">0 hardcoded</text><text x="502" y="144" class="d-n">~30s</text></g>
+        <g><rect x="644" y="34" width="140" height="118" rx="4" class="d-box"/><text x="658" y="60" class="d-t">Gate 5</text><text x="658" y="80" class="d-s">Performance</text><line x1="658" y1="90" x2="770" y2="90" class="rule"/><text x="658" y="110" class="d-s">profile mode</text><text x="658" y="126" class="d-s">frame timings</text><text x="658" y="144" class="d-n">minutes</text></g>
+        <g><rect x="800" y="34" width="140" height="118" rx="4" class="d-acc"/><text x="814" y="60" class="d-ta">Gate 3</text><text x="814" y="80" class="d-s">Device</text><line x1="814" y1="90" x2="926" y2="90" class="rule"/><text x="814" y="110" class="d-s">Maestro + sim</text><text x="814" y="126" class="d-na">+ your verdict</text><text x="814" y="144" class="d-n">minutes</text></g>
+        <path d="M 20 176 L 20 184 L 784 184 L 784 176" class="d-e"/>
+        <text x="290" y="204" class="d-n">settled by a tool — no one has to remember to run them</text>
+        <path d="M 800 176 L 800 184 L 940 184 L 940 176" class="d-ea"/>
+        <text x="806" y="204" class="d-na">settled by you</text>
+        <line x1="20" y1="240" x2="920" y2="240" class="d-e" marker-end="url(#a2)"/>
+        <text x="20" y="262" class="d-c">CHEAP · AUTOMATIC · FREQUENT</text>
+        <text x="700" y="262" class="d-c">EXPENSIVE · CONCLUSIVE</text>
+      </svg>
+      <figcaption><b>Ordered by cost, not by number.</b> Five gates are settled by a tool. The sixth can't be — no command tells you whether an animation feels right.</figcaption>
+    </figure>
+
+    <!-- ══ FIGMA FLOW ══ -->
+    <h2 id="flow-figma">Flow · Figma → widget</h2>
+    <figure>
+      <svg viewBox="0 0 960 268" role="img" aria-label="Figma node, catalogue check, map to tokens, widget plus story, verify. A branch from the tokens step asks the user when a value has no matching token.">
+        <defs>
+          <marker id="a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><polygon points="0,1 10,5 0,9" class="hd"/></marker>
+          <marker id="a3a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><polygon points="0,1 10,5 0,9" class="hda"/></marker>
+        </defs>
+        <rect x="16" y="52" width="152" height="72" rx="4" class="d-box"/><text x="32" y="80" class="d-t">Figma node</text><text x="32" y="100" class="d-s">get_screenshot</text><text x="32" y="116" class="d-s">get_variable_defs</text>
+        <line x1="168" y1="88" x2="204" y2="88" class="d-e" marker-end="url(#a3)"/>
+        <rect x="204" y="52" width="160" height="72" rx="4" class="d-box"/><text x="220" y="80" class="d-t">catalogue check</text><text x="220" y="100" class="d-s">already built?</text><text x="220" y="116" class="d-s">code_connect_map</text>
+        <line x1="364" y1="88" x2="400" y2="88" class="d-e" marker-end="url(#a3)"/>
+        <rect x="400" y="52" width="150" height="72" rx="4" class="d-box"/><text x="416" y="80" class="d-t">map to tokens</text><text x="416" y="100" class="d-s">design-system.md</text><text x="416" y="116" class="d-s">accessors only</text>
+        <line x1="550" y1="88" x2="586" y2="88" class="d-e" marker-end="url(#a3)"/>
+        <rect x="586" y="52" width="150" height="72" rx="4" class="d-box"/><text x="602" y="80" class="d-t">widget + story</text><text x="602" y="100" class="d-s">real states, RTL</text><text x="602" y="116" class="d-s">designLink set</text>
+        <line x1="736" y1="88" x2="772" y2="88" class="d-e" marker-end="url(#a3)"/>
+        <rect x="772" y="52" width="172" height="72" rx="4" class="d-box"/><text x="788" y="80" class="d-t">verify</text><text x="788" y="100" class="d-s">goldens · a11y</text><text x="788" y="116" class="d-s">diff vs the node</text>
+        <path d="M 475 124 L 475 176" class="d-ea dash" marker-end="url(#a3a)"/>
+        <rect x="356" y="176" width="238" height="52" rx="4" class="d-acc"/>
+        <text x="372" y="198" class="d-ta">no token for this value?</text><text x="372" y="217" class="d-s">ask — never invent, never inline</text>
+        <text x="180" y="252" class="d-n">A literal Color, a bare EdgeInsets number, or an inline fontSize in a design-derived widget is a defect, not a shortcut.</text>
+      </svg>
+      <figcaption>
+        <b>Values live in Figma; the API lives in Dart.</b> <code>.flutteryard/design-system.md</code>
+        is the join — refreshed from <code>get_variable_defs</code>, with drift reported rather than
+        silently averaged. The step agents skip is the second one: reading the catalogue before
+        generating is why the output looks native instead of foreign.
+      </figcaption>
+    </figure>
+
+    <!-- ══ MOTION FLOW ══ -->
+    <h2 id="flow-motion">Flow · video → motion</h2>
+    <figure>
+      <svg viewBox="0 0 960 360" role="img" aria-label="A reference video is frame-extracted into a motion spec you confirm before any code; rejection loops back to the spec. The implementation then runs on a device in profile mode, is recorded including the cancel path, and compared side by side; your verdict loops back or marks it approved.">
+        <defs>
+          <marker id="a4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><polygon points="0,1 10,5 0,9" class="hd"/></marker>
+          <marker id="a4a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><polygon points="0,1 10,5 0,9" class="hda"/></marker>
+        </defs>
+        <text x="16" y="26" class="d-c">BEFORE ANY CODE</text>
+        <rect x="16" y="40" width="140" height="62" rx="4" class="d-box"/><text x="32" y="66" class="d-t">reference</text><text x="32" y="86" class="d-s">video / Figma</text>
+        <line x1="156" y1="71" x2="192" y2="71" class="d-e" marker-end="url(#a4)"/><text x="152" y="60" class="d-s">ffmpeg</text>
+        <rect x="192" y="40" width="150" height="62" rx="4" class="d-box"/><text x="208" y="66" class="d-t">frame analysis</text><text x="208" y="86" class="d-s">60fps = 16.7ms</text>
+        <line x1="342" y1="71" x2="378" y2="71" class="d-e" marker-end="url(#a4)"/>
+        <rect x="378" y="40" width="190" height="62" rx="4" class="d-box"/><text x="394" y="66" class="d-t">motion spec</text><text x="394" y="86" class="d-s">phases · durations · curves</text>
+        <line x1="568" y1="71" x2="604" y2="71" class="d-ea" marker-end="url(#a4a)"/>
+        <rect x="604" y="40" width="170" height="62" rx="4" class="d-acc"/><text x="620" y="66" class="d-ta">you confirm?</text><text x="620" y="86" class="d-s">a table costs a minute</text>
+        <path d="M 689 40 L 689 20 L 473 20 L 473 38" class="d-ea" marker-end="url(#a4a)"/>
+        <text x="500" y="14" class="d-na">corrections</text>
+        <path d="M 689 102 L 689 130 L 6 130 L 6 201 L 10 201" class="d-ea" marker-end="url(#a4a)"/>
+        <text x="700" y="120" class="d-na">approved</text>
+        <text x="16" y="160" class="d-c">THEN, ON A REAL DEVICE</text>
+        <rect x="16" y="170" width="150" height="62" rx="4" class="d-box"/><text x="32" y="196" class="d-t">implement</text><text x="32" y="216" class="d-s">1 controller + Intervals</text>
+        <line x1="166" y1="201" x2="202" y2="201" class="d-e" marker-end="url(#a4)"/>
+        <rect x="202" y="170" width="160" height="62" rx="4" class="d-box"/><text x="218" y="196" class="d-t">run --profile</text><text x="218" y="216" class="d-s">debug mode lies</text>
+        <line x1="362" y1="201" x2="398" y2="201" class="d-e" marker-end="url(#a4)"/>
+        <rect x="398" y="170" width="176" height="62" rx="4" class="d-box"/><text x="414" y="196" class="d-t">Maestro records</text><text x="414" y="216" class="d-s">incl. mid-flight cancel</text>
+        <line x1="574" y1="201" x2="610" y2="201" class="d-e" marker-end="url(#a4)"/>
+        <rect x="610" y="170" width="150" height="62" rx="4" class="d-box"/><text x="626" y="196" class="d-t">side by side</text><text x="626" y="216" class="d-s">ffmpeg hstack</text>
+        <line x1="760" y1="201" x2="796" y2="201" class="d-ea" marker-end="url(#a4a)"/>
+        <rect x="796" y="170" width="148" height="62" rx="4" class="d-acc"/><text x="812" y="196" class="d-ta">your verdict</text><text x="812" y="216" class="d-s">timing? easing?</text>
+        <path d="M 870 232 L 870 274 L 91 274 L 91 236" class="d-ea" marker-end="url(#a4a)"/>
+        <text x="380" y="268" class="d-na">not yet — one axis of feedback, then re-run</text>
+        <path d="M 944 232 L 944 310 L 508 310" class="d-ea" marker-end="url(#a4a)"/>
+        <rect x="360" y="292" width="140" height="36" rx="18" class="d-acc"/>
+        <text x="392" y="315" class="d-ta">approved</text><text x="228" y="315" class="d-n">the only exit</text>
+      </svg>
+      <figcaption>
+        <b>Two loops, both ending at a person.</b> The spec is confirmed before a line of code is
+        written. Each iteration sends you the recording and the comparison and asks for a verdict. If
+        iteration five hasn't converged, the skill stops and proposes a different approach rather than
+        grinding the same knob.
+      </figcaption>
+    </figure>
+
+    <!-- ══ GATES ══ -->
+    <h2 id="gates">The six gates</h2>
+    <div class="ref"><h3>Gate 0 · Static</h3>
+      <p class="one">Every Dart change, always. Mostly automatic — the hook runs it on every write.</p>
+      <pre><code>dart format &lt;changed files&gt;
+dart analyze &lt;changed files&gt;</code></pre>
+      <p><b>Pass:</b> zero errors. Warnings are triaged out loud, never silently ignored.</p>
+    </div>
+    <div class="ref"><h3>Gate 1 · Widgetbook <span style="color:var(--fail);font-size:.7rem">MANDATORY for any widget</span></h3>
+      <p class="one">A widget without a story is unverifiable. No exceptions for "it's just a small widget".</p>
+      <ul>
+        <li>Story co-located with the widget (v4 <code>*.stories.dart</code>, v3 <code>@UseCase</code>).</li>
+        <li>Scenarios for every design state <b>plus</b> longest realistic text, empty/null, loading/error.</li>
+        <li>Modes: light/dark, <b>every locale in <code>i18n.locales</code></b> (which is where RTL comes from), each breakpoint, text scale 2.0.</li>
+        <li><code>designLink</code> set when the widget came from Figma.</li>
+        <li>Golden passes for every scenario × mode; <code>meetsGuideline</code> matchers pass.</li>
+        <li><b>One widget per file</b>, and no method or getter that returns a <code>Widget</code>.</li>
+      </ul>
+      <pre><code>dart run shared/scripts/check_widgets.dart lib</code></pre>
+      <p>
+        Enforced, not just stated — see <a href="#guardrail">the widget guardrail</a>.
+        <code>widget-structure</code> blocks the structural rules on write;
+        <code>widget-gate</code> refuses the finish when a story, golden or locale is missing.
+      </p>
+      <div class="note"><b>Golden discipline:</b> <code>--update-goldens</code> is a decision, never a
+      reflex. When a golden fails the default assumption is that the code is wrong. Regenerate only
+      after reading the diff and stating why the new rendering is correct.</div>
+    </div>
+    <div class="ref"><h3>Gate 2 · Figma parity</h3>
+      <p class="one">Mandatory when the widget originated in a design.</p>
+      <p>Compare spacing rhythm, corner radii, the type ramp, icon sizes and state colours against
+      <code>get_screenshot</code>. Then prove the rule mechanically — grep the new files for
+      <code>Color(0x</code>, <code>fontSize:&nbsp;&lt;n&gt;</code>, <code>BorderRadius.circular(&lt;n&gt;)</code>.
+      Any hit is a defect.</p>
+    </div>
+    <div class="ref"><h3>Gate 3 · Device <span style="color:var(--accent);font-size:.7rem">+ YOUR VERDICT</span></h3>
+      <p class="one">Mandatory for any animation, gesture, transition, or multi-screen flow.</p>
+      <p>Goldens photograph a single frame. They cannot see a 90&nbsp;ms overshoot, a dropped frame on
+      entry, a gesture that fails to cancel, or a hero that flickers mid-transition.</p>
+      <p><b>Pass</b> requires all three: the flow runs green on a named real device, artifacts exist
+      (recording + screenshots at the key beats), <b>and you have seen it and approved</b>. Never
+      self-certified.</p>
+    </div>
+    <div class="ref"><h3>Gate 4 · Behaviour</h3>
+      <p class="one">Any logic change. Green, and coverage on the <em>changed files</em> did not drop —
+      total-project coverage is the wrong denominator.</p>
+    </div>
+    <div class="ref"><h3>Gate 5 · Performance</h3>
+      <p class="one">Any change to a scrollable, an animation, or a build-heavy widget.</p>
+      <p>Measured in <code>--profile</code> mode. Debug builds are unoptimised with assertions on —
+      they invent jank that doesn't exist and hide jank that does.</p>
+    </div>
+
+    <h2 id="reporting">Reporting a gate</h2>
+    <p>Report the command and its actual output. Never paraphrase a result you did not observe.</p>
+    <pre><code>Gate 0 (Static)      <span class="p">PASS</span>  analyze clean
+Gate 1 (Widgetbook)  <span class="p">PASS</span>  18 goldens, 4 a11y matchers, 0 failures
+Gate 2 (Figma)       <span class="p">PASS</span>  spacing/radii/type match node 412:88; 0 hardcoded
+Gate 3 (Maestro)     <span class="p">PASS</span>  iPhone 16 Pro / iOS 18.4 — recording attached;
+                           user approved on iteration 3
+Gate 5 (Perf)        <span class="s">SKIP</span>  no scrollable or animation touched</code></pre>
+    <div class="note"><b>A skipped gate is an honest result.</b> A silently omitted one is a lie about
+    the state of the code.</div>
+
+    <!-- ══ SKILLS ══ -->
+    <h2 id="skills">Skills</h2>
+    <p class="sub">
+      Every example runs against the same imaginary project — <b>Souq</b>, an Arabic-first shopping app:
+      RTL, feature-first, Riverpod + go_router, Widgetbook v3, FVM-pinned to Flutter 3.35.2.
+    </p>
+
+    <div class="ref" id="s-onboard"><h3>onboard</h3>
+      <p class="one">Profiles the project and writes <code>.flutteryard/profile.md</code>. Run first, once per repo.</p>
+      <div class="meta">
+        <span><b>Use when</b> no profile exists · after an SDK bump · profile older than 30 days</span>
+        <span><b>Gate</b> 0 — plus: re-running must produce the same profile, or a field was guessed</span>
+      </div>
+      <p class="say">/flutteryard:onboard</p>
+      <pre><code>Flutter 3.35.2 (fvm-pinned) · feature-first · riverpod + go_router
+Widgetbook v3, 41 use-cases, Cloud configured
+Design tokens: lib/theme (3 ThemeExtensions) — Figma file not linked
+Tests: 142 pass, 61% coverage · alchemist · no integration_test
+Baseline: <span class="p">analyze clean</span>
+
+<span class="s">⚠</span> 12 widgets under lib/features/checkout have no use-case
+<span class="s">⚠</span> auth/ uses setState while the rest uses riverpod — mixed</code></pre>
+      <p class="sub">Those two warnings are the point. Neither is in the code's comments or its git history.</p>
+    </div>
+
+    <div class="ref" id="s-design-system"><h3>design-system</h3>
+      <p class="one">Reconciles Figma variables against your Dart tokens and writes the join.</p>
+      <div class="meta">
+        <span><b>Use when</b> before building from a design · tokens stale &gt;14 days · auditing for hardcoded values</span>
+        <span><b>Gate</b> 0 — plus: every Dart accessor in the map must actually resolve</span>
+      </div>
+      <p class="say">sync our design tokens, the brand colour changed</p>
+      <pre><code>Synced 47 tokens from Figma AbC123 → lib/theme
+
+<span class="s">⚠ DRIFT</span>  color/brand/primary   Figma #2F6BFF   Dart #2F6AFF
+<span class="s">⚠</span> IN FIGMA, NOT IN DART  color/state/warning-subtle
+<span class="s">⚠</span> IN DART, NOT IN FIGMA  colors.legacyAccent — 0 usages
+
+Unresolved drift is listed, not averaged. Which is authoritative?</code></pre>
+      <p class="sub">Never silently "fixes" drift — sometimes the code is right and Figma wasn't updated.</p>
+    </div>
+
+    <div class="ref" id="s-figma-to-widget"><h3>figma-to-widget</h3>
+      <p class="one">Design node in, catalogued and verified widget out.</p>
+      <div class="meta">
+        <span><b>Use when</b> a Figma link or node id is provided · "make this screen match the design"</span>
+        <span><b>Gates</b> 0, 1, 2</span>
+      </div>
+      <p class="say">build the quantity stepper from Figma node 412:88</p>
+      <pre><code>Widget:  QuantityStepper   lib/design_system/inputs/quantity_stepper.dart
+Tokens:  9 mapped, <b>0 hardcoded</b>
+
+Gate 1  <span class="p">PASS</span>  18 goldens (3 states × 2 themes × 3 viewports), 4 a11y
+Gate 2  <span class="p">PASS</span>  matches node 412:88 · RTL verified
+
+<span class="s">⚠</span> Design uses #F4F4F5 for the disabled track; no token exists.
+  Used colors.surfaceDisabled (#F4F4F6) — 1-unit delta. Confirm?</code></pre>
+      <p class="sub">You can accept a 1-unit delta. You can't accept one you were never told about.</p>
+    </div>
+
+    <div class="ref" id="s-figma-to-screen"><h3>figma-to-screen</h3>
+      <p class="one">A whole frame, not one component. Decides what to reuse, builds only what's missing, and puts it where it belongs.</p>
+      <div class="meta">
+        <span><b>Use when</b> a Figma link points at a frame · "build the checkout screen" · a design covers more than one component</span>
+        <span><b>Gates</b> 0, 1, 2 + layers</span>
+      </div>
+      <p class="say">build the checkout screen from Figma node 812:44</p>
+      <pre><code>Screen:  CheckoutScreen   features/checkout/presentation/checkout_screen.dart
+Figma:   node 812:44      7 components resolved, <b>3 built</b>
+
+<span class="m">Reused</span>   PrimaryButton        design_system/buttons/
+<span class="m">Reused</span>   QuantityStepper      design_system/inputs/
+<span class="m">Extended</span> PriceRow             +strikethrough param
+<span class="a">Built</span>    CheckoutSummaryCard  features/checkout/presentation/widgets/
+<span class="a">Built</span>    DeliverySlotPicker   features/checkout/presentation/widgets/
+<span class="a">Built</span>    PromoCodeField       features/checkout/presentation/widgets/
+
+Gate 0  <span class="p">PASS</span>  analyze clean · 0 layer violations
+Gate 1  <span class="p">PASS</span>  3 new widgets, 11 scenarios, 24 goldens, a11y
+Gate 2  <span class="p">PASS</span>  matches node 812:44 · RTL · 0 hardcoded
+
+<span class="s">⚠</span> PromoCodeField is the third promo input in the app. Kept local
+  as instructed. Worth promoting to design_system?</code></pre>
+      <p class="sub">
+        The ledger comes before the code. Three of seven were already built — an agent that skipped
+        that step ships three duplicates. New components land in the feature's
+        <code>presentation/widgets/</code>, never inlined into the screen and never speculatively
+        promoted into the shared design system.
+      </p>
+    </div>
+
+    <div class="ref" id="s-widgetbook"><h3>widgetbook</h3>
+      <p class="one">Owns Gate 1. Detects v3 (<code>@UseCase</code>) vs v4 (<code>*.stories.dart</code>, still beta) and follows the project.</p>
+      <div class="meta">
+        <span><b>Use when</b> any widget is created or changed · setting up Widgetbook · wiring designLink</span>
+        <span><b>Gate</b> 1</span>
+      </div>
+      <p class="say">the OrderStatusChip has no use-case, add one</p>
+      <pre><code>6 scenarios + 'longest label' — "قيد المراجعة من قبل التاجر"
+Modes: light/dark · ar-SA (RTL) + en-US · 3 viewports · textScale 2.0
+
+<span class="f">⚠</span> At textScale 2.0 the chip clips at 320px.
+  Fixed height 24 → min-height.</code></pre>
+      <p class="sub">'Lorem ipsum' would have passed and hidden that clip.</p>
+    </div>
+
+    <div class="ref" id="s-motion-from-video"><h3>motion-from-video</h3>
+      <p class="one">Reference video (or Figma <code>get_motion_context</code>) → spec → device → your verdict.</p>
+      <div class="meta">
+        <span><b>Use when</b> replicating an animation · building a transition or gesture · "the motion feels off"</span>
+        <span><b>Gates</b> 0, 1, 3, 5 — Gate 3 is not passed until you approve</span>
+      </div>
+      <p class="say">[cart-sheet.mp4] build this sheet animation</p>
+      <pre><code><span class="a">Iteration 0 — the spec, before any code:</span>
+
+| Phase   | Property   | From → To  | Start | Dur   | Curve        |
+| scrim   | opacity    | 0 → 0.4    | 0ms   | 120ms | easeOut      |
+| sheet   | translateY | 100%h → 0  | 80ms  | 280ms | easeOutCubic |
+| items   | translateY | 12 → 0     | 300ms | 180ms | 40ms stagger |
+
+Uncertain: possible ~4px overshoot at 340ms. Flagging.
+Confirm before I implement?
+
+<span class="a">Iteration 2</span> · iPhone 16 Pro · profile mode
+  easeOutCubic → SpringSimulation(500, 30); settles 372ms vs ref 340ms
+  → compare.mp4 · act_sheet.png
+  Verdict?  [ Approved · Timing · Easing · Structure ]
+
+Gate 3  <span class="p">PASS</span>  incl. mid-flight cancel · <b>USER APPROVED, iteration 3</b></code></pre>
+      <p class="sub">If you never approved, Gate 3 is reported <b>open</b> — not done.</p>
+    </div>
+
+    <div class="ref" id="s-maestro"><h3>maestro</h3>
+      <p class="one">Drives and records the app on a real simulator. Gate 3's mechanics.</p>
+      <div class="meta">
+        <span><b>Use when</b> verifying an interaction on device · a flow spans screens · a bug is described in motion terms</span>
+        <span><b>Gate</b> 3</span>
+      </div>
+      <p class="say">verify the checkout flow works on the simulator</p>
+      <pre><code>iPhone 16 Pro / iOS 18.4 (profile mode)
+.maestro/checkout.yaml — 11 steps, <span class="p">green</span>
+Artifacts: build/maestro/checkout.mp4 · 4 screenshots
+
+<span class="s">⚠</span> #promo_code_field has no Semantics identifier — had to
+  target by text, which breaks the moment this screen is
+  localised. The same defect fails labeledTapTargetGuideline
+  in Gate 1. Fix the widget, not the flow.</code></pre>
+      <div class="note"><b>Flutter specific:</b> Maestro drives the accessibility tree, so
+      <code>Key</code> and <code>ValueKey</code> are invisible to it. Use
+      <code>Semantics(identifier:)</code> — the same thing that makes Gate 1's a11y matchers pass.
+      A hard-to-target element is usually an accessibility defect, not a testing inconvenience.</div>
+    </div>
+
+    <div class="ref" id="s-architecture"><h3>architecture</h3>
+      <p class="one">Defines layer boundaries, then enforces them with a real script and an exit code.</p>
+      <div class="meta">
+        <span><b>Use when</b> structuring an app or feature · imports have gone tangled · considering a package split</span>
+        <span><b>Gate</b> 0 + <code>check_layers.dart</code></span>
+      </div>
+      <p class="say">is our architecture still holding?</p>
+      <pre><code>Layering:  <span class="f">FAIL</span>  check_layers.dart — 3 violations across 312 files
+
+checkout/presentation/summary.dart:4   [feature-encapsulation]
+  reaches into cart/data — use a domain entity or a barrel
+orders/domain/order.dart:1             [domain-purity]
+  imports package:flutter for Color — move to presentation
+cart/presentation/cart_page.dart:2     [relative-import]
+  '../../../core/net.dart' — use a package: import</code></pre>
+      <p class="sub">The one rule everything serves: <code>presentation → domain ← data</code>, and domain depends on nothing.</p>
+    </div>
+
+    <div class="ref" id="s-state-management"><h3>state-management</h3>
+      <p class="one">Follows whatever the project uses; enforces the invariants that apply to all of them.</p>
+      <div class="meta">
+        <span><b>Use when</b> adding state · a widget rebuilds too much · async states handled ad hoc</span>
+        <span><b>Gates</b> 0, 4 — plus a test that proves the rebuild scope</span>
+      </div>
+      <p class="say">the orders list rebuilds when the badge count changes</p>
+      <pre><code>ref.watch(ordersProvider) → .select((s) => s.badgeCount)
+
+Gate 4  <span class="p">PASS</span>  + new rebuild-scope test:
+  expect(buildCount, 1);   <span class="m">// the badge did NOT rebuild the list</span>
+
+<span class="s">⚠</span> OrdersState has isLoading + error + data as three fields,
+  so "loading with an error" is representable. That's your
+  stuck-spinner bug. Sealed class proposed — want it?</code></pre>
+      <p class="sub">The test is the difference between "I used select" and "select is working".</p>
+    </div>
+
+    <div class="ref" id="s-feature"><h3>feature</h3>
+      <p class="one">Scaffolds a vertical slice that compiles, tests, and catalogues on first run.</p>
+      <div class="meta">
+        <span><b>Use when</b> adding a feature or screen · setting up structure for work about to begin</span>
+        <span><b>Gates</b> 0, 1, 4 + layers — all green <em>on the scaffold</em>, before logic goes in</span>
+      </div>
+      <p class="say">add an order tracking feature</p>
+      <pre><code>Feature: order_tracking   12 files, mirroring features/checkout
+Gate 0 <span class="p">PASS</span> · Layers <span class="p">PASS</span> · Gate 1 <span class="p">PASS</span> 18 goldens · Gate 4 <span class="p">PASS</span> 7 tests
+
+Skipped deliberately: no use-case classes — one read path, so a
+repository interface is enough. Ceremony is cost.</code></pre>
+    </div>
+
+    <div class="ref" id="s-widget-craft"><h3>widget-craft</h3>
+      <p class="one">Refactors widget code <b>provably</b> — the gate is goldens <em>unchanged</em>.</p>
+      <div class="meta">
+        <span><b>Use when</b> cleaning up widget code · a build method has grown too large · a widget rebuilds too often</span>
+        <span><b>Gates</b> 0, 1 — a golden diff means the refactor changed behaviour</span>
+      </div>
+      <p class="say">CheckoutSummary is 214 lines, clean it up</p>
+      <pre><code>214 → 3 widgets, 68 lines
+  const constructors: 4 added
+  _buildRow() methods → 2 widget classes  <span class="m">// could never be const</span>
+  hardcoded values: 7 → 0 · left/right → directional: 5
+
+Gate 1  <span class="p">PASS</span>  12 goldens <b>UNCHANGED</b> — behaviour preserved
+
+Found but did NOT fix: the VAT line rounds before summing, so
+totals can be 1 halala off. Reporting separately.</code></pre>
+      <p class="sub">A refactor that also fixes a bug is impossible to review and impossible to revert.</p>
+    </div>
+
+    <div class="ref" id="s-test-strategy"><h3>test-strategy</h3>
+      <p class="one">Decides what to test, at the cheapest level that catches the bug.</p>
+      <div class="meta">
+        <span><b>Use when</b> adding coverage · tests are slow or flaky · coverage is low on code that matters</span>
+        <span><b>Gate</b> 4 — coverage measured on changed files, not the whole project</span>
+      </div>
+      <p class="say">coverage on checkout is low, fix it</p>
+      <pre><code>38 tests (29 unit, 6 widget, 3 golden) — 1.9s
+changed-file coverage 84% (was 61%)
+
+Deliberately NOT covered:
+  CheckoutRemoteSource retry backoff — needs a fake clock.
+  Filed as a follow-up rather than putting a sleep in the suite.</code></pre>
+      <p class="sub">An honest gap beats a padded number.</p>
+    </div>
+
+    <div class="ref" id="s-golden-tests"><h3>golden-tests</h3>
+      <p class="one">Visual regression, plus the discipline that keeps it meaningful.</p>
+      <div class="meta">
+        <span><b>Use when</b> adding golden coverage · goldens flaky or differing between local and CI</span>
+        <span><b>Gate</b> 1</span>
+      </div>
+      <p class="say">goldens pass locally but fail in CI</p>
+      <pre><code>Cause: goldens generated on macOS, CI runs Linux — font
+rasterisation differs by 1–2px on every glyph edge.
+Fix: generate in the CI container. One set, not two.
+   + flutter_test_config.dart now loads the real Arabic faces.
+
+<span class="f">⚠</span> textContrastGuideline fails on OrderStatusChip/cancelled:
+  #DC2626 on #F4F4F6 = 3.9:1, below WCAG AA 4.5:1.
+  A design-token defect — not nudging the colour to go green.</code></pre>
+    </div>
+
+    <div class="ref" id="s-code-review"><h3>code-review</h3>
+      <p class="one">Review where every finding must reproduce.</p>
+      <div class="meta">
+        <span><b>Use when</b> reviewing a diff, PR or branch before merge</span>
+        <span><b>Gates</b> all — reports each as PASS / FAIL / N/A / SKIPPED</span>
+      </div>
+      <p class="say">/flutteryard:code-review</p>
+      <pre><code>cart_sheet.dart:84   <span class="a">[correctness]</span>
+  context.read after `await _repo.submit()` with no mounted
+  check — the sheet can be disposed mid-request.
+  <b>Repro:</b> dart analyze → use_build_context_synchronously 84:7
+
+quantity_stepper.dart  <span class="a">[verification-gap]</span>
+  New public widget, no story. <span class="f">Gate 1 not met</span> — 4 states uncovered.
+  <b>Repro:</b> find . -name "quantity_stepper.stories.dart" → none</code></pre>
+      <div class="note"><b>The hard rule:</b> every finding cites <code>file:line</code> and names the
+      command that demonstrates it. Without that you have a suspicion, not a finding — and a review
+      with speculative findings costs the author more time than no review at all.</div>
+    </div>
+
+    <div class="ref" id="s-perf-audit"><h3>perf-audit</h3>
+      <p class="one">A number before, a number after. Profile mode or it doesn't count.</p>
+      <div class="meta">
+        <span><b>Use when</b> the app feels slow · a list scrolls poorly · an animation stutters</span>
+        <span><b>Gates</b> 5, plus Gate 1 to prove appearance didn't change</span>
+      </div>
+      <p class="say">the order list scrolls badly on Android</p>
+      <pre><code>Surface: order list scroll · Pixel 8 · profile mode
+
+<b>BEFORE</b>  worst frame 41.2ms · 14 dropped / 120 · RASTER-bound
+<b>AFTER</b>   worst frame  9.8ms ·  0 dropped / 120
+
+  1. ClipRRect per row → BorderRadius decoration  (raster 31→11ms)
+  2. itemExtent: 72 on the ListView               (ui     12→7ms)
+  3. RepaintBoundary around the animated badge    (raster 11→9.8ms)
+
+Gate 1  <span class="p">PASS</span>  goldens unchanged — no visual change</code></pre>
+      <p class="sub">Establishing raster-bound vs UI-bound <em>before</em> changing code is what stops a wasted day.</p>
+    </div>
+
+    <div class="ref" id="s-release"><h3>release</h3>
+      <p class="one">Prepares a build you can still debug in three months.</p>
+      <div class="meta">
+        <span><b>Use when</b> cutting a release · building a release artifact · bumping a version</span>
+        <span><b>Gates</b> 0, 1, 3, 4 — Gate 3 run against the <em>release</em> build</span>
+      </div>
+      <p class="say">cut 1.4.0 for the stores</p>
+      <pre><code>Release 1.4.0+142 · prod flavor · Flutter 3.35.2
+
+Gate 3  <span class="p">PASS</span>  4 critical Maestro flows green on the RELEASE build
+Build   <span class="p">PASS</span>  appbundle 24.1MB (+0.3), ipa 31.8MB (+0.4)
+        obfuscated, symbols → build/symbols/1.4.0+142 → Crashlytics
+Config  <span class="p">PASS</span>  prod endpoints verified in the artifact
+
+<span class="s">⚠ SKIPPED</span>  iPad layouts — no iPad in the device list.</code></pre>
+      <div class="note"><b><code>--obfuscate</code> and <code>--split-debug-info</code> go together,
+      always.</b> Obfuscating without keeping the symbols means every future crash report is unreadable
+      noise. Archive <code>build/symbols/</code> per released version — losing it is unrecoverable.</div>
+    </div>
+
+    <!-- ══ AGENTS ══ -->
+    <h2 id="agents">Agents</h2>
+    <p>
+      Skills are <em>how</em> the work is done; agents are <em>who</em> does it. An agent loads the
+      relevant skills, then works under boundaries written into its own file.
+    </p>
+    <div class="note acc">
+      <b>Build agents cannot review their own work.</b> For <code>flutter-reviewer</code> this is
+      enforced by capability, not convention — it has no <code>Edit</code> or <code>Write</code> tool,
+      so it cannot edit while reviewing.
+    </div>
+    <div class="tw">
+      <table>
+        <thead><tr><th>Agent</th><th>Accountable for</th><th>Hands off</th></tr></thead>
+        <tbody>
+          <tr><td><code>flutter-architect</code></td><td>Boundaries a script can check. Won't propose migrating a working architecture — makes the case once, with cost, then respects the answer</td><td>Implementation</td></tr>
+          <tr><td><code>flutter-engineer</code></td><td>Features that fit the codebase they land in. Domain stays pure Dart; async state as one type</td><td>Motion, design-sourced UI</td></tr>
+          <tr><td><code>flutter-ui-engineer</code></td><td>Design → widget with token accessors only. Checks the catalogue before building</td><td>Anything that moves</td></tr>
+          <tr><td><code>flutter-motion-engineer</code></td><td>Spec before code, profile mode, recorded, never self-certified</td><td>—</td></tr>
+          <tr><td><code>flutter-test-engineer</code></td><td>The cheapest level that catches the bug. Diagnoses <em>is the test wrong or is the code wrong</em> first</td><td>Architecture findings</td></tr>
+          <tr><td><code>flutter-reviewer</code></td><td>Findings that reproduce. No write tools</td><td>All fixes</td></tr>
+          <tr><td><code>flutter-perf-engineer</code></td><td>Before/after numbers. UI-bound vs raster-bound established first</td><td>Visual changes</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- ══ HOOKS ══ -->
+    <h2 id="hooks">Hooks</h2>
+    <p>
+      Prose rules get ignored under deadline pressure. Shell scripts don't. Every hook degrades to a
+      silent no-op on a missing dependency — one that breaks your session is worse than one that
+      doesn't run.
+    </p>
+    <div class="tw">
+      <table>
+        <thead><tr><th>Hook</th><th>Event</th><th>Effect</th></tr></thead>
+        <tbody>
+          <tr><td><code>dart-format-analyze</code></td><td>PostToolUse<br>Write|Edit</td><td>Formats, analyzes, <b>blocks</b> on error with the real analyzer text. FVM-aware — a pinned SDK is respected, because a hook running the global <code>dart</code> against a pinned project reports confidently wrong errors</td></tr>
+          <tr><td><code>block-generated-edit</code></td><td>PreToolUse<br>Write|Edit</td><td><b>Blocks</b> hand-edits to <code>*.g.dart</code>, <code>*.freezed.dart</code>, <code>*.mocks.dart</code>, <code>*.gr.dart</code> and points at the source to edit instead</td></tr>
+          <tr><td><code>require-story-for-widget</code></td><td>PostToolUse</td><td>Advisory. A new public widget with no story is a Gate 1 blind spot</td></tr>
+          <tr><td><code>session-profile-check</code></td><td>SessionStart<br>sessionStart</td><td>Loads the profile into context; warns on Flutter version drift and tokens stale &gt;14 days</td></tr>
+          <tr><td><code>stop-gate</code></td><td>Stop<br>stop</td><td>When the agent tries to <b>finish</b>, analyzes the files this task changed. Red → it goes back to work. Only looks at changed files, so a repo that was already broken doesn't make the gate un-passable</td></tr>
+          <tr><td><code>observe-command</code></td><td>PostToolUse<br>Bash<br>afterShellExecution</td><td>Never blocks. Classifies the commands that <i>actually ran</i> and settles the gate each maps to — <code>flutter test</code> is Gates 1 and 4, <code>maestro run</code> is Gate 3. This is what feeds <a href="#viewer">the viewer</a></td></tr>
+          <tr><td><code>widget-structure</code></td><td>PostToolUse<br>Write|Edit</td><td><b>Blocks</b> a second widget in a file, and any <code>Widget _buildX()</code> method or getter. Both are rebuild-cost rules: a widget-returning method can never be <code>const</code> and rebuilds with its parent</td></tr>
+          <tr><td><code>widget-gate</code></td><td>Stop<br>stop</td><td><b>Refuses the finish</b> when a widget the task touched has no Widgetbook entry, no golden, or a locale from <code>i18n.locales</code> it was never rendered in. Gate 1, at task granularity</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>What the first one actually does when an agent writes broken code:</p>
+    <pre><code><span class="f">FlutterYard: `dart analyze broken.dart` failed.</span>
+
+  <span class="f">error</span> · broken.dart:2:18 · Undefined name 'missingThing'.
+  <span class="f">error</span> · broken.dart:2:10 · A value of type 'double' can't be
+          returned from a function with return type 'int'.
+
+  2 issues found.
+
+<span class="a">Do not proceed to tests or to the next file until this analyzes clean.</span>
+
+exit <span class="f">2</span>  <span class="m">← blocked</span></code></pre>
+
+    <!-- ══ GUARDRAIL ══ -->
+    <h2 id="guardrail">The widget guardrail</h2>
+    <p>
+      Gate 1 has always <i>asked</i> for a story, a golden, and coverage of every locale. Two hooks
+      and one verifier make it <b>mechanical</b>, so a widget cannot reach "done" without them.
+    </p>
+    <p>
+      Because it lives in hooks rather than in a skill, it applies to whatever built the widget —
+      <code>feature</code>, <code>figma-to-screen</code>, <code>figma-to-widget</code>, or an agent
+      working freehand.
+    </p>
+    <div class="tw">
+      <table>
+        <thead><tr><th>Rule</th><th>Bites</th><th>Why</th></tr></thead>
+        <tbody>
+          <tr><td><code>single-widget</code></td><td>on write</td><td>Exactly one widget class per file, private included. <code>State&lt;T&gt;</code> never counts</td></tr>
+          <tr><td><code>widget-function</code></td><td>on write</td><td>No named declaration returning <code>Widget</code> except <code>build</code> and framework <code>@override</code>s</td></tr>
+          <tr><td><code>orphan-private</code></td><td>on write</td><td>A private widget alone in a file is unreachable — see the cascade below</td></tr>
+          <tr><td><code>missing-story</code></td><td>at finish</td><td>v4 <code>&lt;name&gt;.stories.dart</code> or v3 <code>@UseCase(type:)</code></td></tr>
+          <tr><td><code>missing-golden</code></td><td>at finish</td><td>A golden test covers the widget</td></tr>
+          <tr><td><code>locale-coverage</code></td><td>at finish</td><td>The <code>LocalizationAddon</code> lists every <code>i18n.locales</code> entry</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3 id="guardrail-timing">Why two hooks and not one</h3>
+    <p>
+      A golden test cannot exist before the widget it renders. Blocking a widget's first write on a
+      missing golden would deadlock the agent — it could not create either file first. So the rules
+      are split by what is knowable when:
+    </p>
+    <pre><code><span class="m">on write  ·</span> widget-structure  <span class="m">properties of the file itself</span>
+<span class="m">at finish ·</span> widget-gate       <span class="m">companion artifacts, over the files git says changed</span></code></pre>
+    <p>
+      Both are scoped to <b>changed files only</b>. A brownfield repo with two hundred legacy
+      violations stays usable; new work is held to the standard. A guardrail that fires on day one
+      across an existing codebase gets disabled in week two.
+    </p>
+
+    <h3 id="guardrail-privacy">The privacy cascade</h3>
+    <p>
+      One widget per file collides with Dart's privacy model, and the consequence is worth
+      understanding before you adopt it. Privacy is <b>library</b>-scoped, so a <code>_CardHeader</code>
+      alone in its own file cannot be seen by the widget that used it.
+    </p>
+    <pre><code><span class="m">// before — one file, three widgets</span>
+product_card.dart    ProductCard · _CardHeader · _CardBody
+
+<span class="m">// after — private is no longer expressible, so each becomes public…</span>
+product_card.dart    ProductCard   <span class="p">+ story + goldens</span>
+card_header.dart     CardHeader    <span class="p">+ story + goldens</span>
+card_body.dart       CardBody      <span class="p">+ story + goldens</span></code></pre>
+    <p>
+      Extracted sub-widgets become public, and a public widget is a catalogue entry. One structural
+      rule cascades into two more artifacts per widget. That is the cost, and it is also the point:
+      a widget nobody can render in isolation is a widget nobody has verified.
+      <code>orphan-private</code> exists so the agent is told this in one sentence rather than
+      discovering it as a confusing analyzer error.
+    </p>
+
+    <h3 id="guardrail-locales">Locales are an axis, not a use-case</h3>
+    <p>
+      Worth being precise about, because it is the thing most people get wrong: in Widgetbook, locale
+      is an <b>app-level <code>LocalizationAddon</code></b> applied across every use-case. There is no
+      per-use-case locale parameter, so "a use-case for Arabic and English" is not two use-cases — it
+      is one catalogue entry rendered under both Modes.
+    </p>
+    <p>
+      That makes the checkable form: the addon lists every locale the app ships, and the widget is
+      catalogued. Which locales those are comes from <code>i18n.locales</code> in the profile, written
+      by <code>onboard</code> from <code>*.arb</code> filenames, <code>l10n.yaml</code>, or
+      <code>supportedLocales</code> — never hardcoded, so the kit stays honest for an English-only app.
+    </p>
+    <div class="note">
+      <b>Empty <code>locales</code> is an honest answer.</b> No localisation in the project means the
+      locale check reports <b>SKIPPED with its reason</b> and records that in the viewer's event
+      stream — not a silent pass.
+    </div>
+
+    <h3 id="guardrail-run">What it looks like</h3>
+    <pre><code><span class="m">// on write</span>
+  delivery_slot_picker.dart:14
+    [widget-function] method `_buildSlot` returns Widget — a widget-returning
+    method rebuilds with its parent every time and can never be const.
+  delivery_slot_picker.dart:41
+    [single-widget] this file declares 2 widgets (DeliverySlotPicker,
+    _SlotChip) — one widget per file. Move `_SlotChip` to its own file.
+exit <span class="f">2</span>  <span class="m">← blocked</span>
+
+<span class="m">// …extracted to slot_chip.dart, then tries to finish</span>
+  slot_chip.dart:3        [missing-story]    no Widgetbook entry
+  slot_chip.dart:3        [missing-golden]   not covered by any golden test
+  widgetbook/main.dart:1  [locale-coverage]  LocalizationAddon does not cover ar
+Gate 1  <span class="f">FAIL</span>  <span class="m">← the finish is refused</span></code></pre>
+    <p>
+      Like the stop gate, it refuses to trap you: the <b>same</b> gaps twice in a row lets the agent
+      stop, with an unmissable note that Gate 1 did not pass. Being stuck is worse than being warned.
+    </p>
+    <p>
+      The verifier is <code>shared/scripts/check_widgets.dart</code> — pure <code>dart:io</code>, no
+      dependencies, the same shape as <code>check_layers.dart</code>, runnable in CI on its own.
+    </p>
+
+    <!-- ══ VIEWER ══ -->
+    <h2 id="viewer">Watching a run</h2>
+    <p>
+      A transcript tells you what was said. The viewer tells you <b>where the work stands</b> — which
+      of the six gates have settled, which failed, which were skipped and why, and which one is
+      waiting on you.
+    </p>
+    <pre><code>tools/fy-viewer.sh ~/code/your-app        <span class="m">→ http://localhost:4321</span></code></pre>
+    <p>
+      The hooks already sit where the interesting things happen, so they are also the event source.
+      Every write, every analyzer result, every block, every command that genuinely ran, every gate
+      that settled — one JSON line each, appended to <code>.flutteryard/run/events.jsonl</code>. The
+      viewer renders that stream. It only ever reads it.
+    </p>
+    <div class="tw">
+      <table>
+        <thead><tr><th>Shows</th><th></th></tr></thead>
+        <tbody>
+          <tr><td><b>Gate board</b></td><td>Where each of the six stands — <code>pass</code>, <code>fail</code>, <code>skipped</code> <i>with its reason</i>, or <b>awaiting you</b></td></tr>
+          <tr><td><b>Now</b></td><td>The step in progress, not the last 200 lines of output</td></tr>
+          <tr><td><b>observed vs reported</b></td><td>A gate settled by a command that actually ran, versus one a skill claimed</td></tr>
+          <tr><td><b>Blocks</b></td><td>The moment a hook refused a write, and what it said</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>How a finished run reads:</p>
+    <pre><code>Gate 0  Static         <span class="p">PASS</span>          <span class="m">observed</span>   analyze clean on 2 changed file(s)
+Gate 1  Widgetbook     <span class="p">PASS</span>          <span class="m">observed</span>   34 goldens · 2 themes · 3 locales + RTL
+Gate 2  Figma parity   <span class="p">PASS</span>          <span class="m">reported</span>   matches node 412:88 · 0 hardcoded values
+Gate 3  Device         <span class="a">AWAITING YOU</span>  <span class="m">reported</span>   iteration 2 — is the settle right?
+Gate 4  Behaviour      <span class="p">PASS</span>          <span class="m">observed</span>   12 passed
+Gate 5  Performance    <span class="s">SKIP</span>          <span class="m">reported</span>   no device attached — not run,
+                                                and not assumed</code></pre>
+    <div class="note">
+      <b><code>awaiting-you</code> is the state the kit is built around.</b> Gate 3 on a motion
+      iteration ends when <i>you</i> say the animation is right. The viewer is where that is a
+      flashing panel rather than a question three screens up.
+    </div>
+    <p>
+      That <code>observed</code> / <code>reported</code> column is kept in the data rather than
+      flattened, because &ldquo;Gate 1 passed&rdquo; means something different when a test run
+      produced it than when a paragraph did.
+    </p>
+
+    <h3 id="viewer-demo">Seeing it with no Flutter project</h3>
+    <p>
+      <code>viewer/demo-run.sh</code> creates a throwaway project, starts the viewer, and streams a
+      scripted <code>figma-to-widget</code> run into it over about 45 seconds.
+    </p>
+    <pre><code>viewer/demo-run.sh                <span class="m">throwaway project + viewer + the run</span>
+viewer/demo-run.sh ~/code/app     <span class="m">stream into a project you already watch</span>
+viewer/demo-run.sh --list         <span class="m">print the script and exit, writing nothing</span></code></pre>
+    <p>
+      Every line goes through the same <code>fy_event</code> the hooks call, into a real
+      <code>events.jsonl</code>, read by the real server. Nothing is special-cased for the demo —
+      only the facts are invented. It covers a refused write, a failing analyzer, a rewrite that
+      passes, a missing-story advisory, gates settled by commands that ran, a gate skipped with its
+      reason, and it ends on <code>awaiting-you</code>.
+    </p>
+    <div class="note">
+      Replaying <b>truncates the target project's event stream</b>. Against a project it did not
+      create, the script refuses rather than clobbering a run in progress — <code>--force</code>
+      overrides.
+    </div>
+    <p>
+      Or skip the server entirely: <code>viewer/app.html</code> is one self-contained file, and
+      opening it directly replays a recorded run from the sample bundled inside it.
+    </p>
+
+    <h3 id="viewer-events">The event stream</h3>
+    <p>
+      The hooks cannot see intent — which skill is active, which agent is working, or whether a
+      Figma comparison came out right. <code>tools/fy-event.sh</code> is how a skill says so.
+    </p>
+    <pre><code>fy-event skill  figma-to-widget
+fy-event agent  flutter-ui-engineer
+fy-event step   "mapping 9 tokens to Dart accessors"
+fy-event gate   2 pass          "matches node 412:88, 0 hardcoded"
+fy-event gate   3 awaiting-you  "iteration 2 — timing or easing?"
+fy-event gate   5 skipped       "no device available"</code></pre>
+    <p>Every line of the stream is one object, and the envelope is always present:</p>
+    <pre><code>{"ts": "2026-08-16T10:46:08.124+0300", "kind": "gate", "session": "s1755330000",
+ "gate": 3, "name": "Device", "status": "awaiting-you", "source": "reported",
+ "detail": "iteration 2 — is the settle right, or still a frame too slow?"}</code></pre>
+    <div class="tw">
+      <table>
+        <thead><tr><th>kind</th><th>Fields</th></tr></thead>
+        <tbody>
+          <tr><td><code>session.start</code> · <code>session.end</code></td><td><code>harness</code> <code>project</code> · <code>status</code> <code>detail</code> — a start clears the viewer</td></tr>
+          <tr><td><code>skill.enter</code> · <code>agent.enter</code></td><td><code>skill</code> · <code>agent</code></td></tr>
+          <tr><td><code>step</code></td><td><code>message</code></td></tr>
+          <tr><td><code>file.write</code></td><td><code>path</code> <code>lines</code></td></tr>
+          <tr><td><code>check</code></td><td><code>name</code> <code>target</code> <code>status</code> <code>errors</code> <code>warnings</code> <code>ms</code> <code>gate</code> <code>blocking</code> <code>detail</code></td></tr>
+          <tr><td><code>command.run</code></td><td><code>class</code> <code>label</code> <code>status</code> <code>cmd</code> <code>detail</code> <code>ms</code> <code>gate</code></td></tr>
+          <tr><td><code>gate</code></td><td><code>gate</code> <code>name</code> <code>status</code> <code>source</code> <code>detail</code></td></tr>
+          <tr><td><code>block</code> · <code>note</code></td><td><code>hook</code> <code>target</code> <code>reason</code> · <code>message</code> <code>gate</code></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>
+      Four properties make it safe to leave on: it <b>never breaks a hook</b> (every failure path is
+      silent), <b>never blocks</b> (an append is one line — no locking, no network), <b>never writes
+      back</b>, and is <b>bounded</b> (past 5,000 lines it stops appending rather than filling a
+      disk). <code>FY_TELEMETRY=0</code> turns it off entirely.
+    </p>
+    <p>
+      Zero dependencies, like the rest of the kit: <code>viewer/serve.dart</code> is
+      <code>dart:io</code> only and runs on the SDK the <i>project</i> pins, fvm included. Full
+      reference in <code>docs/viewer.md</code>.
+    </p>
+
+    <!-- ══ CURSOR ══ -->
+    <h2 id="cursor">Claude Code &amp; Cursor</h2>
+    <p>
+      FlutterYard runs on both from the same source tree. <b>Skills and agents are byte-identical</b> —
+      the Agent Skills format is shared, so nothing is transformed or duplicated. Only the hook wiring
+      differs, and a single ~70-line adapter at the bottom of <code>hooks/_lib.sh</code> handles it.
+    </p>
+    <pre><code><span class="m">// the entire harness-specific surface</span>
+Claude Code   exit 2 + stderr        = block
+Cursor        {"permission":"deny"}  = block
+              {"additional_context"} = advise
+              {"followup_message"}   = don't finish yet
+
+<span class="m">// detected via CURSOR_VERSION; override with FY_HARNESS=cursor|claude</span></code></pre>
+    <div class="tw">
+      <table>
+        <thead><tr><th>Layer</th><th>Claude Code</th><th>Cursor</th><th>Parity</th></tr></thead>
+        <tbody>
+          <tr><td>16 skills</td><td>plugin <code>skills/</code></td><td><code>.cursor/skills/</code></td><td>Identical files</td></tr>
+          <tr><td>7 agents</td><td><code>tools:</code></td><td><code>readonly:</code></td><td>Same file carries both keys</td></tr>
+          <tr><td><code>block-generated-edit</code></td><td><code>PreToolUse</code></td><td><code>preToolUse</code></td><td>Both hard-deny</td></tr>
+          <tr><td><code>dart-format-analyze</code></td><td><code>PostToolUse</code> — blocks</td><td><code>postToolUse</code> — cannot block</td><td><b>The one gap</b></td></tr>
+          <tr><td><code>require-story-for-widget</code></td><td><code>PostToolUse</code></td><td><code>postToolUse</code></td><td>Advisory either way</td></tr>
+          <tr><td><code>session-profile-check</code></td><td><code>SessionStart</code></td><td><code>sessionStart</code></td><td>Full</td></tr>
+          <tr><td><code>stop-gate</code></td><td><code>Stop</code></td><td><code>stop</code></td><td>Full</td></tr>
+          <tr><td>Maestro / Figma MCP</td><td colspan="2">same servers, same config</td><td>Identical</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note">
+      <b>The one real gap.</b> Cursor's <code>postToolUse</code> output schema has no
+      <code>permission</code> field, so a failing analyzer cannot hard-block the way it does on Claude
+      Code — it arrives as <code>additional_context</code> the agent sees immediately, with a note
+      saying it could not block.
+      <br><br>
+      <code>stop-gate</code> closes this at task granularity: when the agent tries to <em>finish</em>,
+      the files it changed are analyzed, and a red tree sends it back to work. So Claude Code enforces
+      <b>"you cannot make one bad edit"</b> and Cursor enforces <b>"you cannot finish with a broken
+      tree"</b> — weaker per edit, arguably stronger per task. That is why the stop gate now runs on
+      Claude Code too: the port improved the original.
+    </div>
+    <p>Install on Cursor, and verify it later:</p>
+    <pre><code>FlutterYard/tools/install-cursor.sh /path/to/your/flutter/app
+flutteryard/tools/install-cursor.sh --check /path/to/your/flutter/app   <span class="m"># drift → exit 1</span>
+flutteryard/tools/install-cursor.sh --link  /path/to/your/flutter/app   <span class="m"># symlink; can't drift</span></code></pre>
+    <p class="sub">
+      <code>.cursor/hooks.json</code> is <b>merged, never clobbered</b> — existing project hooks are
+      preserved and a <code>.bak</code> is written. Full detail in <code>docs/cursor.md</code>.
+    </p>
+
+    <!-- ══ AUTHORING ══ -->
+    <h2 id="authoring">Authoring a skill</h2>
+    <div class="note acc"><b>The bar:</b> if a skill can't name its verifier, it doesn't ship. Anything
+    you can't attach to a lint rule, a test, or a measured number is decorative — it will be ignored
+    exactly when it mattered.</div>
+    <pre><code>skills/&lt;name&gt;/
+├── SKILL.md            ≤ ~150 lines, behavioural
+├── references/         version-sensitive API detail, loaded on demand
+├── scripts/            real verifiers (must run, must have an exit code)
+└── templates/          files the skill writes</code></pre>
+    <pre><code>---
+name: &lt;exact directory name&gt;
+description: &lt;what it does&gt;. Use when &lt;trigger phrases a user would type&gt;.
+allowed-tools: Bash, Read, Grep, Glob, Edit, Write
+---
+
+# &lt;name&gt; — &lt;the one-line thesis&gt;
+
+&lt;The failure mode this skill exists to prevent. Not what it does.&gt;
+
+## When this applies      <span class="m">// and, explicitly, when it doesn't</span>
+## Read the profile       <span class="m">// which fields, and what changes</span>
+## Process                <span class="m">// numbered, ending in the verifier</span>
+## Verification gate      <span class="m">// the actual command + pass criteria</span>
+## Anti-patterns          <span class="m">// the plausible wrong thing an agent will do</span></code></pre>
+    <ul>
+      <li><b><code>description</code> is the routing table.</b> It's the only part loaded before
+      invocation, so it must carry the words a user would actually type.</li>
+      <li><b>Name the boundary.</b> Every skill says what it doesn't own and who does.</li>
+      <li><b>≤ ~150 lines.</b> Over that, behaviour is buried in reference material — move it to
+      <code>references/</code>.</li>
+      <li><b>Version-sensitive detail goes in <code>references/</code>, with its version stated.</b>
+      Widgetbook v4 is beta; the reference says so and tells the agent to read the repo's own stories
+      as ground truth. When the API moves, one file rots — not the skill.</li>
+      <li><b>Write the anti-patterns.</b> Highest-value section. "Regenerating goldens to get green" is
+      actionable; "follow best practices" is not.</li>
+    </ul>
+    <p>Agents are thin — they own <b>identity, standard, boundaries</b>. Process lives in skills.
+    Restrict their <code>tools</code> deliberately, and state that every build agent cannot self-review.</p>
+
+    <h2 id="doc-standard">Documenting it</h2>
+    <p>Three places, each with a different job. Update all three or the kit drifts.</p>
+    <div class="tw">
+      <table>
+        <thead><tr><th>Where</th><th>What goes there</th></tr></thead>
+        <tbody>
+          <tr><td><code>SKILL.md</code> / agent file</td><td>Behaviour. Read by the model at invocation time</td></tr>
+          <tr><td><code>docs/examples.md</code></td><td>One worked example — the invocation, and the report it produces</td></tr>
+          <tr><td><code>README.md</code></td><td>One row in the skill table</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>Add a diagram only if the skill introduces a new <em>flow</em> — a new external surface, a new
+    loop, a new handoff. Most skills don't.</p>
+    <p>Every example follows the same three beats: <b>what you say</b> → <b>the non-obvious step</b> →
+    <b>the report</b>. Use the shared Souq domain so the examples connect. And show a caveat in most of
+    them — a page of uniformly green output teaches the wrong lesson about what these tools are for.</p>
+
+    <h2 id="layout">Repo layout</h2>
+    <pre><code>flutteryard/
+├── .claude-plugin/     plugin.json · marketplace.json
+├── docs/               how-it-works · examples · authoring · cursor · viewer
+├── skills/&lt;name&gt;/      SKILL.md (+ references/, scripts/, templates/)
+├── agents/             7 thin agent definitions
+├── hooks/              hooks.json + 8 shell hooks + _lib.sh
+├── viewer/             serve.dart · app.html · demo-run.sh
+├── tools/              install-cursor.sh · fy-viewer.sh · fy-event.sh
+└── shared/             profile schema · verification gates · lint baseline
+    └── scripts/        check_widgets.dart + fixtures</code></pre>
+    <div class="note">
+      <b>Honest status — v0.1.</b> The hooks and <code>check_layers.dart</code> are tested end to end
+      against fixtures: the analyzer hook catches real errors and blocks; the layering checker caught
+      5 of 5 planted violations with no false positives. The skills themselves have not yet met a large
+      production codebase. Brownfield-first is the design bet, and it isn't proven until
+      <code>onboard</code> has run on a messy real app.
+    </div>
+  </main>
+</div>
+
+<script>
+(function () {
+  var side = document.getElementById('side');
+  document.getElementById('menu').addEventListener('click', function () { side.classList.toggle('open'); });
+  side.addEventListener('click', function (e) {
+    if (e.target.tagName === 'A' && window.innerWidth <= 900) side.classList.remove('open');
+  });
+
+  var links = Array.prototype.slice.call(side.querySelectorAll('a'));
+  var map = {};
+  var targets = [];
+  links.forEach(function (a) {
+    var el = document.getElementById(a.getAttribute('href').slice(1));
+    if (el) { map[el.id] = a; targets.push(el); }
+  });
+
+  if (!('IntersectionObserver' in window)) return;
+  var visible = {};
+  var io = new IntersectionObserver(function (entries) {
+    entries.forEach(function (en) { visible[en.target.id] = en.isIntersecting; });
+    var current = null;
+    for (var i = 0; i < targets.length; i++) {
+      if (visible[targets[i].id]) { current = targets[i].id; break; }
+    }
+    if (!current) return;
+    links.forEach(function (a) { a.classList.remove('act'); });
+    map[current].classList.add('act');
+  }, { rootMargin: '-70px 0px -72% 0px', threshold: 0 });
+  targets.forEach(function (t) { io.observe(t); });
+})();
+</script>
+
+</body>
+</html>

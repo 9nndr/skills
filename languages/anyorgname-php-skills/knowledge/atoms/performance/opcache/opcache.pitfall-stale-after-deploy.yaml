@@ -1,0 +1,19 @@
+atomVersion: 3
+id: opcache.pitfall-stale-after-deploy
+title: Stale code served after deploy with validate_timestamps off
+type: pitfall
+layer: 1
+skill: performance/opcache
+rule: |
+  With `validate_timestamps=0`, a deploy that overwrites files in place leaves
+  OPcache serving the old bytecode until it is reset, so users get the previous version.
+why: OPcache never re-checks file mtimes, so it keeps the cached opcodes until an explicit reset.
+remediation: |
+  Deploy atomically by swapping a release symlink and then reload PHP-FPM (or call
+  `opcache_reset()`); never edit files in place under a live cache.
+versions:
+  php: ">=7.4"
+tags: [opcache, validate-timestamps, deployment]
+confidence: high
+human-reviewed: true
+compile-target: references/pitfalls.md

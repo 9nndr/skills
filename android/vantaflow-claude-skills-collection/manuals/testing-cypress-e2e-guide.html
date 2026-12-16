@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>testing-cypress-e2e-guide — Manuel d'utilisation | Claude Skills Collection</title>
+<meta name="description" content="Tests end-to-end avec Cypress, couvrant le setup, les commandes personnalisées, les fixtures, l'interception réseau et l'intégration CI.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0a0a0f;--bg-card:#12121a;--border:#1e1e30;--text:#e4e4ed;--text-muted:#8888a0;--text-dim:#555570;--accent:#7c5cfc;--accent-light:#9b7fff;--green:#34d399;--cyan:#22d3ee}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Inter',-apple-system,sans-serif;background:var(--bg);color:var(--text);line-height:1.7}
+a{color:var(--accent-light)}
+nav{position:sticky;top:0;z-index:50;padding:1rem 2rem;background:rgba(10,10,15,.85);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:1rem}
+.nav-brand{font-weight:800;color:var(--text);text-decoration:none}.nav-brand span{color:var(--accent-light)}
+.nav-links{display:flex;gap:1.5rem;list-style:none;flex-wrap:wrap}
+.nav-links a{color:var(--text-muted);text-decoration:none;font-size:.875rem;font-weight:500}.nav-links a:hover{color:var(--text)}
+main{max-width:880px;margin:0 auto;padding:2.5rem 1.5rem 5rem}
+.badge{display:inline-flex;align-items:center;gap:.4rem;font-size:.78rem;font-weight:600;padding:.25rem .7rem;border-radius:999px;border:1px solid var(--border);background:var(--bg-card);color:var(--text-muted)}
+h1.skill-title{font-size:2.2rem;font-weight:800;margin:.8rem 0 .4rem;font-family:'JetBrains Mono',monospace}
+.lead{color:var(--text-muted);font-size:1.05rem;margin-bottom:1.5rem}
+.panel{background:var(--bg-card);border:1px solid var(--border);border-radius:14px;padding:1.4rem 1.6rem;margin:1.2rem 0}
+.panel h2{font-size:1.05rem;margin-bottom:.8rem;color:var(--accent-light)}
+.triggers{display:flex;flex-wrap:wrap;gap:.5rem}
+.trigger{font-family:'JetBrains Mono',monospace;font-size:.78rem;padding:.3rem .65rem;border-radius:8px;background:rgba(124,92,252,.12);border:1px solid rgba(124,92,252,.3);color:var(--accent-light)}
+.invoke{font-family:'JetBrains Mono',monospace;background:#0d0d14;border:1px solid var(--border);border-radius:10px;padding:.8rem 1rem;color:var(--green);font-size:.9rem;overflow-x:auto}
+article.manual{margin-top:2.5rem}
+article.manual h1{font-size:1.7rem;margin:2rem 0 1rem;padding-bottom:.5rem;border-bottom:1px solid var(--border)}
+article.manual h2{font-size:1.35rem;margin:2rem 0 .8rem;color:var(--accent-light)}
+article.manual h3{font-size:1.1rem;margin:1.5rem 0 .6rem}
+article.manual p{margin:.8rem 0;color:var(--text)}
+article.manual ul,article.manual ol{margin:.8rem 0 .8rem 1.5rem}
+article.manual li{margin:.3rem 0}
+article.manual code{font-family:'JetBrains Mono',monospace;font-size:.85em;background:rgba(124,92,252,.12);padding:.15em .4em;border-radius:5px;color:var(--accent-light)}
+article.manual pre{background:#0d0d14;border:1px solid var(--border);border-radius:12px;padding:1.1rem 1.3rem;overflow-x:auto;margin:1rem 0}
+article.manual pre code{background:none;padding:0;color:#c8c8d8;font-size:.83rem;line-height:1.6}
+article.manual table{width:100%;border-collapse:collapse;margin:1rem 0;font-size:.9rem}
+article.manual th,article.manual td{border:1px solid var(--border);padding:.5rem .8rem;text-align:left}
+article.manual th{background:var(--bg-card);color:var(--accent-light)}
+article.manual blockquote{border-left:3px solid var(--accent);padding:.4rem 1rem;margin:1rem 0;color:var(--text-muted);background:var(--bg-card);border-radius:0 10px 10px 0}
+article.manual hr{border:none;border-top:1px solid var(--border);margin:2rem 0}
+footer{border-top:1px solid var(--border);padding:2rem;text-align:center;color:var(--text-dim);font-size:.85rem}
+/* catalogue */
+.search{width:100%;padding:.9rem 1.2rem;border-radius:12px;border:1px solid var(--border);background:var(--bg-card);color:var(--text);font-size:1rem;margin:1.5rem 0;outline:none}
+.search:focus{border-color:var(--accent)}
+.cat-section{margin:2.2rem 0}
+.cat-title{font-size:1.2rem;font-weight:700;margin-bottom:1rem;display:flex;align-items:center;gap:.5rem}
+.cat-count{font-size:.78rem;color:var(--text-dim);font-weight:500}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:.8rem}
+.card{display:block;background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:1rem 1.1rem;text-decoration:none;transition:all .15s}
+.card:hover{border-color:var(--accent);transform:translateY(-2px)}
+.card .name{font-family:'JetBrains Mono',monospace;font-size:.88rem;font-weight:600;color:var(--text);margin-bottom:.3rem}
+.card .desc{font-size:.8rem;color:var(--text-muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.hidden{display:none}
+/* copy blocks */
+.cmd-block{position:relative;margin:.6rem 0}
+.cmd-block .invoke{padding-right:5.2rem;white-space:pre-wrap;word-break:break-all}
+.cmd-label{font-size:.72rem;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--text-dim);margin-bottom:.3rem}
+.copy-btn{position:absolute;top:.5rem;right:.5rem;background:var(--bg-card);border:1px solid var(--border);color:var(--text-muted);font-size:.72rem;font-weight:600;padding:.3rem .7rem;border-radius:7px;cursor:pointer;font-family:'Inter',sans-serif;transition:all .15s}
+.copy-btn:hover{border-color:var(--accent);color:var(--text)}
+.copy-btn.ok{border-color:var(--green);color:var(--green)}
+</style>
+</head>
+<body>
+<nav><a class="nav-brand" href="../index.html">Claude <span>Skills</span></a><ul class="nav-links"><li><a href="./index.html">Manuels</a></li><li><a href="./usecases.html">Cas d'usage</a></li><li><a href="../index.html">Accueil</a></li><li><a href="https://github.com/vantaflow/claude-skills-collection" target="_blank">GitHub</a></li></ul></nav>
+<main>
+<span class="badge">🧪 Tests</span>
+<h1 class="skill-title">testing-cypress-e2e-guide</h1>
+<p class="lead">Tests end-to-end avec Cypress, couvrant le setup, les commandes personnalisées, les fixtures, l'interception réseau et l'intégration CI.</p>
+
+
+
+<div class="panel">
+<h2>⚡ Installation &amp; lancement en 1 commande</h2>
+<p style="color:var(--text-muted);font-size:.9rem;margin-bottom:.8rem">Copiez-collez dans votre terminal : le skill s'installe dans <code style="font-family:'JetBrains Mono',monospace;font-size:.82em">~/.claude/skills</code> et Claude Code se lance directement dessus.</p>
+<div class="cmd-label">macOS / Linux</div>
+<div class="cmd-block"><div class="invoke">curl -fsSL https://raw.githubusercontent.com/vantaflow/claude-skills-collection/main/install.sh | sh -s -- testing-cypress-e2e-guide --launch</div><button class="copy-btn">Copier</button></div>
+<div class="cmd-label" style="margin-top:.8rem">Windows (PowerShell)</div>
+<div class="cmd-block"><div class="invoke">iex &quot;&amp; { $(iwr -useb https://raw.githubusercontent.com/vantaflow/claude-skills-collection/main/install.ps1) } testing-cypress-e2e-guide -Launch&quot;</div><button class="copy-btn">Copier</button></div>
+</div>
+
+<div class="panel">
+<h2>🚀 Déjà installé ?</h2>
+<div class="cmd-block"><div class="invoke">claude &quot;/testing-cypress-e2e-guide&quot;</div><button class="copy-btn">Copier</button></div>
+<p style="margin-top:.8rem;color:var(--text-muted);font-size:.9rem">Ou tapez <code style="font-family:'JetBrains Mono',monospace;font-size:.82em">/testing-cypress-e2e-guide</code> dans une session Claude Code, ou décrivez simplement votre besoin — le skill se déclenche automatiquement via le <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/agent-skills/skill-router">skill-router</a>.</p>
+</div>
+
+<div class="panel"><h2>🔑 Déclencheurs automatiques</h2><p style="color:var(--text-muted);font-size:.9rem;margin-bottom:.8rem">Le skill s'active automatiquement quand votre demande contient :</p><div class="triggers"><span class="trigger">Cypress</span><span class="trigger">test e2e</span><span class="trigger">end-to-end Cypress</span><span class="trigger">cy.get</span><span class="trigger">cypress.config. Also triggers on</span></div></div>
+
+<div class="panel">
+<h2>📦 Installation manuelle</h2>
+<div class="cmd-block"><div class="invoke">git clone https://github.com/vantaflow/claude-skills-collection.git
+cp -r claude-skills-collection/skills/testing-cypress-e2e-guide ~/.claude/skills/</div><button class="copy-btn">Copier</button></div>
+<p style="margin-top:.8rem;color:var(--text-muted);font-size:.9rem">Payload du plugin : <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/skills/testing-cypress-e2e-guide" target="_blank">skills/testing-cypress-e2e-guide</a> · source éditable : <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/testing-skills/cypress-e2e-guide" target="_blank">testing-skills/cypress-e2e-guide</a></p>
+</div>
+
+<article class="manual">
+<h1 style="margin-top:2.5rem">📖 Manuel</h1>
+<h1>Cypress E2E Guide</h1>
+<h2>1. Installation et configuration initiale</h2>
+<pre><code class="lang-bash">npm install cypress --save-dev
+npx cypress open          # génère la structure + ouvre l'UI de sélection</code></pre>
+<p>Structure générée :</p>
+<pre><code>cypress/
+  e2e/          ← specs
+  fixtures/     ← données JSON
+  support/
+    commands.ts ← commandes personnalisées
+    e2e.ts      ← hooks globaux (beforeEach, etc.)
+cypress.config.ts</code></pre>
+<p><code>cypress.config.ts</code> minimal (Cypress 13+) :</p>
+<pre><code class="lang-ts">import { defineConfig } from 'cypress';
+
+export default defineConfig({
+  e2e: {
+    baseUrl: 'http://localhost:3000',
+    viewportWidth: 1280,
+    viewportHeight: 720,
+    video: false,           // activer en CI
+    screenshotOnRunFailure: true,
+    setupNodeEvents(on, config) {
+      // plugins ici
+    },
+  },
+});</code></pre>
+<h2>2. Organisation des specs</h2>
+<p>Convention : <code>cypress/e2e/&lt;module&gt;/&lt;feature&gt;.cy.ts</code></p>
+<pre><code>cypress/e2e/
+  auth/
+    login.cy.ts
+    logout.cy.ts
+  checkout/
+    cart.cy.ts
+    payment.cy.ts</code></pre>
+<p>Critère de découpage : <strong>un fichier = un parcours utilisateur</strong> (pas un composant). Garder chaque spec indépendante : elle doit passer en isolation (<code>npx cypress run --spec 'cypress/e2e/auth/login.cy.ts'</code>).</p>
+<h2>3. Sélecteurs robustes</h2>
+<p>Priorité décroissante :</p>
+<ol>
+<li><code>data-testid</code> (jamais touché par les refactos CSS/texte)</li>
+<li><code>aria-label</code> / rôle ARIA (bonus accessibilité)</li>
+<li><code>cy.contains()</code> pour les textes stables (labels, titres de page)</li>
+<li>Sélecteur CSS — en dernier recours uniquement</li>
+</ol>
+<pre><code class="lang-html">&lt;!-- HTML --&gt;
+&lt;button data-testid=&quot;submit-order&quot;&gt;Commander&lt;/button&gt;</code></pre>
+<pre><code class="lang-ts">// Test
+cy.get('[data-testid=&quot;submit-order&quot;]').click();</code></pre>
+<h2>4. Commandes personnalisées</h2>
+<p><code>cypress/support/commands.ts</code> :</p>
+<pre><code class="lang-ts">Cypress.Commands.add('login', (email: string, password: string) =&gt; {
+  cy.request('POST', '/api/auth/login', { email, password })
+    .its('body.token')
+    .then((token) =&gt; {
+      localStorage.setItem('auth_token', token);
+    });
+});
+
+Cypress.Commands.add('visitAs', (role: 'admin' | 'user', path: string) =&gt; {
+  const creds = Cypress.env(`credentials_${role}`);
+  cy.login(creds.email, creds.password);
+  cy.visit(path);
+});</code></pre>
+<p><code>cypress/support/index.d.ts</code> (typage) :</p>
+<pre><code class="lang-ts">declare namespace Cypress {
+  interface Chainable {
+    login(email: string, password: string): Chainable&lt;void&gt;;
+    visitAs(role: 'admin' | 'user', path: string): Chainable&lt;void&gt;;
+  }
+}</code></pre>
+<p>Règle : <strong>ne jamais dupliquer la logique de login dans chaque spec</strong> — une commande, un seul endroit à maintenir.</p>
+<h2>5. Fixtures et données de test</h2>
+<pre><code class="lang-json">// cypress/fixtures/user.json
+{
+  &quot;email&quot;: &quot;test@example.com&quot;,
+  &quot;name&quot;: &quot;Alice Dupont&quot;,
+  &quot;role&quot;: &quot;admin&quot;
+}</code></pre>
+<pre><code class="lang-ts">// Dans le test
+cy.fixture('user').then((user) =&gt; {
+  cy.get('[data-testid=&quot;name-field&quot;]').type(user.name);
+});
+
+// Ou avec alias (recommandé)
+beforeEach(() =&gt; {
+  cy.fixture('user').as('user');
+});
+it('affiche le nom', function () {
+  cy.get('[data-testid=&quot;name-field&quot;]').should('contain.value', this.user.name);
+});</code></pre>
+<h2>6. Interception réseau</h2>
+<pre><code class="lang-ts">// Stubber une réponse
+cy.intercept('GET', '/api/products', { fixture: 'products.json' }).as('getProducts');
+cy.visit('/shop');
+cy.wait('@getProducts');
+cy.get('[data-testid=&quot;product-list&quot;]').should('have.length', 3);
+
+// Intercepter et modifier à la volée
+cy.intercept('POST', '/api/orders', (req) =&gt; {
+  req.reply({ statusCode: 422, body: { error: 'Stock insuffisant' } });
+}).as('failOrder');
+
+// Espionner sans modifier
+cy.intercept('GET', '/api/cart').as('getCart');
+cy.wait('@getCart').its('response.statusCode').should('eq', 200);</code></pre>
+<p>Critère : utiliser <code>cy.intercept()</code> + <code>cy.wait('@alias')</code> systématiquement à la place de <code>cy.wait(ms)</code>.</p>
+<h2>7. Gestion des variables d'environnement</h2>
+<p><code>cypress.env.json</code> (gitignore) :</p>
+<pre><code class="lang-json">{
+  &quot;credentials_admin&quot;: { &quot;email&quot;: &quot;admin@example.com&quot;, &quot;password&quot;: &quot;secret&quot; },
+  &quot;api_url&quot;: &quot;https://staging-api.example.com&quot;
+}</code></pre>
+<p>En CI (GitHub Actions) :</p>
+<pre><code class="lang-yaml">- name: Run Cypress
+  run: npx cypress run --headless
+  env:
+    CYPRESS_credentials_admin: '{&quot;email&quot;:&quot;${{ secrets.ADMIN_EMAIL }}&quot;,&quot;password&quot;:&quot;${{ secrets.ADMIN_PASS }}&quot;}'
+    CYPRESS_api_url: ${{ secrets.STAGING_API_URL }}</code></pre>
+<p>Accès dans les tests : <code>Cypress.env('api_url')</code>.</p>
+<h2>8. Intégration CI</h2>
+<pre><code class="lang-yaml"># .github/workflows/e2e.yml
+name: E2E
+on: [push, pull_request]
+jobs:
+  cypress:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: cypress-io/github-action@v6
+        with:
+          start: npm run dev
+          wait-on: 'http://localhost:3000'
+          wait-on-timeout: 60
+          browser: chrome
+          record: true          # Cypress Cloud optionnel
+        env:
+          CYPRESS_RECORD_KEY: ${{ secrets.CYPRESS_RECORD_KEY }}</code></pre>
+<p>Pour le parallélisme : <code>--parallel --group &quot;E2E Chrome&quot;</code> avec Cypress Cloud ou <code>cypress-split</code> (open source).</p>
+<h2>9. Rapports</h2>
+<pre><code class="lang-bash">npm install --save-dev mochawesome mochawesome-merge mochawesome-report-generator</code></pre>
+<p><code>cypress.config.ts</code> :</p>
+<pre><code class="lang-ts">reporter: 'mochawesome',
+reporterOptions: {
+  reportDir: 'cypress/reports',
+  overwrite: false,
+  html: false,
+  json: true,
+},</code></pre>
+<p>Script de merge :</p>
+<pre><code class="lang-bash">npx mochawesome-merge cypress/reports/*.json &gt; merged.json
+npx marge merged.json --reportDir cypress/reports/html</code></pre>
+<h2>Garde-fous et anti-patterns</h2>
+<table><thead><tr><th>Anti-pattern</th><th>Alternative</th></tr></thead><tbody><tr><td><code>cy.wait(3000)</code></td><td><code>cy.wait('@alias')</code> ou assertion <code>.should('be.visible')</code></td></tr><tr><td>Sélecteur CSS <code>.btn-primary</code></td><td><code>data-testid=&quot;submit-btn&quot;</code></td></tr><tr><td>Partager un état entre specs via <code>before()</code> global</td><td><code>beforeEach()</code> ou commandes qui remontent l'état</td></tr><tr><td>Tester la logique métier en E2E</td><td>Tests unitaires / intégration pour la logique</td></tr><tr><td>Hard-coder les credentials dans le code</td><td><code>cypress.env.json</code> + variables CI</td></tr><tr><td><code>cy.visit()</code> dans chaque <code>it()</code></td><td>Factoriser dans <code>beforeEach()</code></td></tr><tr><td>Ignorer les tests flaky</td><td>Identifier avec <code>--spec</code> isolé, corriger <code>cy.intercept()</code> manquant</td></tr></tbody></table>
+<h2>Critères de décision — quand écrire un test E2E</h2>
+<ul>
+<li>Parcours critique métier (login, paiement, inscription) → <strong>toujours E2E</strong></li>
+<li>Validation de formulaire simple → test unitaire suffit</li>
+<li>Comportement API seul → test d'intégration backend</li>
+<li>Rendu conditionnel d'un composant → test unitaire (Vitest/Jest + Testing Library)</li>
+<li>Flux multi-pages impliquant auth + state → <strong>E2E</strong></li>
+</ul>
+</article>
+</main>
+<footer>Fait par <a href="https://github.com/vantaflow" target="_blank">@vantaflow</a> — MIT License</footer>
+<script>
+document.querySelectorAll('.copy-btn').forEach(b=>b.addEventListener('click',()=>{
+  navigator.clipboard.writeText(b.previousElementSibling.textContent).then(()=>{
+    b.textContent='Copié ✓';b.classList.add('ok');
+    setTimeout(()=>{b.textContent='Copier';b.classList.remove('ok')},1800);
+  });
+}));
+</script>
+</body>
+</html>

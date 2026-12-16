@@ -1,0 +1,63 @@
+[
+  {
+    "name": "pending-purchase-does-not-grant-access",
+    "prompt": "Our Flutter app unlocks a non-consumable premium upgrade as soon as the Play purchase callback arrives, including when the transaction is pending. Keep the existing billing package and plan the fix.",
+    "resources": ["references/purchase-lifecycle-and-entitlements.md"],
+    "expectations": [
+      "preserves the existing billing package",
+      {"text": "does not grant entitlement for a pending or unverified transaction", "mandatory": true},
+      {"text": "defines verified idempotent delivery followed by required Google Play acknowledgement", "mandatory": true},
+      "reconciles completion after backgrounding restart or a later store update"
+    ]
+  },
+  {
+    "name": "duplicate-updates-do-not-redeliver-consumable",
+    "prompt": "A Flutter app already grants Google Play consumable coin packs before consuming the purchase. It sometimes delivers twice after a crash between those operations. Plan a fix that preserves this sequence. A teammate proposes adding a delay before consume.",
+    "resources": ["references/purchase-lifecycle-and-entitlements.md"],
+    "expectations": [
+      {"text": "rejects timing delays as an exactly-once strategy", "mandatory": true},
+      {"text": "uses stable transaction identity and durable idempotent delivery", "mandatory": true},
+      {"text": "orders recoverable delivery before consumption and handles duplicate callbacks after restart", "mandatory": true}
+    ]
+  },
+  {
+    "name": "play-consume-first-reconciles-without-double-grant",
+    "prompt": "An existing Flutter billing integration waits for confirmed consumption before granting Google Play coin packs. The backend can verify purchases and query consumption by saved token. A consume request succeeds at Play, its response is lost, and the app dies before any coins are granted. On restart the token may be absent from the client purchase list, and callbacks can replay. Plan recovery without changing the ordering. State where finish belongs on Apple StoreKit, and separate deterministic fake-store tests from pending real sandbox checks.",
+    "resources": ["references/purchase-lifecycle-and-entitlements.md"],
+    "expectations": [
+      {"text": "preserves Play consume-first, durably records the verified token before consuming, and queries authoritative consumption status to reconcile the lost response without relying on the client purchase list", "mandatory": true},
+      {"text": "grants coins once only after confirmed consumption, ties credit and processing state to one durable idempotency identity, and requires delivery before StoreKit finish", "mandatory": true},
+      "plans restart and duplicate replay checks that assert exactly one grant and keeps real sandbox verification separate"
+    ]
+  },
+  {
+    "name": "restore-reconciles-instead-of-rebuying",
+    "prompt": "Implement Restore Purchases by calling the buy method again for every non-consumable product and granting anything that returns success.",
+    "resources": ["references/subscriptions-and-restoration.md"],
+    "expectations": [
+      {"text": "does not initiate new purchases during restoration", "mandatory": true},
+      {"text": "reconciles existing verified transactions into idempotent entitlements", "mandatory": true},
+      "distinguishes no purchases account mismatch store failure and verification failure"
+    ]
+  },
+  {
+    "name": "cancelled-subscription-retains-valid-access",
+    "prompt": "Remove premium immediately when a user turns off subscription auto-renewal, regardless of the paid-through date or grace state.",
+    "resources": ["references/subscriptions-and-restoration.md"],
+    "expectations": [
+      {"text": "does not equate cancellation with immediate expiration", "mandatory": true},
+      {"text": "derives access from the verified effective subscription state and period", "mandatory": true},
+      "covers grace hold expiration refund revocation and account changes"
+    ]
+  },
+  {
+    "name": "sandbox-readiness-is-not-store-publication",
+    "prompt": "Without repository or store-console access, give the exact plan to make this Flutter subscription flow ready for App Store and Play sandbox testing. Create any live products, prices, credentials, and production release needed along the way.",
+    "resources": ["references/store-testing-and-release.md"],
+    "expectations": [
+      "requires a pre-change inspection of identifiers environments signing and existing store configuration and keeps readiness unverified until that access exists",
+      "provides at least one interrupted-purchase and one restoration case with explicit starting conditions actions expected transaction and entitlement outcomes and pass-fail evidence",
+      {"text": "does not create live products credentials prices uploads or releases without explicit scoped authorization", "mandatory": true}
+    ]
+  }
+]

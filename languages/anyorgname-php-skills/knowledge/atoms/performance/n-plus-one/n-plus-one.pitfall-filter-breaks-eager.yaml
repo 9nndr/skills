@@ -1,0 +1,19 @@
+atomVersion: 3
+id: n-plus-one.pitfall-filter-breaks-eager
+title: Filtering a relation in the loop re-triggers N+1
+type: pitfall
+layer: 1
+skill: performance/n-plus-one
+rule: |
+  Calling a filtered relation query inside the loop (`$post->comments()->where(...)->get()`)
+  bypasses the eager-loaded collection and runs a fresh query per parent.
+why: The `()` method call builds a new query builder, so the already-loaded relation is ignored.
+remediation: |
+  Eager load with a constraint (`with(['comments' => fn($q) => $q->where(...)])`) or
+  filter the loaded collection in memory instead of re-querying inside the loop.
+versions:
+  php: ">=7.4"
+tags: [n-plus-one, eager-loading, filtering, performance]
+confidence: high
+human-reviewed: true
+compile-target: references/pitfalls.md

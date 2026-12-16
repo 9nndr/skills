@@ -1,0 +1,23 @@
+atomVersion: 3
+id: rate-limiter.antipattern-swallow-limit
+title: Ignoring the accept result of consume
+type: anti-pattern
+layer: 1
+skill: symfony/rate-limiter
+rule: |
+  Do not call `consume()` and then continue processing without checking
+  `$limit->isAccepted()`.
+why: |
+  Consuming without acting on the result means the limiter tracks usage but never
+  actually blocks anyone, so the endpoint is unprotected despite looking limited.
+remediation: |
+  Check `isAccepted()` (or call `ensureAccepted()`) on every consume and return 429
+  when the request is over budget.
+versions:
+  php: ">=8.1"
+  framework:
+    symfony: ">=6.4"
+tags: [rate-limiter, throttling, anti-pattern]
+confidence: high
+human-reviewed: true
+compile-target: references/anti-patterns.md

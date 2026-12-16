@@ -1,0 +1,70 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://php-skills.dev/schemas/contract/v1",
+  "title": "Skill Contract fragment (contractVersion 1)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["contractVersion", "skill"],
+  "properties": {
+    "contractVersion": { "type": "integer", "const": 1 },
+    "schemaVersion": { "type": "string" },
+    "skill": { "type": "string", "pattern": "^[a-z0-9-]+/[a-z0-9-]+$" },
+    "confidence": {
+      "oneOf": [
+        { "type": "number", "minimum": 0, "maximum": 1 },
+        {
+          "type": "object",
+          "properties": {
+            "score": { "type": "number", "minimum": 0, "maximum": 1 },
+            "basis": { "type": "array", "items": { "type": "string" } },
+            "slot-overrides": { "type": "object", "additionalProperties": { "type": "number" } }
+          }
+        }
+      ]
+    },
+    "inputs": { "type": "array", "items": { "$ref": "#/definitions/slot" } },
+    "outputs": { "type": "array", "items": { "$ref": "#/definitions/slot" } },
+    "preconditions": { "type": "array", "items": { "$ref": "#/definitions/condition" } },
+    "postconditions": { "type": "array", "items": { "$ref": "#/definitions/condition" } },
+    "side-effects": { "type": "array", "items": { "type": "object" } },
+    "cost": {
+      "type": "object",
+      "properties": {
+        "tokens-estimate": { "type": "integer" },
+        "files-touched": { "type": "object" },
+        "risk": { "type": "string", "enum": ["low", "medium", "high", "critical"] },
+        "duration-band": { "type": "string" }
+      }
+    }
+  },
+  "definitions": {
+    "slot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "type"],
+      "properties": {
+        "id": { "type": "string" },
+        "type": { "type": "string", "enum": ["artifact", "decision", "config", "infra", "report", "context"] },
+        "schema": { "type": "string" },
+        "enum": { "type": "array", "items": { "type": "string" } },
+        "required": { "type": "boolean" },
+        "description": { "type": "string" },
+        "paths": { "type": "array", "items": { "type": "string" } },
+        "satisfied-by": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "condition": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id"],
+      "properties": {
+        "id": { "type": "string" },
+        "check": { "type": "string" },
+        "verify": { "type": "string" },
+        "pattern": { "type": "string" },
+        "severity": { "type": "string", "enum": ["low", "medium", "high", "error"] },
+        "description": { "type": "string" }
+      }
+    }
+  }
+}

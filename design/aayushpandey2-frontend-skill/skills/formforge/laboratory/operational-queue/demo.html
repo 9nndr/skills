@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sample review queue</title>
+  <link rel="stylesheet" href="../examples.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Review queue</h1>
+      <p>Illustrative sample records for a lab intake workflow.</p>
+    </header>
+    <ul aria-label="Samples awaiting review">
+      <li>
+        <details>
+          <summary><strong>Water sample C14</strong> <span class="status blocked">Blocked</span> <span class="owner">Intake desk</span></summary>
+          <p>Container seal is missing. Request a replacement before assigning an analyst.</p>
+        </details>
+      </li>
+      <li>
+        <details>
+          <summary><strong>Soil sample A09</strong> <span class="status ready">Ready</span> <span class="owner">Field team</span></summary>
+          <p>Collection notes are complete. Compare the site label with the submission before reviewing.</p>
+        </details>
+      </li>
+      <li>
+        <details>
+          <summary><strong>Swab sample J11</strong> <span class="status waiting">Waiting</span> <span class="owner">Lab reception</span></summary>
+          <p>The collection time is pending. Review can begin once the submission is updated.</p>
+        </details>
+      </li>
+    </ul>
+
+    <section class="lab-ui lab-extra" id="form-elements" aria-labelledby="form-elements-title">
+      <div class="example-intro"><h2 id="form-elements-title">Form elements</h2><p>Choose a review and preview your request. This sample runs in the browser.</p></div>
+      <form class="sample booking" id="booking">
+        <div class="fields">
+          <div class="field">
+            <label for="email">Contact email</label>
+            <input type="email" id="email" name="email" required autocomplete="email" aria-describedby="email-help">
+            <p class="help" id="email-help">Required. Use a sample email for this demo.</p>
+          </div>
+          <div class="field">
+            <label for="workshop">Review type</label>
+            <select id="workshop" name="workshop" required>
+              <option value="">Choose a review type</option>
+              <option>Water chemistry</option>
+              <option>Sediment analysis</option>
+              <option>Inlet inspection</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="date">Preferred date</label>
+            <input type="date" id="date" name="date" required>
+          </div>
+          <div class="field">
+            <label for="group">Sample count</label>
+            <input type="number" id="group" name="group" min="1" max="6" value="1" required>
+            <p class="help">Between one and six samples.</p>
+          </div>
+        </div>
+        <fieldset>
+          <legend>Session</legend>
+          <div class="cluster">
+            <label class="check"><input type="radio" name="session" value="morning" checked> Morning</label>
+            <label class="check"><input type="radio" name="session" value="afternoon"> Afternoon</label>
+          </div>
+        </fieldset>
+        <label class="check"><input type="checkbox" name="materials"> Include field notes</label>
+        <div class="field">
+          <label for="notes">Access or setup notes <span class="help">(optional)</span></label>
+          <textarea id="notes" name="notes" rows="3" maxlength="200"></textarea>
+        </div>
+        <div class="cluster">
+          <button type="submit" class="primary" id="preview" disabled hidden>Preview request</button>
+          <button type="reset" class="plain">Clear form</button>
+        </div>
+        <p id="booking-result" role="status" class="notice">Your request summary will appear here.</p>
+        <noscript><p class="help">Enable JavaScript to preview the completed request here.</p></noscript>
+      </form>
+    </section>
+
+    <section class="lab-ui lab-extra" id="data-display" aria-labelledby="data-display-title">
+      <div class="example-intro"><h2 id="data-display-title">Data display</h2><p>Read a station’s capacity, track the current survey, and compare turnaround times.</p></div>
+      <section class="cards" aria-label="Survey health">
+        <article class="sample card">
+          <h3><label for="capacity">Station capacity</label></h3>
+          <p class="reading">72<span>%</span></p>
+          <meter id="capacity" min="0" max="100" low="25" high="80" optimum="55" value="72">72%</meter>
+          <p class="help">Of available processing capacity.</p>
+        </article>
+        <article class="sample card">
+          <h3><label for="survey">Survey progress</label></h3>
+          <p class="reading">8<span> / 12</span></p>
+          <progress id="survey" value="8" max="12">8 of 12</progress>
+          <p class="help">Sites reviewed this session.</p>
+        </article>
+      </section>
+      <section class="sample table-sample" aria-labelledby="turnaround">
+        <h3 id="turnaround">Station turnaround</h3>
+        <div class="filter cluster" id="filters" hidden>
+          <label for="station-search">Filter stations</label>
+          <input type="search" id="station-search">
+          <button type="button" class="plain" id="clear-filter">Clear filter</button>
+        </div>
+        <p id="table-status" role="status">Four stations shown.</p>
+        <div class="table-scroll" tabindex="0" role="region" aria-label="Station comparison">
+          <table>
+            <caption>Latest readings · turnaround in hours</caption>
+            <thead><tr>
+              <th scope="col">Station</th>
+              <th scope="col">Status</th>
+              <th scope="col" id="hours"><span id="hours-label">Hours</span>
+                <button type="button" class="sort" id="sort-hours" aria-label="Sort hours" hidden>Hours</button>
+              </th>
+            </tr></thead>
+            <tbody id="stations">
+              <tr data-hours="6"><th scope="row">North ridge</th><td><span class="badge">Ready</span></td><td>6</td></tr>
+              <tr data-hours="11"><th scope="row">River station</th><td><span class="badge queued">Queued</span></td><td>11</td></tr>
+              <tr data-hours="5"><th scope="row">East delta</th><td><span class="badge">Ready</span></td><td>5</td></tr>
+              <tr data-hours="14"><th scope="row">West basin</th><td><span class="badge hold">On hold</span></td><td>14</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </section>
+  </main>
+  <script>
+    const form = document.querySelector('#booking');
+    const result = document.querySelector('#booking-result');
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+      const values = new FormData(form);
+      const review = values.get('workshop');
+      const session = values.get('session');
+      const group = Number(values.get('group'));
+      const pack = values.has('materials') ? ' Field notes included.' : '';
+      const date = new Date(values.get('date') + 'T00:00:00').toLocaleDateString(undefined, { dateStyle: 'long' });
+      result.textContent = `${review}, ${date} (${session}). ${group} ${group === 1 ? 'sample' : 'samples'}.${pack}`;
+    });
+    form.addEventListener('reset', () => { result.textContent = 'Your request summary will appear here.'; });
+    const preview = document.querySelector('#preview');
+    preview.disabled = false;
+    preview.hidden = false;
+  </script>
+  <script src="controls.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,19 @@
+atomVersion: 3
+id: testing-security-testing.table-rate-limit-flaky
+title: Rate-limit test is flaky across runs
+type: decision-table-row
+layer: 1
+skill: testing/security-testing
+engine-id: testing-security-testing-engine
+condition: |
+  A 429 rate-limit test intermittently fails because it depends on wall-clock time or
+  a shared limiter store bleeding between tests.
+action: |
+  Reset the limiter in a beforeEach hook, freeze or inject the clock, and loop the
+  request a deterministic number of times before asserting the 429 and Retry-After.
+verify: The test yields the same 429 assertion on repeated and parallel runs.
+rule: Make rate-limit tests deterministic by resetting the limiter and controlling time.
+tags: [security, rate-limit, status-codes, testing, troubleshooting]
+confidence: medium
+human-reviewed: true
+compile-target: references/decision-engine.md

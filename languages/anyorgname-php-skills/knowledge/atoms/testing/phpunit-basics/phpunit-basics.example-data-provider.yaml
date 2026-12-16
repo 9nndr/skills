@@ -1,0 +1,76 @@
+atomVersion: 3
+id: testing-phpunit-basics.example-data-provider
+title: A focused PHPUnit test with a static data provider
+type: example
+canonical: true
+layer: 1
+skill: testing/phpunit-basics
+context: Testing an order total across several inputs with a modern attribute-based data provider.
+good: |
+  ```php version=8.2
+  final class OrderTest extends TestCase
+  {
+      #[Test]
+      #[DataProvider('totals')]
+      public function it_sums_the_order_total(array $items, int $expected): void
+      {
+          self::assertSame($expected, (new Order($items))->total());
+      }
+
+      public static function totals(): array
+      {
+          return [
+              'two items'  => [[10, 5], 15],
+              'empty cart' => [[], 0],
+          ];
+      }
+  }
+  ```
+edge-cases:
+  - title: Asserting an expected exception
+    when: The behavior under test should throw
+    code: |
+      ```php version=8.2
+      #[Test]
+      public function it_rejects_a_negative_price(): void
+      {
+          $this->expectException(InvalidArgumentException::class);
+          new Order([-1]);
+      }
+      ```
+  - title: PHP 8.1 annotation fallback
+    when: A codebase still uses docblock metadata
+    code: |
+      ```php version=8.1
+      /**
+       * @test
+       * @dataProvider totals
+       */
+      public function it_sums_the_order_total(array $items, int $expected): void
+      {
+          self::assertSame($expected, (new Order($items))->total());
+      }
+      ```
+wrong: |
+  ```php version=8.2
+  // Loose comparison + non-static provider + assertTrue on a comparison
+  public function totals(): array { return [[[10, 5], 15]]; }
+
+  #[DataProvider('totals')]
+  public function testTotal($items, $expected): void
+  {
+      $this->assertTrue((new Order($items))->total() == $expected);
+  }
+  ```
+why: |
+  The good version uses `assertSame()` for a strict, informative check, a `static`
+  provider bound by attribute, and descriptive row keys. The wrong version uses a
+  non-static provider (deprecated), loose `==`, and `assertTrue` on a comparison, whose
+  failure message hides the expected and actual values. Docblock metadata still works on
+  8.1 but is deprecated in PHPUnit 10.
+versions:
+  php: ">=8.1"
+tags: [phpunit, testing, data-provider, example, canonical]
+confidence: high
+human-reviewed: true
+compile-target: references/examples.md

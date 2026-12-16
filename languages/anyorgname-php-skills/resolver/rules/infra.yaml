@@ -1,0 +1,18 @@
+schema: php-skills-resolver-rules/1.0
+# Cross-stack rules beyond PHP syntax (§34.5.3).
+rules:
+  - id: infra.octane-swoole
+    when: { runtime.sapi: swoole }
+    severity: warn
+    message: Under Swoole/Octane, avoid exit()/die() and blocking I/O in request scope.
+    substitute: Use non-blocking clients; see laravel/octane constraints.
+  - id: infra.redis-json
+    when: { extensions.redis: "<7" }
+    severity: block
+    message: Redis JSON commands (JSON.SET) require Redis 7+.
+    substitute: Serialize values to strings or use MySQL JSON columns.
+  - id: infra.mysql-window
+    when: { database.mysql: "<8" }
+    severity: block
+    message: Window functions require MySQL 8+.
+    substitute: Rewrite with correlated subqueries (databases/mysql-legacy).

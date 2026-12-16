@@ -1,0 +1,47 @@
+atomVersion: 3
+id: psr-psr4-autoloading.example-mapping
+title: Resolve a class to its file under PSR-4
+type: example
+canonical: true
+layer: 1
+skill: psr/psr4-autoloading
+context: A package maps a vendor prefix to a base directory and lays out classes accordingly.
+good: |
+  ```php version=8.1
+  // Prefix "Acme\Blog\" is mapped to base dir "src/".
+  // File: src/Model/Post.php
+  namespace Acme\Blog\Model;
+
+  final class Post {}
+  // Acme\Blog\Model\Post -> src/Model/Post.php  (prefix stripped, separators -> slashes)
+  ```
+edge-cases:
+  - title: Sub-namespace deeper than the prefix
+    when: A class lives several segments below the mapped prefix
+    code: |
+      ```php version=8.1
+      // File: src/Http/Controller/PostController.php
+      namespace Acme\Blog\Http\Controller;
+
+      final class PostController {}
+      ```
+wrong: |
+  ```php version=8.1
+  // Prefix "Acme\Blog\" mapped to "src/", but the file is misplaced/miscased.
+  // File: src/model/post.php   (lowercase dir and file)
+  namespace Acme\Blog\Model;
+
+  final class Post {}
+  // Loader looks for src/Model/Post.php and fails on a case-sensitive filesystem.
+  ```
+why: |
+  PSR-4 strips the mapped prefix `Acme\Blog\` and turns the remaining separators into
+  directory separators, so `Acme\Blog\Model\Post` must live at `src/Model/Post.php`
+  with matching case. The wrong layout uses lowercase `model/post.php`, which resolves
+  on macOS but throws class-not-found on Linux.
+versions:
+  php: ">=7.4"
+tags: [psr, psr4, mapping, example, canonical]
+confidence: high
+human-reviewed: true
+compile-target: references/examples.md

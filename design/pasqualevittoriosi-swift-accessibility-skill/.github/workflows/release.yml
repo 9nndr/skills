@@ -1,0 +1,131 @@
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: "Version bump type"
+        required: true
+        default: patch
+        type: choice
+        options:
+          - patch
+          - minor
+          - major
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+
+      - name: Compute next version
+        id: version
+        run: |
+          set -euo pipefail
+
+          latest_tag="$(git tag -l | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1 || true)"
+          current_version="$(jq -r '.version' .claude-plugin/plugin.json)"
+          previous_tag="${latest_tag}"
+
+          # Determine the base version to bump from.
+          if [[ -z "${latest_tag}" ]]; then
+            if [[ "${current_version}" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+              base_version="${current_version}"
+            else
+              base_version="0.0.0"
+            fi
+          else
+            base_version="${latest_tag}"
+            if [[ "${current_version}" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+              base_version="$(printf '%s\n%s\n' "${base_version}" "${current_version}" | sort -V | tail -n 1)"
+            fi
+          fi
+
+          IFS='.' read -r major minor patch <<< "${base_version}"
+          case "${{ inputs.bump }}" in
+            major)
+              major=$((major + 1))
+              minor=0
+              patch=0
+              ;;
+            minor)
+              minor=$((minor + 1))
+              patch=0
+              ;;
+            patch)
+              patch=$((patch + 1))
+              ;;
+            *)
+              echo "Unknown bump type"
+              exit 1
+              ;;
+          esac
+          version="${major}.${minor}.${patch}"
+
+          tag="${version}"
+          release_date="$(date -u +%Y-%m-%d)"
+
+          if git rev-parse -q --verify "refs/tags/${tag}" >/dev/null; then
+            echo "Tag ${tag} already exists"
+            exit 1
+          fi
+
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+          echo "tag=${tag}" >> "$GITHUB_OUTPUT"
+          echo "previous_tag=${previous_tag}" >> "$GITHUB_OUTPUT"
+          echo "release_date=${release_date}" >> "$GITHUB_OUTPUT"
+          echo "Next version: ${version}"
+
+      - name: Bump plugin metadata versions
+        run: |
+          set -euo pipefail
+          VERSION="${{ steps.version.outputs.version }}"
+          jq --arg v "$VERSION" '.version = $v' .claude-plugin/plugin.json > .claude-plugin/plugin.json.tmp
+          mv .claude-plugin/plugin.json.tmp .claude-plugin/plugin.json
+          jq --arg v "$VERSION" '.metadata.version = $v | .plugins |= map(.version = $v)' .claude-plugin/marketplace.json > .claude-plugin/marketplace.json.tmp
+          mv .claude-plugin/marketplace.json.tmp .claude-plugin/marketplace.json
+
+      - name: Commit and push metadata bump
+        run: |
+          set -euo pipefail
+          VERSION="${{ steps.version.outputs.version }}"
+          if git diff --quiet .claude-plugin/plugin.json .claude-plugin/marketplace.json; then
+            echo "Metadata already at ${VERSION}; skipping commit."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add .claude-plugin/plugin.json .claude-plugin/marketplace.json
+          git commit -m "chore: release $VERSION"
+          git push
+
+      - name: Create release archive
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          zip -r "dist/swift-accessibility-skill-${{ steps.version.outputs.version }}.zip" \
+            swift-accessibility-skill \
+            README.md \
+            LICENSE
+
+      - name: Create and push tag
+        run: |
+          set -euo pipefail
+          git tag "${{ steps.version.outputs.tag }}"
+          git push origin "${{ steps.version.outputs.tag }}"
+
+      - name: Create GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.version.outputs.tag }}
+          name: Release ${{ steps.version.outputs.version }} (${{ steps.version.outputs.release_date }})
+          generate_release_notes: true
+          files: dist/swift-accessibility-skill-${{ steps.version.outputs.version }}.zip

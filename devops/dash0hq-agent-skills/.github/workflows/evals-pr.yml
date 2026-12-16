@@ -1,0 +1,619 @@
+# Eval gate for pull requests (U7 of the skill-evals plan).
+#
+# Secrets policy (R14): the Anthropic API key exists here ONLY as an
+# environment-scoped secret (ANTHROPIC_API_KEY) on the "evals" GitHub Actions
+# environment, which only same-repo PRs bind. Repository-level secrets must
+# NOT be used for this workflow, since it runs on pull_request and PR-authored
+# content could otherwise reach the key. Fork and Dependabot PRs must never
+# run the agent: it executes PR-authored content, and giving that a usable
+# key (even behind an approval prompt) would let it exfiltrate the secret. The
+# select job therefore deselects every scenario for fork and Dependabot PRs,
+# so no job binds the key or runs untrusted content with it. The deterministic
+# infrastructure jobs (unit tests, example validation, fixture builds,
+# selection) never reference the key and still run on every PR — smoking the
+# eval harness itself — while agent-scenario coverage for those PRs comes from
+# the release run, which re-runs the full matrix against the merged commit
+# each time a release is cut (see release.yml).
+#
+# Gating (R11-R13, R16): there is deliberately NO path filter on the trigger.
+# Selection happens inside the workflow via evals/custom/cmd/select-scenarios, and
+# branch protection targets exactly one job name: "evals-gate". That job runs
+# with if: always() and fails closed — a skipped scenario job satisfies it
+# only when the select job succeeded with the corresponding count of 0, so a
+# skipped required check can never pass vacuously.
+name: Evals PR gate
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+  checks: write
+
+concurrency:
+  group: evals-pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+env:
+  # Keep the KIND_VERSION and KIND_NODE_IMAGE pins below in sync with the
+  # node image pinned in evals/custom/fixtures/k8s/kind-config.yaml
+  # (kind v0.31.0 default node image, digest from the kind release notes).
+  KIND_VERSION: v0.31.0
+  KIND_NODE_IMAGE: kindest/node:v1.35.0@sha256:452d707d4862f52530247495d180205e029056831160e22870e37e3f6c1ac31f
+
+jobs:
+  unit-tests:
+    name: Unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Go
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: evals/custom/go.mod
+          cache-dependency-path: evals/custom/go.sum
+
+      - name: Build, vet, and test the evals module
+        run: |
+          cd evals/custom
+          go build ./...
+          go vet ./...
+          # -short keeps this job to fast unit tests. The heavy, kind- and
+          # Docker-backed integration tests (TestKindBridge,
+          # TestRelayDockerImageBuilds, TestScenarios, TestKubernetesScenarios)
+          # gate on -short and run in the dedicated fixture-build, agent-scenario,
+          # and kind-scenario jobs instead.
+          go test ./... -short
+
+  validate-examples:
+    name: Validate examples
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Go
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: evals/custom/go.mod
+          cache-dependency-path: evals/custom/go.sum
+
+      - name: Compute the otelcol-contrib cache key
+        id: otelcol
+        run: |
+          source evals/custom/versions.env
+          echo "key=otelcol-contrib-${OTELCOL_CONTRIB_VERSION}-${OTELCOL_CONTRIB_SHA256_LINUX_AMD64}" >> "$GITHUB_OUTPUT"
+
+      - name: Cache the otelcol-contrib binary
+        uses: actions/cache@v6
+        with:
+          # evals/custom/examples/otelcolbin caches the verified binary under the
+          # user cache directory; the key carries the pinned version and
+          # checksum, so pin bumps invalidate it.
+          path: ~/.cache/agent-skills-evals
+          key: ${{ steps.otelcol.outputs.key }}
+
+      - name: Compute the container package cache key
+        id: containers
+        run: |
+          cd evals/custom
+          key=$(go run ./cmd/validate-examples --container-cache-key)
+          echo "key=${key}" >> "$GITHUB_OUTPUT"
+          # The prefix up to the manifest hash restores the closest older
+          # cache when only the generated manifests changed.
+          echo "restore-prefix=${key%-*}-" >> "$GITHUB_OUTPUT"
+
+      - name: Cache the container package caches
+        uses: actions/cache@v6
+        with:
+          # evals/custom/examples/container.go mounts <user cache dir>/
+          # agent-skills-evals-containers/<language>/packages into the compile
+          # container as that language's package download cache (CARGO_HOME,
+          # the npm, pip, NuGet, Composer, and coursier caches, the Maven
+          # repository, GOMODCACHE, and the gem cache). The key carries the
+          # compile images and a hash of the generated manifests.
+          path: ~/.cache/agent-skills-evals-containers/*/packages
+          key: ${{ steps.containers.outputs.key }}
+          restore-keys: ${{ steps.containers.outputs.restore-prefix }}
+
+      - name: Validate every fenced example in skills/
+        run: |
+          cd evals/custom
+          # Fail closed: a missing Docker daemon, fixture Dockerfile, or
+          # compile image fails the job instead of skipping the blocks.
+          go run ./cmd/validate-examples --require-containers
+
+      - name: Compile the container-language testdata
+        env:
+          # Fails instead of skipping when Docker is unavailable.
+          EVAL_REQUIRE_CONTAINERS: "1"
+        run: |
+          cd evals/custom
+          go test ./examples -run 'ContainerCheck' -v
+
+  list-fixtures:
+    name: List fixture services
+    runs-on: ubuntu-latest
+    outputs:
+      fixtures: ${{ steps.list.outputs.fixtures }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: List the fixture service directories
+        id: list
+        run: |
+          fixtures=$(ls -d evals/custom/fixtures/*-service | jq -R . | jq -cs .)
+          if [ "$(echo "$fixtures" | jq 'length')" -eq 0 ]; then
+            echo "::error::No fixture service directories found under evals/custom/fixtures/"
+            exit 1
+          fi
+          echo "fixtures=$fixtures" >> "$GITHUB_OUTPUT"
+
+  fixture-builds:
+    name: Fixture build (${{ matrix.fixture }})
+    needs: list-fixtures
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        fixture: ${{ fromJSON(needs.list-fixtures.outputs.fixtures) }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Build the fixture image (build-only proof, no secrets)
+        env:
+          FIXTURE: ${{ matrix.fixture }}
+        run: |
+          # Validate the fixture path before use — it comes from a directory
+          # listing a fork PR can influence, so it must never be interpolated
+          # straight into the shell.
+          case "$FIXTURE" in
+            evals/custom/fixtures/*-service) ;;
+            *) echo "::error::Unexpected fixture path: $FIXTURE"; exit 1 ;;
+          esac
+          docker build "$FIXTURE"
+
+  select:
+    name: Select scenarios
+    runs-on: ubuntu-latest
+    outputs:
+      count: ${{ steps.select.outputs.count }}
+      kind-count: ${{ steps.select.outputs.kind-count }}
+      matrix: ${{ steps.select.outputs.matrix }}
+      kind-matrix: ${{ steps.select.outputs.kind-matrix }}
+      aws-count: ${{ steps.select.outputs.aws-count }}
+      aws-matrix: ${{ steps.select.outputs.aws-matrix }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Set up Go
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: evals/custom/go.mod
+          cache-dependency-path: evals/custom/go.sum
+
+      - name: Map the PR diff to scenarios
+        id: select
+        env:
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+        run: |
+          cd evals/custom
+          go run ./cmd/select-scenarios --gate pr --changed-from-git "origin/${BASE_REF}" > /tmp/selection.json
+          cat /tmp/selection.json
+          {
+            echo "count=$(jq '.count' /tmp/selection.json)"
+            echo "kind-count=$(jq '.kindCount' /tmp/selection.json)"
+            echo "matrix=$(jq -c '[.scenarios[] | select((.requiresKind | not) and (.requiresAWS | not)) | .id]' /tmp/selection.json)"
+            echo "kind-matrix=$(jq -c '[.scenarios[] | select(.requiresKind) | .id]' /tmp/selection.json)"
+            echo "aws-count=$(jq '.awsCount' /tmp/selection.json)"
+            echo "aws-matrix=$(jq -c '[.scenarios[] | select(.requiresAWS) | .id]' /tmp/selection.json)"
+          } >> "$GITHUB_OUTPUT"
+          quarantined=$(jq -r '.quarantined | join(", ")' /tmp/selection.json)
+          if [ -n "$quarantined" ]; then
+            echo "::notice::Quarantined scenarios excluded from the PR gate (the release run still runs them): ${quarantined}"
+          fi
+
+  agent-scenarios:
+    name: Scenario ${{ matrix.scenario }}
+    needs: select
+    # Skip on fork and Dependabot PRs: the agent runs PR-authored content and
+    # must never bind the API key (see the secrets policy at the top). Their
+    # scenario coverage comes from the release run instead; the gate accepts
+    # this skip.
+    if: >-
+      needs.select.outputs.count > 0
+      && github.event.pull_request.head.repo.fork == false
+      && github.actor != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    # ANTHROPIC_API_KEY is environment-scoped (R14); repository-level secrets
+    # must NOT be used. Only same-repo PRs reach this job — the select job
+    # deselects all scenarios for fork and Dependabot PRs (count 0), so it
+    # never runs for them and the key is never exposed to PR-authored content.
+    environment: evals
+    strategy:
+      fail-fast: false
+      matrix:
+        scenario: ${{ fromJSON(needs.select.outputs.matrix) }}
+    steps:
+      - name: Require the environment-scoped API key
+        env:
+          HAS_KEY: ${{ secrets.ANTHROPIC_API_KEY != '' }}
+        run: |
+          # Fail closed: TestScenarios skips (exit 0) without the key, so a
+          # missing secret would otherwise turn into a vacuous green check.
+          if [ "$HAS_KEY" != "true" ]; then
+            echo "::error::ANTHROPIC_API_KEY did not resolve from the environment; configure it as an environment-scoped secret (see evals/custom/README.md)"
+            exit 1
+          fi
+
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Go
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: evals/custom/go.mod
+          cache-dependency-path: evals/custom/go.sum
+
+      - name: Install the pinned Claude Code CLI
+        run: |
+          source evals/custom/versions.env
+          curl -fsSL https://claude.ai/install.sh | bash -s "${CLAUDE_CODE_VERSION}"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Run the scenario
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          EVAL_SCENARIOS: ${{ matrix.scenario }}
+          EVAL_VERDICT_DIR: ${{ github.workspace }}/evidence
+        run: |
+          # Defensive secret hygiene: the per-run relay bearer token is
+          # generated in-process by the harness and never written to stdout,
+          # stderr, transcripts, or verdicts, so there is no token value to
+          # ::add-mask:: here; if the harness ever started printing one, mask
+          # it in this step before any other output. ANTHROPIC_API_KEY is
+          # masked by Actions itself as a secret.
+          mkdir -p evidence
+          cd evals/custom
+          set +e
+          # Target the specific scenario subtest so Go's own -run filter runs
+          # only it; the EVAL_SCENARIOS env still scopes the harness and names
+          # the scenario in the fail-closed messages below.
+          go test ./scenarios -run "^TestScenarios$/^${EVAL_SCENARIOS}$" -v -timeout 35m 2>&1 | tee ../../evidence/test-output.log
+          status=${PIPESTATUS[0]}
+          set -e
+          # Fail closed on a vacuous green: the harness writes a verdict file
+          # for every scenario it runs, so a clean exit with no verdict means
+          # the scenario skipped (infra silently unavailable) rather than
+          # passed.
+          if [ "$status" -eq 0 ] && ! ls ../../evidence/verdict-*.json >/dev/null 2>&1; then
+            echo "::error::Scenario $EVAL_SCENARIOS produced no verdict — it skipped instead of running (check Docker/binary availability)"
+            status=1
+          fi
+          passed=false
+          [ "$status" -eq 0 ] && passed=true
+          printf '{"scenario":"%s","passed":%s}\n' "$EVAL_SCENARIOS" "$passed" > ../../evidence/result.json
+          exit "$status"
+
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: evidence-pr-${{ matrix.scenario }}
+          path: evidence
+          retention-days: 7
+
+  kind-scenarios:
+    name: Kind scenario ${{ matrix.scenario }}
+    needs: select
+    # Skip on fork and Dependabot PRs (same reasoning as agent-scenarios).
+    if: >-
+      needs.select.outputs.kind-count > 0
+      && github.event.pull_request.head.repo.fork == false
+      && github.actor != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    # Same as agent-scenarios: only same-repo PRs reach this job (fork and
+    # Dependabot PRs are deselected to kind-count 0), so the environment-scoped
+    # key is never exposed to PR-authored content.
+    environment: evals
+    strategy:
+      fail-fast: false
+      matrix:
+        scenario: ${{ fromJSON(needs.select.outputs.kind-matrix) }}
+    steps:
+      - name: Require the environment-scoped API key
+        env:
+          HAS_KEY: ${{ secrets.ANTHROPIC_API_KEY != '' }}
+        run: |
+          # Fail closed: TestKubernetesScenarios skips (exit 0) without the
+          # key, so a missing secret would otherwise turn into a vacuous
+          # green check.
+          if [ "$HAS_KEY" != "true" ]; then
+            echo "::error::ANTHROPIC_API_KEY did not resolve from the environment; configure it as an environment-scoped secret (see evals/custom/README.md)"
+            exit 1
+          fi
+
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Go
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: evals/custom/go.mod
+          cache-dependency-path: evals/custom/go.sum
+
+      - name: Create kind cluster
+        uses: helm/kind-action@ea822c7bf1874f08e5a491df991c228edffc3376 # v1.15.2
+        with:
+          version: ${{ env.KIND_VERSION }}
+          node_image: ${{ env.KIND_NODE_IMAGE }}
+          cluster_name: agent-skills-evals
+          config: evals/custom/fixtures/k8s/kind-config.yaml
+
+      - name: Install the pinned Claude Code CLI
+        run: |
+          source evals/custom/versions.env
+          curl -fsSL https://claude.ai/install.sh | bash -s "${CLAUDE_CODE_VERSION}"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Run the kind scenario
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          EVAL_SCENARIOS: ${{ matrix.scenario }}
+          EVAL_VERDICT_DIR: ${{ github.workspace }}/evidence
+        run: |
+          mkdir -p evidence
+          cd evals/custom
+          set +e
+          # Target the specific scenario subtest (see the agent-scenarios job).
+          go test ./scenarios -run "^TestKubernetesScenarios$/^${EVAL_SCENARIOS}$" -v -timeout 40m 2>&1 | tee ../../evidence/test-output.log
+          status=${PIPESTATUS[0]}
+          set -e
+          # Fail closed on a vacuous green (see the agent-scenarios job).
+          if [ "$status" -eq 0 ] && ! ls ../../evidence/verdict-*.json >/dev/null 2>&1; then
+            echo "::error::Kind scenario $EVAL_SCENARIOS produced no verdict — it skipped instead of running (check kind/Docker availability)"
+            status=1
+          fi
+          passed=false
+          [ "$status" -eq 0 ] && passed=true
+          printf '{"scenario":"%s","passed":%s}\n' "$EVAL_SCENARIOS" "$passed" > ../../evidence/result.json
+          exit "$status"
+
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: evidence-pr-${{ matrix.scenario }}
+          path: evidence
+          retention-days: 7
+
+  aws-scenarios:
+    name: AWS scenario ${{ matrix.scenario }}
+    needs: select
+    # Skip on fork and Dependabot PRs (same reasoning as agent-scenarios).
+    if: >-
+      needs.select.outputs.aws-count > 0
+      && github.event.pull_request.head.repo.fork == false
+      && github.actor != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    # Same as agent-scenarios: only same-repo PRs reach this job, so the
+    # environment-scoped secrets are never exposed to PR-authored content. The
+    # AWS role (evals/custom/aws/eval-access.yaml) trusts jobs bound to this
+    # environment; id-token: write lets the job request the OIDC token.
+    environment: evals
+    permissions:
+      contents: read
+      id-token: write
+    strategy:
+      fail-fast: false
+      matrix:
+        scenario: ${{ fromJSON(needs.select.outputs.aws-matrix) }}
+    steps:
+      - name: Require the environment-scoped API key and Dash0 token
+        env:
+          HAS_KEY: ${{ secrets.ANTHROPIC_API_KEY != '' }}
+          HAS_DASH0_TOKEN: ${{ secrets.DASH0_EVAL_AUTH_TOKEN != '' }}
+        run: |
+          # Fail closed: TestLambdaScenarios skips (exit 0) without either,
+          # so a missing secret would otherwise turn into a vacuous green check.
+          if [ "$HAS_KEY" != "true" ] || [ "$HAS_DASH0_TOKEN" != "true" ]; then
+            echo "::error::ANTHROPIC_API_KEY or DASH0_EVAL_AUTH_TOKEN did not resolve from the environment; configure them as environment-scoped secrets (see evals/custom/README.md)"
+            exit 1
+          fi
+
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Go
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: evals/custom/go.mod
+          cache-dependency-path: evals/custom/go.sum
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Set up Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Install the pinned Maven
+        run: |
+          source evals/custom/versions.env
+          archive="apache-maven-${MAVEN_VERSION}-bin.tar.gz"
+          curl -fsSL -o "/tmp/${archive}" "https://archive.apache.org/dist/maven/maven-3/${MAVEN_VERSION}/binaries/${archive}"
+          echo "${MAVEN_SHA512}  /tmp/${archive}" | sha512sum -c -
+          mkdir -p "$HOME/.local"
+          tar -xzf "/tmp/${archive}" -C "$HOME/.local"
+          echo "$HOME/.local/apache-maven-${MAVEN_VERSION}/bin" >> "$GITHUB_PATH"
+
+      - name: Install the pinned Rust toolchain and cargo-lambda
+        run: |
+          source evals/custom/versions.env
+          rustup toolchain install "${RUST_VERSION}" --profile minimal --target aarch64-unknown-linux-gnu
+          rustup default "${RUST_VERSION}"
+          # cargo-lambda cross-compiles with Zig, which it runs as
+          # `python3 -m ziglang`; the venv's python3 must come first on PATH.
+          python3 -m venv "${RUNNER_TEMP}/cargo-lambda"
+          "${RUNNER_TEMP}/cargo-lambda/bin/pip" install --quiet "cargo-lambda==${CARGO_LAMBDA_VERSION}" "ziglang==${ZIGLANG_VERSION}"
+          echo "${RUNNER_TEMP}/cargo-lambda/bin" >> "$GITHUB_PATH"
+
+      - name: Install the pinned Claude Code CLI
+        run: |
+          source evals/custom/versions.env
+          curl -fsSL https://claude.ai/install.sh | bash -s "${CLAUDE_CODE_VERSION}"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Install the pinned Dash0 CLI
+        run: |
+          source evals/custom/versions.env
+          archive="dash0_${DASH0_CLI_VERSION}_linux_amd64.tar.gz"
+          curl -fsSL -o "/tmp/${archive}" "https://github.com/dash0hq/dash0-cli/releases/download/v${DASH0_CLI_VERSION}/${archive}"
+          echo "${DASH0_CLI_SHA256_LINUX_AMD64}  /tmp/${archive}" | sha256sum -c -
+          mkdir -p "$HOME/.local/bin"
+          tar -xzf "/tmp/${archive}" -C "$HOME/.local/bin" dash0
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Assume the eval AWS role
+        uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
+        with:
+          role-to-assume: ${{ vars.AWS_EVALS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_EVALS_REGION }}
+
+      - name: Run the AWS scenario
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          DASH0_AUTH_TOKEN: ${{ secrets.DASH0_EVAL_AUTH_TOKEN }}
+          EVAL_AWS_REGION: ${{ vars.AWS_EVALS_REGION }}
+          EVAL_DASH0_OTLP_ENDPOINT: ${{ vars.DASH0_EVAL_OTLP_HTTP_ENDPOINT }}
+          EVAL_DASH0_API_URL: ${{ vars.DASH0_EVAL_API_ENDPOINT }}
+          EVAL_DASH0_DATASET: ${{ vars.DASH0_EVAL_DATASET }}
+          EVAL_DASH0_TOKEN_SECRET_ARN: ${{ vars.DASH0_EVAL_TOKEN_SECRET_ARN }}
+          EVAL_SCENARIOS: ${{ matrix.scenario }}
+          EVAL_VERDICT_DIR: ${{ github.workspace }}/evidence
+        run: |
+          mkdir -p evidence
+          cd evals/custom
+          set +e
+          # Target the specific scenario subtest (see the agent-scenarios job).
+          go test ./scenarios -run "^TestLambdaScenarios$/^${EVAL_SCENARIOS}$" -v -timeout 40m 2>&1 | tee ../../evidence/test-output.log
+          status=${PIPESTATUS[0]}
+          set -e
+          # Fail closed on a vacuous green (see the agent-scenarios job).
+          if [ "$status" -eq 0 ] && ! ls ../../evidence/verdict-*.json >/dev/null 2>&1; then
+            echo "::error::AWS scenario $EVAL_SCENARIOS produced no verdict — it skipped instead of running (check the EVAL_* repository variables)"
+            status=1
+          fi
+          passed=false
+          [ "$status" -eq 0 ] && passed=true
+          printf '{"scenario":"%s","passed":%s}\n' "$EVAL_SCENARIOS" "$passed" > ../../evidence/result.json
+          exit "$status"
+
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: evidence-pr-${{ matrix.scenario }}
+          path: evidence
+          retention-days: 7
+
+  evals-gate:
+    # The single branch-protection check. Everything above feeds it; it fails
+    # closed on any result that is not an explicit success or a deliberate
+    # count-0 deselection.
+    name: evals-gate
+    needs:
+      - unit-tests
+      - validate-examples
+      - list-fixtures
+      - fixture-builds
+      - select
+      - agent-scenarios
+      - kind-scenarios
+      - aws-scenarios
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Aggregate job results (fail closed)
+        env:
+          RESULT_UNIT_TESTS: ${{ needs.unit-tests.result }}
+          RESULT_VALIDATE_EXAMPLES: ${{ needs.validate-examples.result }}
+          RESULT_LIST_FIXTURES: ${{ needs.list-fixtures.result }}
+          RESULT_FIXTURE_BUILDS: ${{ needs.fixture-builds.result }}
+          RESULT_SELECT: ${{ needs.select.result }}
+          RESULT_AGENT: ${{ needs.agent-scenarios.result }}
+          RESULT_KIND: ${{ needs.kind-scenarios.result }}
+          RESULT_AWS: ${{ needs.aws-scenarios.result }}
+          COUNT: ${{ needs.select.outputs.count }}
+          KIND_COUNT: ${{ needs.select.outputs.kind-count }}
+          AWS_COUNT: ${{ needs.select.outputs.aws-count }}
+          # Fork and Dependabot PRs deliberately skip the agent/kind scenarios
+          # (secrets policy at the top); the scenario jobs' own `if:` enforces
+          # that. The gate accepts that skip for these PRs.
+          UNTRUSTED_PR: ${{ github.event.pull_request.head.repo.fork || github.actor == 'dependabot[bot]' }}
+        run: |
+          exit_code=0
+
+          require_success() {
+            local job="$1" result="$2"
+            if [ "$result" != "success" ]; then
+              echo "::error::Required job '$job' did not succeed (result: $result)"
+              exit_code=1
+            fi
+          }
+
+          # A scenario matrix job may be skipped only when it was deliberately
+          # not run: either the select job succeeded and deselected it (count
+          # 0), or this is a fork/Dependabot PR that never runs the agent. Any
+          # other skipped, cancelled, or failed result fails the gate, so a
+          # skipped required check can never silently satisfy branch protection.
+          require_success_or_deselected() {
+            local job="$1" result="$2" count="$3"
+            if [ "$result" = "success" ]; then
+              return
+            fi
+            if [ "$result" = "skipped" ] && [ "$UNTRUSTED_PR" = "true" ]; then
+              echo "Job '$job' skipped: fork/Dependabot PR does not run agent scenarios."
+              return
+            fi
+            if [ "$result" = "skipped" ] && [ "$RESULT_SELECT" = "success" ] && [ "$count" = "0" ]; then
+              echo "Job '$job' was deliberately deselected (0 scenarios selected)."
+              return
+            fi
+            echo "::error::Required job '$job' did not succeed (result: $result, selected scenarios: ${count:-unknown})"
+            exit_code=1
+          }
+
+          require_success "unit-tests" "$RESULT_UNIT_TESTS"
+          require_success "validate-examples" "$RESULT_VALIDATE_EXAMPLES"
+          require_success "list-fixtures" "$RESULT_LIST_FIXTURES"
+          require_success "fixture-builds" "$RESULT_FIXTURE_BUILDS"
+          require_success "select" "$RESULT_SELECT"
+          require_success_or_deselected "agent-scenarios" "$RESULT_AGENT" "$COUNT"
+          require_success_or_deselected "kind-scenarios" "$RESULT_KIND" "$KIND_COUNT"
+          require_success_or_deselected "aws-scenarios" "$RESULT_AWS" "$AWS_COUNT"
+
+          if [ $exit_code -eq 0 ]; then
+            echo "All eval jobs succeeded or were deliberately deselected."
+          fi
+          exit $exit_code

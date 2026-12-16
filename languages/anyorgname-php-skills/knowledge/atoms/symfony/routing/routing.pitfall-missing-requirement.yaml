@@ -1,0 +1,23 @@
+atomVersion: 3
+id: routing.pitfall-missing-requirement
+title: Unconstrained parameter matches unexpected input
+type: pitfall
+layer: 2
+skill: symfony/routing
+rule: |
+  A placeholder without `requirements` matches any non-slash string, so `/users/{id}`
+  happily accepts `/users/abc` and the controller receives a non-numeric id.
+why: |
+  Symfony placeholders default to `[^/]+`, so without a constraint the route matches
+  values the action was never meant to handle.
+remediation: |
+  Add a `requirements` regex (e.g. `['id' => '\d+']`) or a typed parameter converter
+  so the router rejects input that does not fit before the controller runs.
+versions:
+  php: ">=8.1"
+  framework:
+    symfony: ">=6.4"
+tags: [routing, input, requirements, error-handling]
+confidence: high
+human-reviewed: true
+compile-target: references/pitfalls.md

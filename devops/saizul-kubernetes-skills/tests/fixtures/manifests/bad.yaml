@@ -1,0 +1,73 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: legacy
+  namespace: default
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: legacy}
+  template:
+    metadata:
+      labels: {app: legacy}
+    spec:
+      hostNetwork: true
+      hostPID: true
+      containers:
+      - name: app
+        image: example/legacy        # no tag
+        securityContext:
+          privileged: true
+          runAsUser: 0
+          capabilities:
+            add: ["SYS_ADMIN", "NET_RAW"]
+        ports:
+        - containerPort: 80
+          hostPort: 80
+        env:
+        - name: API_TOKEN
+          value: "not-a-real-token-value"
+        - name: MODE
+          value: prod
+      - name: sidecar
+        image: busybox:latest
+        command: ["sh", "-c", "sleep infinity"]
+        securityContext:
+          seccompProfile:
+            type: Unconfined
+      volumes:
+      - name: docker
+        hostPath:
+          path: /var/run/docker.sock
+      - name: data
+        hostPath:
+          path: /srv/data
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: db
+  namespace: default
+type: Opaque
+stringData:
+  password: fake-password-for-tests
+  username: app
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: legacy
+spec:
+  type: LoadBalancer
+  selector: {app: legacy}
+  ports:
+  - port: 80
+---
+apiVersion: extensions/v1beta1
+kind: Ingress
+metadata:
+  name: legacy
+spec:
+  backend:
+    serviceName: legacy
+    servicePort: 80

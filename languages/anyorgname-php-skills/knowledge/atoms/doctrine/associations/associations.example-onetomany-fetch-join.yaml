@@ -1,0 +1,58 @@
+atomVersion: 3
+id: associations.example-onetomany-fetch-join
+title: OneToMany with correct owning side and a fetch join to avoid N+1
+type: example
+canonical: true
+layer: 1
+skill: doctrine/associations
+context: An Order has many Items; the owning side holds the FK and the list query fetch-joins items.
+good: |
+  ```php version=8.1
+  #[ORM\Entity]
+  class Order
+  {
+      #[ORM\OneToMany(mappedBy: 'order', targetEntity: Item::class, cascade: ['persist'])]
+      private Collection $items;
+
+      public function __construct() { $this->items = new ArrayCollection(); }
+
+      public function addItem(Item $item): void
+      {
+          if (!$this->items->contains($item)) {
+              $this->items->add($item);
+              $item->setOrder($this); // keep the owning side in sync
+          }
+      }
+  }
+
+  // list query loads orders + items in ONE query
+  $orders = $em->createQueryBuilder()
+      ->select('o', 'i')->from(Order::class, 'o')
+      ->leftJoin('o.items', 'i')
+      ->getQuery()->getResult();
+  ```
+wrong: |
+  ```php version=8.1
+  #[ORM\Entity]
+  class Order
+  {
+      #[ORM\OneToMany(mappedBy: 'order', targetEntity: Item::class, fetch: 'EAGER')]
+      private array $items = []; // wrong type: must be a Collection
+  }
+
+  // N+1: one query for orders, then one per order for its items
+  foreach ($em->getRepository(Order::class)->findAll() as $order) {
+      foreach ($order->getItems() as $item) { /* lazy load per order */ }
+  }
+  ```
+why: |
+  The good version keeps the association LAZY, fetch-joins items only in the query
+  that needs them (one query), and syncs the owning side via addItem(). The wrong
+  version types the collection as an array (breaking hydration), marks it EAGER, and
+  still iterates in a way that triggers the N+1 problem.
+versions:
+  php: ">=8.1"
+tags: [doctrine, example, canonical, associations, n+1, fetch]
+confidence: high
+human-reviewed: true
+compile-target: references/examples.md

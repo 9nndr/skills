@@ -1,0 +1,19 @@
+atomVersion: 3
+id: n-plus-one.pitfall-count-in-loop
+title: Calling count() on a relation inside a loop
+type: pitfall
+layer: 1
+skill: performance/n-plus-one
+rule: |
+  Using `$parent->children()->count()` per row runs a separate `SELECT COUNT(*)`
+  for every parent — an N+1 of aggregate queries.
+why: The relation method triggers a fresh count query each iteration instead of reusing loaded data.
+remediation: |
+  Use `withCount('children')` so counts arrive in one aggregate query, then read
+  the resulting attribute in the loop.
+versions:
+  php: ">=7.4"
+tags: [n-plus-one, aggregate, count, performance, sql]
+confidence: high
+human-reviewed: true
+compile-target: references/pitfalls.md

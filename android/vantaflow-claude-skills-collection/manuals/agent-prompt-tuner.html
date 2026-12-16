@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>agent-prompt-tuner — Manuel d'utilisation | Claude Skills Collection</title>
+<meta name="description" content="Optimisation systématique des prompts d'agents pour améliorer performance et fiabilité.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0a0a0f;--bg-card:#12121a;--border:#1e1e30;--text:#e4e4ed;--text-muted:#8888a0;--text-dim:#555570;--accent:#7c5cfc;--accent-light:#9b7fff;--green:#34d399;--cyan:#22d3ee}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Inter',-apple-system,sans-serif;background:var(--bg);color:var(--text);line-height:1.7}
+a{color:var(--accent-light)}
+nav{position:sticky;top:0;z-index:50;padding:1rem 2rem;background:rgba(10,10,15,.85);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:1rem}
+.nav-brand{font-weight:800;color:var(--text);text-decoration:none}.nav-brand span{color:var(--accent-light)}
+.nav-links{display:flex;gap:1.5rem;list-style:none;flex-wrap:wrap}
+.nav-links a{color:var(--text-muted);text-decoration:none;font-size:.875rem;font-weight:500}.nav-links a:hover{color:var(--text)}
+main{max-width:880px;margin:0 auto;padding:2.5rem 1.5rem 5rem}
+.badge{display:inline-flex;align-items:center;gap:.4rem;font-size:.78rem;font-weight:600;padding:.25rem .7rem;border-radius:999px;border:1px solid var(--border);background:var(--bg-card);color:var(--text-muted)}
+h1.skill-title{font-size:2.2rem;font-weight:800;margin:.8rem 0 .4rem;font-family:'JetBrains Mono',monospace}
+.lead{color:var(--text-muted);font-size:1.05rem;margin-bottom:1.5rem}
+.panel{background:var(--bg-card);border:1px solid var(--border);border-radius:14px;padding:1.4rem 1.6rem;margin:1.2rem 0}
+.panel h2{font-size:1.05rem;margin-bottom:.8rem;color:var(--accent-light)}
+.triggers{display:flex;flex-wrap:wrap;gap:.5rem}
+.trigger{font-family:'JetBrains Mono',monospace;font-size:.78rem;padding:.3rem .65rem;border-radius:8px;background:rgba(124,92,252,.12);border:1px solid rgba(124,92,252,.3);color:var(--accent-light)}
+.invoke{font-family:'JetBrains Mono',monospace;background:#0d0d14;border:1px solid var(--border);border-radius:10px;padding:.8rem 1rem;color:var(--green);font-size:.9rem;overflow-x:auto}
+article.manual{margin-top:2.5rem}
+article.manual h1{font-size:1.7rem;margin:2rem 0 1rem;padding-bottom:.5rem;border-bottom:1px solid var(--border)}
+article.manual h2{font-size:1.35rem;margin:2rem 0 .8rem;color:var(--accent-light)}
+article.manual h3{font-size:1.1rem;margin:1.5rem 0 .6rem}
+article.manual p{margin:.8rem 0;color:var(--text)}
+article.manual ul,article.manual ol{margin:.8rem 0 .8rem 1.5rem}
+article.manual li{margin:.3rem 0}
+article.manual code{font-family:'JetBrains Mono',monospace;font-size:.85em;background:rgba(124,92,252,.12);padding:.15em .4em;border-radius:5px;color:var(--accent-light)}
+article.manual pre{background:#0d0d14;border:1px solid var(--border);border-radius:12px;padding:1.1rem 1.3rem;overflow-x:auto;margin:1rem 0}
+article.manual pre code{background:none;padding:0;color:#c8c8d8;font-size:.83rem;line-height:1.6}
+article.manual table{width:100%;border-collapse:collapse;margin:1rem 0;font-size:.9rem}
+article.manual th,article.manual td{border:1px solid var(--border);padding:.5rem .8rem;text-align:left}
+article.manual th{background:var(--bg-card);color:var(--accent-light)}
+article.manual blockquote{border-left:3px solid var(--accent);padding:.4rem 1rem;margin:1rem 0;color:var(--text-muted);background:var(--bg-card);border-radius:0 10px 10px 0}
+article.manual hr{border:none;border-top:1px solid var(--border);margin:2rem 0}
+footer{border-top:1px solid var(--border);padding:2rem;text-align:center;color:var(--text-dim);font-size:.85rem}
+/* catalogue */
+.search{width:100%;padding:.9rem 1.2rem;border-radius:12px;border:1px solid var(--border);background:var(--bg-card);color:var(--text);font-size:1rem;margin:1.5rem 0;outline:none}
+.search:focus{border-color:var(--accent)}
+.cat-section{margin:2.2rem 0}
+.cat-title{font-size:1.2rem;font-weight:700;margin-bottom:1rem;display:flex;align-items:center;gap:.5rem}
+.cat-count{font-size:.78rem;color:var(--text-dim);font-weight:500}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:.8rem}
+.card{display:block;background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:1rem 1.1rem;text-decoration:none;transition:all .15s}
+.card:hover{border-color:var(--accent);transform:translateY(-2px)}
+.card .name{font-family:'JetBrains Mono',monospace;font-size:.88rem;font-weight:600;color:var(--text);margin-bottom:.3rem}
+.card .desc{font-size:.8rem;color:var(--text-muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.hidden{display:none}
+/* copy blocks */
+.cmd-block{position:relative;margin:.6rem 0}
+.cmd-block .invoke{padding-right:5.2rem;white-space:pre-wrap;word-break:break-all}
+.cmd-label{font-size:.72rem;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--text-dim);margin-bottom:.3rem}
+.copy-btn{position:absolute;top:.5rem;right:.5rem;background:var(--bg-card);border:1px solid var(--border);color:var(--text-muted);font-size:.72rem;font-weight:600;padding:.3rem .7rem;border-radius:7px;cursor:pointer;font-family:'Inter',sans-serif;transition:all .15s}
+.copy-btn:hover{border-color:var(--accent);color:var(--text)}
+.copy-btn.ok{border-color:var(--green);color:var(--green)}
+</style>
+</head>
+<body>
+<nav><a class="nav-brand" href="../index.html">Claude <span>Skills</span></a><ul class="nav-links"><li><a href="./index.html">Manuels</a></li><li><a href="./usecases.html">Cas d'usage</a></li><li><a href="../index.html">Accueil</a></li><li><a href="https://github.com/vantaflow/claude-skills-collection" target="_blank">GitHub</a></li></ul></nav>
+<main>
+<span class="badge">🤖 Agents IA</span>
+<h1 class="skill-title">agent-prompt-tuner</h1>
+<p class="lead">Optimisation systématique des prompts d'agents pour améliorer performance et fiabilité.</p>
+
+
+
+<div class="panel">
+<h2>⚡ Installation &amp; lancement en 1 commande</h2>
+<p style="color:var(--text-muted);font-size:.9rem;margin-bottom:.8rem">Copiez-collez dans votre terminal : le skill s'installe dans <code style="font-family:'JetBrains Mono',monospace;font-size:.82em">~/.claude/skills</code> et Claude Code se lance directement dessus.</p>
+<div class="cmd-label">macOS / Linux</div>
+<div class="cmd-block"><div class="invoke">curl -fsSL https://raw.githubusercontent.com/vantaflow/claude-skills-collection/main/install.sh | sh -s -- agent-prompt-tuner --launch</div><button class="copy-btn">Copier</button></div>
+<div class="cmd-label" style="margin-top:.8rem">Windows (PowerShell)</div>
+<div class="cmd-block"><div class="invoke">iex &quot;&amp; { $(iwr -useb https://raw.githubusercontent.com/vantaflow/claude-skills-collection/main/install.ps1) } agent-prompt-tuner -Launch&quot;</div><button class="copy-btn">Copier</button></div>
+</div>
+
+<div class="panel">
+<h2>🚀 Déjà installé ?</h2>
+<div class="cmd-block"><div class="invoke">claude &quot;/agent-prompt-tuner&quot;</div><button class="copy-btn">Copier</button></div>
+<p style="margin-top:.8rem;color:var(--text-muted);font-size:.9rem">Ou tapez <code style="font-family:'JetBrains Mono',monospace;font-size:.82em">/agent-prompt-tuner</code> dans une session Claude Code, ou décrivez simplement votre besoin — le skill se déclenche automatiquement via le <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/agent-skills/skill-router">skill-router</a>.</p>
+</div>
+
+<div class="panel"><h2>🔑 Déclencheurs automatiques</h2><p style="color:var(--text-muted);font-size:.9rem;margin-bottom:.8rem">Le skill s'active automatiquement quand votre demande contient :</p><div class="triggers"><span class="trigger">optimiser prompt agent</span><span class="trigger">agent prompt</span><span class="trigger">améliorer mon agent</span><span class="trigger">prompt tuning</span><span class="trigger">agent accuracy</span><span class="trigger">agent qui se trompe</span><span class="trigger">calibrer agent</span><span class="trigger">affiner prompt</span><span class="trigger">tune agent prompt</span><span class="trigger">improve agent instructions</span><span class="trigger">prompt iteration for agents</span></div></div>
+
+<div class="panel">
+<h2>📦 Installation manuelle</h2>
+<div class="cmd-block"><div class="invoke">git clone https://github.com/vantaflow/claude-skills-collection.git
+cp -r claude-skills-collection/skills/agent-prompt-tuner ~/.claude/skills/</div><button class="copy-btn">Copier</button></div>
+<p style="margin-top:.8rem;color:var(--text-muted);font-size:.9rem">Payload du plugin : <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/skills/agent-prompt-tuner" target="_blank">skills/agent-prompt-tuner</a> · source éditable : <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/agent-skills/prompt-tuner" target="_blank">agent-skills/prompt-tuner</a></p>
+</div>
+
+<article class="manual">
+<h1 style="margin-top:2.5rem">📖 Manuel</h1>
+<h1>Agent Prompt Tuner</h1>
+<h2>Quand utiliser ce skill</h2>
+<ul>
+<li>Agent produit des sorties incorrectes, incohérentes ou mal formatées</li>
+<li>Taux d'erreur en production dépasse un seuil acceptable</li>
+<li>Migration vers un nouveau modèle LLM (recalibration nécessaire)</li>
+<li>Création d'un nouvel agent : structurer les instructions dès le départ</li>
+<li>Coût ou latence trop élevés sans gain de qualité</li>
+</ul>
+<h2>Workflow</h2>
+<h3>1. Constituer la baseline</h3>
+<p>Avant toute modification, mesurer les métriques actuelles :</p>
+<pre><code>taux_succes   = nb_sorties_correctes / nb_total  (par catégorie de tâche)
+hallucination = nb_faits_inventés / nb_total
+tool_error    = nb_mauvais_appels_outils / nb_appels
+latence_p95   = percentile 95 du temps de réponse
+coût/req      = tokens_in * prix_in + tokens_out * prix_out</code></pre>
+<p>Constituer un dataset d'évaluation de <strong>50 à 200 cas</strong> représentatifs avant d'écrire la première ligne révisée. Sans baseline, toute modification est une intuition.</p>
+<h3>2. Classifier les erreurs</h3>
+<p>Trier les échecs dans ces catégories (quantifier chacune) :</p>
+<table><thead><tr><th>Catégorie</th><th>Symptôme typique</th><th>Priorité si fréquent</th></tr></thead><tbody><tr><td>Formatage</td><td>JSON invalide, champs manquants</td><td>Haute</td></tr><tr><td>Raisonnement</td><td>Logique fausse, mauvaise inférence</td><td>Haute</td></tr><tr><td>Hallucination</td><td>Faits inventés, sources inexistantes</td><td>Critique</td></tr><tr><td>Mauvais outil</td><td>Mauvais tool appelé, mauvais args</td><td>Haute</td></tr><tr><td>Hors-domaine</td><td>Refus inapproprié, réponse off-topic</td><td>Moyenne</td></tr><tr><td>Verbosité</td><td>Réponse trop longue ou trop courte</td><td>Basse</td></tr></tbody></table>
+<h3>3. Restructurer le system prompt</h3>
+<p>Ordre optimal des sections (ne pas mélanger) :</p>
+<pre><code>1. Rôle / persona (1-2 phrases max)
+2. Capacités disponibles (liste des outils, contexte)
+3. Contraintes et interdictions EXPLICITES
+4. Format de sortie attendu + exemple inline
+5. Comportement sur erreur / cas ambigus</code></pre>
+<p>Exemple concret (agent de support) :</p>
+<pre><code>Tu es un agent de support bancaire. Tu traites UNIQUEMENT les demandes
+liées aux comptes, virements et cartes.
+
+Outils disponibles : get_account_balance, list_transactions, open_ticket.
+
+INTERDIT : donner des conseils d'investissement ou des informations
+sur des tiers non liés au compte du client.
+
+Format de réponse :
+{&quot;status&quot;: &quot;ok|error|escalate&quot;, &quot;message&quot;: &quot;...&quot;, &quot;ticket_id&quot;: null|&quot;XXX&quot;}
+
+Si la demande est ambiguë : réponds avec status=&quot;escalate&quot; et explique
+pourquoi dans &quot;message&quot;. Ne devine jamais.</code></pre>
+<h3>4. Few-shot examples</h3>
+<ul>
+<li>Tâches simples : 1-3 exemples</li>
+<li>Tâches complexes ou multi-étapes : 3-8 exemples</li>
+<li>Couvrir : cas nominal, cas limites, cas d'erreur/refus</li>
+</ul>
+<p>Structure recommandée par exemple :</p>
+<pre><code>&lt;example&gt;
+&lt;input&gt;Quel est le solde de mon compte 123456 ?&lt;/input&gt;
+&lt;thinking&gt;L'utilisateur demande un solde. J'appelle get_account_balance.&lt;/thinking&gt;
+&lt;output&gt;{&quot;status&quot;:&quot;ok&quot;,&quot;message&quot;:&quot;Votre solde est de 1 240,50 €.&quot;,&quot;ticket_id&quot;:null}&lt;/output&gt;
+&lt;/example&gt;</code></pre>
+<h3>5. Chain-of-thought : quand l'imposer</h3>
+<table><thead><tr><th>Imposer <code>&lt;thinking&gt;</code></th><th>Réponse directe</th></tr></thead><tbody><tr><td>Raisonnement multi-étapes</td><td>Classification binaire</td></tr><tr><td>Sélection d'outil ambiguë</td><td>Extraction de champ</td></tr><tr><td>Calcul ou comparaison</td><td>Reformulation simple</td></tr><tr><td>Décision avec conditions</td><td>Réponse factuelle courte</td></tr></tbody></table>
+<p>Forcer le scratchpad uniquement quand nécessaire : chaque token de thinking augmente latence et coût.</p>
+<h3>6. Descriptions d'outils</h3>
+<p>Modèle à suivre pour chaque outil :</p>
+<pre><code class="lang-python">{
+  &quot;name&quot;: &quot;search_transactions&quot;,
+  &quot;description&quot;: (
+    &quot;Recherche des transactions sur un compte. &quot;
+    &quot;UTILISER pour : retrouver un virement, vérifier un débit. &quot;
+    &quot;NE PAS UTILISER pour : calculs, infos non transactionnelles.&quot;
+  ),
+  &quot;parameters&quot;: {
+    &quot;account_id&quot;: {&quot;type&quot;: &quot;string&quot;, &quot;example&quot;: &quot;123456&quot;},
+    &quot;date_from&quot;:  {&quot;type&quot;: &quot;string&quot;, &quot;format&quot;: &quot;YYYY-MM-DD&quot;},
+    &quot;limit&quot;:      {&quot;type&quot;: &quot;integer&quot;, &quot;default&quot;: 20, &quot;max&quot;: 100}
+  }
+}</code></pre>
+<p>Règle : si l'agent appelle le mauvais outil, la description est insuffisante — réécrire avant de chercher ailleurs.</p>
+<h3>7. Guardrails dans le prompt</h3>
+<p>Instructions de récupération à intégrer directement :</p>
+<pre><code>- Si tu n'es pas sûr à plus de 80%, réponds UNCERTAIN au lieu d'inventer.
+- Valide le JSON de sortie avant de retourner (structure, types, champs requis).
+- Si un outil retourne une erreur, retente une seule fois avec des args corrigés,
+  puis escalade avec status=&quot;error&quot;.
+- Ne concatène jamais d'informations de comptes différents dans une même réponse.</code></pre>
+<h3>8. A/B testing</h3>
+<pre><code>variante_A = prompt actuel (contrôle)
+variante_B = prompt modifié (une seule variable changée)
+
+Evaluer sur le dataset d'évaluation :
+- taux_succes_A vs taux_succes_B
+- p-value &lt; 0.05 requis pour déployer (test de proportion z-test)
+- si delta &lt; 2% : ne pas déployer, bruit statistique
+
+# Exemple Python rapide (z-test sur taux de succès)
+from statsmodels.stats.proportion import proportions_ztest
+stat, p = proportions_ztest([ok_B, ok_A], [n_B, n_A])
+print(f&quot;p={p:.4f} — {'DEPLOY' if p &lt; 0.05 else 'SKIP'}&quot;)</code></pre>
+<p>Ne déployer une variante que si l'amélioration est significative ET si le gain justifie l'éventuelle augmentation de coût/latence.</p>
+<h3>9. Versionnage</h3>
+<p>Gérer les prompts comme du code :</p>
+<pre><code class="lang-bash"># Commit après chaque expérimentation
+git add prompts/agent_support_v2.txt
+git commit -m &quot;prompt: ajouter guardrail hallucination — +4.2% accuracy&quot;
+
+# Tag de version stable
+git tag prompt-support-v2.1-stable</code></pre>
+<p>Maintenir un <code>PROMPT_CHANGELOG.md</code> minimal :</p>
+<pre><code>## 2026-06-24 — v2.1
+Auteur : vantaflow
+Change : ajout guardrail UNCERTAIN + exemple edge case solde nul
+Métriques : accuracy 81% → 85.2%, hallucination 6% → 1.8%</code></pre>
+<h3>10. Boucle d'amélioration continue</h3>
+<pre><code>Production → logging des échecs → analyse hebdo → update dataset → nouveau cycle</code></pre>
+<p>Déclencher un cycle forcé lors de : mise à jour du modèle LLM, changement de cas d'usage, dérive de performance &gt; 5% sur 2 semaines.</p>
+<h2>Critères de décision rapide</h2>
+<table><thead><tr><th>Symptôme</th><th>Action en premier</th></tr></thead><tbody><tr><td>JSON invalide en sortie</td><td>Ajouter exemple de format dans le prompt</td></tr><tr><td>Outil appelé avec mauvais args</td><td>Réécrire description de l'outil</td></tr><tr><td>Hallucination fréquente</td><td>Ajouter instruction UNCERTAIN + guardrail</td></tr><tr><td>Refus excessifs</td><td>Assouplir les contraintes, ajouter few-shots positifs</td></tr><tr><td>Coût trop élevé</td><td>Réduire thinking obligatoire, raccourcir few-shots</td></tr><tr><td>Latence trop haute</td><td>Passer à réponse directe sur tâches simples</td></tr></tbody></table>
+<h2>Anti-patterns / pièges</h2>
+<ul>
+<li><strong>Modifier plusieurs variables simultanément</strong> : impossible d'identifier la cause de l'amélioration ou de la régression.</li>
+<li><strong>Instructions vagues</strong> : &quot;sois précis&quot; ne change rien. Remplacer par &quot;réponds en 2 phrases maximum, chiffres inclus&quot;.</li>
+<li><strong>Over-fitting au dataset de test</strong> : un prompt parfait sur 50 exemples peut échouer en production sur les variantes non représentées. Toujours valider sur un ensemble holdout séparé.</li>
+<li><strong>Few-shots contradictoires</strong> : deux exemples qui montrent des formats de sortie différents créent de la confusion. Uniformiser avant d'ajouter.</li>
+<li><strong>Ignorer le coût des guardrails</strong> : chaque instruction de validation ajoutée consomme des tokens. Grouper les guardrails en bloc unique plutôt qu'instructions dispersées.</li>
+<li><strong>Pas de rollback prévu</strong> : déployer sans tag git ou sauvegarde du prompt précédent = incapacité à revenir en arrière rapidement en cas d'incident.</li>
+</ul>
+</article>
+</main>
+<footer>Fait par <a href="https://github.com/vantaflow" target="_blank">@vantaflow</a> — MIT License</footer>
+<script>
+document.querySelectorAll('.copy-btn').forEach(b=>b.addEventListener('click',()=>{
+  navigator.clipboard.writeText(b.previousElementSibling.textContent).then(()=>{
+    b.textContent='Copié ✓';b.classList.add('ok');
+    setTimeout(()=>{b.textContent='Copier';b.classList.remove('ok')},1800);
+  });
+}));
+</script>
+</body>
+</html>

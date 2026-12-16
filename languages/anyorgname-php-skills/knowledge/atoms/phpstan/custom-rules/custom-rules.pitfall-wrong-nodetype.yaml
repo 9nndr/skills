@@ -1,0 +1,23 @@
+atomVersion: 3
+id: phpstan-custom-rules.pitfall-wrong-nodetype
+title: getNodeType returns an abstract or parent node
+type: pitfall
+layer: 2
+skill: phpstan/custom-rules
+rule: |
+  Returning an abstract PhpParser class (or `Node::class`) from `getNodeType()` makes
+  the rule fire on far too many or too few nodes, so it either never matches or
+  matches everything.
+why: |
+  PHPStan dispatches nodes by exact type; PHP-Parser has concrete subclasses (e.g.
+  `MethodCall` vs `StaticCall`) and picking the wrong level of the hierarchy misses
+  the real nodes.
+remediation: |
+  Return the concrete node class you actually inspect (e.g.
+  `PhpParser\Node\Expr\MethodCall::class`) and verify with a fixture that it fires.
+versions:
+  php: ">=8.1"
+tags: [phpstan, custom-rules, ast, node-type, troubleshooting]
+confidence: high
+human-reviewed: true
+compile-target: references/pitfalls.md

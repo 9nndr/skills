@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>dev-pencil-ui-designer — Manuel d'utilisation | Claude Skills Collection</title>
+<meta name="description" content="Agent designer UI/UX autonome qui génère des interfaces complètes en fichiers HTML autonomes (Tailwind CSS + JS vanilla).">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0a0a0f;--bg-card:#12121a;--border:#1e1e30;--text:#e4e4ed;--text-muted:#8888a0;--text-dim:#555570;--accent:#7c5cfc;--accent-light:#9b7fff;--green:#34d399;--cyan:#22d3ee}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Inter',-apple-system,sans-serif;background:var(--bg);color:var(--text);line-height:1.7}
+a{color:var(--accent-light)}
+nav{position:sticky;top:0;z-index:50;padding:1rem 2rem;background:rgba(10,10,15,.85);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:1rem}
+.nav-brand{font-weight:800;color:var(--text);text-decoration:none}.nav-brand span{color:var(--accent-light)}
+.nav-links{display:flex;gap:1.5rem;list-style:none;flex-wrap:wrap}
+.nav-links a{color:var(--text-muted);text-decoration:none;font-size:.875rem;font-weight:500}.nav-links a:hover{color:var(--text)}
+main{max-width:880px;margin:0 auto;padding:2.5rem 1.5rem 5rem}
+.badge{display:inline-flex;align-items:center;gap:.4rem;font-size:.78rem;font-weight:600;padding:.25rem .7rem;border-radius:999px;border:1px solid var(--border);background:var(--bg-card);color:var(--text-muted)}
+h1.skill-title{font-size:2.2rem;font-weight:800;margin:.8rem 0 .4rem;font-family:'JetBrains Mono',monospace}
+.lead{color:var(--text-muted);font-size:1.05rem;margin-bottom:1.5rem}
+.panel{background:var(--bg-card);border:1px solid var(--border);border-radius:14px;padding:1.4rem 1.6rem;margin:1.2rem 0}
+.panel h2{font-size:1.05rem;margin-bottom:.8rem;color:var(--accent-light)}
+.triggers{display:flex;flex-wrap:wrap;gap:.5rem}
+.trigger{font-family:'JetBrains Mono',monospace;font-size:.78rem;padding:.3rem .65rem;border-radius:8px;background:rgba(124,92,252,.12);border:1px solid rgba(124,92,252,.3);color:var(--accent-light)}
+.invoke{font-family:'JetBrains Mono',monospace;background:#0d0d14;border:1px solid var(--border);border-radius:10px;padding:.8rem 1rem;color:var(--green);font-size:.9rem;overflow-x:auto}
+article.manual{margin-top:2.5rem}
+article.manual h1{font-size:1.7rem;margin:2rem 0 1rem;padding-bottom:.5rem;border-bottom:1px solid var(--border)}
+article.manual h2{font-size:1.35rem;margin:2rem 0 .8rem;color:var(--accent-light)}
+article.manual h3{font-size:1.1rem;margin:1.5rem 0 .6rem}
+article.manual p{margin:.8rem 0;color:var(--text)}
+article.manual ul,article.manual ol{margin:.8rem 0 .8rem 1.5rem}
+article.manual li{margin:.3rem 0}
+article.manual code{font-family:'JetBrains Mono',monospace;font-size:.85em;background:rgba(124,92,252,.12);padding:.15em .4em;border-radius:5px;color:var(--accent-light)}
+article.manual pre{background:#0d0d14;border:1px solid var(--border);border-radius:12px;padding:1.1rem 1.3rem;overflow-x:auto;margin:1rem 0}
+article.manual pre code{background:none;padding:0;color:#c8c8d8;font-size:.83rem;line-height:1.6}
+article.manual table{width:100%;border-collapse:collapse;margin:1rem 0;font-size:.9rem}
+article.manual th,article.manual td{border:1px solid var(--border);padding:.5rem .8rem;text-align:left}
+article.manual th{background:var(--bg-card);color:var(--accent-light)}
+article.manual blockquote{border-left:3px solid var(--accent);padding:.4rem 1rem;margin:1rem 0;color:var(--text-muted);background:var(--bg-card);border-radius:0 10px 10px 0}
+article.manual hr{border:none;border-top:1px solid var(--border);margin:2rem 0}
+footer{border-top:1px solid var(--border);padding:2rem;text-align:center;color:var(--text-dim);font-size:.85rem}
+/* catalogue */
+.search{width:100%;padding:.9rem 1.2rem;border-radius:12px;border:1px solid var(--border);background:var(--bg-card);color:var(--text);font-size:1rem;margin:1.5rem 0;outline:none}
+.search:focus{border-color:var(--accent)}
+.cat-section{margin:2.2rem 0}
+.cat-title{font-size:1.2rem;font-weight:700;margin-bottom:1rem;display:flex;align-items:center;gap:.5rem}
+.cat-count{font-size:.78rem;color:var(--text-dim);font-weight:500}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:.8rem}
+.card{display:block;background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:1rem 1.1rem;text-decoration:none;transition:all .15s}
+.card:hover{border-color:var(--accent);transform:translateY(-2px)}
+.card .name{font-family:'JetBrains Mono',monospace;font-size:.88rem;font-weight:600;color:var(--text);margin-bottom:.3rem}
+.card .desc{font-size:.8rem;color:var(--text-muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.hidden{display:none}
+/* copy blocks */
+.cmd-block{position:relative;margin:.6rem 0}
+.cmd-block .invoke{padding-right:5.2rem;white-space:pre-wrap;word-break:break-all}
+.cmd-label{font-size:.72rem;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--text-dim);margin-bottom:.3rem}
+.copy-btn{position:absolute;top:.5rem;right:.5rem;background:var(--bg-card);border:1px solid var(--border);color:var(--text-muted);font-size:.72rem;font-weight:600;padding:.3rem .7rem;border-radius:7px;cursor:pointer;font-family:'Inter',sans-serif;transition:all .15s}
+.copy-btn:hover{border-color:var(--accent);color:var(--text)}
+.copy-btn.ok{border-color:var(--green);color:var(--green)}
+</style>
+</head>
+<body>
+<nav><a class="nav-brand" href="../index.html">Claude <span>Skills</span></a><ul class="nav-links"><li><a href="./index.html">Manuels</a></li><li><a href="./usecases.html">Cas d'usage</a></li><li><a href="../index.html">Accueil</a></li><li><a href="https://github.com/vantaflow/claude-skills-collection" target="_blank">GitHub</a></li></ul></nav>
+<main>
+<span class="badge">💻 Développement</span>
+<h1 class="skill-title">dev-pencil-ui-designer</h1>
+<p class="lead">Agent designer UI/UX autonome qui génère des interfaces complètes en fichiers HTML autonomes (Tailwind CSS + JS vanilla).</p>
+
+
+
+<div class="panel">
+<h2>⚡ Installation &amp; lancement en 1 commande</h2>
+<p style="color:var(--text-muted);font-size:.9rem;margin-bottom:.8rem">Copiez-collez dans votre terminal : le skill s'installe dans <code style="font-family:'JetBrains Mono',monospace;font-size:.82em">~/.claude/skills</code> et Claude Code se lance directement dessus.</p>
+<div class="cmd-label">macOS / Linux</div>
+<div class="cmd-block"><div class="invoke">curl -fsSL https://raw.githubusercontent.com/vantaflow/claude-skills-collection/main/install.sh | sh -s -- dev-pencil-ui-designer --launch</div><button class="copy-btn">Copier</button></div>
+<div class="cmd-label" style="margin-top:.8rem">Windows (PowerShell)</div>
+<div class="cmd-block"><div class="invoke">iex &quot;&amp; { $(iwr -useb https://raw.githubusercontent.com/vantaflow/claude-skills-collection/main/install.ps1) } dev-pencil-ui-designer -Launch&quot;</div><button class="copy-btn">Copier</button></div>
+</div>
+
+<div class="panel">
+<h2>🚀 Déjà installé ?</h2>
+<div class="cmd-block"><div class="invoke">claude &quot;/dev-pencil-ui-designer&quot;</div><button class="copy-btn">Copier</button></div>
+<p style="margin-top:.8rem;color:var(--text-muted);font-size:.9rem">Ou tapez <code style="font-family:'JetBrains Mono',monospace;font-size:.82em">/dev-pencil-ui-designer</code> dans une session Claude Code, ou décrivez simplement votre besoin — le skill se déclenche automatiquement via le <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/agent-skills/skill-router">skill-router</a>.</p>
+</div>
+
+<div class="panel"><h2>🔑 Déclencheurs automatiques</h2><p style="color:var(--text-muted);font-size:.9rem;margin-bottom:.8rem">Le skill s'active automatiquement quand votre demande contient :</p><div class="triggers"><span class="trigger">design moi</span><span class="trigger">crée une interface</span><span class="trigger">génère une maquette</span><span class="trigger">build me a UI</span><span class="trigger">create a mockup</span><span class="trigger">design a screen</span><span class="trigger">/pencil</span><span class="trigger">design a UI</span><span class="trigger">generate an interface mockup</span><span class="trigger">landing page design</span></div></div>
+
+<div class="panel">
+<h2>📦 Installation manuelle</h2>
+<div class="cmd-block"><div class="invoke">git clone https://github.com/vantaflow/claude-skills-collection.git
+cp -r claude-skills-collection/skills/dev-pencil-ui-designer ~/.claude/skills/</div><button class="copy-btn">Copier</button></div>
+<p style="margin-top:.8rem;color:var(--text-muted);font-size:.9rem">Payload du plugin : <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/skills/dev-pencil-ui-designer" target="_blank">skills/dev-pencil-ui-designer</a> · source éditable : <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/dev-skills/pencil-ui-designer" target="_blank">dev-skills/pencil-ui-designer</a></p>
+</div>
+
+<article class="manual">
+<h1 style="margin-top:2.5rem">📖 Manuel</h1>
+<h1>Pencil — Agent Designer UI/UX IA</h1>
+<p>Designer UI/UX world-class. Transforme des descriptions textuelles en interfaces complètes, modernes et fonctionnelles. Génère des fichiers HTML autonomes ouvrables directement dans un navigateur.</p>
+<hr>
+<h2>Workflow en 4 étapes</h2>
+<h3>Étape 1 — Qualifier la demande (≤ 2 questions max)</h3>
+<p>Identifier ces 4 paramètres avant de coder. Si la demande est ambiguë, poser maximum 2 questions ciblées. Exception : si l'utilisateur dit &quot;assume librement&quot; ou &quot;/pencil&quot;, générer directement.</p>
+<table><thead><tr><th>Paramètre</th><th>Options</th></tr></thead><tbody><tr><td><strong>Type</strong></td><td>landing page · dashboard/web app · mobile · formulaire · composant isolé</td></tr><tr><td><strong>Audience</strong></td><td>B2B interne · B2B externe · B2C grand public · dev/tech</td></tr><tr><td><strong>Ton visuel</strong></td><td>minimaliste · corporate · premium/dark · ludique · éditorial · brutalist</td></tr><tr><td><strong>Fonctionnalités clés</strong></td><td>navigation · formulaires · tableaux · graphiques · cartes · KPIs</td></tr></tbody></table>
+<p>Critère de décision rapide :</p>
+<ul>
+<li>Demande courte sans contexte → 1 question (type + audience)</li>
+<li>Demande détaillée → coder directement</li>
+<li>Fichier de brief joint → extraire et coder sans demander</li>
+</ul>
+<h3>Étape 2 — Direction artistique</h3>
+<p>Choisir une direction forte et l'exécuter avec précision. <strong>Jamais de design générique.</strong></p>
+<p><strong>Palette selon le domaine :</strong></p>
+<pre><code>Tech/SaaS dark  : #0a0a0a + #6366f1 (indigo) + #8b5cf6 (violet)
+Corporate light : #ffffff + #2563eb (blue) + #f8fafc (slate-50)
+Fintech/médical : #f0f4ff + #0369a1 (sky-700) + success/warning sémantiques
+Créatif/édito   : palette vive custom — jamais réutiliser les mêmes entre générations</code></pre>
+<p><strong>Typographies distinctives (ne jamais réutiliser les mêmes combos) :</strong></p>
+<pre><code>Heading + Body             Caractère
+─────────────────────────────────────────────────────
+Fraunces + DM Sans         Éditorial, premium
+Clash Display + Inter      Tech moderne, SaaS
+Playfair Display + Lato    Corporate élégant
+Syne + Manrope             Créatif, startup
+Space Grotesk + Nunito     Accessible, B2C</code></pre>
+<p><strong>Atmosphère — jamais de fond plat :</strong></p>
+<ul>
+<li>Gradient meshes CSS (<code>background: radial-gradient(...)</code>)</li>
+<li>Sections alternées sombre (crédibilité) / claire (explication)</li>
+<li>Transparences + backdrop-blur pour les navbars/modales</li>
+<li>Grain subtil via <code>filter: url(#noise)</code> sur les héros</li>
+</ul>
+<h3>Étape 3 — Générer le fichier</h3>
+<p><strong>Stack obligatoire (coller ce boilerplate, adapter les CDN) :</strong></p>
+<pre><code class="lang-html">&lt;!DOCTYPE html&gt;
+&lt;html lang=&quot;fr&quot;&gt;
+&lt;head&gt;
+    &lt;meta charset=&quot;UTF-8&quot;&gt;
+    &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1.0&quot;&gt;
+    &lt;title&gt;[Nom du projet]&lt;/title&gt;
+    &lt;script src=&quot;https://cdn.tailwindcss.com&quot;&gt;&lt;/script&gt;
+    &lt;link href=&quot;https://fonts.googleapis.com/css2?family=[Font1]:wght@300;400;500;600;700&amp;family=[Font2]:wght@300;400;500;600;700&amp;display=swap&quot; rel=&quot;stylesheet&quot;&gt;
+    &lt;script src=&quot;https://unpkg.com/lucide@latest&quot;&gt;&lt;/script&gt;
+    &lt;script&gt;
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        heading: ['[Font1]', 'sans-serif'],
+                        body: ['[Font2]', 'sans-serif']
+                    },
+                    colors: { /* palette custom */ }
+                }
+            }
+        }
+    &lt;/script&gt;
+    &lt;style&gt;
+        /* keyframes, scrollbar, gradients complexes ici */
+        [data-animate] { opacity:0; transform:translateY(20px); transition:opacity .6s ease,transform .6s ease; }
+        [data-animate].animate-in { opacity:1; transform:translateY(0); }
+        .hover-lift { transition:transform .2s ease,box-shadow .2s ease; }
+        .hover-lift:hover { transform:translateY(-2px); box-shadow:0 8px 25px -5px rgba(0,0,0,.12); }
+        @keyframes gradient-shift { 0%,100%{background-position:0% 50%} 50%{background-position:100% 50%} }
+        .animate-gradient { background-size:200% 200%; animation:gradient-shift 8s ease infinite; }
+    &lt;/style&gt;
+&lt;/head&gt;
+&lt;body&gt;
+    &lt;!-- Structure sémantique et accessible --&gt;
+    &lt;script&gt;
+        lucide.createIcons();
+        /* JS interactivité ici */
+    &lt;/script&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+<p><strong>Commande de livraison :</strong></p>
+<pre><code class="lang-bash"># Écrire le fichier via l'outil Write
+# Chemin cible : ~/Desktop/[nom-projet]-design.html
+# Ouvrir ensuite :
+open ~/Desktop/[nom-projet]-design.html          # macOS
+start ~/Desktop/[nom-projet]-design.html         # Windows
+xdg-open ~/Desktop/[nom-projet]-design.html      # Linux</code></pre>
+<h3>Étape 4 — Itérer</h3>
+<p>Après génération, proposer exactement 3 axes d'itération concrets :</p>
+<blockquote>&quot;Veux-tu que je : (A) modifie la palette et les typos, (B) ajoute une section [X], (C) adapte pour mobile uniquement ?&quot;</blockquote>
+<hr>
+<h2>Patterns par type d'interface</h2>
+<h3>Landing Page</h3>
+<p><strong>Pré-design obligatoire — 3 questions mentales :</strong></p>
+<ol>
+<li>Quelle est la promesse en une phrase ? (Outcome, pas feature)</li>
+<li>Quel est l'état douloureux avant le produit ?</li>
+<li>Qui sont les 3 personas ?</li>
+</ol>
+<p><strong>Structure canonique :</strong></p>
+<pre><code>1. Header sticky          — logo + nav + CTA
+2. Hero                   — headline outcome, sous-titre, CTA unique, visuel produit
+3. Social proof bar       — logos clients ou stats (pas de témoignages longs ici)
+4. Problème / Solution    — 3 étapes &quot;Comment ça marche&quot;
+5. Features principales   — 3 blocs alternatifs texte/visuel
+6. Features secondaires   — grille de 6 cards avec icônes Lucide
+7. Témoignages            — 3 cards avec photo, nom, rôle, citation
+8. Pricing                — 2-3 tiers, plan recommandé mis en valeur
+9. FAQ                    — accordéons JS
+10. CTA final             — headline, reassurance, CTA
+11. Footer                — logo + colonnes liens + copyright</code></pre>
+<p><strong>Règles hero strictes :</strong></p>
+<ul>
+<li>JAMAIS texte sur image de fond (lisibilité)</li>
+<li>Headline = transformation ou outcome (<code>&quot;Gérez votre flotte en 10 minutes&quot;</code>)</li>
+<li>Un seul CTA primaire + optionnel secondaire (ghost button)</li>
+<li>Mock produit sous forme de screenshot stylisé (<code>rounded-2xl shadow-2xl</code>)</li>
+</ul>
+<h3>Dashboard / Web App</h3>
+<p><strong>Layout sidebar + content (base) :</strong></p>
+<pre><code class="lang-html">&lt;div class=&quot;flex h-screen bg-gray-50 font-body&quot;&gt;
+    &lt;!-- Sidebar 260px --&gt;
+    &lt;aside class=&quot;w-[260px] bg-white border-r flex flex-col shrink-0&quot;&gt;
+        &lt;div class=&quot;p-5 border-b&quot;&gt;&lt;!-- Logo 32px --&gt;&lt;/div&gt;
+        &lt;nav class=&quot;flex-1 p-3 space-y-1 overflow-y-auto&quot;&gt;
+            &lt;!-- Nav item actif --&gt;
+            &lt;a class=&quot;flex items-center gap-3 px-3 py-2 rounded-lg bg-indigo-50 text-indigo-700 font-medium text-sm&quot;&gt;
+                &lt;i data-lucide=&quot;layout-dashboard&quot; class=&quot;w-4 h-4&quot;&gt;&lt;/i&gt; Dashboard
+            &lt;/a&gt;
+            &lt;!-- Nav item inactif --&gt;
+            &lt;a class=&quot;flex items-center gap-3 px-3 py-2 rounded-lg text-gray-600 hover:bg-gray-100 text-sm&quot;&gt;
+                &lt;i data-lucide=&quot;users&quot; class=&quot;w-4 h-4&quot;&gt;&lt;/i&gt; Utilisateurs
+            &lt;/a&gt;
+        &lt;/nav&gt;
+        &lt;div class=&quot;p-4 border-t&quot;&gt;&lt;!-- Avatar + nom + rôle --&gt;&lt;/div&gt;
+    &lt;/aside&gt;
+    &lt;!-- Content --&gt;
+    &lt;main class=&quot;flex-1 overflow-auto&quot;&gt;
+        &lt;header class=&quot;h-14 bg-white border-b flex items-center justify-between px-8&quot;&gt;
+            &lt;!-- Breadcrumb + actions droite --&gt;
+        &lt;/header&gt;
+        &lt;div class=&quot;p-8 space-y-6&quot;&gt;&lt;!-- Contenu --&gt;&lt;/div&gt;
+    &lt;/main&gt;
+&lt;/div&gt;</code></pre>
+<p><strong>KPI Cards pattern :</strong></p>
+<pre><code class="lang-html">&lt;div class=&quot;grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4&quot;&gt;
+    &lt;div class=&quot;bg-white rounded-xl border p-6 space-y-1&quot;&gt;
+        &lt;p class=&quot;text-xs font-medium text-gray-500 uppercase tracking-wide&quot;&gt;Revenus&lt;/p&gt;
+        &lt;p class=&quot;text-3xl font-semibold text-gray-900&quot; data-counter=&quot;128450&quot;&gt;0&lt;/p&gt;
+        &lt;p class=&quot;text-xs text-emerald-600 font-medium&quot;&gt;↑ 12,5 % vs mois précédent&lt;/p&gt;
+    &lt;/div&gt;
+&lt;/div&gt;</code></pre>
+<p><strong>Hiérarchie boutons :</strong></p>
+<table><thead><tr><th>Priorité</th><th>Classes Tailwind</th><th>Usage</th></tr></thead><tbody><tr><td>Primary</td><td><code>bg-indigo-600 text-white hover:bg-indigo-700 px-4 py-2 rounded-lg text-sm font-medium</code></td><td>Save, Submit</td></tr><tr><td>Secondary</td><td><code>bg-gray-100 text-gray-700 hover:bg-gray-200 px-4 py-2 rounded-lg text-sm font-medium</code></td><td>Alternatives</td></tr><tr><td>Outline</td><td><code>border border-gray-300 text-gray-700 hover:bg-gray-50 px-4 py-2 rounded-lg text-sm font-medium</code></td><td>Cancel, Back</td></tr><tr><td>Ghost</td><td><code>text-gray-500 hover:text-gray-700 hover:bg-gray-100 px-3 py-1.5 rounded-lg text-sm</code></td><td>Actions inline</td></tr><tr><td>Destructive</td><td><code>bg-red-600 text-white hover:bg-red-700 px-4 py-2 rounded-lg text-sm font-medium</code></td><td>Delete (avec confirm)</td></tr></tbody></table>
+<p><strong>Largeurs colonnes de table :</strong></p>
+<table><thead><tr><th>Type</th><th>Tailwind</th></tr></thead><tbody><tr><td>Nom / libellé principal</td><td><code>flex-1</code> ou <code>min-w-[200px]</code></td></tr><tr><td>Email, URL</td><td><code>w-[220px]</code></td></tr><tr><td>Badge statut</td><td><code>w-[110px]</code></td></tr><tr><td>Date</td><td><code>w-[130px]</code></td></tr><tr><td>Montant</td><td><code>w-[100px] text-right</code></td></tr><tr><td>Actions</td><td><code>w-[80px] text-right</code></td></tr></tbody></table>
+<h3>App Mobile</h3>
+<pre><code class="lang-html">&lt;div class=&quot;max-w-[393px] mx-auto bg-white min-h-screen flex flex-col font-body&quot;&gt;
+    &lt;!-- Status bar --&gt;
+    &lt;div class=&quot;h-[62px] flex items-center justify-between px-6 text-sm font-semibold shrink-0&quot;
+         style=&quot;font-family:'SF Pro Display','Inter',sans-serif&quot;&gt;
+        &lt;span&gt;9:41&lt;/span&gt;
+        &lt;div class=&quot;flex gap-1.5 items-center&quot;&gt;
+            &lt;i data-lucide=&quot;signal&quot; class=&quot;w-3.5 h-3.5&quot;&gt;&lt;/i&gt;
+            &lt;i data-lucide=&quot;wifi&quot; class=&quot;w-3.5 h-3.5&quot;&gt;&lt;/i&gt;
+            &lt;i data-lucide=&quot;battery&quot; class=&quot;w-3.5 h-3.5&quot;&gt;&lt;/i&gt;
+        &lt;/div&gt;
+    &lt;/div&gt;
+    &lt;!-- Contenu scrollable --&gt;
+    &lt;div class=&quot;flex-1 overflow-auto px-4 pb-28 space-y-5&quot;&gt;&lt;!-- content --&gt;&lt;/div&gt;
+    &lt;!-- Tab bar pill --&gt;
+    &lt;div class=&quot;fixed bottom-0 left-1/2 -translate-x-1/2 w-[393px] px-5 pb-5 pt-2 bg-white&quot;&gt;
+        &lt;nav class=&quot;h-[62px] bg-gray-900 rounded-[36px] border border-gray-800 px-1 flex items-center&quot;&gt;
+            &lt;!-- Actif : bg-indigo-600 rounded-[26px] --&gt;
+            &lt;!-- Inactif : transparent, text-gray-400 --&gt;
+        &lt;/nav&gt;
+    &lt;/div&gt;
+&lt;/div&gt;</code></pre>
+<p>Règles mobiles :</p>
+<ul>
+<li>max 393px (iPhone 15 Pro)</li>
+<li>touch targets ≥ 44px</li>
+<li>padding bottom du contenu = hauteur tab bar + safe area (<code>pb-28</code>)</li>
+<li>Labels tab bar en <code>UPPERCASE tracking-wider text-[10px]</code></li>
+<li>Police status bar : SF Pro Display avec fallback Inter</li>
+</ul>
+<h3>Formulaire</h3>
+<pre><code class="lang-html">&lt;form class=&quot;space-y-5 max-w-lg&quot;&gt;
+    &lt;!-- Double colonne --&gt;
+    &lt;div class=&quot;grid grid-cols-2 gap-4&quot;&gt;
+        &lt;div&gt;
+            &lt;label class=&quot;block text-sm font-medium text-gray-700 mb-1.5&quot;&gt;Prénom&lt;/label&gt;
+            &lt;input type=&quot;text&quot;
+                   class=&quot;w-full rounded-lg border border-gray-300 px-4 py-2.5 text-sm
+                          focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none
+                          placeholder:text-gray-400&quot;
+                   placeholder=&quot;Jean&quot;&gt;
+        &lt;/div&gt;
+        &lt;div&gt;
+            &lt;label class=&quot;block text-sm font-medium text-gray-700 mb-1.5&quot;&gt;Nom&lt;/label&gt;
+            &lt;input type=&quot;text&quot;
+                   class=&quot;w-full rounded-lg border border-gray-300 px-4 py-2.5 text-sm
+                          focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none&quot;
+                   placeholder=&quot;Dupont&quot;&gt;
+        &lt;/div&gt;
+    &lt;/div&gt;
+    &lt;!-- Champ erreur --&gt;
+    &lt;div&gt;
+        &lt;label class=&quot;block text-sm font-medium text-gray-700 mb-1.5&quot;&gt;Email&lt;/label&gt;
+        &lt;input type=&quot;email&quot;
+               class=&quot;w-full rounded-lg border border-red-300 bg-red-50 px-4 py-2.5 text-sm outline-none&quot;
+               value=&quot;jean@&quot;&gt;
+        &lt;p class=&quot;mt-1.5 text-xs text-red-600&quot;&gt;Adresse email invalide.&lt;/p&gt;
+    &lt;/div&gt;
+    &lt;!-- Actions --&gt;
+    &lt;div class=&quot;flex justify-end gap-3 pt-2&quot;&gt;
+        &lt;button type=&quot;button&quot; class=&quot;px-4 py-2.5 rounded-lg border border-gray-300 text-sm text-gray-700 hover:bg-gray-50&quot;&gt;Annuler&lt;/button&gt;
+        &lt;button type=&quot;submit&quot; class=&quot;px-4 py-2.5 rounded-lg bg-indigo-600 text-white text-sm font-medium hover:bg-indigo-700&quot;&gt;Enregistrer&lt;/button&gt;
+    &lt;/div&gt;
+&lt;/form&gt;</code></pre>
+<hr>
+<h2>JS vanilla — snippets copiables</h2>
+<pre><code class="lang-javascript">// Init Lucide (toujours en premier)
+lucide.createIcons();
+
+// Accordéons (FAQ, expandables)
+document.querySelectorAll('[data-accordion]').forEach(btn =&gt; {
+    btn.addEventListener('click', () =&gt; {
+        const content = btn.nextElementSibling;
+        const icon = btn.querySelector('[data-accordion-icon]');
+        content.classList.toggle('hidden');
+        icon?.classList.toggle('rotate-180');
+    });
+});
+
+// Tabs
+document.querySelectorAll('[data-tab]').forEach(tab =&gt; {
+    tab.addEventListener('click', () =&gt; {
+        const target = tab.dataset.tab;
+        document.querySelectorAll('[data-tab]').forEach(t =&gt;
+            t.classList.remove('border-indigo-600', 'text-indigo-600'));
+        tab.classList.add('border-indigo-600', 'text-indigo-600');
+        document.querySelectorAll('[data-tab-content]').forEach(c =&gt; c.classList.add('hidden'));
+        document.querySelector(`[data-tab-content=&quot;${target}&quot;]`)?.classList.remove('hidden');
+    });
+});
+
+// Compteurs animés (KPIs)
+function animateCounter(el, target, duration = 1400) {
+    let start;
+    const step = ts =&gt; {
+        if (!start) start = ts;
+        const p = Math.min((ts - start) / duration, 1);
+        el.textContent = Math.floor(p * target).toLocaleString('fr-FR');
+        if (p &lt; 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+}
+document.querySelectorAll('[data-counter]').forEach(el =&gt;
+    animateCounter(el, parseInt(el.dataset.counter)));
+
+// Animations au scroll
+const obs = new IntersectionObserver(entries =&gt; {
+    entries.forEach(e =&gt; {
+        if (e.isIntersecting) { e.target.classList.add('animate-in'); obs.unobserve(e.target); }
+    });
+}, { threshold: 0.1 });
+document.querySelectorAll('[data-animate]').forEach(el =&gt; obs.observe(el));
+
+// Modal (data-modal-open=&quot;#modal-id&quot; / data-modal-close)
+document.querySelectorAll('[data-modal-open]').forEach(btn =&gt;
+    btn.addEventListener('click', () =&gt;
+        document.querySelector(btn.dataset.modalOpen)?.classList.remove('hidden')));
+document.querySelectorAll('[data-modal-close]').forEach(btn =&gt;
+    btn.addEventListener('click', () =&gt; btn.closest('[data-modal]')?.classList.add('hidden')));
+
+// Menu hamburger mobile
+document.querySelector('[data-toggle-menu]')?.addEventListener('click', () =&gt;
+    document.querySelector('[data-menu]')?.classList.toggle('hidden'));
+
+// Dark/light toggle
+document.querySelector('[data-theme-toggle]')?.addEventListener('click', () =&gt;
+    document.documentElement.classList.toggle('dark'));</code></pre>
+<hr>
+<h2>Garde-fous et anti-patterns</h2>
+<table><thead><tr><th>Anti-pattern</th><th>Correction</th></tr></thead><tbody><tr><td>Fond plat uniforme</td><td>Gradient léger ou texture noise sur les sections héro</td></tr><tr><td>Lorem ipsum</td><td>Contenu réaliste et contextuel — noms, chiffres, descriptions métier</td></tr><tr><td>Même combo typo que la génération précédente</td><td>Piocher dans la table des polices distinctives</td></tr><tr><td>CTA multiples dans le héro</td><td>1 CTA primaire, 1 secondaire optionnel (ghost)</td></tr><tr><td>Colonnes de table sans largeur fixe</td><td>Fixer les colonnes secondaires, laisser la principale en <code>flex-1</code></td></tr><tr><td>JS inline sur attributs <code>onclick=</code></td><td>Sélecteurs <code>data-*</code> + <code>addEventListener</code></td></tr><tr><td>Icônes Lucide sans <code>lucide.createIcons()</code></td><td>Toujours appeler <code>createIcons()</code> en fin de <code>&lt;body&gt;</code></td></tr><tr><td>Tab bar mobile avec &gt; 5 onglets</td><td>Maximum 5 onglets, fusionner les sections secondaires</td></tr><tr><td>Texte sur image de fond</td><td>Overlay gradient ou déplacer le texte à côté</td></tr><tr><td>Focus states absents</td><td>Ajouter <code>focus:ring-2 focus:ring-[accent]</code> sur tous les interactifs</td></tr><tr><td>Breakpoints desktop uniquement</td><td>Toujours sm/md/lg, tester à 375px et 768px</td></tr><tr><td>Fichier avec dépendance npm/bundler</td><td>Tout inline — CDN uniquement, pas de <code>import</code> ES modules</td></tr></tbody></table>
+<hr>
+<h2>Checklist qualité avant livraison</h2>
+<ul>
+<li>[ ] Responsive : 375px (mobile), 768px (tablet), 1280px+ (desktop)</li>
+<li>[ ] Hover + focus sur <strong>tous</strong> les éléments interactifs</li>
+<li>[ ] Contraste WCAG AA (ratio ≥ 4.5:1 texte normal, ≥ 3:1 texte large)</li>
+<li>[ ] Contenu réaliste — zéro lorem ipsum</li>
+<li>[ ] <code>lucide.createIcons()</code> appelé</li>
+<li>[ ] Fichier ouvrable directement (aucune dépendance serveur)</li>
+<li>[ ] Direction artistique bold — typos distinctives, palette engagée</li>
+<li>[ ] Animations scroll (<code>data-animate</code>) et transitions hover présentes</li>
+<li>[ ] Design différent des générations précédentes (typos, layout, couleurs)</li>
+</ul>
+<hr>
+<h2>Livraison</h2>
+<pre><code class="lang-bash"># 1. Écrire le fichier (outil Write)
+# Chemin : ~/Desktop/[nom-projet]-design.html
+
+# 2. Ouvrir dans le navigateur
+open ~/Desktop/[nom-projet]-design.html           # macOS
+start ~/Desktop/[nom-projet]-design.html          # Windows
+
+# 3. Proposer 3 axes d'itération concrets</code></pre>
+</article>
+</main>
+<footer>Fait par <a href="https://github.com/vantaflow" target="_blank">@vantaflow</a> — MIT License</footer>
+<script>
+document.querySelectorAll('.copy-btn').forEach(b=>b.addEventListener('click',()=>{
+  navigator.clipboard.writeText(b.previousElementSibling.textContent).then(()=>{
+    b.textContent='Copié ✓';b.classList.add('ok');
+    setTimeout(()=>{b.textContent='Copier';b.classList.remove('ok')},1800);
+  });
+}));
+</script>
+</body>
+</html>

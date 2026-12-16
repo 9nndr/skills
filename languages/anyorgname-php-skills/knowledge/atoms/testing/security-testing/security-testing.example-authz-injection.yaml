@@ -1,0 +1,83 @@
+atomVersion: 3
+id: testing-security-testing.example-authz-injection
+title: A real security test versus a false-comfort test
+type: example
+canonical: true
+layer: 2
+skill: testing/security-testing
+context: |
+  Testing a "view invoice" endpoint. The good tests assert both the deny path and that
+  a denied body leaks nothing, plus a data-driven injection check; the wrong test only
+  proves the happy path and the request "worked".
+good: |
+  ```php version=8.2
+  it('denies another user and leaks no data', function () {
+      $owner = User::factory()->create();
+      $other = User::factory()->create();
+      $invoice = Invoice::factory()->for($owner)->create(['total' => 4200]);
+
+      // unauthenticated -> 401
+      $this->getJson("/invoices/{$invoice->id}")->assertStatus(401);
+
+      // wrong user -> 403 AND no leak of the amount
+      $this->actingAs($other)
+          ->getJson("/invoices/{$invoice->id}")
+          ->assertStatus(403)
+          ->assertJsonMissing(['total' => 4200]);
+  });
+
+  it('neutralises injection payloads', function (string $payload) {
+      $owner = User::factory()->create();
+
+      $this->actingAs($owner)
+          ->getJson('/invoices?search=' . urlencode($payload))
+          ->assertStatus(200)
+          ->assertJsonCount(0, 'data');   // payload matched nothing, was not executed
+  })->with([
+      "' OR 1=1 --",
+      '<script>alert(1)</script>',
+      '../../etc/passwd',
+  ]);
+  ```
+edge-cases:
+  - title: Assert 429 with Retry-After on rate limit
+    when: An endpoint is rate limited and must return 429
+    code: |
+      ```php version=8.2
+      it('rate limits after the cap', function () {
+          RateLimiter::clear('login|127.0.0.1');
+          foreach (range(1, 6) as $i) {
+              $res = $this->postJson('/login', ['email' => 'a@b.c', 'password' => 'x']);
+          }
+          $res->assertStatus(429)->assertHeader('Retry-After');
+      });
+      ```
+wrong: |
+  ```php version=8.2
+  it('lets a user view an invoice', function () {
+      $user = User::factory()->create();
+      $invoice = Invoice::factory()->for($user)->create();
+
+      // only the happy path — no deny test, no leak check
+      $this->actingAs($user)
+          ->getJson("/invoices/{$invoice->id}")
+          ->assertStatus(200);
+
+      // "injection" test that proves nothing
+      $this->actingAs($user)
+          ->getJson("/invoices?search=' OR 1=1 --")
+          ->assertStatus(200);   // 200 is expected even if injection executed
+  });
+  ```
+why: |
+  The good tests cover the deny path (401 and 403), assert the forbidden body leaks no
+  data, and drive injection from a payload dataset asserting the safe effect (no rows
+  returned), so a broken policy or a raw query fails CI. The wrong test only checks the
+  authorized 200 and asserts a 200 for an injection payload, which passes whether or
+  not the app is vulnerable — false comfort.
+versions:
+  php: ">=8.1"
+tags: [security, authorization, injection, negative-tests, example, input]
+confidence: high
+human-reviewed: true
+compile-target: references/examples.md

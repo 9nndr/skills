@@ -1,0 +1,69 @@
+atomVersion: 3
+id: psr-psr12-coding-style.example-header
+title: Format a class file to PSR-12
+type: example
+canonical: true
+layer: 1
+skill: psr/psr12-coding-style
+context: Writing the header and a small class in conformant PSR-12 style.
+good: |
+  ```php version=8.1
+  <?php
+
+  declare(strict_types=1);
+
+  namespace Acme\Blog;
+
+  use Acme\Blog\Model\Post;
+  use Psr\Log\LoggerInterface;
+
+  final class PostPublisher
+  {
+      public function __construct(private LoggerInterface $logger)
+      {
+      }
+
+      public function publish(Post $post): void
+      {
+          if ($post->isDraft()) {
+              $this->logger->info('publishing');
+          }
+      }
+  }
+  ```
+edge-cases:
+  - title: Grouped conditional wrapping
+    when: A control expression spans multiple lines
+    code: |
+      ```php version=8.1
+      if (
+          $post->isDraft()
+          && $post->hasContent()
+      ) {
+          $post->publish();
+      }
+      ```
+wrong: |
+  ```php version=8.1
+  <?php
+  namespace Acme\Blog;
+  use Acme\Blog\Model\Post; use Psr\Log\LoggerInterface;
+  class PostPublisher {
+      function publish(Post $post) {
+          if($post->isDraft()){
+              $this->logger->info('publishing');
+          }
+      }
+  }
+  ```
+why: |
+  The good file declares strict types, keeps one import per `use` line, opens the class
+  brace on its own line but the control-structure brace on the keyword line, and declares
+  visibility. The wrong file omits `declare(strict_types=1)`, packs two imports on one
+  line, drops visibility, and mis-braces the class, all of which the PSR-12 checker flags.
+versions:
+  php: ">=7.4"
+tags: [psr, psr12, formatting, example, canonical]
+confidence: high
+human-reviewed: true
+compile-target: references/examples.md

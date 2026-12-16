@@ -1,0 +1,20 @@
+atomVersion: 3
+id: opcache.pitfall-preload-restart
+title: Preloaded code only refreshes on an FPM restart
+type: pitfall
+layer: 1
+skill: performance/opcache
+rule: |
+  Preloaded classes are linked into the master process at startup, so editing a
+  preloaded file does nothing until PHP-FPM is fully restarted — an
+  `opcache_reset()` does not reload preload.
+why: Preload runs once at server start; a plain cache reset leaves the old preloaded definitions in memory.
+remediation: |
+  Restart PHP-FPM as part of the deploy when preloaded files change, and preload
+  only stable code that changes at release cadence.
+versions:
+  php: ">=7.4"
+tags: [opcache, preloading, deployment]
+confidence: high
+human-reviewed: true
+compile-target: references/pitfalls.md

@@ -1,0 +1,19 @@
+atomVersion: 3
+id: databases-redis.table-connection-refused
+title: Intermittent connection errors under load
+type: decision-table-row
+layer: 1
+skill: databases/redis
+engine-id: databases-redis-engine
+condition: |
+  The app throws connection refused or timeout errors under load because each
+  request opens a fresh socket and exhausts the server's client limit.
+action: |
+  Use `pconnect()` (or a worker connection pool) to reuse sockets, set sane
+  connect/read timeouts, and raise the server `maxclients` if genuinely needed.
+verify: "`INFO clients` shows a stable connected_clients count and errors disappear under the same load."
+rule: Fix connection exhaustion with persistent connections and sane timeouts.
+tags: [redis, connection-pooling, pconnect, reliability]
+confidence: high
+human-reviewed: true
+compile-target: references/decision-engine.md

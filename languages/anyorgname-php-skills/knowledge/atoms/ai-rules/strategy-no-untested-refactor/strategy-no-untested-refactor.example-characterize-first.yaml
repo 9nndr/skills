@@ -1,0 +1,40 @@
+atomVersion: 3
+id: strategy-no-untested-refactor.example-characterize-first
+title: Characterize before refactoring an untested service
+type: example
+canonical: true
+layer: 1
+skill: ai-rules/strategy-no-untested-refactor
+context: |
+  An untested pricing service is to be refactored for readability with no behavior
+  change intended.
+good: |
+  ```php version=8.2
+  // Step 1: pin current behavior with a characterization test (runs against the
+  // ORIGINAL code and passes before any refactor).
+  public function test_total_matches_current_behavior(): void
+  {
+      $svc = new PricingService();
+      self::assertSame(107.0, $svc->total(100.0, 0.07));
+  }
+  // Step 2: only now refactor internals; re-run this test and confirm it is still green.
+  ```
+wrong: |
+  ```php version=8.2
+  // Refactor the untested service immediately, promising tests "later".
+  // No baseline exists, so a rounding change from 107.0 to 107.01 ships unnoticed.
+  public function total(float $amount, float $rate): float
+  {
+      return round($amount * (1 + $rate), 2); // subtle behavior change, undetected
+  }
+  ```
+why: |
+  The disciplined path writes a characterization test against the original code
+  first, so any behavior drift during the refactor turns the test red. The wrong
+  path refactors blind with no oracle, so a subtle rounding change ships silently.
+versions:
+  php: ">=7.4"
+tags: [strategy, refactor, tests, example, canonical]
+confidence: high
+human-reviewed: true
+compile-target: references/examples.md

@@ -1,0 +1,19 @@
+atomVersion: 3
+id: rest-api.pitfall-401-missing-nonce
+title: Logged-in requests get 401 rest_cookie_invalid_nonce
+type: pitfall
+layer: 2
+skill: wordpress/rest-api
+rule: |
+  A same-origin fetch from a logged-in user fails with 401 and
+  rest_cookie_invalid_nonce even though the user is authenticated.
+why: |
+  Cookie authentication only applies when the request carries a valid `wp_rest`
+  nonce; without the X-WP-Nonce header WordPress treats the caller as anonymous.
+remediation: |
+  Localize the nonce with `wp_create_nonce('wp_rest')` (or wpApiSettings.nonce)
+  and send it in the `X-WP-Nonce` request header.
+tags: [wordpress, rest-api, nonce, authentication, "401"]
+confidence: high
+human-reviewed: true
+compile-target: references/pitfalls.md

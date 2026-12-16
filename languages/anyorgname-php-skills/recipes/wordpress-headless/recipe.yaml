@@ -1,0 +1,43 @@
+recipeVersion: 1
+id: wordpress-headless
+title: Headless WordPress API
+description: >-
+  Expose WordPress as a headless JSON API with custom post types, secure REST routes, JWT
+  auth, and an OpenAPI contract. Use when building a decoupled front end (SPA/mobile) on
+  WordPress.
+license: MIT
+version: "1.0.0"
+status: stable
+review-by: "2027-06-01"
+layer: 2
+metadata:
+  php: ">=7.4"
+  tags: [wordpress, headless, rest, jwt, openapi]
+skills:
+  required:
+    - path: wordpress/plugin-structure
+      role: Plugin scaffold that registers routes and types
+    - path: wordpress/custom-post-types
+      role: Content models exposed over REST
+    - path: wordpress/rest-api
+      role: Custom REST routes with permission callbacks
+    - path: security/jwt-php
+      role: Token auth for API consumers
+    - path: api/openapi
+      role: OpenAPI 3 contract for the headless API
+load-order:
+  - wordpress/plugin-structure
+  - wordpress/custom-post-types
+  - wordpress/rest-api
+  - security/jwt-php
+  - api/openapi
+extends: null
+wiring:
+  - skills: [wordpress/rest-api, security/jwt-php]
+    integration: Protect write routes with JWT; keep read routes public or nonce-gated.
+  - skills: [wordpress/custom-post-types, wordpress/rest-api]
+    integration: Set show_in_rest and register REST fields for each CPT.
+checklist:
+  - Every REST route has a permission_callback
+  - JWT secret in wp-config, not committed
+  - OpenAPI spec matches registered routes

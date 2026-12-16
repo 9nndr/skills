@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>agent-autogen-guide — Manuel d'utilisation | Claude Skills Collection</title>
+<meta name="description" content="Développement d'agents conversationnels avec Microsoft AutoGen. Création de group chats, agents spécialisés et workflows multi-agents avec exécution de code.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0a0a0f;--bg-card:#12121a;--border:#1e1e30;--text:#e4e4ed;--text-muted:#8888a0;--text-dim:#555570;--accent:#7c5cfc;--accent-light:#9b7fff;--green:#34d399;--cyan:#22d3ee}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Inter',-apple-system,sans-serif;background:var(--bg);color:var(--text);line-height:1.7}
+a{color:var(--accent-light)}
+nav{position:sticky;top:0;z-index:50;padding:1rem 2rem;background:rgba(10,10,15,.85);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:1rem}
+.nav-brand{font-weight:800;color:var(--text);text-decoration:none}.nav-brand span{color:var(--accent-light)}
+.nav-links{display:flex;gap:1.5rem;list-style:none;flex-wrap:wrap}
+.nav-links a{color:var(--text-muted);text-decoration:none;font-size:.875rem;font-weight:500}.nav-links a:hover{color:var(--text)}
+main{max-width:880px;margin:0 auto;padding:2.5rem 1.5rem 5rem}
+.badge{display:inline-flex;align-items:center;gap:.4rem;font-size:.78rem;font-weight:600;padding:.25rem .7rem;border-radius:999px;border:1px solid var(--border);background:var(--bg-card);color:var(--text-muted)}
+h1.skill-title{font-size:2.2rem;font-weight:800;margin:.8rem 0 .4rem;font-family:'JetBrains Mono',monospace}
+.lead{color:var(--text-muted);font-size:1.05rem;margin-bottom:1.5rem}
+.panel{background:var(--bg-card);border:1px solid var(--border);border-radius:14px;padding:1.4rem 1.6rem;margin:1.2rem 0}
+.panel h2{font-size:1.05rem;margin-bottom:.8rem;color:var(--accent-light)}
+.triggers{display:flex;flex-wrap:wrap;gap:.5rem}
+.trigger{font-family:'JetBrains Mono',monospace;font-size:.78rem;padding:.3rem .65rem;border-radius:8px;background:rgba(124,92,252,.12);border:1px solid rgba(124,92,252,.3);color:var(--accent-light)}
+.invoke{font-family:'JetBrains Mono',monospace;background:#0d0d14;border:1px solid var(--border);border-radius:10px;padding:.8rem 1rem;color:var(--green);font-size:.9rem;overflow-x:auto}
+article.manual{margin-top:2.5rem}
+article.manual h1{font-size:1.7rem;margin:2rem 0 1rem;padding-bottom:.5rem;border-bottom:1px solid var(--border)}
+article.manual h2{font-size:1.35rem;margin:2rem 0 .8rem;color:var(--accent-light)}
+article.manual h3{font-size:1.1rem;margin:1.5rem 0 .6rem}
+article.manual p{margin:.8rem 0;color:var(--text)}
+article.manual ul,article.manual ol{margin:.8rem 0 .8rem 1.5rem}
+article.manual li{margin:.3rem 0}
+article.manual code{font-family:'JetBrains Mono',monospace;font-size:.85em;background:rgba(124,92,252,.12);padding:.15em .4em;border-radius:5px;color:var(--accent-light)}
+article.manual pre{background:#0d0d14;border:1px solid var(--border);border-radius:12px;padding:1.1rem 1.3rem;overflow-x:auto;margin:1rem 0}
+article.manual pre code{background:none;padding:0;color:#c8c8d8;font-size:.83rem;line-height:1.6}
+article.manual table{width:100%;border-collapse:collapse;margin:1rem 0;font-size:.9rem}
+article.manual th,article.manual td{border:1px solid var(--border);padding:.5rem .8rem;text-align:left}
+article.manual th{background:var(--bg-card);color:var(--accent-light)}
+article.manual blockquote{border-left:3px solid var(--accent);padding:.4rem 1rem;margin:1rem 0;color:var(--text-muted);background:var(--bg-card);border-radius:0 10px 10px 0}
+article.manual hr{border:none;border-top:1px solid var(--border);margin:2rem 0}
+footer{border-top:1px solid var(--border);padding:2rem;text-align:center;color:var(--text-dim);font-size:.85rem}
+/* catalogue */
+.search{width:100%;padding:.9rem 1.2rem;border-radius:12px;border:1px solid var(--border);background:var(--bg-card);color:var(--text);font-size:1rem;margin:1.5rem 0;outline:none}
+.search:focus{border-color:var(--accent)}
+.cat-section{margin:2.2rem 0}
+.cat-title{font-size:1.2rem;font-weight:700;margin-bottom:1rem;display:flex;align-items:center;gap:.5rem}
+.cat-count{font-size:.78rem;color:var(--text-dim);font-weight:500}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:.8rem}
+.card{display:block;background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:1rem 1.1rem;text-decoration:none;transition:all .15s}
+.card:hover{border-color:var(--accent);transform:translateY(-2px)}
+.card .name{font-family:'JetBrains Mono',monospace;font-size:.88rem;font-weight:600;color:var(--text);margin-bottom:.3rem}
+.card .desc{font-size:.8rem;color:var(--text-muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.hidden{display:none}
+/* copy blocks */
+.cmd-block{position:relative;margin:.6rem 0}
+.cmd-block .invoke{padding-right:5.2rem;white-space:pre-wrap;word-break:break-all}
+.cmd-label{font-size:.72rem;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--text-dim);margin-bottom:.3rem}
+.copy-btn{position:absolute;top:.5rem;right:.5rem;background:var(--bg-card);border:1px solid var(--border);color:var(--text-muted);font-size:.72rem;font-weight:600;padding:.3rem .7rem;border-radius:7px;cursor:pointer;font-family:'Inter',sans-serif;transition:all .15s}
+.copy-btn:hover{border-color:var(--accent);color:var(--text)}
+.copy-btn.ok{border-color:var(--green);color:var(--green)}
+</style>
+</head>
+<body>
+<nav><a class="nav-brand" href="../index.html">Claude <span>Skills</span></a><ul class="nav-links"><li><a href="./index.html">Manuels</a></li><li><a href="./usecases.html">Cas d'usage</a></li><li><a href="../index.html">Accueil</a></li><li><a href="https://github.com/vantaflow/claude-skills-collection" target="_blank">GitHub</a></li></ul></nav>
+<main>
+<span class="badge">🤖 Agents IA</span>
+<h1 class="skill-title">agent-autogen-guide</h1>
+<p class="lead">Développement d'agents conversationnels avec Microsoft AutoGen. Création de group chats, agents spécialisés et workflows multi-agents avec exécution de code.</p>
+
+
+
+<div class="panel">
+<h2>⚡ Installation &amp; lancement en 1 commande</h2>
+<p style="color:var(--text-muted);font-size:.9rem;margin-bottom:.8rem">Copiez-collez dans votre terminal : le skill s'installe dans <code style="font-family:'JetBrains Mono',monospace;font-size:.82em">~/.claude/skills</code> et Claude Code se lance directement dessus.</p>
+<div class="cmd-label">macOS / Linux</div>
+<div class="cmd-block"><div class="invoke">curl -fsSL https://raw.githubusercontent.com/vantaflow/claude-skills-collection/main/install.sh | sh -s -- agent-autogen-guide --launch</div><button class="copy-btn">Copier</button></div>
+<div class="cmd-label" style="margin-top:.8rem">Windows (PowerShell)</div>
+<div class="cmd-block"><div class="invoke">iex &quot;&amp; { $(iwr -useb https://raw.githubusercontent.com/vantaflow/claude-skills-collection/main/install.ps1) } agent-autogen-guide -Launch&quot;</div><button class="copy-btn">Copier</button></div>
+</div>
+
+<div class="panel">
+<h2>🚀 Déjà installé ?</h2>
+<div class="cmd-block"><div class="invoke">claude &quot;/agent-autogen-guide&quot;</div><button class="copy-btn">Copier</button></div>
+<p style="margin-top:.8rem;color:var(--text-muted);font-size:.9rem">Ou tapez <code style="font-family:'JetBrains Mono',monospace;font-size:.82em">/agent-autogen-guide</code> dans une session Claude Code, ou décrivez simplement votre besoin — le skill se déclenche automatiquement via le <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/agent-skills/skill-router">skill-router</a>.</p>
+</div>
+
+<div class="panel"><h2>🔑 Déclencheurs automatiques</h2><p style="color:var(--text-muted);font-size:.9rem;margin-bottom:.8rem">Le skill s'active automatiquement quand votre demande contient :</p><div class="triggers"><span class="trigger">AutoGen</span><span class="trigger">Microsoft AutoGen</span><span class="trigger">autogen agent</span><span class="trigger">group chat agent</span><span class="trigger">ConversableAgent</span><span class="trigger">AssistantAgent</span><span class="trigger">UserProxyAgent</span><span class="trigger">coding agent</span><span class="trigger">agents qui conversent</span><span class="trigger">AutoGen agents</span><span class="trigger">group chat agents</span><span class="trigger">conversable agent</span></div></div>
+
+<div class="panel">
+<h2>📦 Installation manuelle</h2>
+<div class="cmd-block"><div class="invoke">git clone https://github.com/vantaflow/claude-skills-collection.git
+cp -r claude-skills-collection/skills/agent-autogen-guide ~/.claude/skills/</div><button class="copy-btn">Copier</button></div>
+<p style="margin-top:.8rem;color:var(--text-muted);font-size:.9rem">Payload du plugin : <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/skills/agent-autogen-guide" target="_blank">skills/agent-autogen-guide</a> · source éditable : <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/agent-skills/autogen-guide" target="_blank">agent-skills/autogen-guide</a></p>
+</div>
+
+<article class="manual">
+<h1 style="margin-top:2.5rem">📖 Manuel</h1>
+<h1>AutoGen Guide — Agents Conversationnels Microsoft</h1>
+<h2>Quand utiliser AutoGen</h2>
+<table><thead><tr><th>Cas d'usage</th><th>AutoGen adapté ?</th></tr></thead><tbody><tr><td>Résolution itérative de code (écrire → tester → corriger)</td><td>Oui — c'est le point fort</td></tr><tr><td>Workflow multi-agents avec rôles spécialisés (PM, Dev, Reviewer)</td><td>Oui</td></tr><tr><td>Pipeline linéaire simple sans feedback loop</td><td>Non — préférer LangChain Chains ou CrewAI</td></tr><tr><td>RAG statique sans agent qui décide</td><td>Non — préférer LlamaIndex</td></tr><tr><td>Orchestration déterministe sans LLM entre les étapes</td><td>Non — préférer Temporal ou Prefect</td></tr></tbody></table>
+<p><strong>Critère de décision clé :</strong> AutoGen brille quand les agents doivent <em>débattre, itérer et se corriger mutuellement</em>. Si le flow est linéaire et prévisible, c'est sur-dimensionné.</p>
+<hr>
+<h2>Workflow en étapes</h2>
+<h3>1. Installation</h3>
+<pre><code class="lang-bash"># AutoGen v0.2 stable (API historique, la plus documentée)
+pip install pyautogen==0.2.38
+
+# AutoGen v0.4+ (nouvelle API agentchat — recommandée pour nouveaux projets 2026)
+pip install autogen-agentchat autogen-ext[openai,docker]
+
+# Interface no-code AutoGen Studio
+pip install autogenstudio</code></pre>
+<p>Vérifier : <code>python -c &quot;import autogen; print(autogen.__version__)&quot;</code></p>
+<hr>
+<h3>2. Configuration du LLM</h3>
+<pre><code class="lang-python">import os
+
+# Option 1 : dict inline
+config_list = [
+    {&quot;model&quot;: &quot;gpt-4o&quot;,      &quot;api_key&quot;: os.environ[&quot;OPENAI_API_KEY&quot;]},
+    {&quot;model&quot;: &quot;gpt-4o-mini&quot;, &quot;api_key&quot;: os.environ[&quot;OPENAI_API_KEY&quot;]},  # fallback
+]
+
+# Option 2 : depuis fichier JSON (recommandé pour multi-env)
+# config_list = autogen.config_list_from_json(&quot;OAI_CONFIG_LIST&quot;)
+
+llm_config = {
+    &quot;config_list&quot;: config_list,
+    &quot;temperature&quot;: 0,
+    &quot;cache_seed&quot;: None,  # None en prod, un entier (42) en dev pour reproductibilité
+    &quot;timeout&quot;: 120,
+}</code></pre>
+<p><strong>Azure OpenAI :</strong></p>
+<pre><code class="lang-python">config_list = [{
+    &quot;model&quot;: &quot;gpt-4o&quot;,
+    &quot;api_type&quot;: &quot;azure&quot;,
+    &quot;api_key&quot;: os.environ[&quot;AZURE_OPENAI_KEY&quot;],
+    &quot;base_url&quot;: &quot;https://&lt;resource&gt;.openai.azure.com/&quot;,
+    &quot;api_version&quot;: &quot;2024-08-01-preview&quot;,
+}]</code></pre>
+<hr>
+<h3>3. Agents de base — choisir le bon type</h3>
+<table><thead><tr><th>Type</th><th>LLM</th><th>Exécute du code</th><th>Usage typique</th></tr></thead><tbody><tr><td><code>AssistantAgent</code></td><td>Oui</td><td>Non</td><td>Génération de code, raisonnement, synthèse</td></tr><tr><td><code>UserProxyAgent</code></td><td>Optionnel</td><td>Oui</td><td>Exécution de code, point d'entrée humain</td></tr><tr><td><code>ConversableAgent</code></td><td>Configurable</td><td>Configurable</td><td>Classe de base — hériter pour cas custom</td></tr></tbody></table>
+<pre><code class="lang-python">import autogen
+
+assistant = autogen.AssistantAgent(
+    name=&quot;assistant&quot;,
+    system_message=(
+        &quot;Expert Python. Écris du code pour résoudre le problème. &quot;
+        &quot;Vérifie les résultats. Dis TERMINATE quand terminé.&quot;
+    ),
+    llm_config=llm_config,
+)
+
+user_proxy = autogen.UserProxyAgent(
+    name=&quot;user_proxy&quot;,
+    human_input_mode=&quot;NEVER&quot;,             # &quot;ALWAYS&quot; | &quot;NEVER&quot; | &quot;TERMINATE&quot;
+    max_consecutive_auto_reply=10,        # filet de sécurité anti-boucle
+    is_termination_msg=lambda x: x.get(&quot;content&quot;, &quot;&quot;).rstrip().endswith(&quot;TERMINATE&quot;),
+    code_execution_config=False,          # désactivé ici, voir étape 4 pour l'activer
+)</code></pre>
+<hr>
+<h3>4. Exécution de code — choisir l'executor</h3>
+<pre><code class="lang-python">from autogen.coding import LocalCommandLineCodeExecutor, DockerCommandLineCodeExecutor
+
+# DEV uniquement — risque sécurité (exécution arbitraire sur la machine hôte)
+executor_dev = LocalCommandLineCodeExecutor(
+    work_dir=&quot;./workspace&quot;,
+    timeout=60,
+)
+
+# PRODUCTION — exécution isolée dans un container Docker
+executor_prod = DockerCommandLineCodeExecutor(
+    image=&quot;python:3.12-slim&quot;,
+    work_dir=&quot;./workspace&quot;,
+    timeout=120,
+)
+
+# Injecter dans UserProxyAgent
+user_proxy = autogen.UserProxyAgent(
+    name=&quot;user_proxy&quot;,
+    human_input_mode=&quot;NEVER&quot;,
+    code_execution_config={&quot;executor&quot;: executor_prod},
+)</code></pre>
+<hr>
+<h3>5. Group Chat — plusieurs agents qui collaborent</h3>
+<pre><code class="lang-python">groupchat = autogen.GroupChat(
+    agents=[user_proxy, agent_a, agent_b, agent_c],
+    messages=[],
+    max_round=20,
+    speaker_selection_method=&quot;auto&quot;,  # LLM choisit le prochain speaker
+    # Optionnel : contraindre les transitions pour un flow déterministe
+    allowed_or_disallowed_speaker_transitions={
+        user_proxy:  [agent_a],
+        agent_a:     [agent_b],
+        agent_b:     [agent_c, agent_a],
+        agent_c:     [agent_a, user_proxy],
+    },
+    speaker_transitions_type=&quot;allowed&quot;,
+)
+
+manager = autogen.GroupChatManager(
+    groupchat=groupchat,
+    llm_config=llm_config,  # le manager a besoin de son propre LLM pour choisir le speaker
+)
+
+user_proxy.initiate_chat(manager, message=&quot;Construis une API REST sécurisée FastAPI...&quot;)</code></pre>
+<p><strong><code>speaker_selection_method</code> :</strong></p>
+<ul>
+<li><code>&quot;auto&quot;</code> — LLM choisit (flexible, coûteux en tokens)</li>
+<li><code>&quot;round_robin&quot;</code> — tour à tour (déterministe, prévisible)</li>
+<li><code>&quot;random&quot;</code> — aléatoire (rarement utile)</li>
+<li><code>lambda agents, msgs, groupchat: agents[idx]</code> — fonction custom</li>
+</ul>
+<hr>
+<h3>6. Tool use (function calling)</h3>
+<pre><code class="lang-python">from autogen import register_function
+
+def search_docs(query: str, top_k: int = 5) -&gt; list[dict]:
+    &quot;&quot;&quot;Recherche dans la base de docs interne.&quot;&quot;&quot;
+    # ... logique de recherche
+    return [{&quot;title&quot;: &quot;...&quot;, &quot;content&quot;: &quot;...&quot;}]
+
+register_function(
+    search_docs,
+    caller=assistant,     # agent LLM qui décide d'appeler l'outil
+    executor=user_proxy,  # agent qui exécute réellement la fonction
+    name=&quot;search_docs&quot;,
+    description=&quot;Recherche des documents internes par requête sémantique.&quot;,
+)</code></pre>
+<hr>
+<h3>7. Nested chats — sous-conversations encapsulées</h3>
+<pre><code class="lang-python"># Un agent peut déléguer une sous-tâche à une autre paire d'agents
+# et récupérer le résultat comme un seul message dans la conversation principale
+
+assistant.register_nested_chats(
+    [
+        {
+            &quot;recipient&quot;: critic_agent,
+            &quot;message&quot;: lambda recipient, messages, sender, config: (
+                f&quot;Critique ce code :\n{messages[-1]['content']}&quot;
+            ),
+            &quot;max_turns&quot;: 3,
+            &quot;summary_method&quot;: &quot;last_msg&quot;,
+        }
+    ],
+    trigger=user_proxy,  # déclenché quand user_proxy envoie un message à assistant
+)</code></pre>
+<hr>
+<h3>8. AutoGen v0.4+ — nouvelle API agentchat</h3>
+<pre><code class="lang-python">from autogen_agentchat.agents import AssistantAgent, UserProxyAgent
+from autogen_agentchat.teams import RoundRobinGroupChat, SelectorGroupChat
+from autogen_ext.models.openai import OpenAIChatCompletionClient
+import asyncio
+
+model_client = OpenAIChatCompletionClient(model=&quot;gpt-4o&quot;)
+
+writer = AssistantAgent(&quot;writer&quot;, model_client=model_client,
+    system_message=&quot;Tu rédiges du contenu clair et concis.&quot;)
+reviewer = AssistantAgent(&quot;reviewer&quot;, model_client=model_client,
+    system_message=&quot;Tu révises et corriges le texte. Dis APPROVE si c'est bon.&quot;)
+
+team = RoundRobinGroupChat([writer, reviewer], max_turns=6)
+
+async def main():
+    result = await team.run(task=&quot;Rédige un README pour une librairie Python de cache Redis.&quot;)
+    print(result.messages[-1].content)
+
+asyncio.run(main())</code></pre>
+<hr>
+<h2>Exemple complet — Coding Agent</h2>
+<pre><code class="lang-python">import os
+import autogen
+from autogen.coding import DockerCommandLineCodeExecutor
+
+config_list = [{&quot;model&quot;: &quot;gpt-4o&quot;, &quot;api_key&quot;: os.environ[&quot;OPENAI_API_KEY&quot;]}]
+llm_config = {&quot;config_list&quot;: config_list, &quot;temperature&quot;: 0, &quot;cache_seed&quot;: None}
+
+assistant = autogen.AssistantAgent(
+    name=&quot;assistant&quot;,
+    system_message=(
+        &quot;Expert Python. Pour chaque problème : écris le code, &quot;
+        &quot;analyse les erreurs d'exécution et corrige. &quot;
+        &quot;Dis TERMINATE uniquement quand le résultat est vérifié.&quot;
+    ),
+    llm_config=llm_config,
+)
+
+user_proxy = autogen.UserProxyAgent(
+    name=&quot;user_proxy&quot;,
+    human_input_mode=&quot;NEVER&quot;,
+    max_consecutive_auto_reply=12,
+    is_termination_msg=lambda x: x.get(&quot;content&quot;, &quot;&quot;).rstrip().endswith(&quot;TERMINATE&quot;),
+    code_execution_config={
+        &quot;executor&quot;: DockerCommandLineCodeExecutor(
+            image=&quot;python:3.12-slim&quot;,
+            work_dir=&quot;./workspace&quot;,
+            timeout=90,
+        )
+    },
+)
+
+if __name__ == &quot;__main__&quot;:
+    result = user_proxy.initiate_chat(
+        assistant,
+        message=(
+            &quot;Télécharge les données AAPL via yfinance pour les 30 derniers jours, &quot;
+            &quot;calcule la moyenne mobile 7j et 21j, trace le graphique avec matplotlib, &quot;
+            &quot;sauvegarde en PNG et affiche le chemin du fichier.&quot;
+        ),
+    )</code></pre>
+<hr>
+<h2>Garde-fous et anti-patterns</h2>
+<h3>Pièges fréquents</h3>
+<table><thead><tr><th>Piège</th><th>Symptôme</th><th>Correctif</th></tr></thead><tbody><tr><td>Pas de <code>is_termination_msg</code></td><td>Boucle infinie, coûts explosifs</td><td>Toujours définir la lambda + mot-clé dans le <code>system_message</code></td></tr><tr><td><code>cache_seed</code> non-nul en prod</td><td>Réponses figées, résultats obsolètes</td><td><code>cache_seed=None</code> en production</td></tr><tr><td><code>LocalCommandLineCodeExecutor</code> en prod</td><td>Exécution arbitraire sur le serveur</td><td><code>DockerCommandLineCodeExecutor</code> obligatoire</td></tr><tr><td><code>max_round</code> trop élevé</td><td>Conversations qui dérivent, tokens gaspillés</td><td>Commencer à 10-15, augmenter au besoin</td></tr><tr><td><code>system_message</code> vagues</td><td>Agents qui s'interrompent, responsabilités floues</td><td>1 rôle = 1 agent, instructions précises sur quand intervenir</td></tr><tr><td>Trop d'agents dans le GroupChat</td><td>Sélection de speaker chaotique, latence</td><td>≤5 agents par GroupChat, décomposer en sous-groupes si nécessaire</td></tr><tr><td>Oublier le LLM du GroupChatManager</td><td><code>AttributeError</code> ou sélection impossible</td><td><code>GroupChatManager</code> a toujours son propre <code>llm_config</code></td></tr></tbody></table>
+<h3>Anti-patterns à éviter</h3>
+<ul>
+<li><strong>Ne pas mettre un agent LLM pour chaque micro-tâche</strong> : si une tâche est déterministe (appel API, requête SQL), utiliser un tool ou une fonction Python, pas un agent entier.</li>
+<li><strong>Ne pas ignorer <code>chat_result.cost</code></strong> : surveiller le coût total via <code>result.cost</code> après chaque <code>initiate_chat</code>.</li>
+<li><strong>Ne pas mixer v0.2 et v0.4 dans le même projet</strong> : les deux API sont incompatibles, choisir l'une ou l'autre.</li>
+<li><strong>Ne pas exposer <code>LocalCommandLineCodeExecutor</code> via une API web publique</strong> : injection de commandes garantie.</li>
+</ul>
+<h3>Bonnes pratiques 2026</h3>
+<ul>
+<li>Utiliser <strong>AutoGen v0.4+</strong> pour les nouveaux projets (API async, meilleure testabilité, support Swarm).</li>
+<li>Activer <strong>OpenTelemetry</strong> pour tracer les conversations en production : <code>autogen.runtime_logging.start(logger_type=&quot;file&quot;, config={&quot;filename&quot;: &quot;run.log&quot;})</code>.</li>
+<li>Tester les agents en isolation avant le GroupChat : <code>agent.generate_reply(messages=[{&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: &quot;...&quot;}])</code>.</li>
+<li>Définir des <strong>timeouts réseau</strong> dans <code>llm_config</code> (<code>&quot;timeout&quot;: 60</code>) pour éviter les blocages silencieux.</li>
+<li>Utiliser <strong><code>summary_method=&quot;reflection_with_llm&quot;</code></strong> sur <code>initiate_chat</code> pour obtenir un résumé exploitable de la conversation.</li>
+</ul>
+</article>
+</main>
+<footer>Fait par <a href="https://github.com/vantaflow" target="_blank">@vantaflow</a> — MIT License</footer>
+<script>
+document.querySelectorAll('.copy-btn').forEach(b=>b.addEventListener('click',()=>{
+  navigator.clipboard.writeText(b.previousElementSibling.textContent).then(()=>{
+    b.textContent='Copié ✓';b.classList.add('ok');
+    setTimeout(()=>{b.textContent='Copier';b.classList.remove('ok')},1800);
+  });
+}));
+</script>
+</body>
+</html>

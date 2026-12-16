@@ -1,0 +1,19 @@
+atomVersion: 3
+id: connection-pooling.antipattern-connect-per-query
+title: Opening a new connection per query or per function
+type: anti-pattern
+layer: 1
+skill: databases/connection-pooling
+rule: |
+  Do not `new PDO(...)` inside a helper that runs on every query; each call pays a
+  full handshake and auth, and connections pile up.
+why: Connecting per query multiplies latency and connection count, the exact cost pooling exists to remove.
+remediation: |
+  Create one connection per request (or check out from a pool), inject it, and
+  reuse it for all queries in that request.
+versions:
+  php: ">=7.4"
+tags: [connection-pooling, anti-pattern, performance]
+confidence: high
+human-reviewed: true
+compile-target: references/anti-patterns.md

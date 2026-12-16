@@ -1,0 +1,49 @@
+atomVersion: 3
+id: laravel-vite.example-blade-directive
+title: Load Vite bundles through the @vite directive
+type: example
+canonical: true
+layer: 1
+skill: laravel/vite
+context: A Laravel Blade layout must load the app CSS and JS bundle in both development (HMR) and production (hashed manifest).
+good: |
+  ```blade version=8.x
+  {{-- vite.config.js declares:
+       laravel({ input: ['resources/css/app.css', 'resources/js/app.js'], refresh: true }) --}}
+  <head>
+      @vite(['resources/css/app.css', 'resources/js/app.js'])
+  </head>
+  ```
+edge-cases:
+  - title: Per-page entry point
+    when: A single page needs its own bundle in addition to the shared app entry
+    code: |
+      ```blade version=8.x
+      @vite(['resources/js/app.js', 'resources/js/dashboard.js'])
+      ```
+  - title: Static asset URL outside an entry point
+    when: A raw image or font under resources/ must be referenced with the current hash
+    code: |
+      ```php version=8.x
+      <img src="{{ Vite::asset('resources/images/logo.png') }}" alt="Logo">
+      ```
+wrong: |
+  ```blade version=8.x
+  {{-- Hardcoded, unhashed tag: breaks HMR in dev and cache-busting in production --}}
+  <head>
+      <link rel="stylesheet" href="/build/assets/app.css">
+      <script src="/build/assets/app.js"></script>
+  </head>
+  ```
+why: |
+  The @vite directive resolves dev-server URLs during `npm run dev` and manifest-hashed
+  URLs after `npm run build`, so one template works in both modes. A hardcoded tag cannot
+  switch to the dev server and points at a filename whose hash changes every build, so it
+  404s after the next production build.
+versions:
+  framework:
+    laravel: ">=10.0"
+tags: [vite, example, canonical, blade, directive]
+confidence: high
+human-reviewed: true
+compile-target: references/examples.md

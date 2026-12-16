@@ -1,0 +1,17 @@
+atomVersion: 3
+id: psr-psr7-http-messages.pitfall-superglobal-bypass
+title: Reaching around the request into superglobals
+type: pitfall
+layer: 1
+skill: psr/psr7-http-messages
+rule: Reading `$_GET` or `$_POST` directly inside a PSR-7 handler bypasses the immutable request and any middleware that modified it.
+why: |
+  Middleware may have sanitized, replaced, or added attributes to the request, so raw
+  superglobals can carry stale or unsanitized values that skip the pipeline.
+remediation: Read all input from the injected `ServerRequestInterface` so middleware transformations are honored.
+versions:
+  php: ">=7.4"
+tags: [psr, psr7, superglobal, input, http]
+confidence: high
+human-reviewed: true
+compile-target: references/pitfalls.md

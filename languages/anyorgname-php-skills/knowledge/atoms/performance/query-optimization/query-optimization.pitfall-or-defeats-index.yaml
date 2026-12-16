@@ -1,0 +1,19 @@
+atomVersion: 3
+id: query-optimization.pitfall-or-defeats-index
+title: OR across different columns can defeat the index
+type: pitfall
+layer: 1
+skill: performance/query-optimization
+rule: |
+  A predicate like `WHERE email = ? OR phone = ?` often cannot use a single index
+  and falls back to a full scan, even when both columns are individually indexed.
+why: One index cannot satisfy an OR that spans two different columns, so the optimizer may scan the whole table.
+remediation: |
+  Rewrite as a `UNION` of two indexed single-column queries, or add an index the
+  optimizer can use via index merge, and confirm with EXPLAIN.
+versions:
+  php: ">=7.4"
+tags: [query-optimization, index, or-predicate, performance, sql]
+confidence: medium
+human-reviewed: true
+compile-target: references/pitfalls.md

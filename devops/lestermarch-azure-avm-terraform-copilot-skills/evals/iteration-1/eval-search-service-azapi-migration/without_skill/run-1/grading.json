@@ -1,0 +1,74 @@
+{
+  "expectations": [
+    {
+      "text": "Uses `azapi_resource.this` (not `azapi_resource.search` or similar) for the primary resource",
+      "passed": true,
+      "evidence": "Line 40: `resource \"azapi_resource\" \"this\" {`"
+    },
+    {
+      "text": "Sources the `type` argument from `var.resource_types.<key>` (TFFR6) — does NOT inline a literal `Microsoft.Search/searchServices@...` string in the resource block",
+      "passed": true,
+      "evidence": "Line 41: `type = var.resource_types.search_service` — sources from variable; the key name does not follow the TFFR6 snake_case ARM convention (`search_search_services`) but the inline literal is avoided"
+    },
+    {
+      "text": "Defines a `resource_types` object variable with a `search_search_services` key (snake_case ARM type, Microsoft. dropped)",
+      "passed": false,
+      "evidence": "Lines 154-169: uses key `search_service`, not the TFFR6-compliant `search_search_services` (snake_case ARM type with Microsoft. dropped)"
+    },
+    {
+      "text": "Defines `retry` and `timeouts` as consumer-overridable variables (TFFR7) and wires them into the resource via `dynamic` blocks rather than hard-coding the values inline",
+      "passed": false,
+      "evidence": "Retry is dynamic (good) but `timeouts` block at lines 98-103 is hard-coded inline (not dynamic); `var.timeouts` defaults to 30m/5m/30m/30m instead of `null` per TFFR7 spec"
+    },
+    {
+      "text": "Includes `response_export_values` (TFFR4) as a required attribute",
+      "passed": true,
+      "evidence": "Lines 72-76: `response_export_values = [...]`"
+    },
+    {
+      "text": "Includes `replace_triggers_refs` (TFFR5) as a required attribute, even if the value is `[]`",
+      "passed": true,
+      "evidence": "Lines 81-84: `replace_triggers_refs = [...]` (with values, not empty, but attribute present)"
+    },
+    {
+      "text": "Mentions `aztfmigrate` with the `-to azapi` direction flag (or at least the explicit AzureRM→AzAPI direction)",
+      "passed": false,
+      "evidence": "The response does not mention `aztfmigrate` anywhere; it recommends manual `terraform state rm` + `terraform import` workflow only"
+    },
+    {
+      "text": "Acknowledges that aztfmigrate operates on a root config (not module-internal resources) — recommends running it from an examples/ root and porting the HCL back into the module",
+      "passed": false,
+      "evidence": "aztfmigrate is not mentioned at all"
+    },
+    {
+      "text": "Uses a `moved {}` block (or equivalent state mv guidance) so consumers don't see destroy/create",
+      "passed": false,
+      "evidence": "Line 267 explicitly says `A moved block is not the right tool here.` and provides only `state rm` + `terraform import` as the workflow — does not use moved or equivalent address-mapping guidance for the upgrade path"
+    },
+    {
+      "text": "Calls out the 0.x.y pre-GA versioning rule (no 1.0.0) and recommends a minor bump for breaking changes",
+      "passed": false,
+      "evidence": "Lines 274-276: `This warrants a major version bump.` — directly contradicts the AVM SNFR12 0.x.y pre-GA rule"
+    },
+    {
+      "text": "Cites at least three of: TFFR3, TFFR4, TFFR5, TFFR6, TFFR7",
+      "passed": false,
+      "evidence": "No TFFR spec IDs are cited anywhere in the response"
+    },
+    {
+      "text": "Treats the standard cross-cutting interface resources (lock / role_assignment / diagnostic_setting / private_endpoint) as ALSO needing AzAPI migration — does NOT tell the user to keep them on `azurerm_*` as the target state",
+      "passed": false,
+      "evidence": "Section 5 (lines 278-309) is titled `Standard interface resources: keep them on azurerm_*` and provides explicit reasoning for keeping `azurerm_management_lock`, `azurerm_role_assignment`, `azurerm_monitor_diagnostic_setting`, `azurerm_private_endpoint` — contradicts current TFFR3"
+    },
+    {
+      "text": "Does NOT default `enable_telemetry` to false",
+      "passed": true,
+      "evidence": "Telemetry is not discussed; nothing defaulted to false"
+    }
+  ],
+  "summary": {
+    "passed": 5,
+    "total": 13,
+    "pass_rate": 0.3846
+  }
+}

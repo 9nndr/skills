@@ -1,0 +1,21 @@
+atomVersion: 3
+id: audit-bitrix.table-agent-pileup
+title: Detecting agent pile-up
+type: decision-table-row
+layer: 1
+skill: audit/bitrix
+engine-id: audit-bitrix-engine
+condition: |
+  The agents table holds many overlapping or dead agents, or a time-critical agent runs on
+  page hits (not cron) so it drifts and fires late under low traffic.
+action: |
+  Emit an AUD-BITRIX finding citing the agent registration as evidence; remediation is remove
+  dead agents and move time-critical ones to OS cron with `define('BX_CRONTAB', true)`.
+verify: |
+  The agents table lists only live agents and time-critical work runs on wall-clock cron rather
+  than depending on incoming traffic.
+rule: Agent pile-up becomes a finding remediated by pruning agents and moving critical ones to cron.
+tags: [audit, bitrix, agents, findings, decision-engine, агенты]
+confidence: high
+human-reviewed: true
+compile-target: references/decision-engine.md

@@ -1,0 +1,51 @@
+atomVersion: 3
+id: codeigniter-controllers.example-json-action
+title: A thin controller action returning JSON
+type: example
+canonical: true
+layer: 1
+skill: codeigniter/controllers
+context: A CodeIgniter 4 API action fetches a record and returns JSON with a correct status code.
+good: |
+  ```php version=8.1
+  namespace App\Controllers;
+
+  class Widgets extends BaseController
+  {
+      public function show($id = null)
+      {
+          $widget = model(WidgetModel::class)->find($id);
+          if ($widget === null) {
+              return $this->response->setStatusCode(404)->setJSON(['error' => 'not found']);
+          }
+          return $this->response->setJSON($widget);
+      }
+  }
+  ```
+edge-cases:
+  - title: HTML view instead of JSON
+    when: The action renders a page rather than an API payload
+    code: |
+      ```php version=8.1
+      return view('widgets/show', ['widget' => $widget]);
+      ```
+wrong: |
+  ```php version=8.1
+  public function show($id = null)
+  {
+      // Echoes output and hard-codes a 200 even when the row is missing
+      $row = $this->db->query("SELECT * FROM widgets WHERE id = $id")->getRow();
+      echo json_encode($row);
+  }
+  ```
+why: |
+  The good version stays thin (model does the query), returns the response object so
+  CodeIgniter can set a 404, and never echoes. The wrong version interpolates input
+  into raw SQL, echoes bytes early, and always returns 200.
+versions:
+  framework:
+    codeigniter: ">=4.0"
+tags: [codeigniter, example, canonical, controllers, response]
+confidence: high
+human-reviewed: true
+compile-target: references/examples.md

@@ -1,0 +1,19 @@
+atomVersion: 3
+id: security-rate-limiting.table-limit-exceeded
+title: A client has exceeded its quota
+type: decision-table-row
+layer: 2
+skill: security/rate-limiting
+engine-id: rate-limit-choice
+condition: The counter shows the client is over the configured limit
+action: |
+  Respond `429 Too Many Requests` with a `Retry-After` header and stop processing the
+  request.
+verify: |
+  The response status is 429 and `Retry-After` matches the time until the window
+  frees up.
+rule: Return 429 with Retry-After when the quota is exceeded.
+tags: [rate-limiting, http, http-429, retry-after, table]
+confidence: high
+human-reviewed: true
+compile-target: references/decision-engine.md

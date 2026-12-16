@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>security-api-security-hardener — Manuel d'utilisation | Claude Skills Collection</title>
+<meta name="description" content="Durcissement de la sécurité des APIs — rate limiting, validation d'entrée, headers de sécurité, CORS, protection contre les attaques courantes.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0a0a0f;--bg-card:#12121a;--border:#1e1e30;--text:#e4e4ed;--text-muted:#8888a0;--text-dim:#555570;--accent:#7c5cfc;--accent-light:#9b7fff;--green:#34d399;--cyan:#22d3ee}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Inter',-apple-system,sans-serif;background:var(--bg);color:var(--text);line-height:1.7}
+a{color:var(--accent-light)}
+nav{position:sticky;top:0;z-index:50;padding:1rem 2rem;background:rgba(10,10,15,.85);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:1rem}
+.nav-brand{font-weight:800;color:var(--text);text-decoration:none}.nav-brand span{color:var(--accent-light)}
+.nav-links{display:flex;gap:1.5rem;list-style:none;flex-wrap:wrap}
+.nav-links a{color:var(--text-muted);text-decoration:none;font-size:.875rem;font-weight:500}.nav-links a:hover{color:var(--text)}
+main{max-width:880px;margin:0 auto;padding:2.5rem 1.5rem 5rem}
+.badge{display:inline-flex;align-items:center;gap:.4rem;font-size:.78rem;font-weight:600;padding:.25rem .7rem;border-radius:999px;border:1px solid var(--border);background:var(--bg-card);color:var(--text-muted)}
+h1.skill-title{font-size:2.2rem;font-weight:800;margin:.8rem 0 .4rem;font-family:'JetBrains Mono',monospace}
+.lead{color:var(--text-muted);font-size:1.05rem;margin-bottom:1.5rem}
+.panel{background:var(--bg-card);border:1px solid var(--border);border-radius:14px;padding:1.4rem 1.6rem;margin:1.2rem 0}
+.panel h2{font-size:1.05rem;margin-bottom:.8rem;color:var(--accent-light)}
+.triggers{display:flex;flex-wrap:wrap;gap:.5rem}
+.trigger{font-family:'JetBrains Mono',monospace;font-size:.78rem;padding:.3rem .65rem;border-radius:8px;background:rgba(124,92,252,.12);border:1px solid rgba(124,92,252,.3);color:var(--accent-light)}
+.invoke{font-family:'JetBrains Mono',monospace;background:#0d0d14;border:1px solid var(--border);border-radius:10px;padding:.8rem 1rem;color:var(--green);font-size:.9rem;overflow-x:auto}
+article.manual{margin-top:2.5rem}
+article.manual h1{font-size:1.7rem;margin:2rem 0 1rem;padding-bottom:.5rem;border-bottom:1px solid var(--border)}
+article.manual h2{font-size:1.35rem;margin:2rem 0 .8rem;color:var(--accent-light)}
+article.manual h3{font-size:1.1rem;margin:1.5rem 0 .6rem}
+article.manual p{margin:.8rem 0;color:var(--text)}
+article.manual ul,article.manual ol{margin:.8rem 0 .8rem 1.5rem}
+article.manual li{margin:.3rem 0}
+article.manual code{font-family:'JetBrains Mono',monospace;font-size:.85em;background:rgba(124,92,252,.12);padding:.15em .4em;border-radius:5px;color:var(--accent-light)}
+article.manual pre{background:#0d0d14;border:1px solid var(--border);border-radius:12px;padding:1.1rem 1.3rem;overflow-x:auto;margin:1rem 0}
+article.manual pre code{background:none;padding:0;color:#c8c8d8;font-size:.83rem;line-height:1.6}
+article.manual table{width:100%;border-collapse:collapse;margin:1rem 0;font-size:.9rem}
+article.manual th,article.manual td{border:1px solid var(--border);padding:.5rem .8rem;text-align:left}
+article.manual th{background:var(--bg-card);color:var(--accent-light)}
+article.manual blockquote{border-left:3px solid var(--accent);padding:.4rem 1rem;margin:1rem 0;color:var(--text-muted);background:var(--bg-card);border-radius:0 10px 10px 0}
+article.manual hr{border:none;border-top:1px solid var(--border);margin:2rem 0}
+footer{border-top:1px solid var(--border);padding:2rem;text-align:center;color:var(--text-dim);font-size:.85rem}
+/* catalogue */
+.search{width:100%;padding:.9rem 1.2rem;border-radius:12px;border:1px solid var(--border);background:var(--bg-card);color:var(--text);font-size:1rem;margin:1.5rem 0;outline:none}
+.search:focus{border-color:var(--accent)}
+.cat-section{margin:2.2rem 0}
+.cat-title{font-size:1.2rem;font-weight:700;margin-bottom:1rem;display:flex;align-items:center;gap:.5rem}
+.cat-count{font-size:.78rem;color:var(--text-dim);font-weight:500}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:.8rem}
+.card{display:block;background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:1rem 1.1rem;text-decoration:none;transition:all .15s}
+.card:hover{border-color:var(--accent);transform:translateY(-2px)}
+.card .name{font-family:'JetBrains Mono',monospace;font-size:.88rem;font-weight:600;color:var(--text);margin-bottom:.3rem}
+.card .desc{font-size:.8rem;color:var(--text-muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.hidden{display:none}
+/* copy blocks */
+.cmd-block{position:relative;margin:.6rem 0}
+.cmd-block .invoke{padding-right:5.2rem;white-space:pre-wrap;word-break:break-all}
+.cmd-label{font-size:.72rem;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--text-dim);margin-bottom:.3rem}
+.copy-btn{position:absolute;top:.5rem;right:.5rem;background:var(--bg-card);border:1px solid var(--border);color:var(--text-muted);font-size:.72rem;font-weight:600;padding:.3rem .7rem;border-radius:7px;cursor:pointer;font-family:'Inter',sans-serif;transition:all .15s}
+.copy-btn:hover{border-color:var(--accent);color:var(--text)}
+.copy-btn.ok{border-color:var(--green);color:var(--green)}
+</style>
+</head>
+<body>
+<nav><a class="nav-brand" href="../index.html">Claude <span>Skills</span></a><ul class="nav-links"><li><a href="./index.html">Manuels</a></li><li><a href="./usecases.html">Cas d'usage</a></li><li><a href="../index.html">Accueil</a></li><li><a href="https://github.com/vantaflow/claude-skills-collection" target="_blank">GitHub</a></li></ul></nav>
+<main>
+<span class="badge">🔒 Sécurité</span>
+<h1 class="skill-title">security-api-security-hardener</h1>
+<p class="lead">Durcissement de la sécurité des APIs — rate limiting, validation d'entrée, headers de sécurité, CORS, protection contre les attaques courantes.</p>
+
+
+
+<div class="panel">
+<h2>⚡ Installation &amp; lancement en 1 commande</h2>
+<p style="color:var(--text-muted);font-size:.9rem;margin-bottom:.8rem">Copiez-collez dans votre terminal : le skill s'installe dans <code style="font-family:'JetBrains Mono',monospace;font-size:.82em">~/.claude/skills</code> et Claude Code se lance directement dessus.</p>
+<div class="cmd-label">macOS / Linux</div>
+<div class="cmd-block"><div class="invoke">curl -fsSL https://raw.githubusercontent.com/vantaflow/claude-skills-collection/main/install.sh | sh -s -- security-api-security-hardener --launch</div><button class="copy-btn">Copier</button></div>
+<div class="cmd-label" style="margin-top:.8rem">Windows (PowerShell)</div>
+<div class="cmd-block"><div class="invoke">iex &quot;&amp; { $(iwr -useb https://raw.githubusercontent.com/vantaflow/claude-skills-collection/main/install.ps1) } security-api-security-hardener -Launch&quot;</div><button class="copy-btn">Copier</button></div>
+</div>
+
+<div class="panel">
+<h2>🚀 Déjà installé ?</h2>
+<div class="cmd-block"><div class="invoke">claude &quot;/security-api-security-hardener&quot;</div><button class="copy-btn">Copier</button></div>
+<p style="margin-top:.8rem;color:var(--text-muted);font-size:.9rem">Ou tapez <code style="font-family:'JetBrains Mono',monospace;font-size:.82em">/security-api-security-hardener</code> dans une session Claude Code, ou décrivez simplement votre besoin — le skill se déclenche automatiquement via le <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/agent-skills/skill-router">skill-router</a>.</p>
+</div>
+
+<div class="panel"><h2>🔑 Déclencheurs automatiques</h2><p style="color:var(--text-muted);font-size:.9rem;margin-bottom:.8rem">Le skill s'active automatiquement quand votre demande contient :</p><div class="triggers"><span class="trigger">sécurité API</span><span class="trigger">rate limiting</span><span class="trigger">headers sécurité</span><span class="trigger">CORS</span><span class="trigger">API hardening</span><span class="trigger">protection API</span><span class="trigger">OWASP API</span><span class="trigger">secure my API</span><span class="trigger">API security headers</span><span class="trigger">input validation and CORS</span></div></div>
+
+<div class="panel">
+<h2>📦 Installation manuelle</h2>
+<div class="cmd-block"><div class="invoke">git clone https://github.com/vantaflow/claude-skills-collection.git
+cp -r claude-skills-collection/skills/security-api-security-hardener ~/.claude/skills/</div><button class="copy-btn">Copier</button></div>
+<p style="margin-top:.8rem;color:var(--text-muted);font-size:.9rem">Payload du plugin : <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/skills/security-api-security-hardener" target="_blank">skills/security-api-security-hardener</a> · source éditable : <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/security-skills/api-security-hardener" target="_blank">security-skills/api-security-hardener</a></p>
+</div>
+
+<article class="manual">
+<h1 style="margin-top:2.5rem">📖 Manuel</h1>
+<h1>Durcissement de la Sécurité des APIs</h1>
+<h2>Workflow en 5 étapes</h2>
+<h3>1. Auditer — cartographier la surface d'attaque</h3>
+<ul>
+<li>Lister tous les endpoints (y compris ceux non documentés via <code>/swagger</code>, logs, code).</li>
+<li>Vérifier chaque endpoint : authentification requise ? autorisation granulaire (BOLA) ? exposition de données excessive ?</li>
+<li>Scanner les headers de réponse actuels :</li>
+</ul>
+<pre><code class="lang-bash">curl -sI https://api.example.com/health | grep -iE &quot;server|x-powered|access-control|x-content&quot;</code></pre>
+<ul>
+<li>Identifier les endpoints sensibles (paiement, auth, admin) → appliquer un rate limit plus strict.</li>
+</ul>
+<p><strong>Critère de décision</strong> : si un endpoint peut être appelé sans jeton ou sans vérification d'ownership sur la ressource → priorité 1.</p>
+<hr>
+<h3>2. Configurer les headers de sécurité (ASP.NET Core)</h3>
+<pre><code class="lang-csharp">// Program.cs — avant app.UseRouting()
+app.Use(async (context, next) =&gt;
+{
+    var headers = context.Response.Headers;
+    headers.Append(&quot;X-Content-Type-Options&quot;, &quot;nosniff&quot;);
+    headers.Append(&quot;X-Frame-Options&quot;, &quot;DENY&quot;);
+    headers.Append(&quot;X-XSS-Protection&quot;, &quot;0&quot;);            // désactivé volontairement (géré par CSP)
+    headers.Append(&quot;Referrer-Policy&quot;, &quot;strict-origin-when-cross-origin&quot;);
+    headers.Append(&quot;Content-Security-Policy&quot;, &quot;default-src 'self'&quot;);
+    headers.Append(&quot;Permissions-Policy&quot;, &quot;camera=(), microphone=(), geolocation=()&quot;);
+    headers.Append(&quot;Strict-Transport-Security&quot;, &quot;max-age=31536000; includeSubDomains&quot;);
+    headers.Remove(&quot;Server&quot;);
+    headers.Remove(&quot;X-Powered-By&quot;);
+    headers.Remove(&quot;X-AspNet-Version&quot;);
+    await next();
+});</code></pre>
+<blockquote>Vérifier après déploiement avec <a href="https://securityheaders.com" target="_blank" rel="noopener">securityheaders.com</a> ou <code>curl -sI</code>.</blockquote>
+<hr>
+<h3>3. Configurer le Rate Limiting</h3>
+<p><strong>Critères de choix</strong> :</p>
+<ul>
+<li>Endpoint public / auth → <code>FixedWindow</code> large (ex. 100 req/min par IP)</li>
+<li>Endpoint sensible (paiement, OTP, login) → <code>SlidingWindow</code> strict (ex. 5–10 req/min)</li>
+<li>Endpoint admin → <code>TokenBucket</code> ou blocage complet hors IP whitelist</li>
+</ul>
+<pre><code class="lang-csharp">// .NET 7+ — Microsoft.AspNetCore.RateLimiting
+builder.Services.AddRateLimiter(options =&gt;
+{
+    // Global : 100 req/min par IP
+    options.GlobalLimiter = PartitionedRateLimiter.Create&lt;HttpContext, string&gt;(ctx =&gt;
+        RateLimitPartition.GetFixedWindowLimiter(
+            partitionKey: ctx.Connection.RemoteIpAddress?.ToString() ?? &quot;unknown&quot;,
+            factory: _ =&gt; new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 100,
+                Window = TimeSpan.FromMinutes(1)
+            }));
+
+    // Politique &quot;strict&quot; pour endpoints sensibles
+    options.AddPolicy(&quot;strict&quot;, ctx =&gt;
+        RateLimitPartition.GetSlidingWindowLimiter(
+            partitionKey: ctx.User.Identity?.Name     // par utilisateur si authentifié
+                          ?? ctx.Connection.RemoteIpAddress?.ToString()
+                          ?? &quot;anon&quot;,
+            factory: _ =&gt; new SlidingWindowRateLimiterOptions
+            {
+                PermitLimit = 5,
+                Window = TimeSpan.FromMinutes(1),
+                SegmentsPerWindow = 6
+            }));
+
+    options.OnRejected = async (ctx, token) =&gt;
+    {
+        ctx.HttpContext.Response.StatusCode = 429;
+        ctx.HttpContext.Response.Headers.Append(&quot;Retry-After&quot;, &quot;60&quot;);
+        await ctx.HttpContext.Response.WriteAsync(&quot;Too Many Requests&quot;, token);
+    };
+});
+
+app.UseRateLimiter();
+
+// Sur l'endpoint
+app.MapPost(&quot;/api/payments&quot;, handler).RequireRateLimiting(&quot;strict&quot;);</code></pre>
+<hr>
+<h3>4. Valider les entrées et sécuriser les sorties</h3>
+<p><strong>Validation d'entrée (DTO)</strong> :</p>
+<pre><code class="lang-csharp">public class CreatePaymentRequest
+{
+    [Required]
+    [Range(1, 9_999_999)]
+    public int AmountCents { get; set; }
+
+    [Required, RegularExpression(&quot;^(EUR|USD|MAD|TND)$&quot;)]
+    public string Currency { get; set; } = default!;
+
+    [Required, StringLength(50, MinimumLength = 1)]
+    [RegularExpression(&quot;^[a-zA-Z0-9_-]+$&quot;)]   // pas d'injection possible
+    public string RecipientId { get; set; } = default!;
+
+    [MaxLength(10)]
+    public Dictionary&lt;string, string&gt;? Metadata { get; set; }
+}</code></pre>
+<p><strong>BOLA — vérification d'ownership</strong> :</p>
+<pre><code class="lang-csharp">// Toujours filtrer par UserId de la session, pas par paramètre URL seul
+var order = await db.Orders
+    .Where(o =&gt; o.Id == orderId &amp;&amp; o.UserId == currentUserId)  // double filtre obligatoire
+    .FirstOrDefaultAsync();
+
+if (order is null) return Results.NotFound();   // ne pas révéler l'existence</code></pre>
+<p><strong>Réponses d'erreur génériques</strong> :</p>
+<pre><code class="lang-csharp">// Anti-pattern : retourner le message d'exception
+return Results.Problem(ex.Message);   // ❌ fuite d'info
+
+// Correct
+return Results.Problem(&quot;Une erreur est survenue.&quot;, statusCode: 500);  // ✅
+// Logger ex en interne avec correlation ID</code></pre>
+<hr>
+<h3>5. Configurer CORS et monitorer</h3>
+<p><strong>CORS strict</strong> :</p>
+<pre><code class="lang-csharp">builder.Services.AddCors(options =&gt;
+{
+    options.AddPolicy(&quot;Production&quot;, policy =&gt;
+        policy.WithOrigins(&quot;https://app.company.com&quot;, &quot;https://admin.company.com&quot;)
+              .WithMethods(&quot;GET&quot;, &quot;POST&quot;, &quot;PUT&quot;, &quot;DELETE&quot;)
+              .WithHeaders(&quot;Authorization&quot;, &quot;Content-Type&quot;, &quot;X-Correlation-Id&quot;)
+              .SetMaxAge(TimeSpan.FromHours(1)));   // cache preflight 1h
+});
+
+// Jamais AllowAnyOrigin() + AllowCredentials() ensemble → erreur runtime + faille critique</code></pre>
+<p><strong>Logging sécurité</strong> (Serilog / ILogger) :</p>
+<pre><code class="lang-csharp">// Événements à logger systématiquement
+logger.LogWarning(&quot;Auth failed: user={User} ip={Ip} endpoint={Ep}&quot;, user, ip, path);
+logger.LogWarning(&quot;Rate limit hit: ip={Ip} policy={Policy}&quot;, ip, policy);
+logger.LogWarning(&quot;BOLA attempt: requestedId={Id} ownerId={Owner}&quot;, id, owner);</code></pre>
+<p>Envoyer ces logs vers un SIEM ou au moins un fichier séparé consultable en cas d'incident.</p>
+<hr>
+<h2>OWASP API Top 10 — Checklist 2023</h2>
+<table><thead><tr><th>#</th><th>Risque</th><th>Contrôle minimal</th></tr></thead><tbody><tr><td>API1</td><td>Broken Object Level Authorization</td><td>Filtre <code>UserId</code> sur chaque requête DB</td></tr><tr><td>API2</td><td>Broken Authentication</td><td>JWT exp court (15 min), refresh rotation, révocation</td></tr><tr><td>API3</td><td>Broken Object Property Level Authorization</td><td>DTO explicites, jamais d'entités directes</td></tr><tr><td>API4</td><td>Unrestricted Resource Consumption</td><td>Rate limit + pagination obligatoire (<code>maxPageSize</code>)</td></tr><tr><td>API5</td><td>Broken Function Level Authorization</td><td><code>[Authorize(Roles=&quot;Admin&quot;)]</code> sur chaque endpoint admin</td></tr><tr><td>API6</td><td>Unrestricted Sensitive Business Flows</td><td>Limites métier (ex. max 3 OTP/24h), CAPTCHA</td></tr><tr><td>API7</td><td>Server Side Request Forgery</td><td>Whitelist d'URLs, interdire les IPs privées dans les webhooks</td></tr><tr><td>API8</td><td>Security Misconfiguration</td><td>Headers corrects, swagger désactivé en prod, erreurs génériques</td></tr><tr><td>API9</td><td>Improper Inventory Management</td><td>Inventaire d'endpoints versionné, décommissionner <code>/v1</code> obsolètes</td></tr><tr><td>API10</td><td>Unsafe Consumption of APIs</td><td>Valider le schéma des réponses tierces, timeout agressif</td></tr></tbody></table>
+<hr>
+<h2>Anti-patterns / Pièges</h2>
+<ul>
+<li><strong><code>AllowAnyOrigin().AllowCredentials()</code></strong> : interdit par la spec CORS et par ASP.NET Core — exception au démarrage.</li>
+<li><strong>Rate limit uniquement par IP</strong> : un attaquant distribué contourne facilement ; combiner IP + user ID + fingerprint.</li>
+<li><strong>Exposer les stack traces</strong> en prod : désactiver <code>UseDeveloperExceptionPage()</code> hors <code>Development</code>.</li>
+<li><strong>JWT sans expiration</strong> (<code>exp</code> absent ou très long) : une clé volée reste valide indéfiniment.</li>
+<li><strong>Ignorer les paramètres de tri/filtrage</strong> : <code>?orderBy=DROP TABLE</code> → injection si non validé.</li>
+<li><strong>Rate limit après la logique métier</strong> : une requête lourde peut être exécutée avant d'être rejetée.</li>
+<li><strong>Pagination sans limite serveur</strong> : <code>?pageSize=999999</code> → DoS.</li>
+<li>**CORS <code>*</code> sur une API avec <code>Authorization</code>** : les cookies/tokens ne sont pas envoyés dans ce cas, mais la config reste dangereuse si évolution future.</li>
+</ul>
+<hr>
+<h2>Commandes de vérification rapide</h2>
+<pre><code class="lang-bash"># Tester les headers en prod
+curl -sI https://api.example.com/ | grep -iE &quot;strict-transport|content-security|x-content|server&quot;
+
+# Tester CORS
+curl -sI -X OPTIONS https://api.example.com/api/payments \
+  -H &quot;Origin: https://evil.com&quot; \
+  -H &quot;Access-Control-Request-Method: POST&quot; | grep -i &quot;access-control&quot;
+
+# Tester le rate limit (10 appels rapides)
+for i in {1..12}; do curl -sw &quot;%{http_code}\n&quot; -o /dev/null https://api.example.com/api/auth/login; done</code></pre>
+</article>
+</main>
+<footer>Fait par <a href="https://github.com/vantaflow" target="_blank">@vantaflow</a> — MIT License</footer>
+<script>
+document.querySelectorAll('.copy-btn').forEach(b=>b.addEventListener('click',()=>{
+  navigator.clipboard.writeText(b.previousElementSibling.textContent).then(()=>{
+    b.textContent='Copié ✓';b.classList.add('ok');
+    setTimeout(()=>{b.textContent='Copier';b.classList.remove('ok')},1800);
+  });
+}));
+</script>
+</body>
+</html>

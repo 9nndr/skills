@@ -1,0 +1,180 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  install:
+    name: Install & Build
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@0e279bb959325dab635dd2c09392533439d90093 # v6.0.8
+        with:
+          version: 11.3.0
+
+      - name: Install Node.js
+        uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --ignore-scripts
+
+      - name: Build
+        run: pnpm build
+
+      - name: Build examples/docs
+        run: pnpm --filter @pracht/example-docs build
+
+      - name: Cache build output
+        uses: actions/cache/save@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5.0.5
+        with:
+          # `packages/cli/docs` is the docs bundle the CLI build writes.
+          path: |
+            packages/*/dist
+            packages/cli/docs
+          key: build-${{ github.sha }}
+
+  unit-tests:
+    name: Unit Tests
+    needs: install
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@0e279bb959325dab635dd2c09392533439d90093 # v6.0.8
+        with:
+          version: 11.3.0
+
+      - name: Install Node.js
+        uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install
+
+      - name: Restore build output
+        uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5.0.5
+        with:
+          # `packages/cli/docs` is the docs bundle the CLI build writes.
+          path: |
+            packages/*/dist
+            packages/cli/docs
+          key: build-${{ github.sha }}
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Format check
+        run: pnpm format:check
+
+      # `pnpm lint` passes `--fix`, which would rewrite a fixable violation on
+      # the runner and pass. CI reports it instead, like `verify --check`.
+      - name: Lint
+        run: pnpm exec oxlint .
+
+      # The committed generated route types must match the app graph, as
+      # `pnpm run verify` checks locally.
+      - name: Generated types check
+        run: pnpm --dir examples/basic run typegen:check
+
+      - name: Test
+        run: pnpm test
+
+  e2e-tests:
+    name: E2E Tests
+    needs: install
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@0e279bb959325dab635dd2c09392533439d90093 # v6.0.8
+        with:
+          version: 11.3.0
+
+      - name: Install Node.js
+        uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install
+
+      - name: Restore build output
+        uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5.0.5
+        with:
+          # `packages/cli/docs` is the docs bundle the CLI build writes.
+          path: |
+            packages/*/dist
+            packages/cli/docs
+          key: build-${{ github.sha }}
+
+      - name: Install Playwright browsers
+        run: pnpm exec playwright install --with-deps --only-shell chromium
+
+      - name: Install pinned Chrome for WebMCP
+        env:
+          CHROME_FOR_TESTING_VERSION: 152.0.7977.76
+        run: |
+          curl --fail --location --retry 3 \
+            --output "$RUNNER_TEMP/chrome-for-testing.zip" \
+            "https://storage.googleapis.com/chrome-for-testing-public/$CHROME_FOR_TESTING_VERSION/linux64/chrome-linux64.zip"
+          unzip -q "$RUNNER_TEMP/chrome-for-testing.zip" -d "$RUNNER_TEMP"
+          echo "PRACHT_E2E_WEBMCP_BROWSER=$RUNNER_TEMP/chrome-linux64/chrome" >> "$GITHUB_ENV"
+
+      - name: E2E tests
+        run: pnpm e2e
+
+  bundle-size:
+    name: Bundle Size
+    needs: install
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@0e279bb959325dab635dd2c09392533439d90093 # v6.0.8
+        with:
+          version: 11.3.0
+
+      - name: Install Node.js
+        uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install
+
+      - name: Restore build output
+        uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5.0.5
+        with:
+          # `packages/cli/docs` is the docs bundle the CLI build writes.
+          path: |
+            packages/*/dist
+            packages/cli/docs
+          key: build-${{ github.sha }}
+
+      # Bytes only: chunk sizes are deterministic, so they can gate a PR.
+      # The harness also measures build and dev timings, which are not run
+      # here — a shared CI runner cannot produce a number worth failing on.
+      - name: Check client bytes against baseline
+        run: pnpm bench:check

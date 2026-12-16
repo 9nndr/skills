@@ -1,0 +1,62 @@
+atomVersion: 3
+id: php-class-constants.example-visibility-resolution
+title: Scope and resolve a class constant deliberately
+type: example
+canonical: true
+layer: 1
+skill: php/class-constants
+context: A retry limit belongs to a class hierarchy and should be private and overridable per subclass.
+good: |
+  ```php version=8.3
+  class HttpClient
+  {
+      protected const int MAX_RETRIES = 3;
+
+      public function retries(): int
+      {
+          return static::MAX_RETRIES; // late static binding — subclasses can override
+      }
+  }
+
+  final class AggressiveClient extends HttpClient
+  {
+      protected const int MAX_RETRIES = 10;
+  }
+  ```
+edge-cases:
+  - title: Value is fixed for the whole hierarchy
+    when: No subclass should change the limit
+    code: |
+      ```php version=8.1
+      final protected const MAX_RETRIES = 3; // cannot be redefined
+      // reference with self::MAX_RETRIES
+      ```
+  - title: PHP 7.4 without typed constants
+    when: Target runtime is PHP 7.4
+    code: |
+      ```php version=7.4
+      protected const MAX_RETRIES = 3; // no type; still private/protected-capable since 7.1
+      ```
+wrong: |
+  ```php version=8.3
+  class HttpClient
+  {
+      public const MAX_RETRIES = 3; // leaks an implementation detail as public API
+
+      public function retries(): int
+      {
+          return self::MAX_RETRIES; // self:: ignores subclass overrides
+      }
+  }
+  ```
+why: |
+  A `protected const` keeps the limit out of the public API, and `static::` lets a
+  subclass override it. Using `public const` exposes an internal detail callers can
+  depend on, and `self::` silently ignores the override so `AggressiveClient` still
+  retries three times. On PHP 7.4, drop the type but keep the visibility modifier.
+versions:
+  php: ">=7.4"
+tags: [constants, example, canonical, visibility, static]
+confidence: high
+human-reviewed: true
+compile-target: references/examples.md

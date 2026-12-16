@@ -1,0 +1,3481 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>qa-skills — AI 编程助手测试技能：用例设计与自动化测试</title>
+<meta name="description" content="为 Claude Code、Codex 等 AI 编程助手提供 13 个开源测试技能与共享知识库，覆盖需求分析、测试用例设计与评审、Playwright 自动化、API 测试、回归与 AI 系统测试。查看产出示例、安装方法与兼容性边界。">
+<meta name="theme-color" content="#060609">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='24' fill='%234da3ff'/%3E%3Ccircle cx='50' cy='50' r='33' stroke='%23060609' stroke-width='13' fill='none'/%3E%3Ccircle cx='50' cy='50' r='10' fill='%23060609'/%3E%3C/svg%3E">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="qa-skills">
+<meta property="og:title" content="qa-skills — AI 编程助手测试技能：用例设计与自动化测试">
+<meta property="og:description" content="为 Claude Code、Codex 等 AI 编程助手提供 13 个开源测试技能与共享知识库，覆盖需求分析、测试用例设计与评审、Playwright 自动化、API 测试、回归与 AI 系统测试。查看产出示例、安装方法与兼容性边界。">
+<meta property="og:url" content="https://fishzjp.github.io/qa-skills/">
+<link rel="canonical" href="https://fishzjp.github.io/qa-skills/">
+<meta property="og:image" content="https://fishzjp.github.io/qa-skills/og.jpg">
+<meta property="og:image:width" content="2560">
+<meta property="og:image:height" content="1440">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:alt" content="qa-skills — Testing skills for AI coding agents">
+<meta property="og:locale" content="zh_CN">
+<meta name="twitter:title" content="qa-skills — AI 编程助手测试技能：用例设计与自动化测试">
+<meta name="twitter:description" content="为 Claude Code、Codex 等 AI 编程助手提供 13 个开源测试技能与共享知识库，覆盖需求分析、测试用例设计与评审、Playwright 自动化、API 测试、回归与 AI 系统测试。查看产出示例、安装方法与兼容性边界。">
+<meta name="twitter:image:alt" content="qa-skills — Testing skills for AI coding agents">
+<link rel="sitemap" type="application/xml" href="https://fishzjp.github.io/qa-skills/sitemap.xml">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://fishzjp.github.io/qa-skills/og.jpg">
+<meta property="og:locale:alternate" content="en_US">
+<script>
+// Legacy language queries resolve to the matching static URL, preserving campaign and anchor.
+(function () {
+  var params = new URLSearchParams(location.search);
+  var lang = params.get('lang');
+  if (lang !== 'en' && lang !== 'zh') return;
+  params.delete('lang');
+  var root = location.pathname.replace(/(?:en\/)?(?:index.html)?$/, '');
+  var query = params.toString();
+  location.replace(root + (lang === 'en' ? 'en/' : '') + (query ? '?' + query : '') + location.hash);
+})();
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "qa-skills",
+  "applicationCategory": "DeveloperApplication",
+  "operatingSystem": "Linux, macOS; host and tool requirements apply",
+  "description": "面向 AI 编程助手的开源测试工程框架：13 个测试技能与共享知识库，提供需求分析、测试用例设计与评审、Playwright 自动化、API 测试、回归及 AI 系统测试的工作流程与输出标准。",
+  "softwareVersion": "0.10.2",
+  "inLanguage": "zh-CN",
+  "license": "https://opensource.org/licenses/MIT",
+  "url": "https://fishzjp.github.io/qa-skills/",
+  "sameAs": [
+    "https://github.com/fishzjp/qa-skills",
+    "https://skills.sh/fishzjp/qa-skills"
+  ],
+  "isAccessibleForFree": true,
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+  "featureList": [
+    "端到端测试编排（需求 → 策略 → 用例 → 审查 → 执行 → 报告，可断点续跑）",
+    "需求分析与澄清检查点",
+    "测试策略（风险评级 + 十类型决策矩阵）",
+    "测试用例设计（markmap + schema.yaml 双轨）",
+    "用例评审",
+    "自动化执行（Playwright / pytest / k6）",
+    "探索式测试（文档缺失时的 charter 驱动会话）",
+    "AI 系统测试（评测集与 rubric、容错断言、judge 校准、注入面移交）",
+    "缺陷复现、原因调查与影响分析",
+    "回归范围推算",
+    "跨会话项目测试知识库（qa-memory）",
+    "不稳定测试治理（隔离策略、重试规则与测试套件健康指标）"
+  ]
+}
+</script>
+
+<link rel="preload" href="assets/fonts/space-grotesk-var-latin.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+  /* ============ 展示字体自托管（零外链策略：woff2 与页面同源部署） ============ */
+  @font-face {
+    font-family: "Space Grotesk";
+    src: url("assets/fonts/space-grotesk-var-latin.woff2") format("woff2");
+    font-weight: 300 700;          /* 变量字体：覆盖 300–700 全轴（650/600 在此范围内） */
+    font-display: swap;            /* 加载期间先以系统字体呈现，不白屏 */
+    unicode-range: U+0000-00FF;    /* 仅拉丁/数字字形；中文自动走系统栈 */
+  }
+  /* 注册角度型自定义属性：让 conic 渐变的角度可以参与 CSS 过渡/动画
+     （窗口描边旋转流光依赖；不支持的浏览器优雅降级为静态光斑） */
+  @property --ha {
+    syntax: '<angle>';
+    inherits: false;
+    initial-value: 0deg;
+  }
+  /* ============ 设计变量（深色开发者风） ============ */
+  :root {
+    /* 品牌强调色：蓝 → 紫渐变，仅在关键处使用 */
+    --blue: #4da3ff;
+    --violet: #8b7cff;
+    --accent-grad: linear-gradient(120deg, #4da3ff 0%, #8b7cff 100%);
+
+    /* 中性色——全暗色体系 */
+    --bg: #060609;
+    --bg-elev: #0b0b11;
+    --surface: rgba(255, 255, 255, 0.03);
+    --surface-2: rgba(255, 255, 255, 0.055);
+    --border: rgba(255, 255, 255, 0.08);
+    --border-strong: rgba(255, 255, 255, 0.16);
+    --text: #f0f0f4;
+    --text-2: #a4a4b0;
+    --text-3: #8a8a96;   /* 对 --bg 对比度 ≈5.9:1（AA）；此前 4.08:1 不达小字正文标准 */
+
+    /* 语义色 */
+    --green: #32d74b;
+    --red: #ff453a;
+    --amber: #ffd60a;
+
+    /* 代码语法色（GitHub Dark 体系，久经考验） */
+    --code-key: #79c0ff;
+    --code-str: #a5d6ff;
+    --code-cm: #6e7681;
+    --code-fg: #c9d1d9;
+
+    /* 圆角尺度 */
+    --radius-xl: 24px;
+    --radius-lg: 18px;
+    --radius-md: 12px;
+    --radius-pill: 980px;
+
+    /* 布局 */
+    --nav-h: 56px;
+    --section-pad: 140px;
+    --section-head-gap: 72px;
+
+    /* 动效曲线：expo/quint-out 管入场收尾，spring（back-out 过冲）管悬浮弹性——Antimetal 同款双曲线体系 */
+    --spring: cubic-bezier(.34, 1.56, .64, 1);
+
+    /* 等宽字体栈 */
+    --mono: "SF Mono", ui-monospace, "Cascadia Code", Menlo, Consolas, monospace;
+
+    /* 展示字体栈：标题与大数字的拉丁/数字字形走自托管 Space Grotesk（见 @font-face），中文自动回落苹方/雅黑 */
+    --font-display: "Space Grotesk", -apple-system, BlinkMacSystemFont, "SF Pro Display",
+                    "PingFang SC", "Microsoft YaHei", sans-serif;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  /* text-size-adjust: 禁止移动端浏览器自作主张放大横排文字，保证排版与桌面一致 */
+  html {
+    scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display",
+                 "SF Pro SC", "Helvetica Neue", "PingFang SC", "Segoe UI",
+                 "Microsoft YaHei", sans-serif;
+    color: var(--text);
+    background: var(--bg);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    -webkit-tap-highlight-color: transparent; /* 触屏点按不闪灰色高亮块 */
+    overflow-x: hidden;
+  }
+
+  ::selection { background: rgba(77, 163, 255, 0.28); }
+  img { max-width: 100%; display: block; }
+  a { color: var(--blue); text-decoration: none; }
+  section { scroll-margin-top: calc(var(--nav-h) + 16px); }
+
+  /* ============ 全局胶片噪点：消除纯色色带，增加「实拍」质感 ============ */
+  /* 固定铺满视口、盖在一切之上（z-index 最高），4.5% 透明度下只留颗粒感不留脏感 */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    pointer-events: none;
+    opacity: 0.045;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.6'/%3E%3C/svg%3E");
+  }
+
+  /* 深色系滚动条：与页面融为一体 */
+  ::-webkit-scrollbar { width: 10px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.14);
+    border-radius: 8px;
+    border: 3px solid var(--bg);
+  }
+  ::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.22); }
+
+  .container { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
+  /* hero 专用加宽容器：产品窗口需要比正文更宽的舞台 */
+  .container-wide { max-width: 1240px; }
+
+  /* ============ 顶部导航（暗色毛玻璃） ============ */
+  nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 999;
+    height: var(--nav-h);
+    background: rgba(6, 6, 9, 0.65);
+    backdrop-filter: saturate(160%) blur(18px);
+    -webkit-backdrop-filter: saturate(160%) blur(18px);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    transition: background 0.3s ease, border-color 0.3s ease;
+  }
+  /* 滚动后加深底色，与内容拉开层次 */
+  nav.scrolled {
+    background: rgba(6, 6, 9, 0.85);
+    border-bottom-color: rgba(255, 255, 255, 0.1);
+  }
+  /* 阅读进度条：骑在 nav 底部发丝线上，蓝紫渐变随滚动从左向右填充
+     （transform 驱动，合成器直走；发丝线在它下面，未填充段仍是原线） */
+  nav .scroll-progress {
+    position: absolute;
+    left: 0; right: 0; bottom: -1px;
+    height: 1.5px;
+    background: var(--accent-grad);
+    transform: scaleX(0);
+    transform-origin: 0 50%;
+    z-index: 1;
+    pointer-events: none;
+  }
+  nav .container {
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .nav-logo {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    font-weight: 600;
+    font-size: 15.5px;
+    color: var(--text);
+    letter-spacing: -0.01em;
+  }
+  /* Logo 前的渐变方块印记 */
+  .nav-logo .mark {
+    width: 20px; height: 20px;
+    border-radius: 6px;
+    background: var(--accent-grad);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+  }
+  .nav-logo .mark svg { display: block; }
+  .nav-links { display: flex; gap: 26px; align-items: center; }
+  .nav-links a {
+    font-size: 13px;
+    color: var(--text-2);
+    /* 悬浮下划线从左向右滑出（与页脚链接同一套语言） */
+    background-image: linear-gradient(currentColor, currentColor);
+    background-size: 0% 1px;
+    background-repeat: no-repeat;
+    background-position: 0 100%;
+    padding-bottom: 2px;
+    transition: color 0.2s ease, background-size 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .nav-links a:not(.nav-github):hover { color: var(--text); background-size: 100% 1px; }
+  .nav-links a.nav-github { display: flex; align-items: center; }
+  .nav-links a.nav-github svg { display: block; }
+  .nav-links a.nav-github path {
+    fill: var(--text-2);
+    transition: fill 0.2s ease;
+  }
+  .nav-links a.nav-github:hover path { fill: var(--text); }
+
+  @media (max-width: 760px) {
+    .nav-links a:not(.nav-github) { display: none; }
+  }
+
+  /* 语言切换按钮：button 不是 a，760px 断点只藏文字链接，它常驻可见 */
+  .nav-lang {
+    display: inline-flex;
+    align-items: center;
+    height: 28px;
+    padding: 0 11px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    background: transparent;
+    color: var(--text-2);
+    font-family: var(--font-display);
+    font-size: 11.5px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    line-height: 1;
+    cursor: pointer;
+    transition: color 0.2s ease, border-color 0.2s ease;
+  }
+  .nav-lang:hover { color: var(--text); border-color: rgba(255, 255, 255, 0.32); }
+
+  /* ---- 中英双语互斥（head 预解析脚本挂 html.lang-en，切换走 reload）----
+     两语内容平铺在同一位置按类互斥显示；无 JS 时恒为默认中文。
+     !important 压过元素自身的 display 规则（按钮/胶囊等 inline-flex 面） ---- */
+  html:not(.lang-en) .en-only { display: none !important; }
+  html.lang-en .zh-only { display: none !important; }
+
+  /* ============ Hero ============ */
+  .hero {
+    position: relative;
+    padding: calc(var(--nav-h) + 110px) 0 110px;
+    text-align: center;
+    overflow: hidden;
+  }
+
+  /* WebGL 流体光场画布（initHeroShader 驱动）：
+     fbm 域扭曲的蓝紫光雾，鼠标缓慢扰动，向下渐隐融入页底色。
+     z-index -1：垫在 CSS 光晕与网格之下，失败/降级时静默让位 */
+  .hero-fx {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    width: 100%;
+    height: 100%;
+    /* Keep the animated field behind the copy at a readable luminance. */
+    filter: brightness(0.28) saturate(0.8);
+    -webkit-mask-image: linear-gradient(180deg, #000 68%, transparent 100%);
+    mask-image: linear-gradient(180deg, #000 68%, transparent 100%);
+  }
+
+  /* 顶部蓝紫光晕：极散、极淡 */
+  .hero::before {
+    content: '';
+    position: absolute;
+    top: -320px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 1100px;
+    height: 720px;
+    background:
+      radial-gradient(ellipse 55% 45% at 38% 45%, rgba(77, 163, 255, 0.16) 0%, transparent 65%),
+      radial-gradient(ellipse 50% 42% at 62% 48%, rgba(139, 124, 255, 0.13) 0%, transparent 65%);
+    pointer-events: none;
+    animation: glow-breathe 12s ease-in-out infinite;
+  }
+  @keyframes glow-breathe {
+    0%, 100% { opacity: 0.8; transform: translateX(-50%) scale(1); }
+    50%      { opacity: 1;   transform: translateX(-50%) scale(1.05); }
+  }
+
+  /* 顶部聚光光束：一束从页面正上方洒下的冷光锥，给 Hero「舞台开场」的仪式感 */
+  /* conic 以顶边中点为圆心、朝正下方张开扇形，再横向模糊成柔和光带；hero 的 overflow:hidden 负责裁掉越界部分 */
+  .hero::after {
+    content: '';
+    position: absolute;
+    top: -120px; left: 50%;
+    width: 920px; height: 600px;
+    transform: translateX(-50%);
+    background: conic-gradient(from 180deg at 50% 0%,
+      transparent 40%,
+      rgba(77, 163, 255, 0.06) 45%,
+      rgba(173, 196, 255, 0.11) 50%,
+      rgba(139, 124, 255, 0.06) 55%,
+      transparent 60%);
+    filter: blur(16px);
+    pointer-events: none;
+    animation: beam-sway 14s ease-in-out infinite;
+  }
+  /* 光束极缓慢地左右摇摆 + 呼吸，避免静态光带显得像贴图 */
+  @keyframes beam-sway {
+    0%, 100% { opacity: 0.65; transform: translateX(-50%) rotate(0deg); }
+    50%      { opacity: 1;    transform: translateX(-50%) rotate(1.1deg); }
+  }
+
+  /* 细线网格背景：只在 Hero 顶部出现，向下淡出 */
+  .hero-grid {
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 640px;
+    background-image:
+      linear-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+    background-size: 56px 56px;
+    -webkit-mask-image: radial-gradient(ellipse 70% 62% at 50% 0%, #000 35%, transparent 78%);
+    mask-image: radial-gradient(ellipse 70% 62% at 50% 0%, #000 35%, transparent 78%);
+    pointer-events: none;
+  }
+
+  .hero .container { position: relative; z-index: 1; }
+
+  .hero-badge {
+    display: inline-flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    color: var(--text-2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-pill);
+    padding: 7px 16px;
+    margin-bottom: 30px;
+    background: rgba(255, 255, 255, 0.03);
+  }
+  .hero-badge .pill-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--green);
+    box-shadow: 0 0 8px rgba(50, 215, 75, 0.8);
+    flex: none;
+  }
+  .hero-badge b { color: var(--text); font-weight: 500; white-space: nowrap; }
+
+  .hero h1 {
+    font-family: var(--font-display);
+    font-size: clamp(42px, 7.6vw, 88px);
+    font-weight: 650;
+    letter-spacing: -0.028em;
+    line-height: 1.05;
+    /* 双层背景：底层白→雾蓝纵渐变打底，上层一道窄亮带周期性横扫
+       （incident.io text-shimmer 同技法：background-position 200%→-200%）
+       这份是无 JS 的兜底形态；JS 逐行遮罩接管后（.masked）背景移交到每行 .hl-in */
+    background:
+      linear-gradient(110deg, transparent 42%, rgba(255, 255, 255, 0.5) 50%, transparent 58%) no-repeat,
+      linear-gradient(180deg, #ffffff 30%, #99a2dd 100%);
+    background-size: 250% 100%, 100% 100%;
+    background-position: 120% 0, 0 0;
+    animation: h1-sheen 9s ease-in-out infinite;
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    text-wrap: balance;
+    /* 标题背后垫一团极淡的蓝晕：白字在暗底上更有「发光体」的体积感 */
+    filter: drop-shadow(0 20px 60px rgba(77, 163, 255, 0.16));
+  }
+  /* ---- 逐行遮罩入场（initHeroLineMask 包裹后启用；Antimetal 招牌开场） ----
+     每行一个 overflow:hidden 舞台，行内容从遮罩下缘升起；渐变与扫光逐行自理，
+     h1 本体退化为纯容器（transformed 后代配 background-clip:text 存在渲染歧义） */
+  .hero h1.masked { background: none; animation: none; }
+  .hero h1 .hl {
+    display: block;
+    overflow: hidden;
+    margin-bottom: -0.12em;
+    padding-bottom: 0.12em; /* 遮罩不裁掉字形下缘 */
+  }
+  .hero h1 .hl-in {
+    display: block;
+    transform: translateY(115%);
+    background:
+      linear-gradient(110deg, transparent 42%, rgba(255, 255, 255, 0.5) 50%, transparent 58%) no-repeat,
+      linear-gradient(180deg, #ffffff 30%, #99a2dd 100%);
+    background-size: 250% 100%, 100% 100%;
+    background-position: 120% 0, 0 0;
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    animation: hl-rise 1.05s cubic-bezier(0.22, 1, 0.36, 1) 0.15s forwards,
+               h1-sheen 9s ease-in-out 1.3s infinite;
+  }
+  .hero h1 .hl:nth-child(2) .hl-in { animation-delay: 0.3s, 1.3s; }
+  @keyframes hl-rise { to { transform: none; } }
+  @keyframes h1-sheen {
+    0%   { background-position: 120% 0, 0 0; }
+    16%  { background-position: -20% 0, 0 0; }
+    100% { background-position: -20% 0, 0 0; }
+  }
+
+  .hero .sub {
+    margin: 26px auto 0;
+    max-width: 640px;
+    font-size: clamp(17px, 2.2vw, 21px);
+    line-height: 1.6;
+    color: var(--text-2);
+    font-weight: 400;
+    letter-spacing: -0.005em;
+    text-wrap: balance;
+  }
+
+  .hero-cta {
+    margin-top: 42px;
+    display: flex;
+    gap: 14px;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+  /* CTA 下方的证据条：把最硬的数字与上架渠道放在离动作最近的地方（CRO：信任信号贴近 CTA） */
+  .hero-proof {
+    margin-top: 22px;
+    font-size: 13.5px;
+    color: var(--text-3);
+    display: flex;
+    gap: 10px;
+    align-items: baseline;
+    justify-content: center;
+    flex-wrap: wrap;
+    letter-spacing: 0.01em;
+  }
+  .hero-proof b { color: var(--text-2); font-weight: 500; }
+  .hero-proof .sep { color: var(--border-strong); }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 26px;
+    border-radius: var(--radius-md);
+    font-size: 15.5px;
+    font-weight: 500;
+    line-height: 1.2;
+    border: 1px solid transparent;
+    /* 位移走 spring 曲线：悬浮起落带一点过冲回弹，按钮像有实体重量 */
+    transition: transform 0.45s var(--spring), background 0.2s ease, border-color 0.2s ease, opacity 0.2s ease;
+  }
+  /* 主按钮：暗色体系里的白钮（Vercel / Linear 式），带外发光与悬浮手感 */
+  .btn-primary {
+    position: relative;
+    overflow: hidden;
+    background: #f0f0f4;
+    color: #060609;
+    box-shadow:
+      0 0 0 1px rgba(255, 255, 255, 0.06),
+      0 10px 32px -10px rgba(240, 240, 244, 0.4);
+  }
+  /* 悬浮时一道斜向光泽扫过白钮表面（玻璃高光的微缩版） */
+  .btn-primary::after {
+    content: '';
+    position: absolute;
+    top: -20%; bottom: -20%; left: 0;
+    width: 34%;
+    background: linear-gradient(105deg, transparent, rgba(6, 6, 9, 0.13), transparent);
+    transform: translateX(-180%) skewX(-18deg);
+    transition: transform 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+    pointer-events: none;
+  }
+  .btn-primary:hover::after { transform: translateX(430%) skewX(-18deg); }
+  .btn-primary:hover {
+    background: #ffffff;
+    transform: translateY(-2px);
+    box-shadow:
+      0 0 0 1px rgba(255, 255, 255, 0.1),
+      0 16px 44px -12px rgba(240, 240, 244, 0.5);
+  }
+  .btn-primary:active { transform: scale(0.97); }
+  .btn-ghost {
+    background: var(--surface);
+    color: var(--text);
+    border-color: var(--border);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+  }
+  .btn-ghost:hover { border-color: var(--border-strong); background: var(--surface-2); }
+  .btn-ghost:active { transform: scale(0.97); }
+  .btn .arr { color: var(--text-3); transition: transform 0.2s ease, color 0.2s ease; }
+  .btn:hover .arr { transform: translateX(2px); color: var(--text); }
+
+  /* ============ Hero 产品窗口 ============ */
+  .hero-stage {
+    position: relative;
+    margin: 84px auto 0;
+    max-width: 1120px;
+  }
+  /* 窗口背后的地面反光 */
+  .hero-stage::after {
+    content: '';
+    position: absolute;
+    left: 12%; right: 12%; bottom: -60px;
+    height: 120px;
+    background: radial-gradient(ellipse at center, rgba(77, 163, 255, 0.14) 0%, transparent 70%);
+    filter: blur(30px);
+    pointer-events: none;
+  }
+
+  .app-window {
+    position: relative;
+    text-align: left;
+    background: linear-gradient(180deg, rgba(20, 20, 28, 0.9), rgba(12, 12, 18, 0.94));
+    border-radius: var(--radius-xl);
+    border: 1px solid var(--border-strong);
+    box-shadow:
+      0 0 0 1px rgba(0, 0, 0, 0.4),
+      0 40px 100px -20px rgba(0, 0, 0, 0.75),
+      0 0 120px -40px rgba(77, 163, 255, 0.25);
+    overflow: hidden;
+  }
+  /* 顶部渐变描边高光 */
+  .app-window::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 8%; right: 8%;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.35), transparent);
+    z-index: 1;
+  }
+  /* 窗口外圈渐变描边环：左上亮、右下染蓝紫，替代纯色 border 的「渲染图级」立体感 */
+  /* 双层 mask 异或只留 1px 描边：content-box 挖空内部，外圈显示渐变 */
+  .app-window::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: 1px;
+    background: linear-gradient(155deg,
+      rgba(255, 255, 255, 0.45) 0%,
+      rgba(255, 255, 255, 0.05) 30%,
+      rgba(77, 163, 255, 0.14) 58%,
+      rgba(139, 124, 255, 0.38) 100%);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    mask-composite: exclude;
+    pointer-events: none;
+    z-index: 2;
+  }
+  /* 屏幕玻璃斜向反光：一道极淡的对角高光压在窗口上，模拟实拍屏幕的镜面感 */
+  .screen-glare {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    border-radius: inherit;
+    pointer-events: none;
+    background: linear-gradient(115deg,
+      rgba(255, 255, 255, 0.07) 0%,
+      rgba(255, 255, 255, 0.012) 30%,
+      transparent 48%);
+  }
+  /* 窗口描边旋转流光：两团蓝紫光沿 1px 描边环缓慢巡游
+     （incident.io shiny-edge-rotation 同技法；角度动画依赖顶部 @property --ha，
+      不支持的浏览器降级为静态双光斑）。主角产品窗口因此永远是「活」的 */
+  .window-halo {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: 1px;
+    z-index: 2;
+    pointer-events: none;
+    background: conic-gradient(from var(--ha),
+      transparent 0deg,
+      rgba(139, 124, 255, 0.55) 30deg,
+      transparent 80deg,
+      transparent 165deg,
+      rgba(77, 163, 255, 0.4) 200deg,
+      transparent 245deg);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+            mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+            mask-composite: exclude;
+    opacity: 0.8;
+    animation: halo-orbit 11s linear infinite;
+  }
+  @keyframes halo-orbit { to { --ha: 360deg; } }
+
+  .window-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 15px 20px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(255, 255, 255, 0.02);
+  }
+  .window-bar i {
+    width: 11px; height: 11px;
+    border-radius: 50%;
+    display: block;
+  }
+  .window-bar i:nth-child(1) { background: #ff5f57; }
+  .window-bar i:nth-child(2) { background: #febc2e; }
+  .window-bar i:nth-child(3) { background: #28c840; }
+  .window-bar .win-title {
+    margin-left: 10px;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--text-3);
+    letter-spacing: 0.05em;
+  }
+  .window-bar .win-live {
+    margin-left: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--green);
+  }
+  .window-bar .win-live::before {
+    content: '';
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--green);
+    animation: pulse-dot 2s ease-in-out infinite;
+  }
+  @keyframes pulse-dot {
+    0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(50, 215, 75, 0.5); }
+    50%      { opacity: 0.7; box-shadow: 0 0 0 5px rgba(50, 215, 75, 0); }
+  }
+
+  .window-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.15fr);
+    min-height: 470px;
+  }
+  /* 窄屏：双栏改上下堆叠，产出窗格（导图）不再隐藏——那是产品最核心的证明 */
+  @media (max-width: 820px) {
+    .window-body { grid-template-columns: 1fr; min-height: 0; }
+    .win-pane-output {
+    min-width: 0;
+      display: flex;                 /* 覆盖旧的 display:none，恢复显示 */
+      border-top: 1px solid var(--border);
+      min-height: 320px;             /* 导图区保底高度，避免被内容挤扁 */
+    }
+    /* 对话栏紧凑化：窄屏下收紧留白与字号，信息密度向手机阅读习惯靠拢 */
+    .win-pane-chat {
+      border-right: none;
+      padding: 22px 20px 20px;
+      gap: 16px;
+    }
+    .bubble { font-size: 13.5px; }
+    .pl-item { font-size: 13.5px; gap: 10px; }
+  }
+
+  /* 左栏：AI 对话 */
+  .win-pane-chat {
+    padding: 30px 30px 26px;
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+  }
+  .msg { display: flex; gap: 12px; }
+  .msg .avatar {
+    flex: none;
+    width: 26px; height: 26px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 600;
+    margin-top: 1px;
+  }
+  .msg-user .avatar { background: var(--surface-2); border: 1px solid var(--border); color: var(--text-2); }
+  /* AI 头像：去掉高饱和渐变（「AI 味」主要来源），改为暗底 + 淡紫描边做身份区分 */
+  .msg-agent .avatar { background: var(--surface-2); border: 1px solid rgba(139, 124, 255, 0.4); color: var(--text); }
+  .msg-body { min-width: 0; }
+  .msg .role {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text-3);
+    letter-spacing: 0.04em;
+    margin-bottom: 6px;
+  }
+  .msg .bubble {
+    font-size: 14.5px;
+    line-height: 1.7;
+    color: var(--text-2);
+  }
+  .msg-user .bubble { color: var(--text); }
+  .msg .bubble code {
+    font-family: var(--mono);
+    font-size: 12.5px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 1px 6px;
+    color: var(--code-key);
+  }
+
+  /* 流水线执行清单 */
+  .pipeline-list {
+    margin-top: 4px;
+    display: flex;
+    flex-direction: column;
+    gap: 13px;
+  }
+  .pl-item {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    font-size: 14px;
+    line-height: 1.55;
+    color: var(--text-2);
+    transition: opacity 0.5s cubic-bezier(0.22, 1, 0.36, 1),
+                transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  /* 状态符号由 CSS content 生成：HTML 只携带终态类名，无 JS / 爬虫直接看到成品；
+     流水线叙事动画（initWindowSequence）按 ●→✓ 逐项换类重演一遍过程 */
+  .pl-item .st { transition: color 0.25s ease; }
+  .pl-item .st::before { content: '·'; }
+  .pl-item.pending { color: var(--text-3); }
+  .pl-item.pending .st { color: var(--text-3); animation: none; }
+  .pl-item.done .st::before { content: '✓'; }
+  .pl-item.running .st::before { content: '●'; }
+  .pl-item .st {
+    flex: none;
+    font-family: var(--mono);
+    font-size: 11px;
+    width: 16px;
+    text-align: center;
+  }
+  .pl-item.done .st { color: var(--green); }
+  .pl-item.running .st { color: var(--blue); animation: pulse-dot 1.6s ease-in-out infinite; }
+  .pl-item .pl-note { color: var(--text-3); font-size: 13px; }
+  .pl-item.running { color: var(--text); }
+
+  /* 右栏：产出文件（编辑器）——深色画布底，中央一圈微光让导图像放在聚光灯下 */
+  .win-pane-output {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    background:
+      radial-gradient(ellipse 90% 70% at 50% 45%, rgba(139, 124, 255, 0.05), transparent 65%),
+      rgba(0, 0, 0, 0.28);
+  }
+  .editor-tabs {
+    display: flex;
+    border-bottom: 1px solid var(--border);
+    background: rgba(255, 255, 255, 0.015);
+  }
+  .editor-tabs span {
+    font-family: var(--mono);
+    font-size: 12px;
+    padding: 10px 16px;
+    color: var(--text-3);
+    border-right: 1px solid var(--border);
+  }
+  .editor-tabs span.on {
+    color: var(--text);
+    background: rgba(255, 255, 255, 0.035);
+    box-shadow: inset 0 2px 0 var(--blue);
+  }
+  .code-area {
+    padding: 18px 20px;
+    font-family: var(--mono);
+    font-size: 12.5px;
+    line-height: 1.85;
+    color: var(--code-fg);
+    overflow-x: auto;
+    flex: 1;
+    white-space: pre; /* 保留源码换行与缩进：行与行靠 HTML 源码中的换行符分隔 */
+  }
+  .code-area .ln {
+    display: inline-block;
+    width: 2ch;
+    margin-right: 14px;
+    color: #484f58;
+    text-align: right;
+    user-select: none;
+  }
+  .tk-key { color: var(--code-key); }
+  .tk-str { color: var(--code-str); }
+  .tk-cm  { color: var(--code-cm); }
+  .tk-punc { color: #8b949e; }
+
+  /* ---- markmap 思维导图（编辑器默认页签：md 大纲直接渲染成导图） ---- */
+  .mmap-area {
+    white-space: normal; /* 覆盖 .code-area 的 pre：导图靠 flex 排版，不靠源码换行 */
+    display: flex;
+    align-items: center;
+    padding: 26px 24px;
+    overflow-x: auto; /* 极窄屏兜底仍可平移，但滚动条视觉上隐藏 */
+    scrollbar-width: none;
+  }
+  .mmap-area::-webkit-scrollbar { display: none; }
+  .mmap-svg {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    overflow: visible; /* 连线坐标按内容尺寸写入 viewBox，不裁切 */
+  }
+  .mmap {
+    position: relative; /* 高于 .mmap-svg，节点压在连线上层 */
+    display: flex;
+    align-items: center;
+    min-width: max-content;
+    margin: 0 auto;
+  }
+  .mmap-col { display: flex; flex-direction: column; align-items: flex-start; gap: 18px; }
+  .mmap-row { display: flex; align-items: center; gap: 38px; }
+  .mmap-node {
+    font-family: var(--mono);
+    font-size: 13px;
+    line-height: 1;
+    padding: 9px 14px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: rgba(255, 255, 255, 0.03);
+    color: var(--text-2);
+    white-space: nowrap;
+  }
+  .mmap-node.root {
+    font-size: 14.5px;
+    font-weight: 600;
+    color: var(--text);
+    border-color: rgba(139, 124, 255, 0.5);
+    background: linear-gradient(135deg, rgba(139, 124, 255, 0.16), rgba(91, 163, 245, 0.10));
+    box-shadow: 0 0 24px -6px rgba(139, 124, 255, 0.35);
+  }
+  .mmap-node.lv1 { font-weight: 600; background: rgba(255, 255, 255, 0.045); }
+  /* 三条分支各自的色系：蓝 / 紫 / 青，与连线颜色一一对应 */
+  .mmap-node.c1 { color: #6cb0ff; border-color: rgba(91, 163, 245, 0.35); }
+  .mmap-node.c2 { color: #a99bff; border-color: rgba(139, 124, 255, 0.35); }
+  .mmap-node.c3 { color: #4fd0d8; border-color: rgba(57, 197, 207, 0.35); }
+  @media (max-width: 720px) {
+    .mmap-area { padding: 18px 14px; }
+    .mmap-row { gap: 22px; }
+    .mmap-col { gap: 11px; }
+    .mmap-node { font-size: 11.5px; padding: 7px 10px; }
+  }
+
+  /* ---- 产品窗口「流水线叙事」入场（initWindowSequence 驱动） ---- */
+  /* HTML 静态携带终态（无 JS / 爬虫 / reduced-motion 直接看到成品）；
+     JS 在首屏把窗口置为 .seq 起点：气泡、清单、导图节点全部隐去，再按
+     用户消息 → 清单逐项点亮 → 导图级联浮现 → 连线 draw-on 的节奏演一遍。
+     .seq 存续期间，未获 .show 的元素保持隐身 */
+  .app-window.seq .msg:not(.show),
+  .app-window.seq .pl-item:not(.show) { opacity: 0; transform: translateY(8px); }
+  .app-window.seq .mmap-node:not(.show) { opacity: 0; transform: scale(0.92); }
+  .app-window .msg,
+  .app-window .mmap-node {
+    transition: opacity 0.5s cubic-bezier(0.22, 1, 0.36, 1),
+                transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  /* 窗口下沿浮动徽章 */
+  .float-chip {
+    position: absolute;
+    z-index: 2; /* 压在 app-window 之上：窗口在 DOM 中靠后，无此层级会被其不透明背景盖住 */
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--text);
+    background: rgba(18, 18, 26, 0.85);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-pill);
+    padding: 8px 14px;
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    box-shadow: 0 12px 32px -8px rgba(0, 0, 0, 0.6);
+    white-space: nowrap;
+  }
+  .float-chip .chip-check {
+    color: var(--green);
+    font-family: var(--mono);
+    font-size: 12px;
+  }
+  /* 徽章骑在窗口边框上（与顶部徽章对称），只压边框不压窗格内容 */
+  .chip-a { left: -18px; bottom: -16px; transform: rotate(-2deg); }
+  .chip-b { right: -14px; top: -16px; transform: rotate(2deg); }
+  @media (max-width: 1080px) { .chip-a { left: 6px; } .chip-b { right: 6px; } }
+  @media (max-width: 560px) { .float-chip { display: none; } }
+
+  @media (max-width: 560px) {
+    .hero { padding: calc(var(--nav-h) + 72px) 0 80px; }
+    .hero-badge { display: block; border-radius: 14px; padding: 10px 18px; line-height: 1.8; }
+  }
+
+  /* ============ Skills 跑马灯（incident.io marquee 语言） ============ */
+  /* 双份内容等宽拷贝，translateX(-50%) 无缝巡游；两端渐隐遮罩提示无限延伸 */
+  .ticker {
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+    padding: 17px 0;
+    overflow: hidden;
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+    mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+  }
+  .ticker-track {
+    display: flex;
+    width: max-content;
+    animation: ticker-scroll 38s linear infinite;
+  }
+  .ticker:hover .ticker-track { animation-play-state: paused; }
+  .ticker-group {
+    display: flex;
+    align-items: center;
+    gap: 30px;
+    padding-right: 30px; /* 组间距 = 元间距：-50% 循环的接缝不可见 */
+  }
+  .ticker-group span {
+    font-family: var(--mono);
+    font-size: 12.5px;
+    color: var(--text-3);
+    white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
+    gap: 30px;
+  }
+  .ticker-group span::after {
+    content: '';
+    width: 4px; height: 4px;
+    border-radius: 50%;
+    background: rgba(139, 124, 255, 0.45);
+  }
+  @keyframes ticker-scroll { to { transform: translateX(-50%); } }
+
+  /* ============ 通用区块 ============ */
+  .section { padding: var(--section-pad) 0; position: relative; overflow-x: clip; }
+  .hero { overflow-x: clip; } /* Confine decorative glows without creating a scroll container. */
+
+  /* ============ 区块氛围光：每区一处低频光晕，打破纯黑平面 ============ */
+  /* 光晕层压在内容下方（z-index 0），容器抬到 z-index 1，光只负责氛围不干扰阅读 */
+  .section > .container { position: relative; z-index: 1; }
+  .section::before {
+    content: '';
+    position: absolute;
+    z-index: 0;
+    pointer-events: none;
+  }
+  /* Why 区：右上角蓝光，暗示「能力」 */
+  #why { overflow-x: clip; }
+  #why::before {
+    top: 8%; right: -200px;
+    width: 560px; height: 560px;
+    background: radial-gradient(circle, rgba(77, 163, 255, 0.05) 0%, transparent 65%);
+  }
+  /* Skills 区：左下角紫光，与 Why 的蓝光形成对角呼应 */
+  #skills::before {
+    bottom: 0; left: -240px;
+    width: 640px; height: 640px;
+    background: radial-gradient(circle, rgba(139, 124, 255, 0.055) 0%, transparent 65%);
+  }
+  /* Install 区：底部居中蓝色地光，收束全页 */
+  #install::before {
+    bottom: -160px; left: 50%;
+    transform: translateX(-50%);
+    width: 900px; height: 500px;
+    background: radial-gradient(ellipse, rgba(77, 163, 255, 0.06) 0%, transparent 65%);
+  }
+  /* 区块光晕呼吸（Antimetal d-hero-breathe 同技法）：错相 13s 慢呼吸，
+     全页光场永远在极缓慢地涨落，打破「静态贴图」感 */
+  @keyframes glow-drift {
+    0%, 100% { opacity: 0.7; }
+    50%      { opacity: 1; }
+  }
+  #why::before               { animation: glow-drift 13s ease-in-out infinite; }
+  #skills::before            { animation: glow-drift 13s ease-in-out 4s infinite; }
+  #install::before           { animation: glow-drift 13s ease-in-out 8s infinite; }
+  .section-dark-wrap::before { animation: glow-drift 15s ease-in-out 2s infinite; }
+  .section-dark-wrap::after  { animation: glow-drift 15s ease-in-out 7s infinite; }
+  @media (max-width: 640px) { :root { --section-pad: 96px; } }
+
+  /* 区块顶部细分隔线 */
+  .section + .section { border-top: 1px solid rgba(255, 255, 255, 0.05); }
+
+  .section-head { max-width: 720px; margin: 0 auto var(--section-head-gap); text-align: center; }
+  .kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--blue);
+    margin-bottom: 20px;
+  }
+  .kicker::before, .kicker::after {
+    content: '';
+    width: 24px; height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(77, 163, 255, 0.5));
+  }
+  .kicker::after { background: linear-gradient(90deg, rgba(77, 163, 255, 0.5), transparent); }
+  .section-head h2 {
+    font-family: var(--font-display);
+    font-size: clamp(32px, 5vw, 54px);
+    font-weight: 650;
+    letter-spacing: -0.024em;
+    line-height: 1.08;
+    text-wrap: balance;
+    /* 与 Hero 标题同款的微渐变：白 → 雾蓝，全页标题气质统一 */
+    background: linear-gradient(180deg, #ffffff 40%, #b9bede 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .section-head p {
+    margin-top: 22px;
+    font-size: clamp(16px, 2vw, 20px);
+    line-height: 1.6;
+    color: var(--text-2);
+    text-wrap: balance;
+  }
+
+  .nb { white-space: nowrap; }
+
+  /* ============ 图文并排 ============ */
+  .duo {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 72px;
+    align-items: center;
+  }
+  .duo.rev .duo-media { order: 2; }
+  .duo-text h2 {
+    font-size: clamp(26px, 3.6vw, 40px);
+    font-weight: 650;
+    letter-spacing: -0.02em;
+    line-height: 1.15;
+  }
+  .duo-text p {
+    margin-top: 20px;
+    font-size: 17px;
+    line-height: 1.7;
+    color: var(--text-2);
+    text-wrap: pretty;
+  }
+  .duo-text p + p { margin-top: 14px; }
+  .duo-text strong { color: var(--text); font-weight: 600; }
+
+  @media (max-width: 860px) {
+    .duo { grid-template-columns: 1fr; gap: 48px; }
+    .duo.rev .duo-media { order: 0; }
+  }
+
+  /* ============ 玻璃卡片通用 ============ */
+  .glass-card {
+    position: relative;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.045), rgba(255, 255, 255, 0.015));
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    /* 位移走 spring：卡片悬浮带过冲回弹，落回时像被磁吸归位 */
+    transition: border-color 0.3s ease, transform 0.5s var(--spring), box-shadow 0.3s ease;
+  }
+  .glass-card:hover {
+    border-color: var(--border-strong);
+    transform: translateY(-2px);
+    box-shadow: 0 20px 50px -24px rgba(0, 0, 0, 0.6);
+  }
+
+  /* ============ 鼠标跟随流光边框（Linear / Vercel 招牌细节） ============ */
+  /* ::after 只保留 1px 描边环（mask xor 技法），环上渐变圆心跟随 --mx/--my 移动；
+     JS 在 pointermove 时写入坐标，触屏设备无 hover 自然降级为基础描边 */
+  .glass-card::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: 1px;
+    background: radial-gradient(
+      260px circle at var(--mx, 50%) var(--my, 50%),
+      rgba(139, 124, 255, 0.65),
+      rgba(77, 163, 255, 0.28) 45%,
+      transparent 70%
+    );
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+            mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+            mask-composite: exclude;
+    opacity: 0;
+    transition: opacity 0.35s ease;
+    pointer-events: none;
+  }
+  .glass-card:hover::after { opacity: 1; }
+
+  /* ============ 文件树装载图（项目介绍） ============ */
+  .mount-diagram {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    gap: 20px;
+    align-items: center;
+  }
+  /* 装载箭头：垂直渐变细线 + 等宽小字，替代旧的大号「→装载→」文字 */
+  .mount-arrow {
+    align-self: stretch;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 20px 0;
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.35em;
+    text-indent: 0.35em; /* 抵消末字间距，让「装载」视觉居中 */
+    color: var(--text-3);
+    writing-mode: vertical-rl;
+  }
+  /* 上下两段细线：中段留白给文字，光从上向下扫 */
+  .mount-arrow::before,
+  .mount-arrow::after {
+    content: '';
+    writing-mode: horizontal-tb;
+    width: 1px;
+    flex: 1;
+    background: linear-gradient(180deg, transparent, rgba(77, 163, 255, 0.55));
+  }
+  .mount-arrow::after {
+    background: linear-gradient(180deg, rgba(77, 163, 255, 0.55), transparent);
+  }
+  @media (max-width: 640px) {
+    .mount-diagram { grid-template-columns: 1fr; justify-items: center; }
+    /* 移动端改为上下堆叠：箭头保持竖直方向，压缩为固定高度 */
+    .mount-arrow { align-self: center; height: 64px; padding: 0; }
+  }
+  .file-tree {
+    font-family: var(--mono);
+    font-size: 12.5px;
+    line-height: 2.05;
+    color: var(--text-2);
+    padding: 22px 24px;
+  }
+  .file-tree .ft-title {
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    color: var(--text-3);
+    margin-bottom: 8px;
+    text-transform: uppercase;
+  }
+  .file-tree .dir { color: var(--text); }
+  .file-tree .file em { color: var(--text-3); font-style: normal; }
+  .file-tree .file.hot { color: var(--code-key); }
+  .file-tree .indent { color: #3a3a44; }
+  .agent-core {
+    padding: 22px 24px;
+    text-align: left;
+  }
+  .agent-core .ac-title {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    color: var(--text-3);
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+  .agent-core .ac-cap {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    font-size: 13.5px;
+    color: var(--text-2);
+    padding: 6px 0;
+  }
+  .agent-core .ac-cap::before {
+    content: '✓';
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--green);
+  }
+
+  /* ============ 对比卡片（能写 ≠ 能执行） ============ */
+  .compare { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+  @media (max-width: 860px) { .compare { grid-template-columns: 1fr; } }
+
+  .compare-card { padding: 30px 30px 32px; overflow: hidden; }
+  .compare-card .card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 18px;
+  }
+  .card-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    padding: 5px 12px;
+    border-radius: var(--radius-pill);
+  }
+  .tag-bad {
+    color: #ff8a85;
+    background: rgba(255, 69, 58, 0.08);
+    border: 1px solid rgba(255, 69, 58, 0.22);
+  }
+  .tag-good {
+    color: #7ee2a0;
+    background: rgba(50, 215, 75, 0.08);
+    border: 1px solid rgba(50, 215, 75, 0.22);
+  }
+  .compare-card h3 {
+    font-size: 21px;
+    font-weight: 600;
+    letter-spacing: -0.012em;
+  }
+  .compare-card .lead {
+    margin-top: 10px;
+    font-size: 15px;
+    line-height: 1.65;
+    color: var(--text-2);
+  }
+
+  .quote-box {
+    margin-top: 18px;
+    padding: 18px 20px;
+    border-radius: var(--radius-md);
+    font-family: var(--mono);
+    font-size: 13px;
+    line-height: 1.9;
+    text-align: left;
+    background: rgba(0, 0, 0, 0.3);
+    border: 1px solid var(--border);
+    color: var(--text-2);
+  }
+  .quote-bad { border-color: rgba(255, 69, 58, 0.2); }
+  .quote-good { border-color: rgba(50, 215, 75, 0.25); }
+  .quote-box em { font-style: normal; font-weight: 600; }
+  .quote-bad em { color: #ff8a85; }
+  .quote-good em { color: #7ee2a0; }
+  .quote-verdict {
+    margin-top: 14px;
+    font-family: -apple-system, "PingFang SC", sans-serif;
+    font-size: 13.5px;
+    line-height: 1.7;
+    color: var(--text-3);
+  }
+  .quote-verdict strong { color: var(--text-2); font-weight: 500; }
+
+  .compare-note {
+    margin-top: 56px;
+    text-align: center;
+    font-size: 19px;
+    font-weight: 600;
+    line-height: 1.6;
+    max-width: 700px;
+    margin-left: auto;
+    margin-right: auto;
+    letter-spacing: -0.01em;
+    text-wrap: balance;
+  }
+  .compare-note small {
+    display: inline-block;
+    margin-top: 12px;
+    font-weight: 400;
+    color: var(--text-3);
+    font-size: 14px;
+  }
+
+  /* ============ 流水线步骤 ============ */
+  .steps {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 12px;
+    margin-top: 72px;
+  }
+  /* ---- 钉住式滚动叙事（#how.pin-on 由 JS 桌面端启用）----
+     外层 .steps-pin 撑出 2.4 屏滚动里程，.steps 钉在视口；
+     滚动进度 --sp 驱动光束填充与阶段逐个点亮，可逆、可回滚 */
+  #how.pin-on .steps-pin { height: 240vh; }
+  #how.pin-on .steps {
+    position: sticky;
+    top: calc(var(--nav-h) + 16vh);
+    margin-top: 0;
+  }
+  #how.pin-on .step .dot { animation: none; }       /* 时间驱动波次让位给滚动驱动 */
+  #how.pin-on .steps .line-pulse { display: none; }
+  #how.pin-on .step { opacity: 0.35; transition: opacity 0.45s ease; }
+  #how.pin-on .step.lit { opacity: 1; }
+  #how.pin-on .step .dot {
+    transition: background 0.4s ease, color 0.4s ease, box-shadow 0.4s ease, border-color 0.4s ease;
+  }
+  #how.pin-on .step.lit .dot {
+    background: var(--accent-grad);
+    border-color: transparent;
+    color: #060609;
+    box-shadow: 0 0 26px -4px rgba(139, 124, 255, 0.85);
+  }
+  #how.pin-on .step p { transition: color 0.4s ease; }
+  #how.pin-on .step.lit p { color: var(--text); }
+  /* 滚动进度光束：叠在贯穿线上，宽度 = --sp */
+  .pin-fill {
+    position: absolute;
+    top: 17px; left: 5%;
+    width: calc(var(--sp, 0) * 90%);
+    height: 1px;
+    background: linear-gradient(90deg, rgba(77, 163, 255, 0.75), rgba(139, 124, 255, 0.95));
+    box-shadow: 0 0 10px rgba(139, 124, 255, 0.65);
+    z-index: 0;
+    display: none;
+  }
+  #how.pin-on .pin-fill { display: block; }
+  /* 钉住阶段下方的读数：当前阶段序号 + 名称 */
+  .pin-status {
+    position: absolute;
+    left: 0; right: 0;
+    top: calc(100% + 46px);
+    display: none;
+    justify-content: center;
+    align-items: baseline;
+    gap: 18px;
+    font-family: var(--mono);
+    font-size: 13px;
+    letter-spacing: 0.1em;
+    color: var(--text-3);
+  }
+  #how.pin-on .pin-status { display: flex; }
+  .pin-status .ps-idx { color: var(--blue); font-weight: 600; }
+  .pin-status .ps-name {
+    color: var(--text);
+    font-family: -apple-system, "PingFang SC", sans-serif;
+    font-size: 16px;
+    font-weight: 600;
+    letter-spacing: 0;
+  }
+  /* 贯穿线 */
+  .steps::before {
+    content: '';
+    position: absolute;
+    top: 17px; left: 5%; right: 5%;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(77, 163, 255, 0.35) 20%, rgba(139, 124, 255, 0.35) 80%, transparent);
+  }
+  .step { position: relative; text-align: center; padding: 0 4px; }
+  /* 光脉冲：一段蓝紫亮带沿贯穿线从左到右巡游，与圆点波次点亮呼应
+     （incident.io radar-rotate 的「扫描」语义移植：流水线永远在跑） */
+  .steps .line-pulse {
+    position: absolute;
+    top: 17px; left: 5%; right: 5%;
+    height: 1px;
+    background: linear-gradient(90deg,
+      transparent,
+      rgba(119, 156, 255, 0.95) 45%,
+      rgba(139, 124, 255, 0.95) 55%,
+      transparent) no-repeat;
+    background-size: 200px 100%;
+    filter: drop-shadow(0 0 6px rgba(77, 163, 255, 0.7));
+    animation: line-pulse 7s linear infinite;
+    pointer-events: none;
+  }
+  @keyframes line-pulse {
+    0%   { background-position: -220px 0; }
+    100% { background-position: calc(100% + 220px) 0; }
+  }
+  .step .dot {
+    position: relative;
+    z-index: 1;
+    margin: 0 auto 14px;
+    width: 34px; height: 34px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--mono);
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--blue);
+    background: #0d0d14;
+    border: 1px solid rgba(77, 163, 255, 0.35);
+    box-shadow: 0 0 16px -4px rgba(77, 163, 255, 0.4);
+    /* 波次点亮：脉冲带 7s 走完全线，第 i 个圆点在 i-0.5s 时被「扫过」亮起 */
+    animation: dot-wave 7s ease-in-out infinite;
+  }
+  @keyframes dot-wave {
+    0%, 9%, 100% { box-shadow: 0 0 16px -4px rgba(77, 163, 255, 0.4); }
+    4%           { box-shadow: 0 0 22px 2px rgba(139, 124, 255, 0.8); }
+  }
+  .step:nth-child(1) .dot { animation-delay: 0.5s; }
+  .step:nth-child(2) .dot { animation-delay: 1.5s; }
+  .step:nth-child(3) .dot { animation-delay: 2.5s; }
+  .step:nth-child(4) .dot { animation-delay: 3.5s; }
+  .step:nth-child(5) .dot { animation-delay: 4.5s; }
+  .step:nth-child(6) .dot { animation-delay: 5.5s; }
+  .step:nth-child(7) .dot { animation-delay: 6.5s; }
+  .step p { font-size: 14.5px; font-weight: 600; letter-spacing: -0.005em; }
+  .step small {
+    display: block;
+    margin-top: 6px;
+    font-size: 12.5px;
+    color: var(--text-3);
+    font-weight: 400;
+    line-height: 1.5;
+  }
+  @media (max-width: 960px) {
+    .steps { grid-template-columns: repeat(3, 1fr); gap: 28px 12px; }
+    .steps::before { display: none; }
+    .steps .line-pulse { display: none; }
+    .step:last-child { grid-column: 2; }
+  }
+  @media (max-width: 560px) {
+    .steps { grid-template-columns: repeat(2, 1fr); }
+    .step:last-child { grid-column: auto; }
+  }
+
+  /* ============ 测试能力卡片 ============ */
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+  }
+  @media (max-width: 960px) { .cards { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 640px) { .cards { grid-template-columns: 1fr; } }
+
+  .card { padding: 28px 28px 30px; overflow: hidden; }
+  /* 卡片顶部渐变射光 */
+  .card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 20%;
+    width: 60%; height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(77, 163, 255, 0.4), transparent);
+    opacity: 0;
+    transition: opacity 0.3s ease;
+  }
+  .card:hover::before { opacity: 1; }
+  .card .card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 20px;
+  }
+  .card-kicker {
+    font-family: var(--mono);
+    font-size: 11.5px;
+    font-weight: 500;
+    color: var(--blue);
+    letter-spacing: 0.02em;
+  }
+  .card-idx {
+    font-family: var(--mono);
+    font-size: 11.5px;
+    color: var(--text-3);
+  }
+  .card h3 {
+    font-size: 19px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+  .card p {
+    margin-top: 10px;
+    font-size: 14.5px;
+    line-height: 1.7;
+    color: var(--text-2);
+    text-wrap: pretty;
+  }
+
+  /* ============ 数字证据 ============ */
+  .section-dark-wrap {
+    position: relative;
+    overflow: hidden;
+  }
+  /* 顶部光晕 */
+  .section-dark-wrap::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 50%;
+    transform: translateX(-50%);
+    width: 800px; height: 340px;
+    background: radial-gradient(ellipse at top center, rgba(77, 163, 255, 0.07) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  /* 底部紫色极光：与顶部蓝光呼应，让数字区有纵深 */
+  .section-dark-wrap::after {
+    content: '';
+    position: absolute;
+    bottom: -180px; left: 50%;
+    transform: translateX(-50%);
+    width: 1000px; height: 420px;
+    background: radial-gradient(ellipse, rgba(139, 124, 255, 0.06) 0%, transparent 65%);
+    pointer-events: none;
+  }
+
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 18px;
+    position: relative;
+    z-index: 1;
+  }
+  @media (max-width: 960px) { .stats { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 560px) { .stats { grid-template-columns: 1fr; } }
+
+  .stat {
+    padding: 36px 24px 32px;
+    text-align: center;
+  }
+  .stat .num {
+    font-family: var(--font-display);
+    font-size: clamp(42px, 5.4vw, 60px);
+    font-weight: 600;
+    letter-spacing: -0.03em;
+    background: linear-gradient(180deg, #ffffff 20%, #a8a8ff 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+  }
+  /* sub（如 /9）：沿基线对齐，自带更亮的浅色渐变，避免继承父级渐变末端的紫灰段而显得发闷 */
+  .stat .num sub {
+    font-size: 0.45em;
+    vertical-align: baseline;
+    margin-left: 3px;
+    font-weight: 500;
+    letter-spacing: 0;
+    background: linear-gradient(180deg, #f0f0f8 0%, #b8b8e2 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+  }
+  .stat h3 {
+    margin-top: 16px;
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--text);
+    letter-spacing: -0.005em;
+  }
+  .stat p {
+    margin-top: 8px;
+    font-size: 13.5px;
+    line-height: 1.6;
+    color: var(--text-3);
+  }
+  .stat .delta {
+    display: inline-block;
+    margin-top: 16px;
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 500;
+    padding: 5px 12px;
+    border-radius: var(--radius-pill);
+    border: 1px solid rgba(50, 215, 75, 0.25);
+    background: rgba(50, 215, 75, 0.07);
+    color: #7ee2a0;
+  }
+
+  .fine-print {
+    margin-top: 52px;
+    text-align: center;
+    font-size: 13px;
+    line-height: 1.9;
+    color: var(--text-3);
+    max-width: 780px;
+    margin-left: auto;
+    margin-right: auto;
+    text-wrap: balance;
+    position: relative;
+    z-index: 1;
+    padding-top: 40px;
+    border-top: 1px solid rgba(255, 255, 255, 0.06);
+  }
+  .fine-print .nb { color: var(--text-2); }
+
+  /* ============ 人在环上（决策卡） ============ */
+  .human-in-loop {
+    margin-top: 88px;
+    display: grid;
+    grid-template-columns: 1.05fr 0.95fr;
+    gap: 56px;
+    align-items: center;
+    padding: 52px;
+    position: relative;
+    z-index: 1;
+  }
+  @media (max-width: 860px) {
+    .human-in-loop { grid-template-columns: 1fr; padding: 34px; gap: 40px; }
+  }
+  .human-in-loop h3 {
+    font-size: clamp(23px, 3vw, 30px);
+    font-weight: 650;
+    letter-spacing: -0.018em;
+    line-height: 1.18;
+    text-wrap: balance;
+  }
+  .human-in-loop p {
+    margin-top: 18px;
+    font-size: 15.5px;
+    line-height: 1.75;
+    color: var(--text-2);
+    text-wrap: pretty;
+  }
+  .human-in-loop strong { color: var(--text); font-weight: 600; }
+
+  /* 决策 UI 小样 */
+  .decision-demo {
+    padding: 22px 24px 24px;
+    font-size: 13.5px;
+  }
+  .decision-demo .dd-title {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    color: var(--text-3);
+    text-transform: uppercase;
+    margin-bottom: 14px;
+  }
+  .decision-demo .dd-row {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    padding: 7px 0;
+    color: var(--text-2);
+    line-height: 1.6;
+  }
+  .decision-demo .dd-row b { color: var(--text); font-weight: 600; }
+  .decision-demo .dd-actions {
+    margin-top: 16px;
+    display: flex;
+    gap: 10px;
+  }
+  .dd-btn {
+    flex: 1;
+    text-align: center;
+    padding: 9px 0;
+    border-radius: 9px;
+    font-size: 13.5px;
+    font-weight: 500;
+    border: 1px solid var(--border-strong);
+    color: var(--text);
+    background: var(--surface-2);
+  }
+  .dd-btn.ok {
+    background: rgba(50, 215, 75, 0.12);
+    border-color: rgba(50, 215, 75, 0.4);
+    color: #7ee2a0;
+  }
+  .decision-demo .dd-log {
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px dashed rgba(255, 255, 255, 0.1);
+    font-family: var(--mono);
+    font-size: 11.5px;
+    color: var(--text-3);
+    line-height: 1.8;
+  }
+
+  /* ============ FAQ：原生 details 折叠（内容全在 DOM，检索与 AI 引擎可直接提取） ============ */
+  .faq-list {
+    max-width: 780px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .faq-item { padding: 0; overflow: hidden; }
+  .faq-item summary {
+    list-style: none;
+    cursor: pointer;
+    padding: 22px 28px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    font-size: 16px;
+    font-weight: 500;
+    color: var(--text);
+    transition: color 0.2s ease;
+  }
+  .faq-item summary::-webkit-details-marker { display: none; }
+  .faq-item summary:hover { color: #ffffff; }
+  /* 加号图标：展开时竖线收起变减号，纯 CSS 无位图 */
+  .faq-icon { position: relative; width: 12px; height: 12px; flex: none; }
+  .faq-icon::before,
+  .faq-icon::after {
+    content: '';
+    position: absolute;
+    background: var(--text-3);
+    transition: transform 0.3s ease, background 0.3s ease;
+  }
+  .faq-icon::before { left: 0; top: 5px; width: 12px; height: 2px; }
+  .faq-icon::after { left: 5px; top: 0; width: 2px; height: 12px; }
+  .faq-item[open] .faq-icon::after { transform: scaleY(0); }
+  .faq-item[open] .faq-icon::before,
+  .faq-item[open] .faq-icon::after { background: var(--blue); }
+  .faq-item .faq-a {
+    padding: 0 28px 24px;
+    color: var(--text-2);
+    font-size: 15px;
+    line-height: 1.9;
+  }
+  .faq-item .faq-a a { color: var(--blue); }
+  /* 正文内联代码（FAQ 答案与安装卡说明段）：复用窗口气泡 code 的胶囊样式 */
+  .faq-a code,
+  .install-card > p code {
+    font-family: var(--mono);
+    font-size: 12.5px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 1px 6px;
+    color: var(--code-key);
+    word-break: break-all;
+  }
+  @media (max-width: 640px) {
+    .faq-item summary { padding: 18px 20px; font-size: 15px; }
+    .faq-item .faq-a { padding: 0 20px 20px; }
+  }
+
+  /* ============ 安装区 ============ */
+  .install-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+    align-items: stretch; /* 两张卡等高：02 内容较少，靠拉伸与 01 底边对齐 */
+  }
+  @media (max-width: 860px) { .install-grid { grid-template-columns: 1fr; } }
+
+  .install-card { padding: 36px 34px 38px; }
+  .install-card .step-no {
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    color: var(--blue);
+    margin-bottom: 16px;
+  }
+  .install-card h3 {
+    font-size: 21px;
+    font-weight: 600;
+    letter-spacing: -0.012em;
+  }
+  .install-card > p {
+    margin-top: 10px;
+    font-size: 14.5px;
+    line-height: 1.7;
+    color: var(--text-2);
+  }
+  /* 安装卡内的次级提示（core 依赖等小字），比正文再退一档（特异性压过 .install-card > p） */
+  .install-card > p.install-note {
+    margin-top: 12px;
+    font-size: 13px;
+    color: var(--text-3);
+  }
+  .install-card > p.install-note code { font-size: 12px; }
+
+  .terminal {
+    margin-top: 22px;
+    background: rgba(0, 0, 0, 0.42);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    position: relative;
+  }
+  .terminal-bar {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(255, 255, 255, 0.02);
+  }
+  .terminal-bar i {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    display: block;
+  }
+  .terminal-bar i:nth-child(1) { background: #ff5f57; }
+  .terminal-bar i:nth-child(2) { background: #febc2e; }
+  .terminal-bar i:nth-child(3) { background: #28c840; }
+  /* 复制按钮 */
+  .copy-btn {
+    margin-left: auto;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text-3);
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 3px 10px;
+    cursor: pointer;
+    transition: color 0.2s ease, border-color 0.2s ease;
+  }
+  .copy-btn:hover { color: var(--text); border-color: var(--border-strong); }
+  :focus-visible { outline: 2px solid #8bbdff; outline-offset: 4px; }
+  .copy-btn.copied { color: #7ee2a0; border-color: rgba(50, 215, 75, 0.4); }
+  .terminal pre {
+    padding: 16px 18px;
+    color: var(--code-fg);
+    font-size: 12.5px;
+    line-height: 1.95;
+    font-family: var(--mono);
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+  .terminal .cm { color: var(--code-cm); }
+  .terminal .dollar { color: var(--green); font-weight: 600; user-select: none; }
+
+  .chat-bubble {
+    margin-top: 22px;
+    background: rgba(0, 0, 0, 0.28);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 18px 20px;
+    font-size: 14.5px;
+    line-height: 1.7;
+  }
+  .chat-bubble .who {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-3);
+    margin-bottom: 8px;
+    letter-spacing: 0.06em;
+  }
+  .chat-bubble .say { color: var(--text); }
+  .chat-bubble .cursor {
+    display: inline-block;
+    width: 7px; height: 15px;
+    background: var(--blue);
+    vertical-align: -2px;
+    margin-left: 3px;
+    animation: cursor-blink 1.1s steps(1) infinite;
+  }
+  @keyframes cursor-blink { 50% { opacity: 0; } }
+
+  /* ============ Footer ============ */
+  footer {
+    border-top: 1px solid rgba(255, 255, 255, 0.06);
+    padding: 52px 0 60px;
+    background: linear-gradient(180deg, transparent, rgba(77, 163, 255, 0.025));
+  }
+  footer .container { text-align: center; }
+  footer .f-links {
+    display: flex;
+    gap: 28px;
+    justify-content: center;
+    flex-wrap: wrap;
+    margin-bottom: 22px;
+  }
+  footer .f-links a {
+    font-size: 13px;
+    color: var(--text-2);
+    background-image: linear-gradient(currentColor, currentColor);
+    background-size: 0% 1px;
+    background-repeat: no-repeat;
+    background-position: 0 100%;
+    transition: background-size 0.3s cubic-bezier(0.4, 0, 0.2, 1), color 0.2s ease;
+    padding-bottom: 1px;
+  }
+  footer .f-links a:hover { color: var(--text); background-size: 100% 1px; }
+  footer p { font-size: 12.5px; color: var(--text-3); line-height: 1.8; }
+
+  /* ============ 焦点可见 ============ */
+  a:focus-visible, button:focus-visible {
+    outline: 2px solid rgba(77, 163, 255, 0.6);
+    outline-offset: 3px;
+    border-radius: 8px;
+  }
+
+  /* ============ 滚动渐入动画 ============ */
+  .reveal {
+    opacity: 0;
+    /* 微缩放入场：与位移叠加出「由远及近」的纵深感 */
+    transform: translateY(22px) scale(0.988);
+    transition: opacity 0.9s cubic-bezier(0.22, 1, 0.36, 1),
+                transform 0.9s cubic-bezier(0.22, 1, 0.36, 1),
+                filter 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .reveal.in { opacity: 1; transform: none; }
+  /* 聚焦拉焦（focus pull）：display 级区块头从虚到实，胶片对焦的质感。
+     只加在 .section-head / 收束句上——正文长文本用 blur 会糊成 smear */
+  .reveal.fb { filter: blur(10px); }
+  .reveal.fb.in { filter: blur(0); }
+  /* .reveal.in 与 .glass-card:hover 同特异性，但声明靠后会压住 hover 位移；
+     这里提高特异性把卡片悬浮抬升显式抢回来 */
+  .glass-card.reveal.in:hover { transform: translateY(-2px); }
+  .reveal.d1 { transition-delay: 0.1s; }
+  .reveal.d2 { transition-delay: 0.2s; }
+  .reveal.d3 { transition-delay: 0.3s; }
+  .reveal.d4 { transition-delay: 0.4s; }
+  .reveal.d5 { transition-delay: 0.5s; }
+  .reveal.d6 { transition-delay: 0.6s; }
+
+  /* ============ 逐字点亮（scroll-linked，Antimetal 招牌手法） ============ */
+  /* initWordIlluminate 把收束句拆成单字 span，随滚动进度逐个点亮：
+     「宣言」不是一次性淡入，而是被滚动一格格擦亮 */
+  .iw { opacity: 0.16; transition: opacity 0.35s ease; }
+  .iw.lit { opacity: 1; }
+
+  /* ============ 首屏入场动画：badge → 标题 → 副文案 → CTA → 产品窗口 依次浮起 ============ */
+  /* 首屏元素在 HTML 里静态携带 .in（无 JS 也能显示），这里用 keyframe 动画补上 load 时的开场编排 */
+  .hero .reveal.in { animation: hero-rise 1.1s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+  .hero .reveal.d1.in { animation-delay: 0.08s; }
+  .hero .reveal.d2.in { animation-delay: 0.16s; }
+  .hero .reveal.d3.in { animation-delay: 0.26s; }
+  .hero .reveal.d4.in { animation-delay: 0.38s; }
+  @keyframes hero-rise {
+    from { opacity: 0; transform: translateY(28px); }
+    to   { opacity: 1; transform: none; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .reveal { opacity: 1; transform: none; transition: none; }
+    .reveal.fb { filter: none; }
+    .iw { opacity: 1; transition: none; }
+    html { scroll-behavior: auto; }
+    .hero-fx { display: none; } /* WebGL 光场不启动，静态光晕兜底 */
+    .ticker-track { animation: none; }
+    .hero::before,
+    .hero::after,
+    .hero h1,
+    .hero .reveal.in,
+    .window-halo,
+    .steps .line-pulse,
+    .step .dot,
+    .window-bar .win-live::before,
+    .pl-item.running .st,
+    .chat-bubble .cursor,
+    #why::before,
+    #skills::before,
+    #install::before,
+    .section-dark-wrap::before,
+    .section-dark-wrap::after { animation: none; }
+    .glass-card:hover, .card:hover, .compare-card:hover { transform: none; }
+    .btn:active { transform: none; }
+    /* 第二幕环境动效关闭（.fx 门未开，一次性编排天然不触发） */
+    #skills .card, .float-chip, .dd-btn.ok { animation: none; }
+    .fx .compare > .glass-card.reveal,
+    .fx .compare > .glass-card.reveal.d1 { transform: none; }
+  }
+  /* ============ 第二幕：区块小剧场（body.fx 门控，initSectionPlays 驱动） ============ */
+  /* 无 JS / reduced-motion 没有 .fx：所有初始隐藏态不生效，页面保持静态终态 */
+
+  /* ---- #why / #what 文件树：行级联 + 蓝光扫描线 ---- */
+  .fx .file-tree > div:not(.ft-title) { opacity: 0; transform: translateX(-10px); }
+  .fx .file-tree.play > div:not(.ft-title) {
+    opacity: 1; transform: none;
+    transition: opacity 0.5s ease, transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+    transition-delay: calc(150ms + var(--i, 0) * 90ms);
+  }
+  .file-tree.play::after {
+    content: '';
+    position: absolute;
+    left: 0; right: 0; top: -20%;
+    height: 34%;
+    background: linear-gradient(180deg, transparent, rgba(77, 163, 255, 0.1), transparent);
+    animation: scan-y 1.1s ease-out 0.15s both;
+    pointer-events: none;
+  }
+  @keyframes scan-y { to { top: 110%; } }
+
+  /* ---- #problem 对比卡：从左右两侧相对滑入 ---- */
+  .fx .compare > .glass-card.reveal { transform: translateX(-48px) scale(0.988); }
+  .fx .compare > .glass-card.reveal.d1 { transform: translateX(48px) scale(0.988); }
+  .fx .compare > .glass-card.reveal.in { transform: none; }
+
+  /* ---- #what 装载图：箭头虚线流动 + 能力清单逐条确认 ---- */
+  .mount-diagram.play .mount-arrow::before {
+    background: repeating-linear-gradient(180deg, transparent 0 4px, rgba(77, 163, 255, 0.65) 4px 10px, transparent 10px 14px);
+    animation: dash-flow 0.9s linear infinite;
+  }
+  .mount-diagram.play .mount-arrow::after {
+    background: repeating-linear-gradient(180deg, transparent 0 4px, rgba(139, 124, 255, 0.6) 4px 10px, transparent 10px 14px);
+    animation: dash-flow-rev 0.9s linear infinite;
+  }
+  @keyframes dash-flow { to { background-position-y: 14px; } }
+  @keyframes dash-flow-rev { from { background-position-y: 14px; } to { background-position-y: 0; } }
+  .fx .agent-core .ac-cap { opacity: 0; transform: translateX(10px); }
+  .fx .mount-diagram.play .ac-cap {
+    opacity: 1; transform: none;
+    transition: opacity 0.5s ease, transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+    transition-delay: calc(350ms + var(--i, 0) * 110ms);
+  }
+
+  /* ---- #proof 数字区：光泽横扫 + delta 徽章逐个弹出 ---- */
+  .fx .stats .delta { opacity: 0; }
+  .stats { position: relative; }
+  .stats.play::after {
+    content: '';
+    position: absolute;
+    top: -10%; bottom: -10%; left: -20%;
+    width: 34%;
+    background: linear-gradient(105deg, transparent, rgba(77, 163, 255, 0.07), transparent);
+    transform: skewX(-18deg) translateX(-180%);
+    animation: stats-sheen 1.2s ease-out 0.5s both;
+    pointer-events: none;
+  }
+  @keyframes stats-sheen { to { transform: skewX(-18deg) translateX(480%); } }
+  .fx .stats.play .delta { animation: chip-pop 0.55s var(--spring) both; }
+  .fx .stats.play .stat:nth-child(1) .delta { animation-delay: 0.55s; }
+  .fx .stats.play .stat:nth-child(2) .delta { animation-delay: 0.7s; }
+  .fx .stats.play .stat:nth-child(3) .delta { animation-delay: 0.85s; }
+  .fx .stats.play .stat:nth-child(4) .delta { animation-delay: 1s; }
+  @keyframes chip-pop { from { opacity: 0; transform: scale(0.6); } to { opacity: 1; transform: none; } }
+
+  /* ---- #install 终端：命令行「正在写入」横向擦除 ---- */
+  .fx .terminal.play pre { animation: term-write 1.4s cubic-bezier(0.4, 0, 0.2, 1) 0.3s both; }
+  @keyframes term-write {
+    from { clip-path: inset(0 100% 0 0); }
+    to   { clip-path: inset(0 0 0 0); }
+  }
+
+  /* ---- #skills 卡片持续悬浮（translate 属性与 transform/hover/tilt 可组合不互斥） ---- */
+  #skills .card { animation: card-float 7s ease-in-out infinite; }
+  #skills .cards .card:nth-child(3n+2) { animation-delay: -2.4s; }
+  #skills .cards .card:nth-child(3n)   { animation-delay: -4.4s; }
+  @keyframes card-float { 0%, 100% { translate: 0 0; } 50% { translate: 0 -7px; } }
+
+  /* ---- hero 浮动徽章轻浮 + 决策卡「确认建议」呼吸辉光 ---- */
+  .float-chip { animation: chip-bob 5.5s ease-in-out infinite; }
+  .float-chip.chip-b { animation-delay: -2.7s; }
+  @keyframes chip-bob { 0%, 100% { translate: 0 0; } 50% { translate: 0 -5px; } }
+  .dd-btn.ok { animation: ok-pulse 2.8s ease-in-out infinite; }
+  @keyframes ok-pulse { 50% { box-shadow: 0 0 18px -2px rgba(50, 215, 75, 0.5); } }
+
+  /* ---- kicker 两侧短线随 reveal 展开 ---- */
+  .fx .section-head .kicker::before,
+  .fx .section-head .kicker::after { transform: scaleX(0); transition: transform 0.8s cubic-bezier(0.22, 1, 0.36, 1) 0.25s; }
+  .fx .section-head .kicker::before { transform-origin: right center; }
+  .fx .section-head .kicker::after { transform-origin: left center; }
+  .fx .section-head.reveal.in .kicker::before,
+  .fx .section-head.reveal.in .kicker::after { transform: scaleX(1); }
+
+  /* ---- 移动端 steps：圆点弹跳级联（pin 只在桌面启用，小屏用时间编排补位） ---- */
+  @media (max-width: 960px) {
+    .fx .steps .step.in .dot { animation: dot-pop 0.6s var(--spring) both; }
+    .fx .steps .step:nth-child(2) .dot { animation-delay: 0.08s; }
+    .fx .steps .step:nth-child(3) .dot { animation-delay: 0.16s; }
+    .fx .steps .step:nth-child(4) .dot { animation-delay: 0.24s; }
+    .fx .steps .step:nth-child(5) .dot { animation-delay: 0.32s; }
+    .fx .steps .step:nth-child(6) .dot { animation-delay: 0.4s; }
+    .fx .steps .step:nth-child(7) .dot { animation-delay: 0.48s; }
+  }
+  @keyframes dot-pop { from { transform: scale(0.5); opacity: 0.4; } }
+
+  /* 第二幕环境动效的 RM 关闭必须与本块同级靠后：基础规则声明在文件更后处，
+     同特异性下靠后者胜出（前置 RM 块管不到这里） */
+  @media (prefers-reduced-motion: reduce) {
+    #skills .card, .float-chip, .dd-btn.ok { animation: none; }
+  }
+
+  /* ============ 细节强化：高级感来自最后一层微调 ============ */
+  /* 导航底部的彩色发丝线：滚动内容从其上掠过时有精密仪器感 */
+  nav::after {
+    content: '';
+    position: absolute;
+    left: 0; right: 0; bottom: -1px;
+    height: 1px;
+    background: linear-gradient(90deg, transparent 12%, rgba(77, 163, 255, 0.45) 50%, rgba(139, 124, 255, 0.45) 88%, transparent);
+    opacity: 0.55;
+    pointer-events: none;
+  }
+  /* 产品窗口：外圈蓝紫辉光，让主角从背景中「浮」出来 */
+  .app-window {
+    box-shadow:
+      0 0 0 1px rgba(255, 255, 255, 0.04),
+      0 0 90px -18px rgba(77, 163, 255, 0.2),
+      0 40px 100px -20px rgba(0, 0, 0, 0.75);
+  }
+  /* 统计数字：微弱紫晕，呼应流光边框 */
+  .stat .num { filter: drop-shadow(0 0 26px rgba(139, 124, 255, 0.22)); }
+
+  /* ============ 移动端适配补充：所有规则只收窄屏，桌面样式零改动 ============ */
+  /* 导图可平移时（fitMindmap 标记 .is-pannable）两端 24px 渐隐，
+     暗示「横向还有内容，可以滑动」；恰好放满时不加遮罩、不做误导 */
+  @media (max-width: 820px) {
+    .mmap-area.is-pannable {
+      -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 24px, #000 calc(100% - 24px), transparent 100%);
+      mask-image: linear-gradient(90deg, transparent 0, #000 24px, #000 calc(100% - 24px), transparent 100%);
+    }
+  }
+  /* ≤560px：卡片群统一收内边距，别让留白吃掉一半内容宽；
+     human-in-loop 需覆盖 860px 断点的 34px——本块源码顺序靠后，同特异性自然生效 */
+  @media (max-width: 560px) {
+    .compare-card { padding: 24px 20px 26px; }
+    .card { padding: 24px 20px 26px; }
+    .install-card { padding: 28px 22px 30px; }
+    .human-in-loop { padding: 26px 20px; }
+    .terminal pre { font-size: 12px; }
+  }
+  /* ≤420px：双 CTA 纵向堆叠并等宽拉伸——375px 下横排已近溢出，320px 必溢出 */
+  @media (max-width: 420px) {
+    .hero-cta { flex-direction: column; align-items: stretch; }
+    .hero-cta .btn { justify-content: center; }
+  }
+
+  /* Discovery: calm, readable task entry points within the existing dark identity. */
+  .skip-link { position: fixed; left: 16px; top: -80px; z-index: 1000; padding: 14px 20px; background: #fff; color: #060609; border-radius: 8px; }
+  .skip-link:focus { top: 12px; }
+  .hero { padding-top: calc(var(--nav-h) + 80px); }
+  .hero h1 { font-size: clamp(38px, 6.8vw, 76px); line-height: 1.14; }
+  .hero-shortcuts { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin: 32px auto 0; }
+  .hero-shortcuts a { display: inline-flex; align-items: center; gap: 16px; padding: 12px 16px; border: 1px solid rgba(140,165,220,.22); border-radius: 10px; color: var(--text-2); background: rgba(20,28,48,.55); font-size: 13px; transition: border-color .2s, color .2s; }
+  .hero-shortcuts a:hover { color: #fff; border-color: var(--blue); }
+  .hero-shortcuts a > span:last-child { color: var(--blue); }
+  .skill-directory { margin-top: 48px; border: 1px solid var(--border); border-radius: 20px; overflow: hidden; background: linear-gradient(125deg,rgba(77,163,255,.06),rgba(139,124,255,.03)); }
+  .directory-head { padding: 28px 28px 22px; }
+  .directory-head h3 { font-size: 22px; letter-spacing: -.03em; margin-bottom: 8px; }
+  .directory-head p, .directory-note { color: var(--text-2); font-size: 14px; line-height: 1.7; }
+  .directory-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); }
+  .directory-grid a { position: relative; display: flex; flex-direction: column; gap: 8px; padding: 22px 36px 22px 28px; border-top: 1px solid var(--border); min-width: 0; transition: background .2s; }
+  .directory-grid a:hover { background: rgba(77,163,255,.08); }
+  .directory-grid a > span { font-size: 15px; color: var(--text); }
+  .directory-grid code { font-size: 11px; color: var(--text-2); overflow-wrap: anywhere; }
+  .directory-grid .directory-arrow { position: absolute; right: 20px; top: 22px; color: var(--blue); }
+  .directory-note { padding: 18px 28px; border-top: 1px solid var(--border); }
+  summary:focus-visible { outline: 2px solid var(--blue); outline-offset: -4px; }
+  @media (max-width: 760px) { .nav-links a.nav-lang { display: inline-flex; } .directory-grid { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+  @media (max-width: 420px) { .hero { padding-top: calc(var(--nav-h) + 44px); } .hero-shortcuts { text-align: left; } .hero-shortcuts a { width: 100%; justify-content: space-between; } .directory-grid { grid-template-columns: 1fr; } .directory-head { padding: 24px 20px; } }
+</style>
+<noscript>
+  <!-- 滚动渐入依赖 JS 加 .in；无 JS 环境直接呈现全部内容（含 .fb 的 blur 复位；
+       跑马灯冻结为静态一行，钉住叙事/pin 状态本就由 JS 启用、天然缺席） -->
+  <style>
+    .reveal { opacity: 1; transform: none; }
+    .reveal.fb { filter: none; }
+    .ticker-track { animation: none; }
+  </style>
+</noscript>
+<noscript><style>.reveal { opacity: 1 !important; transform: none !important; filter: none !important; }</style></noscript>
+</head>
+<body>
+<a class="skip-link" href="#main"><span class="zh-only">跳到主要内容</span><span class="en-only">Skip to content</span></a>
+
+<!-- ============ 导航栏 ============ -->
+<nav>
+  <div class="container">
+    <a class="nav-logo" href="#top">
+      <span class="mark" aria-hidden="true" style="position: relative;">
+        <!-- 圆环 + 圆点：测试「命中目标」的极简意象，小尺寸下比对勾更干净 -->
+        <svg width="12" height="12" viewBox="0 0 100 100"><circle cx="50" cy="50" r="33" stroke="#060609" stroke-width="13" fill="none"></circle><circle cx="50" cy="50" r="10" fill="#060609"></circle></svg>
+      </span>
+      qa·skills
+    </a>
+    <div class="nav-links">
+      <a href="#what"><span class="zh-only">项目介绍</span><span class="en-only">Overview</span></a>
+      <a href="#how"><span class="zh-only">工作流程</span><span class="en-only">How it works</span></a>
+      <a href="#skills"><span class="zh-only">测试能力</span><span class="en-only">Capabilities</span></a>
+      <a href="#proof"><span class="zh-only">评测结果</span><span class="en-only">Evaluation</span></a>
+      <a href="#faq"><span class="zh-only">常见问题</span><span class="en-only">FAQ</span></a>
+      <a href="#install"><span class="zh-only">安装</span><span class="en-only">Install</span></a>
+      <a class="nav-github" href="https://github.com/fishzjp/qa-skills" target="_blank" rel="noopener" aria-label="GitHub" title="GitHub">
+        <svg width="19" height="19" viewBox="0 0 16 16" aria-hidden="true">
+          <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"></path>
+        </svg>
+      </a>
+      <a class="nav-lang" href="en/" aria-label="切换语言 / Switch language">
+        <span class="zh-only">EN</span><span class="en-only">中文</span>
+      </a>
+    </div>
+  </div>
+  <div class="scroll-progress" aria-hidden="true"></div>
+</nav>
+
+<!-- ============ Hero ============ -->
+<header class="hero" id="top">
+  <canvas class="hero-fx" aria-hidden="true"></canvas>
+  <div class="hero-grid" aria-hidden="true"></div>
+  <div class="container">
+    <div class="hero-badge reveal in">
+      <span class="pill-dot" aria-hidden="true"></span>
+      <span class="zh-only">开源 · MIT · 面向 <b>Claude Code</b>、<b>Codex</b> 等 AI 编程助手</span>
+      <span class="en-only">Open source · MIT · for <b>Claude Code</b>, <b>Codex</b> and other coding agents</span>
+    </div>
+    <h1 class="reveal d1 in" style="position: relative;"><span class="zh-only">让 AI 编程助手</span><span class="en-only">Testing skills for AI.</span><br><span class="zh-only">有章法地做测试</span><span class="en-only">A workflow for every stage.</span></h1>
+    <p class="sub reveal d2 in zh-only">
+      13 个测试技能，配套共享知识库。<br>
+      从需求分析、用例设计，到 Playwright 自动化、API 测试与回归，<br class="nb">
+      每一步都有明确的流程、产出要求和检查标准。
+    </p>
+    <p class="sub reveal d2 in en-only">
+      13 testing skills with a shared knowledge base.<br>
+      From requirements and test cases to Playwright, API testing and regression.<br class="nb">
+      Clear workflows, deliverables and review criteria at every stage.
+    </p>
+    <div class="hero-cta reveal d3 in">
+      <a class="btn btn-primary" href="#install"><span class="zh-only">一行命令安装</span><span class="en-only">Install in one line</span></a>
+      <a class="btn btn-ghost" href="https://github.com/fishzjp/qa-skills/tree/main/examples"><span class="zh-only">查看产出示例</span><span class="en-only">Explore real examples</span> <span class="arr">→</span></a>
+    </div>
+    <div class="hero-shortcuts">
+      <a href="#skills"><span class="zh-only">用例设计与评审</span><span class="en-only">Test case design &amp; review</span><span aria-hidden="true">↗</span></a>
+      <a href="#skills"><span class="zh-only">Playwright 与 API 测试</span><span class="en-only">Playwright &amp; API testing</span><span aria-hidden="true">↗</span></a>
+      <a href="#skill-directory"><span class="zh-only">查看全部 13 个技能</span><span class="en-only">Browse all 13 skills</span><span aria-hidden="true">↗</span></a>
+    </div>
+    <p class="hero-proof reveal d4 in">
+      <span class="zh-only">历史对照实验：用例规格符合度 <b>26% → 98%</b><span class="sep">·</span>支持 <b>skills.sh</b> 或 <b>GitHub</b> 安装<span class="sep">·</span>MIT 开源免费</span>
+      <span class="en-only">Historical comparison: case-spec compliance <b>26% → 98%</b><span class="sep">·</span>install via <b>skills.sh</b> / <b>GitHub</b><span class="sep">·</span>MIT, free &amp; open source</span>
+    </p>
+  </div>
+
+  <!-- 窗口舞台单独用加宽容器：标题与按钮仍保持 1080 版心的紧凑节奏 -->
+  <div class="container container-wide">
+    <!-- 产品窗口：AI 对话产出可执行用例 -->
+    <div class="hero-stage reveal d4 in">
+      
+      
+      <div class="app-window" role="img" aria-label="示意图：AI 助手装载 qa-skills 后，把需求一步步转成可执行的测试用例文件">
+        <div class="window-bar">
+          <i></i><i></i><i></i>
+          <span class="win-title">ai-agent — qa-skills</span>
+          <span class="win-live"><span class="zh-only">流程示意</span><span class="en-only">WORKFLOW PREVIEW</span></span>
+        </div>
+        <div class="window-body">
+          <div class="win-pane-chat">
+            <div class="msg msg-user">
+              <div class="avatar"><span class="zh-only">你</span><span class="en-only">You</span></div>
+              <div class="msg-body">
+                <div class="role">USER</div>
+                <div class="bubble"><span class="zh-only">帮我测试这个需求：优惠券到期后自动失效。<br>仓库：<code>acme/shop</code></span><span class="en-only">Test this requirement: coupons become invalid after they expire.<br>Repo: <code>acme/shop</code></span></div>
+              </div>
+            </div>
+            <div class="msg msg-agent">
+              <div class="avatar" style="position: relative;">AI</div>
+              <div class="msg-body">
+                <div class="role">AGENT · <span class="zh-only">已读取 qa-skills 技能</span><span class="en-only">qa-skills loaded</span></div>
+                <div class="pipeline-list">
+                  <div class="pl-item done"><span class="st"></span><span><span class="zh-only">需求分析 <span class="pl-note">已与你确认 2 个需求歧义</span></span><span class="en-only">Requirement analysis <span class="pl-note">2 ambiguities resolved with your input</span></span></span></div>
+                  <div class="pl-item done"><span class="st"></span><span><span class="zh-only">测试策略 <span class="pl-note">重点风险：到期并发操作、时区边界</span></span><span class="en-only">Test strategy <span class="pl-note">High risk: expiry race conditions and time-zone boundaries</span></span></span></div>
+                  <div class="pl-item done"><span class="st"></span><span><span class="zh-only">用例设计 <span class="pl-note">已保存 schema.yaml 和用例脑图</span></span><span class="en-only">Case design <span class="pl-note">schema.yaml and mind map saved</span></span></span></div>
+                  <div class="pl-item running"><span class="st"></span><span><span class="zh-only">用例评审 <span class="pl-note">正在逐项检查测试覆盖情况…</span></span><span class="en-only">Case review <span class="pl-note">Checking cases against the coverage baseline…</span></span></span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="win-pane-output">
+            <div class="editor-tabs">
+              <span class="on">markmap.md</span>
+              <span style="position: relative;">schema.yaml</span>
+            </div>
+            <div class="code-area mmap-area" style="position: relative;"><svg class="mmap-svg" id="mmapSvg" aria-hidden="true" width="764" height="435" viewBox="0 0 764 435"><path d="M 262.921875 217.5 C 288.921875 217.5, 274.921875 90, 300.921875 90" fill="none" stroke="rgba(91,163,245,0.55)" stroke-width="1.5"></path><path d="M 262.921875 217.5 C 288.921875 217.5, 274.921875 192, 300.921875 192" fill="none" stroke="rgba(139,124,255,0.55)" stroke-width="1.5"></path><path d="M 262.921875 217.5 C 288.921875 217.5, 274.921875 319.5, 300.921875 319.5" fill="none" stroke="rgba(57,197,207,0.55)" stroke-width="1.5"></path><path d="M 382.921875 90 C 408.921875 90, 394.921875 90, 420.921875 90" fill="none" stroke="rgba(91,163,245,0.55)" stroke-width="1.5"></path><path d="M 382.921875 192 C 408.921875 192, 394.921875 141, 420.921875 141" fill="none" stroke="rgba(139,124,255,0.55)" stroke-width="1.5"></path><path d="M 382.921875 192 C 408.921875 192, 394.921875 192, 420.921875 192" fill="none" stroke="rgba(139,124,255,0.55)" stroke-width="1.5"></path><path d="M 382.921875 192 C 408.921875 192, 394.921875 243, 420.921875 243" fill="none" stroke="rgba(139,124,255,0.55)" stroke-width="1.5"></path><path d="M 382.921875 319.5 C 408.921875 319.5, 394.921875 294, 420.921875 294" fill="none" stroke="rgba(57,197,207,0.55)" stroke-width="1.5"></path><path d="M 382.921875 319.5 C 408.921875 319.5, 394.921875 345, 420.921875 345" fill="none" stroke="rgba(57,197,207,0.55)" stroke-width="1.5"></path></svg><div class="mmap" id="mmapTree" style="transform: none; margin-left: 0px; margin-right: 0px; transform-origin: left center;"><div class="mmap-row"><div class="mmap-node root"><span class="zh-only">到期后自动变为「已结束」[P1]</span><span class="en-only">Status changes to “Ended” after expiry [P1]</span></div><div class="mmap-col"><div class="mmap-row"><div class="mmap-node lv1 c1"><span class="zh-only">前置条件</span><span class="en-only">Preconditions</span></div><div class="mmap-col"><div class="mmap-row"><div class="mmap-node c1"><span class="zh-only">已发布的固定时段优惠券 · 10 分钟后到期</span><span class="en-only">Published coupon with a fixed validity period · expires in 10 min</span></div></div></div></div><div class="mmap-row"><div class="mmap-node lv1 c2"><span class="zh-only">操作步骤</span><span class="en-only">Steps</span></div><div class="mmap-col"><div class="mmap-row"><div class="mmap-node c2"><span class="zh-only">① 记录结束时间</span><span class="en-only">① Record end time</span></div></div><div class="mmap-row"><div class="mmap-node c2"><span class="zh-only">② 等待到期</span><span class="en-only">② Wait for expiry</span></div></div><div class="mmap-row"><div class="mmap-node c2"><span class="zh-only">③ 刷新列表查状态</span><span class="en-only">③ Refresh list, check status</span></div></div></div></div><div class="mmap-row"><div class="mmap-node lv1 c3"><span class="zh-only">预期结果</span><span class="en-only">Expected</span></div><div class="mmap-col"><div class="mmap-row"><div class="mmap-node c3"><span class="zh-only">到期后 1 小时内，状态变为「已结束」</span><span class="en-only">Within 1h after expiry → status “Ended”</span></div></div><div class="mmap-row"><div class="mmap-node c3"><span class="zh-only">超过 1 小时状态未变，判定失败</span><span class="en-only">Still unchanged after 1h → fail</span></div></div></div></div></div></div></div></div>
+          </div>
+        </div>
+        <!-- 描边旋转流光与屏幕玻璃反光：压在窗口内容之上，纯装饰 -->
+        <div class="window-halo" aria-hidden="true"></div>
+        <div class="screen-glare" aria-hidden="true"></div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<!-- ============ Skills 跑马灯：装载清单的无限巡游（纯装饰，信息在正文有承载） ============ -->
+<div class="ticker" aria-hidden="true">
+  <div class="ticker-track">
+    <div class="ticker-group">
+      <span>requirement-analysis</span><span>test-strategy</span><span>test-case-writing</span><span>test-case-review</span><span>automated-e2e-testing</span><span>api-testing</span><span>exploratory-testing</span><span>bug-analysis</span><span>regression-testing</span><span>test-reliability</span><span>qa-memory</span><span>ai-system-testing</span><span>qa</span>
+    </div>
+    <div class="ticker-group">
+      <span>requirement-analysis</span><span>test-strategy</span><span>test-case-writing</span><span>test-case-review</span><span>automated-e2e-testing</span><span>api-testing</span><span>exploratory-testing</span><span>bug-analysis</span><span>regression-testing</span><span>test-reliability</span><span>qa-memory</span><span>ai-system-testing</span><span>qa</span>
+    </div>
+  </div>
+</div>
+
+<main id="main">
+<!-- ============ 01 WHY：软件测试是干嘛的 ============ -->
+<section class="section" id="why">
+  <div class="container">
+    <div class="duo">
+      <div class="duo-text reveal">
+        <div class="kicker">01 · Why</div>
+        <h2><span class="zh-only">软件发布之前，</span><span class="en-only">Before release,</span><br><span class="zh-only">先把质量问题找出来</span><span class="en-only">find the risks that matter</span></h2>
+        <p class="zh-only">
+          软件上线前，需要验证各种业务场景：
+          并发下单会不会超卖？优惠券到期会不会自动失效？接口异常时数据会不会错乱？
+        </p>
+        <p class="en-only">
+          Before launch, a team needs to check how its software behaves:
+          Can concurrent orders oversell stock? Do coupons expire on time? Can an API failure leave data inconsistent?
+        </p>
+        <p class="zh-only">
+          <strong>软件测试工程师</strong>的工作，就是
+          尽早发现缺陷、分析原因，并验证修复结果。
+        </p>
+        <p class="en-only">
+          A <strong>QA engineer</strong> helps answer these questions:
+          find defects early, investigate their causes and verify the fixes.
+        </p>
+        <p><span class="zh-only"><strong>qa-skills 把这些测试方法整理成 AI 助手可读取的指令。</strong></span><span class="en-only"><strong>qa-skills turns these testing methods into instructions your AI agent can follow.</strong></span></p>
+      </div>
+      <div class="duo-media reveal d1">
+        <div class="glass-card file-tree" aria-hidden="true">
+          <div class="ft-title"><span class="zh-only">上线前要回答的问题</span><span class="en-only">Questions to answer before launch</span></div>
+          <div><span class="dir zh-only">并发下单</span><span class="dir en-only">Concurrent orders</span> <span class="indent">···</span> <span class="zh-only">高峰期会不会超卖？</span><span class="en-only">Oversell at peak?</span></div>
+          <div><span class="dir zh-only">优惠券到期</span><span class="dir en-only">Coupon expiry</span> <span class="indent">···</span> <span class="zh-only">到期后还能不能使用？</span><span class="en-only">Can an expired coupon still be used?</span></div>
+          <div><span class="dir zh-only">接口重试</span><span class="dir en-only">API retries</span> <span class="indent">···</span> <span class="zh-only">会不会重复扣款？</span><span class="en-only">Double charges?</span></div>
+          <div><span class="dir zh-only">权限变更</span><span class="dir en-only">Permission changes</span> <span class="indent">···</span> <span class="zh-only">旧会话还能不能用？</span><span class="en-only">Do old sessions still work?</span></div>
+          <div><span class="dir zh-only">缺陷回归</span><span class="dir en-only">Regressions</span> <span class="indent">···</span> <span class="zh-only">修好的缺陷会不会复发？</span><span class="en-only">Will fixed defects resurface?</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 02 PROBLEM：能写不等于能执行 ============ -->
+<section class="section" id="problem">
+  <div class="container">
+    <div class="section-head reveal fb">
+      <div class="kicker">02 · Problem</div>
+      <h2><span class="zh-only">测试用例，要让人看得懂、执行得了。</span><span class="en-only">Test cases need to be clear enough to run.</span></h2>
+      <p class="zh-only">
+        AI 生成的用例可能看似完整，却缺少执行所需的信息：<br>
+        预期结果模糊、<span class="nb">占位符</span>未替换、没有等待时限，或指向不存在的入口。<br>
+        <strong>qa-skills 用明确的编写和评审标准，帮助发现这些问题。</strong>
+      </p>
+      <p class="en-only">
+        AI-generated cases can look complete while missing essential details:<br>
+        vague expected results, unresolved <span class="nb">placeholders</span>, no time limits or nonexistent entry points.<br>
+        <strong>qa-skills provides writing and review criteria to catch these gaps.</strong>
+      </p>
+    </div>
+    <div class="compare">
+      <div class="glass-card compare-card reveal">
+        <div class="card-top">
+          <span class="card-tag tag-bad"><span class="zh-only">✗ 常见的问题写法</span><span class="en-only">✗ An unclear test case</span></span>
+          <span class="card-idx">CASE-001</span>
+        </div>
+        <h3><span class="zh-only">缺少明确的通过标准</span><span class="en-only">No clear pass criteria</span></h3>
+        <p class="lead"><span class="zh-only">只写“正常”，执行者无法判断是否通过：</span><span class="en-only">“Works correctly” does not tell the tester what to check:</span></p>
+        <div class="quote-box quote-bad zh-only">
+          「检查优惠券功能<em>是否正常</em>」<br>
+          「正常」是什么标准？谁判定？等多久算超时？
+        </div>
+        <div class="quote-box quote-bad en-only">
+          “<em>Check that</em> the coupon feature <em>works correctly</em>”<br>
+          What does “correctly” mean? What should happen, and how long should the tester wait?
+        </div>
+        <p class="quote-verdict"><span class="zh-only"><strong>没有明确的判定标准，</strong>就无法确认测试是否通过。</span><span class="en-only"><strong>Without clear pass criteria,</strong> a tester cannot verify the result.</span></p>
+      </div>
+      <div class="glass-card compare-card reveal d1">
+        <div class="card-top">
+          <span class="card-tag tag-good"><span class="zh-only">✓ 产出示例节选</span><span class="en-only">✓ Excerpt from a generated case</span></span>
+          <span class="card-idx">TC-03-05</span>
+        </div>
+        <h3><span class="zh-only">写清步骤和判定时限</span><span class="en-only">Specific steps and time limits</span></h3>
+        <p class="lead"><span class="zh-only">说明前置条件、操作步骤、预期结果和等待时限：</span><span class="en-only">State the preconditions, steps, expected result and time limit:</span></p>
+        <div class="quote-box quote-good zh-only">
+          「选一张 <em>10 分钟后到期</em> 的已发布优惠券，等待到期。<br>
+          预期：<em>1 小时内</em>状态自动变为「已结束」，<br>
+          超过 1 小时即判失败。」
+        </div>
+        <div class="quote-box quote-good en-only">
+          “Pick a published coupon expiring <em>in 10 minutes</em>, and wait.<br>
+          Expected: status changes to “Ended” automatically <em>within 1 hour</em>;<br>
+          any longer counts as a failure.”
+        </div>
+        <p class="quote-verdict"><span class="zh-only"><a href="https://github.com/fishzjp/qa-skills/blob/main/examples/test-cases_with-skills.md">查看完整用例</a>。<strong>执行前，</strong>还需确认测试环境、账号和操作入口。</span><span class="en-only"><a href="https://github.com/fishzjp/qa-skills/blob/main/examples/test-cases_with-skills.md">Read the full case</a>. <strong>Before running the case,</strong> confirm the environment, account and entry points.</span></p>
+      </div>
+    </div>
+    <p class="compare-note reveal fb" data-illuminate>
+      <span class="zh-only">让拿到用例的人知道：<br>
+      从哪里开始、如何操作、怎样判断结果。
+      <small>共享知识库提供 8 条可执行性标准，用于编写、自检和评审。</small></span>
+      <span class="en-only">A tester should know:<br>
+      where to start, what to do and how to judge the result.
+      <small>Eight executability standards guide writing, self-checks and review.</small></span>
+    </p>
+  </div>
+</section>
+
+<!-- ============ 03 WHAT：项目介绍 ============ -->
+<section class="section" id="what">
+  <div class="container">
+    <div class="section-head reveal fb">
+      <div class="kicker">03 · What</div>
+      <h2><span class="zh-only">一套测试方法，</span><span class="en-only">Testing methods and templates,</span><br><span class="zh-only">覆盖常见测试任务。</span><span class="en-only">ready for your coding agent.</span></h2>
+      <p class="zh-only">
+        由 <span class="nb"><strong style="color:var(--text)">13 个测试技能</strong></span> 和一个共享知识库（core/）组成，提供 Markdown 指令、模板与按需运行的 Python 辅助脚本。
+        安装后，先确认 AI 助手在测试任务中读取了对应技能文件。
+      </p>
+      <p class="en-only">
+        <span class="nb"><strong style="color:var(--text)">13 testing skills</strong></span> plus a shared knowledge base (core/), Markdown instructions, templates and optional Python helpers.
+        After installation, check that your agent reads the relevant skill files when working on a test task.
+      </p>
+    </div>
+    <div class="mount-diagram reveal">
+      <div class="glass-card file-tree">
+        <div class="ft-title"><span class="zh-only">qa-skills/ · Markdown 指令</span><span class="en-only">qa-skills/ · Markdown instructions</span></div>
+        <div><span class="dir">skills/</span></div>
+        <div class="indent">├─ <span class="file hot">requirement-analysis/</span></div>
+        <div class="indent">├─ <span class="file hot">test-strategy/</span></div>
+        <div class="indent">├─ <span class="file hot">test-case-writing/</span></div>
+        <div class="indent">├─ <span class="file hot">automated-e2e-testing/</span></div>
+        <div class="indent">├─ <span class="file">bug-analysis/ · regression-testing/ …</span></div>
+        <div><span class="dir">core/</span> <span class="file"><span class="zh-only"><em>共享知识库 · 8 条可执行性标准</em></span><span class="en-only"><em>Shared knowledge · 8 executability standards</em></span></span></div>
+      </div>
+      <!-- 装载连接线：细线 + 竖排小字由 CSS 绘制（.mount-arrow 及其伪元素） -->
+      <div class="mount-arrow" aria-hidden="true" style="position: relative;"><span class="zh-only">装载</span><span class="en-only">loads</span></div>
+      <div class="glass-card agent-core">
+        <div class="ac-title"><span class="zh-only">AI 助手需要遵循的工作要求</span><span class="en-only">Instructions for your AI agent</span></div>
+        <div class="ac-cap"><span class="zh-only">先澄清需求中的歧义，再继续测试</span><span class="en-only">Clarify ambiguous requirements before proceeding</span></div>
+        <div class="ac-cap"><span class="zh-only">评估风险时，说明依据和优先级</span><span class="en-only">Explain the evidence and priority for each risk</span></div>
+        <div class="ac-cap"><span class="zh-only">明确测试范围，记录不测的内容和原因</span><span class="en-only">Record the test scope and reasons for exclusions</span></div>
+        <div class="ac-cap"><span class="zh-only">区分观察事实与推测，标注证据来源</span><span class="en-only">Separate observations from hypotheses and cite sources</span></div>
+        <div class="ac-cap"><span class="zh-only">将阶段产出保存为文件，便于复查和续跑</span><span class="en-only">Save deliverables to files for review and later sessions</span></div>
+      </div>
+    </div>
+    <div class="cards" style="margin-top:72px">
+      <div class="glass-card card reveal">
+        <div class="card-top"><span class="card-kicker">modular</span><span class="card-idx">01</span></div>
+        <h3><span class="zh-only">13 个测试技能 + 共享知识库</span><span class="en-only">13 testing skills + shared knowledge base</span></h3>
+        <p class="zh-only">覆盖需求分析、测试策略、用例设计、评审、执行、缺陷分析与回归，可按任务选择所需技能。</p>
+        <p class="en-only">Choose the skills your task needs, from requirements and strategy to cases, review, execution, defect analysis and regression.</p>
+      </div>
+      <div class="glass-card card reveal d1">
+        <div class="card-top"><span class="card-kicker">file-based</span><span class="card-idx">02</span></div>
+        <h3><span class="zh-only">用文件衔接各个阶段</span><span class="en-only">File-based handoffs between stages</span></h3>
+        <p class="zh-only">各阶段的产出和进度保存在项目文件中。中断后，可让 AI 助手读取状态与已有产物，再继续处理。</p>
+        <p class="en-only">Stage outputs and progress are saved in project files. In a later session, ask the agent to read the saved state and deliverables before continuing.</p>
+      </div>
+      <div class="glass-card card reveal d2">
+        <div class="card-top"><span class="card-kicker">human-gated</span><span class="card-idx">03</span></div>
+        <h3><span class="zh-only">关键决策由你确认</span><span class="en-only">Key decisions stay with you</span></h3>
+        <p class="zh-only">需求有歧义、需要选择执行方式，或需要确认缺陷性质与预算时，AI 助手应提出建议并等待你确认。决定会记录在文件中。</p>
+        <p class="en-only">The agent is instructed to propose options and wait for your confirmation on ambiguous requirements, execution methods, defect classification and budget limits. Decisions are recorded in files.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 第四章：工作流程（纯代码流水线，无位图） ============ -->
+<section class="section" id="how">
+  <div class="container">
+    <div class="section-head reveal fb">
+      <div class="kicker">04 · How</div>
+      <h2><span class="zh-only">从需求分析，逐步走到测试报告。</span><span class="en-only">From requirements to a test report.</span></h2>
+      <p class="zh-only">
+        提供需求材料、代码仓库和测试环境后，可让 AI 助手按流程开展测试。下图概括主要环节；完整流程包含按需开展的探索性测试，并在关键决策处等待你确认。
+      </p>
+      <p class="en-only">
+        Provide the requirements, repository and test environment, then ask your agent to follow the workflow. The diagram summarizes the main steps. The full workflow also includes exploration when needed and pauses for your input at key decisions.
+      </p>
+    </div>
+    <div class="steps-pin">
+      <div class="steps">
+        <div class="line-pulse" aria-hidden="true"></div>
+        <div class="pin-fill" aria-hidden="true"></div>
+        <div class="step reveal"><div class="dot">1</div><p><span class="zh-only">需求分析</span><span class="en-only">Requirement analysis</span></p><small><span class="zh-only">澄清歧义</span><span class="en-only">Ask before assuming</span></small></div>
+        <div class="step reveal d1"><div class="dot">2</div><p><span class="zh-only">测试策略</span><span class="en-only">Test strategy</span></p><small><span class="zh-only">确定风险与范围</span><span class="en-only">Prioritize risks and scope</span></small></div>
+        <div class="step reveal d1"><div class="dot">3</div><p><span class="zh-only">用例设计</span><span class="en-only">Case design</span></p><small><span class="zh-only">生成脑图与结构化用例</span><span class="en-only">Mind map and structured cases</span></small></div>
+        <div class="step reveal d2"><div class="dot">4</div><p><span class="zh-only">用例评审</span><span class="en-only">Case review</span></p><small><span class="zh-only">检查覆盖与可执行性</span><span class="en-only">Check coverage and executability</span></small></div>
+        <div class="step reveal d2"><div class="dot">5</div><p><span class="zh-only">自动执行</span><span class="en-only">Automation</span></p><small><span class="zh-only">浏览器 + 接口</span><span class="en-only">Browser + API</span></small></div>
+        <div class="step reveal d3"><div class="dot">6</div><p><span class="zh-only">缺陷分析</span><span class="en-only">Defect analysis</span></p><small><span class="zh-only">复现并调查原因</span><span class="en-only">Reproduce and investigate</span></small></div>
+        <div class="step reveal d3"><div class="dot">7</div><p><span class="zh-only">回归 + 报告</span><span class="en-only">Regression + report</span></p><small><span class="zh-only">汇总结果与遗留风险</span><span class="en-only">Results and remaining risks</span></small></div>
+        <div class="pin-status" aria-hidden="true"><span class="ps-idx">01 / 07</span><span class="ps-name"><span class="zh-only">需求分析</span><span class="en-only">Requirement analysis</span></span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 第五章：测试能力（无位图卡片） ============ -->
+<section class="section" id="skills">
+  <div class="container">
+    <div class="section-head reveal fb">
+      <div class="kicker">05 · Skills</div>
+      <h2><span class="zh-only">从用例到回归，</span><span class="en-only">From cases to regression,</span><br><span class="zh-only">按任务选择测试技能。</span><span class="en-only">choose the skills your task needs.</span></h2>
+      <p class="zh-only">可以只做用例设计、接口测试或回归，也可以由 qa 技能编排完整流程。</p>
+      <p class="en-only">Use a skill for a focused task, or let the qa skill coordinate the full workflow.</p>
+    </div>
+    <div class="cards">
+      <div class="glass-card card reveal">
+        <div class="card-top"><span class="card-kicker">test-case-writing</span><span class="card-idx">01</span></div>
+        <h3><span class="zh-only">用例设计</span><span class="en-only">Case design</span></h3>
+        <p class="zh-only">有代码时先阅读实现，再结合需求设计用例。输出便于阅读的 markmap 脑图，以及可供脚本校验的 schema.yaml。</p>
+        <p class="en-only">When code is available, read it alongside the requirements before designing cases. Produce a readable markmap and a schema.yaml file for automated validation.</p>
+      </div>
+      <div class="glass-card card reveal d1">
+        <div class="card-top"><span class="card-kicker">test-strategy</span><span class="card-idx">02</span></div>
+        <h3><span class="zh-only">测试策略</span><span class="en-only">Test strategy</span></h3>
+        <p class="zh-only">根据需求和代码评估风险，对性能、安全、并发等十类测试逐一确定范围与深度，并记录纳入或排除的理由。</p>
+        <p class="en-only">Assess risks using requirements and code. Decide the scope and depth for ten test types, including performance, security and concurrency, and record the reasons for each decision.</p>
+      </div>
+      <div class="glass-card card reveal d2">
+        <div class="card-top"><span class="card-kicker">test-case-review</span><span class="card-idx">03</span></div>
+        <h3><span class="zh-only">用例评审</span><span class="en-only">Case review</span></h3>
+        <p class="zh-only">先列出应覆盖的测试点，再逐条检查现有用例的覆盖范围、操作步骤和判定标准，修订文件并记录评审结果。</p>
+        <p class="en-only">List the expected test points, then check case coverage, steps and pass criteria against that baseline. Revise the files and record the review results.</p>
+      </div>
+      <div class="glass-card card reveal">
+        <div class="card-top"><span class="card-kicker">automated-e2e-testing · api-testing</span><span class="card-idx">04</span></div>
+        <h3><span class="zh-only">自动化执行</span><span class="en-only">Automation</span></h3>
+        <p class="zh-only">将用例转换为 Playwright 浏览器测试或 pytest 接口测试。浏览器测试采用 Page Object 结构，并明确测试数据的创建与清理方式。</p>
+        <p class="en-only">Turn cases into Playwright browser tests or pytest API tests. Use Page Objects for browser tests and define how test data is created and cleaned up.</p>
+      </div>
+      <div class="glass-card card reveal d1">
+        <div class="card-top"><span class="card-kicker">bug-analysis</span><span class="card-idx">05</span></div>
+        <h3><span class="zh-only">缺陷分析</span><span class="en-only">Defect analysis</span></h3>
+        <p class="zh-only">先复现问题，再结合日志和代码调查原因、评估影响范围。缺陷记录中区分已确认事实与待验证假设，并给出回归建议。</p>
+        <p class="en-only">Reproduce the issue, then investigate logs and code to assess its cause and impact. Separate confirmed facts from hypotheses and recommend regression checks.</p>
+      </div>
+      <div class="glass-card card reveal d2">
+        <div class="card-top"><span class="card-kicker">regression-testing</span><span class="card-idx">06</span></div>
+        <h3><span class="zh-only">回归测试</span><span class="en-only">Regression testing</span></h3>
+        <p class="zh-only">结合代码变更和已有测试，分析可能受影响的功能，生成回归清单，并记录复测结果。</p>
+        <p class="en-only">Use code changes and existing tests to identify affected behavior, build a regression checklist and record retest results.</p>
+      </div>
+    </div>
+
+    <div class="skill-directory" id="skill-directory">
+      <div class="directory-head"><h3><span class="zh-only">13 个测试技能，按需使用</span><span class="en-only">13 skills. Start with your task.</span></h3><p><span class="zh-only">查看每个技能的使用条件、工作流程和产出要求。</span><span class="en-only">Open a guide to see when to use it, how it works and what it produces.</span></p></div>
+      <div class="directory-grid">
+        <a href="https://github.com/fishzjp/qa-skills/tree/main/skills/requirement-analysis"><span class="zh-only">需求分析</span><span class="en-only">Requirement analysis</span><code>requirement-analysis</code><span class="directory-arrow" aria-hidden="true">↗</span></a>
+        <a href="https://github.com/fishzjp/qa-skills/tree/main/skills/test-strategy"><span class="zh-only">测试策略</span><span class="en-only">Test strategy</span><code>test-strategy</code><span class="directory-arrow" aria-hidden="true">↗</span></a>
+        <a href="https://github.com/fishzjp/qa-skills/tree/main/skills/test-case-writing"><span class="zh-only">用例设计</span><span class="en-only">Test case design</span><code>test-case-writing</code><span class="directory-arrow" aria-hidden="true">↗</span></a>
+        <a href="https://github.com/fishzjp/qa-skills/tree/main/skills/test-case-review"><span class="zh-only">用例评审</span><span class="en-only">Test case review</span><code>test-case-review</code><span class="directory-arrow" aria-hidden="true">↗</span></a>
+        <a href="https://github.com/fishzjp/qa-skills/tree/main/skills/automated-e2e-testing"><span class="zh-only">Playwright 自动化</span><span class="en-only">Playwright E2E</span><code>automated-e2e-testing</code><span class="directory-arrow" aria-hidden="true">↗</span></a>
+        <a href="https://github.com/fishzjp/qa-skills/tree/main/skills/api-testing"><span class="zh-only">API 接口测试</span><span class="en-only">API testing</span><code>api-testing</code><span class="directory-arrow" aria-hidden="true">↗</span></a>
+        <a href="https://github.com/fishzjp/qa-skills/tree/main/skills/exploratory-testing"><span class="zh-only">探索性测试</span><span class="en-only">Exploratory testing</span><code>exploratory-testing</code><span class="directory-arrow" aria-hidden="true">↗</span></a>
+        <a href="https://github.com/fishzjp/qa-skills/tree/main/skills/bug-analysis"><span class="zh-only">缺陷分析</span><span class="en-only">Bug analysis</span><code>bug-analysis</code><span class="directory-arrow" aria-hidden="true">↗</span></a>
+        <a href="https://github.com/fishzjp/qa-skills/tree/main/skills/regression-testing"><span class="zh-only">回归测试</span><span class="en-only">Regression testing</span><code>regression-testing</code><span class="directory-arrow" aria-hidden="true">↗</span></a>
+        <a href="https://github.com/fishzjp/qa-skills/tree/main/skills/test-reliability"><span class="zh-only">不稳定测试治理</span><span class="en-only">Test reliability</span><code>test-reliability</code><span class="directory-arrow" aria-hidden="true">↗</span></a>
+        <a href="https://github.com/fishzjp/qa-skills/tree/main/skills/qa"><span class="zh-only">测试流水线</span><span class="en-only">QA pipeline</span><code>qa</code><span class="directory-arrow" aria-hidden="true">↗</span></a>
+        <a href="https://github.com/fishzjp/qa-skills/tree/main/skills/qa-memory"><span class="zh-only">项目测试知识库</span><span class="en-only">Project QA memory</span><code>qa-memory</code><span class="directory-arrow" aria-hidden="true">↗</span></a>
+        <a href="https://github.com/fishzjp/qa-skills/tree/main/skills/ai-system-testing"><span class="zh-only">AI 系统测试</span><span class="en-only">AI system testing</span><code>ai-system-testing</code><span class="directory-arrow" aria-hidden="true">↗</span></a>
+      </div>
+      <p class="directory-note"><span class="zh-only">所有测试技能依赖 core/ 共享知识库，请一起安装并保留。</span><span class="en-only">All skills depend on the shared core/ knowledge base. Keep it in your installation.</span></p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 第六章：评测结果（光晕数字区） ============ -->
+<section class="section section-dark-wrap" id="proof">
+  <div class="container">
+    <div class="section-head reveal fb">
+      <div class="kicker">06 · Proof</div>
+      <h2><span class="zh-only">历史评测结果，供你参考。</span><span class="en-only">What the historical evaluations found.</span></h2>
+      <p class="zh-only">以下结果来自不同轮次的历史实验，任务、模型和指标各不相同，不能合并计算。<br>它们不代表当前版本在所有 AI 助手中的效果。</p>
+      <p class="en-only">These results come from separate historical experiments with different tasks, models and metrics. They cannot be pooled.<br>They do not establish the current version’s effectiveness across all AI agents.</p>
+    </div>
+    <div class="stats">
+      <div class="glass-card stat reveal">
+        <div class="num"><span data-count="98">98</span>%</div>
+        <h3><span class="zh-only">用例规格符合度</span><span class="en-only">Case specification compliance</span></h3>
+        <p><span class="zh-only">按用例格式与内容要求评分</span><span class="en-only">Scored against case format and content requirements</span></p>
+        <span class="delta"><span class="zh-only">无技能对照组：26%</span><span class="en-only">Without skills: 26%</span></span>
+      </div>
+      <div class="glass-card stat reveal d1">
+        <div class="num"><span data-count="75">75</span>%</div>
+        <h3><span class="zh-only">植入缺陷检出率</span><span class="en-only">Seeded-bug detection</span></h3>
+        <p><span class="zh-only">代码审查实验，由另一来源的模型评分</span><span class="en-only">Code-review output scored by a separate evaluation model</span></p>
+        <span class="delta"><span class="zh-only">同源模型评分偏高，曾达 100%</span><span class="en-only">Same-family scoring reached 100%, showing leniency bias</span></span>
+      </div>
+      <div class="glass-card stat reveal d2">
+        <div class="num" style="position: relative;"><span data-count="7">7</span><sub>/ 9</sub></div>
+        <h3><span class="zh-only">E2E 用例执行结果</span><span class="en-only">E2E execution results</span></h3>
+        <p><span class="zh-only">同一任务生成 3 组测试，在真实浏览器中执行</span><span class="en-only">Three generated suites for one task, run in a real browser</span></p>
+        <span class="delta"><span class="zh-only">无技能对照组：0/9</span><span class="en-only">Without skills: 0/9</span></span>
+      </div>
+      <div class="glass-card stat reveal d3">
+        <div class="num">0.<span data-count="88">88</span></div>
+        <h3><span class="zh-only">测试类型查全率</span><span class="en-only">Test-type recall</span></h3>
+        <p><span class="zh-only">首轮小样本实测：5 个类型决策任务、最弱模型 n=3——应测类型是否被纳入决策</span><span class="en-only">First-round run: 5 type-decision tasks, weakest model, n=3 — were required test types included in scope decisions</span></p>
+        <span class="delta"><span class="zh-only">无技能对照组：0</span><span class="en-only">Without skills: 0</span></span>
+      </div>
+    </div>
+    <p class="fine-print reveal fb zh-only">
+      早期主模型实验中，Token 用量约为对照组的 3.3 倍。历史实验的覆盖率增幅为：用例编写 <span class="nb">+8.7pp</span>、<span class="nb">全部任务 +13.2pp</span>、缺陷查找 <span class="nb">+9.7pp</span>。
+      pp 表示百分点；各数字来自不同轮次，<a href="https://github.com/fishzjp/qa-skills/releases/tag/v0.9.0">v0.9.0 增益快照</a>是另一轮弱模型实验、数值不同。以上结果不构成当前版本或所有模型的效果保证。<a href="https://github.com/fishzjp/qa-skills#实测效果">指标定义与限制</a>。
+    </p>
+    <p class="fine-print reveal fb en-only">
+      In an early main-model experiment, token usage was about 3.3× the control. Historical coverage gains: case writing <span class="nb">+8.7pp</span>, <span class="nb">all tasks +13.2pp</span>, defect finding <span class="nb">+9.7pp</span>.
+      pp means percentage points. The numbers come from different rounds; the <a href="https://github.com/fishzjp/qa-skills/releases/tag/v0.9.0">v0.9.0 gain snapshot</a> is a separate, weaker-model experiment with different values. These historical results are not guarantees for the current version or every model. <a href="https://github.com/fishzjp/qa-skills/blob/main/README.en.md#measured-results">Definitions and limits</a>.
+    </p>
+    <div class="human-in-loop glass-card reveal">
+      <div>
+        <h3><span class="zh-only">关键决策，先由你确认。</span><span class="en-only">You confirm the key decisions.</span></h3>
+        <p class="zh-only">
+          需求含义、执行方式、缺陷性质和预算上限，都可能需要人工判断。
+          流程要求 AI 助手在这些检查点<strong>提出建议，等待你确认</strong>。
+        </p>
+        <p class="en-only">
+          Ambiguous requirements, execution methods, defect classification and budget limits may need human judgment.
+          At these checkpoints, the agent is instructed to <strong>propose options and wait for your confirmation</strong>.
+        </p>
+        <p class="zh-only">
+          你的决定会保存到文件中，供后续阶段查阅和遵循。
+          <strong>AI 助手不应替你作出这些决定。</strong>
+        </p>
+        <p class="en-only">
+          Your decisions are saved to files for later stages to consult and follow.
+          <strong>The agent should not make these decisions for you.</strong>
+        </p>
+      </div>
+      <div class="glass-card decision-demo">
+        <div class="dd-title"><span class="zh-only">待你确认 · 缺陷定性示例</span><span class="en-only">Decision required · defect review example</span></div>
+        <div class="dd-row"><b><span class="zh-only">缺陷定性</span><span class="en-only">Defect classification</span></b><span><span class="zh-only">建议定为 S1 逻辑缺陷 · 影响结算主流程 · 已附代码证据</span><span class="en-only">Proposed: S1 logic defect · affects checkout · code evidence attached</span></span></div>
+        <div class="dd-row"><b><span class="zh-only">回归建议</span><span class="en-only">Regression</span></b><span><span class="zh-only">补充 3 条结算边界用例，加入本轮回归</span><span class="en-only">Add 3 checkout boundary cases to this regression round</span></span></div>
+        <div class="dd-actions">
+          <span class="dd-btn ok"><span class="zh-only">确认建议</span><span class="en-only">Confirm</span></span>
+          <span class="dd-btn"><span class="zh-only">请调整建议</span><span class="en-only">Revise proposal</span></span>
+        </div>
+        <div class="dd-log"><span class="zh-only">14:32 已记录你的决定 → 需求模型.md<br>后续阶段将按此处理</span><span class="en-only">14:32 decision saved → requirement model file<br>Later stages follow this decision</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 第七章：常见问题（构建时从可见问答生成 JSON-LD） ============ -->
+<section class="section" id="faq">
+  <div class="container">
+    <div class="section-head reveal fb">
+      <div class="kicker">07 · FAQ</div>
+      <h2><span class="zh-only">安装和使用前，</span><span class="en-only">Before you get started,</span><br><span class="zh-only">先了解这些问题。</span><span class="en-only">a few things to know.</span></h2>
+      <p class="zh-only">费用、兼容性、执行条件和语言支持，都在这里说明。</p>
+      <p class="en-only">Costs, compatibility, execution requirements and language support.</p>
+    </div>
+    <div class="faq-list">
+      <details class="glass-card faq-item reveal">
+        <summary><span class="zh-only">qa-skills 是什么？要花钱吗？</span><span class="en-only">What is qa-skills? Does it cost money?</span><span class="faq-icon" aria-hidden="true"></span></summary>
+        <div class="faq-a zh-only">qa-skills 是一套面向 AI 编程助手的开源测试技能，包含 13 个技能、共享知识库、模板和按需运行的 Python 辅助脚本。项目采用 MIT 许可证，无需 qa-skills 账号或订阅。使用时仍可能产生模型和工具费用；早期一轮主模型实验的 Token 用量约为对照组的 3.3 倍，实际用量取决于任务、模型和执行方式。</div>
+        <div class="faq-a en-only">qa-skills is an open-source set of testing skills for AI coding agents. It includes 13 skills, a shared knowledge base, templates and optional Python helpers. The project is MIT-licensed and requires no qa-skills account or subscription. Model and tool fees may still apply. Token usage was about 3.3 times the control in one early main-model experiment; actual usage depends on the task, model and execution method.</div>
+      </details>
+      <details class="glass-card faq-item reveal">
+        <summary><span class="zh-only">哪些 AI 编程助手可以使用？</span><span class="en-only">Which AI coding agents can use it?</span><span class="faq-icon" aria-hidden="true"></span></summary>
+        <div class="faq-a zh-only">AI 助手需要能够发现技能并读取文件；执行测试还需要终端或浏览器工具。Claude Code、DeepSeek Harness（dsh）和 Codex 已有不同范围的验证记录，详见 <a href="https://github.com/fishzjp/qa-skills#兼容性与边界">兼容性说明</a>。安装成功后，还应在实际任务中确认技能是否被读取、流程是否被遵循，以及产出是否符合要求。</div>
+        <div class="faq-a en-only">Your agent must be able to discover skills and read files. Running tests also requires terminal or browser tools. Claude Code, DeepSeek Harness (dsh) and Codex have been validated to different extents; see <a href="https://github.com/fishzjp/qa-skills/blob/main/README.en.md#compatibility-and-scope">compatibility and limits</a>. After installation, check whether the agent loads the skills, follows the workflow and produces suitable results on a real task.</div>
+      </details>
+      <details class="glass-card faq-item reveal">
+        <summary><span class="zh-only">生成的用例可以直接执行吗？</span><span class="en-only">Can I run the generated cases as-is?</span><span class="faq-icon" aria-hidden="true"></span></summary>
+        <div class="faq-a zh-only">不能仅凭生成结果就认定用例可执行。qa-skills 要求写清前置条件、操作步骤、判定标准与异步等待时限；执行前仍需确认环境、账号和操作入口。历史对照实验中，用例规格符合度从 26% 提升到 98%，衡量的是用例是否符合格式与内容要求，不是测试执行通过率，也不代表所有模型都能达到同样结果。</div>
+        <div class="faq-a en-only">Generated output still needs checking. qa-skills requires explicit preconditions, steps, pass criteria and time limits for asynchronous behavior. Confirm the environment, accounts and entry points before running a case. A historical comparison found case-spec compliance increased from 26% to 98%. This measures compliance with case format and content requirements, not test execution success, and is not a guarantee across models.</div>
+      </details>
+      <details class="glass-card faq-item reveal">
+        <summary><span class="zh-only">安装后，怎么开始测试？</span><span class="en-only">How do I start after installation?</span><span class="faq-icon" aria-hidden="true"></span></summary>
+        <div class="faq-a zh-only">先确认 AI 助手已读取所需技能，再提供需求材料、仓库路径，以及可用的测试环境和账号。可以说“帮我测试这个需求”，也可以只要求设计用例、评审用例或制定回归清单。缺少材料时应先补充或澄清；遇到需求歧义、执行方式、缺陷定性和预算等关键决策时，由你确认后再继续。</div>
+        <div class="faq-a en-only">Confirm that the agent has loaded the relevant skill, then provide the requirements, repository path and available test environment and accounts. Ask it to test the requirement, or request a specific task such as case design, review or a regression checklist. Supply missing inputs or clarify them first. The workflow calls for your confirmation on ambiguous requirements, execution methods, defect classification and budget limits.</div>
+      </details>
+      <details class="glass-card faq-item reveal">
+        <summary><span class="zh-only">代码和测试数据会被上传吗？</span><span class="en-only">Will my code and test data be uploaded?</span><span class="faq-icon" aria-hidden="true"></span></summary>
+        <div class="faq-a zh-only">qa-skills 不内置遥测或托管服务，测试产物与 .qa/ 项目知识库保存在项目目录中。但 AI 助手、模型服务商和工具可能会处理你提供的代码与数据，测试脚本也可能访问配置的被测系统。使用前应分别确认这些服务和工具的数据处理规则。</div>
+        <div class="faq-a en-only">qa-skills has no built-in telemetry or hosted service. Test outputs and the .qa/ project knowledge base are saved in your project directory. Your AI agent, model provider and tools may still process the code and data you share, and test scripts may contact the configured application. Check the data handling policies of each service and tool you use.</div>
+      </details>
+      <details class="glass-card faq-item reveal">
+        <summary><span class="zh-only">支持英文吗？</span><span class="en-only">Does it support English?</span><span class="faq-icon" aria-hidden="true"></span></summary>
+        <div class="faq-a zh-only">官网和 README 提供中英文版本。13 个技能中，12 个的简短描述为双语，bug-analysis 的简短描述及所有技能的指令正文仍为中文。英文任务的实际效果取决于 AI 助手和模型，需要在具体任务中验证。可到 <a href="https://github.com/fishzjp/qa-skills/discussions" target="_blank" rel="noopener">Discussions</a> 反馈英文使用场景和遇到的问题。</div>
+        <div class="faq-a en-only">The website and README are available in Chinese and English. Twelve of the 13 skills have bilingual short descriptions; bug-analysis has a Chinese description, and all skill instruction bodies are currently in Chinese. Results with English tasks depend on the agent and model and need task-level validation. Share your use cases and issues in <a href="https://github.com/fishzjp/qa-skills/discussions" target="_blank" rel="noopener">Discussions</a>.</div>
+      </details>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 第八章：安装 ============ -->
+<section class="section" id="install">
+  <div class="container">
+    <div class="section-head reveal fb">
+      <div class="kicker">08 · Install</div>
+      <h2><span class="zh-only">安装技能，开始测试</span><span class="en-only">Install the skills. Start a test task.</span></h2>
+      <p class="zh-only">无需注册 qa-skills 账号。安装后，提供需求材料并说明测试目标。</p>
+      <p class="en-only">No qa-skills account is needed. After installing, share your requirements and testing goals.</p>
+    </div>
+    <div class="install-grid">
+      <div class="glass-card install-card reveal">
+        <div class="step-no">01</div>
+        <h3><span class="zh-only">选择适合你的安装方式</span><span class="en-only">Choose an installation method</span></h3>
+        <p class="zh-only">已安装 Node.js？运行下面的命令，再按提示选择 AI 编程助手和安装范围。保留 <code>--skill '*'</code>，以安装全部 13 个技能及 core 共享知识库：</p>
+        <p class="en-only">With Node.js installed, run the command below and select your coding agent and installation scope when prompted. Keep <code>--skill '*'</code> to install all 13 skills and the core shared knowledge base:</p>
+        <div class="terminal">
+          <div class="terminal-bar"><i></i><i></i><i></i><button class="copy-btn" type="button"><span class="zh-only">复制</span><span class="en-only">Copy</span></button></div>
+          <pre><span class="dollar">$</span> npx skills add fishzjp/qa-skills --skill '*'</pre>
+        </div>
+        <p style="margin-top:24px" class="zh-only">不使用 Node.js？克隆 GitHub 仓库并运行交互安装脚本，或按 README 手动复制文件：</p>
+        <p style="margin-top:24px" class="en-only">Without Node.js, clone the GitHub repository and run the interactive installer, or follow the README to copy the files manually:</p>
+        <div class="terminal">
+          <div class="terminal-bar"><i></i><i></i><i></i><button class="copy-btn" type="button"><span class="zh-only">复制</span><span class="en-only">Copy</span></button></div>
+          <pre><span class="dollar">$</span> git clone https://github.com/fishzjp/qa-skills.git
+<span class="dollar">$</span> cd qa-skills <span>&amp;&amp;</span> ./install.sh</pre>
+        </div>
+        <p style="margin-top:24px" class="zh-only">使用 <span class="nb">DeepSeek Harness</span>（dsh）时，克隆后执行 <code>./install.sh --target ~/.dsh/skills</code>。升级时 <code>git pull</code> 后重跑同一命令。已有旧插件请先通过 dsh 插件管理器移除，避免重复装载。</p>
+        <p style="margin-top:24px" class="en-only">Using <span class="nb">DeepSeek Harness</span> (dsh)? After cloning, run <code>./install.sh --target ~/.dsh/skills</code>. To upgrade, run <code>git pull</code> and repeat the command. Remove any old plugin with the dsh plugin manager first to avoid duplicate loading.</p>
+        <p class="install-note zh-only">请保留 <code>core/</code> 共享知识库。上面的全量安装命令会一并安装；如果手动复制文件，也需要同时复制 core/，否则技能无法读取依赖文档。</p>
+        <p class="install-note en-only">Keep the <code>core/</code> shared knowledge base. The full installation command above includes it. If you copy files manually, include core/ so the skills can read their dependencies.</p>
+      </div>
+      <div class="glass-card install-card reveal d1">
+        <div class="step-no">02</div>
+        <h3><span class="zh-only">提供材料，说明测试目标</span><span class="en-only">Share the inputs and testing goals</span></h3>
+        <p class="zh-only">确认 AI 助手已读取对应技能文件后，可以这样开始：</p>
+        <p class="en-only">Once the agent has loaded the relevant skill, start with:</p>
+        <div class="chat-bubble">
+          <div class="who"><span class="zh-only">任务描述示例</span><span class="en-only">Example task request</span></div>
+          <div class="say"><span class="zh-only">「帮我测试这个需求：{需求描述 + 仓库地址}」</span><span class="en-only">“Test this requirement: {description + repo URL}”</span><span class="cursor"></span></div>
+        </div>
+        <p style="margin-top:18px" class="zh-only">
+          请同时说明仓库的本地路径、测试环境和账号获取方式。AI 助手可按流程分析需求、设计并评审用例，再根据确认的执行方式开展测试。
+          只需要某个环节时，也可以直接指定任务。
+        </p>
+        <p style="margin-top:18px" class="en-only">
+          Include the local repository path, test environment and how to obtain test accounts. The agent can then analyze the requirements, design and review cases, and proceed with the execution method you confirm.
+          You can also request a single stage.
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+
+<!-- ============ Footer ============ -->
+<footer>
+  <div class="container">
+    <div class="f-links">
+      <a href="https://github.com/fishzjp/qa-skills" target="_blank" rel="noopener"><span class="zh-only">GitHub 仓库</span><span class="en-only">GitHub repo</span></a>
+      <a href="https://github.com/fishzjp/qa-skills/releases" target="_blank" rel="noopener"><span class="zh-only">版本发布</span><span class="en-only">Releases</span></a>
+      <a href="https://github.com/fishzjp/qa-skills/discussions" target="_blank" rel="noopener"><span class="zh-only">社区讨论</span><span class="en-only">Discussions</span></a>
+      <a href="https://github.com/fishzjp/qa-skills#readme" target="_blank" rel="noopener" class="zh-only">完整文档</a><a href="https://github.com/fishzjp/qa-skills/blob/main/README.en.md" target="_blank" rel="noopener" class="en-only">Full docs</a>
+      <a href="https://fishzjp.github.io/qa-skills/sitemap.xml">Sitemap</a>
+    </div>
+    <p><span class="zh-only">qa-skills · MIT 开源许可</span><span class="en-only">qa-skills · MIT open-source license</span></p>
+  </div>
+</footer>
+
+<script>
+  /* 静态构建决定语言；旧 lang 参数由 head 脚本导航到对应路径。 */
+  var LANG_EN = document.documentElement.classList.contains('lang-en');
+  if (LANG_EN) {
+    var appWin = document.querySelector('.app-window[role="img"]');
+    if (appWin) appWin.setAttribute('aria-label',
+      'Illustration: with qa-skills loaded, the AI agent turns a requirement into executable test case files step by step');
+  }
+
+  /**
+   * 初始化滚动渐入动画：元素进入视口时加 .in 类触发过渡；
+   * 尊重系统「减少动态效果」偏好——偏好开启时直接显示全部元素
+   */
+  function initRevealOnScroll() {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      document.querySelectorAll('.reveal').forEach(function (el) { el.classList.add('in'); });
+      return;
+    }
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('in');
+          io.unobserve(entry.target); // 只触发一次，避免反复闪烁
+        }
+      });
+    }, { threshold: 0.12 });
+    document.querySelectorAll('.reveal').forEach(function (el) { io.observe(el); });
+  }
+
+  /**
+   * 数字滚动动画：1.6 秒内用 easeOutCubic 曲线把文本从 0 滚到目标值
+   * @param {HTMLElement} el - 带 data-count 目标值属性的元素
+   */
+  function animateCount(el) {
+    var target = parseInt(el.dataset.count, 10) || 0;
+    var duration = 1600;
+    var startTime = null;
+    function tick(now) {
+      if (startTime === null) startTime = now;
+      var progress = Math.min((now - startTime) / duration, 1);
+      var eased = 1 - Math.pow(1 - progress, 3); // easeOutCubic 缓动
+      el.textContent = Math.round(target * eased);
+      if (progress < 1) requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+  }
+
+  /**
+   * 监听统计卡片：首次进入视口时触发内部全部 data-count 滚动（每卡只一次）
+   */
+  function initCountUp() {
+    // 减少动态效果偏好：不播滚动，直接呈现终值（数字是承诺，必须可读而非可看动画）
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      document.querySelectorAll('[data-count]').forEach(function (el) {
+        el.textContent = el.dataset.count;
+      });
+      return;
+    }
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (entry.isIntersecting) {
+          entry.target.querySelectorAll('[data-count]').forEach(animateCount);
+          io.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.4 });
+    document.querySelectorAll('.stat').forEach(function (el) { io.observe(el); });
+  }
+
+  /**
+   * 滚动联动特效（单 rAF 合帧，passive 监听）：
+   * 1) 导航滚动深化：滚过 8px 后加 .scrolled，底色与下边框加深
+   * 2) 阅读进度条：nav 底部渐变线 scaleX 随滚动填充（transform 合成器直走）
+   * 3) Hero 视差退场：文案快、产品窗口慢的双速下沉 + 淡出——滚动时首屏
+   *    不是被「推上去」而是「沉下去」，留出景深（Antimetal 招牌手法）
+   */
+  function initNavElevation() {
+    var nav = document.querySelector('nav');
+    if (!nav) return;
+    var progress = nav.querySelector('.scroll-progress');
+    var hero = document.querySelector('.hero');
+    var heroText = document.querySelector('.hero .container');
+    var heroStage = document.querySelector('.hero .container-wide');
+    var heroFx = document.querySelector('.hero-fx');
+    var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var ticking = false;
+    function update() {
+      ticking = false;
+      var y = window.scrollY;
+      nav.classList.toggle('scrolled', y > 8);
+      if (progress) {
+        var max = document.documentElement.scrollHeight - window.innerHeight;
+        progress.style.transform = 'scaleX(' + (max > 0 ? Math.min(y / max, 1) : 0) + ')';
+      }
+      updatePin();
+      updateParallax();
+      if (reduced || !hero) return;
+      var h = hero.offsetHeight;
+      // 光场画布随首屏离场淡出，与视差下沉同节奏
+      if (heroFx) heroFx.style.opacity = Math.max(1 - y / (h * 0.85), 0);
+      if (y <= h) {
+        // 文案层 0.22 倍速下沉、淡到 0；窗口层 0.1 倍速、保底 0.25 透明度垫后
+        if (heroText) {
+          heroText.style.transform = 'translateY(' + (y * 0.22) + 'px)';
+          heroText.style.opacity = Math.max(1 - y / (h * 0.7), 0);
+        }
+        if (heroStage) {
+          heroStage.style.transform = 'translateY(' + (y * 0.1) + 'px)';
+          heroStage.style.opacity = Math.max(1 - y / (h * 0.9), 0.25);
+        }
+      }
+    }
+    window.addEventListener('scroll', function () {
+      if (ticking) return;
+      ticking = true;
+      requestAnimationFrame(update);
+    }, { passive: true });
+    update();
+  }
+
+  /**
+   * 终端复制按钮：点击后取同卡片内 pre 的纯文本写入剪贴板，
+   * 按钮短暂显示「已复制」后复原；剪贴板 API 不可用时静默降级
+   */
+  function initCopyButtons() {
+    document.querySelectorAll('.copy-btn').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var pre = btn.closest('.terminal').querySelector('pre');
+        var text = pre ? pre.textContent : '';
+        // 剪贴板只放可执行命令：剔除行首 "$ " 提示符，否则粘贴进终端直接报错
+        text = text.split('\n').map(function (line) { return line.replace(/^\$\s/, ''); }).join('\n');
+        var done = function () {
+          btn.textContent = LANG_EN ? 'Copied' : '已复制'; // textContent 会覆盖双语 span，按语言态写回
+          btn.classList.add('copied');
+          setTimeout(function () {
+            btn.textContent = LANG_EN ? 'Copy' : '复制';
+            btn.classList.remove('copied');
+          }, 1600);
+        };
+        btn.setAttribute('aria-live', 'polite');
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(done).catch(function () {
+            btn.textContent = LANG_EN ? 'Select command below' : '请手动选择下方命令';
+            btn.setAttribute('aria-live', 'polite');
+          });
+        } else {
+          btn.textContent = LANG_EN ? 'Select command below' : '请手动选择下方命令';
+        }
+      });
+    });
+  }
+
+  /**
+   * 卡片流光边框驱动：监听每张玻璃卡片上的指针移动，
+   * 把指针相对卡片的坐标写入 CSS 变量 --mx/--my，
+   * 供 .glass-card::after 的径向渐变定位，实现「光跟着鼠标走」；
+   * rAF 合帧避免高频 pointermove 引发过度重绘，触屏设备无 hover 自动降级
+   */
+  function initCardSpotlight() {
+    var cards = document.querySelectorAll('.glass-card');
+    // 单个 pointermove 事件的处理器：算坐标 + 交给 rAF 写入
+    cards.forEach(function (card) {
+      var frame = null;
+      card.addEventListener('pointermove', function (e) {
+        if (frame) return; // 已有排程中的帧，跳过本次
+        frame = requestAnimationFrame(function () {
+          var rect = card.getBoundingClientRect();
+          card.style.setProperty('--mx', (e.clientX - rect.left) + 'px');
+          card.style.setProperty('--my', (e.clientY - rect.top) + 'px');
+          frame = null;
+        });
+      });
+      // 指针离开后清帧，防止下次进入时残留未执行的排程
+      card.addEventListener('pointerleave', function () {
+        if (frame) { cancelAnimationFrame(frame); frame = null; }
+      });
+    });
+  }
+
+  /**
+   * 导图自适应缩放：内容天然宽度超出窗格时整体等比缩小到正好放满，
+   * 从源头消除横向溢出（transform 不改变布局盒，
+   * 需再用负右边距把「缩小的那部分宽度」收回来，否则仍会撑出滚动区）
+   */
+  function fitMindmap() {
+    var tree = document.getElementById('mmapTree');
+    var area = tree && tree.closest('.mmap-area');
+    if (!tree || !area) return;
+    tree.style.transform = 'none';       // 先复位，量出未缩放的自然宽度
+    tree.style.marginLeft = '0';
+    tree.style.marginRight = '0';
+    var natural = tree.getBoundingClientRect().width;
+    var cs = getComputedStyle(area);
+    var avail = area.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    var s = Math.min(1, avail / natural);
+    /* 窄屏分支（≤820px）：缩放设下限 0.78——再小节点文字就不可读了，
+       宁可保留横向平移（overflow-x:auto 兜底、滚动条视觉已隐藏）也不再缩小；
+       桌面端不受影响，仍是「精确缩放到正好放满」。 */
+    var mobile = window.matchMedia('(max-width: 820px)').matches;
+    if (mobile && s < 0.78) s = 0.78;
+    // 缩放后仍超出可用宽度才标记「可平移」，驱动两端渐隐遮罩的显隐
+    area.classList.toggle('is-pannable', mobile && natural * s > avail + 0.5);
+    if (s < 1) {
+      tree.style.transform = 'scale(' + s + ')';
+      tree.style.transformOrigin = 'left center';
+      // 布局盒仍是 natural 宽：负边距收回 (natural - natural*s) 的溢出量，
+      // 使滚动区宽度 == 视觉宽度；下限分支剩余的超出量交给 overflow-x 平移
+      tree.style.marginRight = (natural * s - natural) + 'px';
+    }
+  }
+
+  /**
+   * 绘制 markmap 思维导图的贝塞尔连线：
+   * 遍历导图行，取「行内直系节点 = 父、行内直系列内的子节点 = 孩」，
+   * 从父节点右缘中点向每个孩子左缘中点画三次贝塞尔曲线，颜色跟随孩子的分支色。
+   * svg 尺寸按容器滚动尺寸设定，保证横向溢出滚动时连线不裁切。
+   * @param {boolean} [animate] - true 时连线以 stroke-dash draw-on 方式逐条画出
+   *   （流水线叙事开场专用；resize / 字体就绪的常规重绘必须走静态，避免闪线）
+   */
+  var windowSeqActive = false; // 流水线叙事进行中：挡掉常规重绘，防止静态连线闪现穿帮
+  function drawMindmap(animate) {
+    var svg = document.getElementById('mmapSvg');
+    var tree = document.getElementById('mmapTree');
+    if (!svg || !tree) return;
+    if (windowSeqActive && !animate) return;
+    fitMindmap(); // 先缩放适配窗格，再按最终视觉位置画连线
+    var area = svg.closest('.mmap-area');
+    var NS = 'http://www.w3.org/2000/svg';
+    var w = area.scrollWidth, h = area.scrollHeight;
+    // 以内容实际尺寸设定视口：滚动平移时坐标体系不变
+    svg.setAttribute('width', w);
+    svg.setAttribute('height', h);
+    svg.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
+    svg.textContent = ''; // 清掉上一帧的连线再重画
+    var origin = area.getBoundingClientRect();
+    var drawn = 0;
+    tree.querySelectorAll('.mmap-row').forEach(function (row) {
+      var parent = row.querySelector(':scope > .mmap-node');
+      var col = row.querySelector(':scope > .mmap-col');
+      if (!parent || !col) return; // 叶子行：没有子列，不产生连线
+      var pr = parent.getBoundingClientRect();
+      col.querySelectorAll(':scope > .mmap-row > .mmap-node').forEach(function (child) {
+        var cr = child.getBoundingClientRect();
+        // 视口坐标 → svg 内容坐标（补偿容器边框原点与横向滚动量）
+        var x1 = pr.right - origin.left + area.scrollLeft;
+        var y1 = pr.top + pr.height / 2 - origin.top;
+        var x2 = cr.left - origin.left + area.scrollLeft;
+        var y2 = cr.top + cr.height / 2 - origin.top;
+        var dx = Math.max(26, (x2 - x1) * 0.5); // 控制点水平距离：弯度接近 markmap 默认
+        var stroke = child.classList.contains('c1') ? 'rgba(91,163,245,0.55)'
+                   : child.classList.contains('c2') ? 'rgba(139,124,255,0.55)'
+                   : child.classList.contains('c3') ? 'rgba(57,197,207,0.55)'
+                   : 'rgba(139,124,255,0.4)';
+        var path = document.createElementNS(NS, 'path');
+        path.setAttribute('d', 'M ' + x1 + ' ' + y1 +
+          ' C ' + (x1 + dx) + ' ' + y1 + ', ' + (x2 - dx) + ' ' + y2 + ', ' + x2 + ' ' + y2);
+        path.setAttribute('fill', 'none');
+        path.setAttribute('stroke', stroke);
+        path.setAttribute('stroke-width', '1.5');
+        svg.appendChild(path);
+        if (animate) {
+          // draw-on：先量长度，再用 dashoffset 从「全隐藏」过渡到 0，逐条错峰
+          var len = path.getTotalLength();
+          path.style.strokeDasharray = len;
+          path.style.strokeDashoffset = len;
+          path.getBoundingClientRect(); // 强制一帧，确保起始态先于 transition 生效
+          path.style.transition = 'stroke-dashoffset 0.55s cubic-bezier(0.22, 1, 0.36, 1) ' + (drawn * 70) + 'ms';
+          path.style.strokeDashoffset = '0';
+        }
+        drawn++;
+      });
+    });
+    if (animate) {
+      // 画完后清掉内联 dash/transition：后续 resize 静态重绘不受残留样式影响
+      setTimeout(function () {
+        svg.querySelectorAll('path').forEach(function (p) {
+          p.style.strokeDasharray = '';
+          p.style.strokeDashoffset = '';
+          p.style.transition = '';
+        });
+      }, drawn * 70 + 700);
+    }
+  }
+
+  /**
+   * 导图重绘调度：窗口缩放与字体异步加载都会改变节点坐标，
+   * 统一走 rAF 合帧 + fonts.ready 兜底，避免布局未稳时画错位置
+   */
+  function initMindmap() {
+    drawMindmap();
+    var frame = null;
+    window.addEventListener('resize', function () {
+      if (frame) return; // 已有排程中的帧，跳过本次
+      frame = requestAnimationFrame(function () { drawMindmap(); frame = null; });
+    });
+    // 中文字体加载完成后节点宽度会变，等一次 ready 再校准连线
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(drawMindmap);
+  }
+
+  /**
+   * 产品窗口「流水线叙事」开场（本页的签名动效）：
+   * 把静态终态的窗口当一帧定格画面，首屏加载后重演它的诞生过程——
+   * 用户消息浮入 → 清单逐项 ·→●→✓ 点亮 → 导图节点级联浮现 → 连线 draw-on。
+   * reduced-motion / 刷新落在页中（scrollY>80）时直接呈现静态终态，不演。
+   * 必须先于 initMindmap 执行：预置演出态后，首帧静态连线会被 windowSeqActive 挡住
+   */
+  function initWindowSequence() {
+    var win = document.querySelector('.app-window');
+    if (!win) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (window.scrollY > 80) return; // 刷新落在页中：观众已错过开场，直接给成品
+    var items = win.querySelectorAll('.pl-item');
+    var msgs = win.querySelectorAll('.msg');
+    var nodes = win.querySelectorAll('.mmap-node');
+    if (!items.length || !nodes.length) return;
+    var finals = [];
+    items.forEach(function (it) { finals.push(it.className); });
+    // 首帧前置起点：窗口进入「演出中」，内容全部隐身（.seq CSS 规则接管）
+    windowSeqActive = true;
+    win.classList.add('seq');
+    items.forEach(function (it) { it.className = 'pl-item pending'; });
+
+    var t = 1150; // 与 hero-rise 编排（d4 0.38s 延迟 + 1.1s 时长）尾部重叠，衔接不断气
+    function step(gap, fn) { setTimeout(fn, t); t += gap; }
+
+    step(380, function () { msgs[0].classList.add('show'); });            // 用户消息浮入
+    step(320, function () { msgs[1].classList.add('show'); });            // AI 清单容器浮入
+    [0, 1, 2].forEach(function (i) {                                      // 三个已完成阶段逐个点亮
+      step(260, function () { items[i].classList.add('show'); });              // · 出现待跑
+      step(340, function () { items[i].className = 'pl-item running show'; }); // ● 跑起来
+      step(300, function () { items[i].className = 'pl-item done show'; });    // ✓ 完成
+    });
+    step(380, function () {                                               // 产出：导图节点级联浮现
+      nodes.forEach(function (n, i) {
+        setTimeout(function () { n.classList.add('show'); }, i * 70);
+      });
+    });
+    step(720, function () {                                               // 连线 draw-on + 评审阶段开跑
+      drawMindmap(true);
+      items[3].classList.add('show');
+      setTimeout(function () { items[3].className = 'pl-item running show'; }, 300);
+    });
+    step(1250, function () {                                              // 收尾：撤演出态，回到静态终态
+      windowSeqActive = false;
+      win.classList.remove('seq');
+      msgs.forEach(function (m) { m.classList.remove('show'); });
+      items.forEach(function (it, i) { it.className = finals[i]; });
+      nodes.forEach(function (n) { n.classList.remove('show'); });
+      drawMindmap(); // 演出中字体就绪触发的重绘被挡掉了，这里补一次静态校准
+    });
+  }
+
+  /**
+   * 逐字点亮（scroll-linked）：把 data-illuminate 元素的文本拆成单字 span，
+   * 随滚动进度逐个从 16% 亮度擦亮到 100%——「宣言」不是一次性淡入，
+   * 而是被滚动一格格点亮（Antimetal 招牌手法；中文无空格分词，按字符粒度）。
+   * reduced-motion 不拆字，保持原生静态；无 JS 环境自然没有拆字，安全兜底
+   */
+  function initWordIlluminate() {
+    var els = document.querySelectorAll('[data-illuminate]');
+    if (!els.length || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    var items = [];
+    els.forEach(function (el) {
+      var words = [];
+      (function split(node) {
+        Array.prototype.slice.call(node.childNodes).forEach(function (child) {
+          if (child.nodeType === 3) {
+            var frag = document.createDocumentFragment();
+            child.textContent.split('').forEach(function (ch) {
+              if (!ch.trim()) { frag.appendChild(document.createTextNode(ch)); return; }
+              var s = document.createElement('span');
+              s.className = 'iw';
+              s.textContent = ch;
+              frag.appendChild(s);
+              words.push(s);
+            });
+            node.replaceChild(frag, child);
+          } else if (child.nodeType === 1 && child.tagName !== 'BR' && child.tagName !== 'SMALL') {
+            // 被语言门控隐藏的 span 不拆字：拆了会摊薄另一语言的点亮进度
+            var hiddenLang = (LANG_EN && child.classList.contains('zh-only')) ||
+                             (!LANG_EN && child.classList.contains('en-only'));
+            if (!hiddenLang) split(child); // <br> 原样保留；<small> 脚注保持常规渲染，不参与点亮
+          }
+        });
+      })(el);
+      items.push({ el: el, words: words, lit: -1 });
+    });
+    var ticking = false;
+    function update() {
+      ticking = false;
+      var vh = window.innerHeight;
+      items.forEach(function (item) {
+        var top = item.el.getBoundingClientRect().top;
+        // 从「视口 85% 线」开始点亮，0.45vh 滚动行程内点完
+        var progress = (vh * 0.85 - top) / (vh * 0.45);
+        var lit = Math.max(0, Math.min(Math.round(progress * item.words.length), item.words.length));
+        if (lit === item.lit) return;
+        item.lit = lit;
+        item.words.forEach(function (w, i) { w.classList.toggle('lit', i < lit); });
+      });
+    }
+    window.addEventListener('scroll', function () {
+      if (ticking) return;
+      ticking = true;
+      requestAnimationFrame(update);
+    }, { passive: true });
+    update();
+  }
+
+  /**
+   * Hero WebGL 流体光场（页面的「场面感」来源）：
+   * fbm 域扭曲驱动的蓝紫光雾在暗底上缓慢流动，鼠标位置低通滤波后轻微牵引光场。
+   * 降级链：reduced-motion / 无 WebGL / 不可见 → 不启动（CSS 静态光晕兜底）；
+   * 性能护栏：DPR 上限 1.5、滚出首屏或标签页隐藏即停帧
+   */
+  function initHeroShader() {
+    var canvas = document.querySelector('.hero-fx');
+    if (!canvas) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    // Small screens and touch devices use the static CSS glow, avoiding a continuous GPU loop.
+    if (window.matchMedia('(max-width: 760px), (pointer: coarse)').matches) return;
+    var gl = canvas.getContext('webgl', { alpha: true, antialias: false, premultipliedAlpha: true })
+          || canvas.getContext('experimental-webgl', { alpha: true, premultipliedAlpha: true });
+    if (!gl) return;
+
+    var VERT = 'attribute vec2 a;void main(){gl_Position=vec4(a,0.0,1.0);}';
+    var FRAG = [
+      'precision highp float;',
+      'uniform vec2 u_res;',
+      'uniform float u_time;',
+      'uniform vec2 u_mouse;',
+      'float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453123);}',
+      'float noise(vec2 p){',
+      '  vec2 i=floor(p),f=fract(p);',
+      '  vec2 u=f*f*(3.0-2.0*f);',
+      '  return mix(mix(hash(i),hash(i+vec2(1.0,0.0)),u.x),mix(hash(i+vec2(0.0,1.0)),hash(i+vec2(1.0,1.0)),u.x),u.y);',
+      '}',
+      'float fbm(vec2 p){',
+      '  float v=0.0,a=0.5;',
+      '  for(int i=0;i<4;i++){v+=a*noise(p);p=p*2.03+vec2(11.3,7.9);a*=0.5;}',
+      '  return v;',
+      '}',
+      'void main(){',
+      '  vec2 uv=gl_FragCoord.xy/u_res;',
+      '  vec2 p=uv;p.x*=u_res.x/u_res.y;',
+      '  float t=u_time*0.055;',
+      '  vec2 m=u_mouse*0.22;',
+      '  vec2 q=vec2(fbm(p*1.35+t),fbm(p*1.35-t*0.82));',
+      '  vec2 r=vec2(fbm(p*1.7+q*1.25+vec2(1.7,9.2)+m),fbm(p*1.7+q*1.25+vec2(8.3,2.8)-m.yx));',
+      '  float f=fbm(p*1.55+r*1.4);',
+      '  vec3 blue=vec3(0.302,0.639,1.0);',
+      '  vec3 violet=vec3(0.545,0.486,1.0);',
+      '  vec3 teal=vec3(0.216,0.769,0.812);',
+      '  vec3 col=blue*0.55*smoothstep(0.32,0.92,f);',
+      '  col+=violet*0.5*smoothstep(0.35,0.95,1.0-abs(q.x-q.y));',
+      '  col+=teal*0.13*smoothstep(0.55,1.0,r.y);',
+      '  float top=exp(-3.0*length((uv-vec2(0.5,0.74))*vec2(1.5,1.05)));',
+      '  col+=(blue*0.5+violet*0.4)*top*(0.35+0.45*f);',
+      '  col*=0.5+0.5*smoothstep(0.05,0.6,uv.y);',
+      '  float a=clamp(max(max(col.r,col.g),col.b)*1.7,0.0,0.85);',
+      '  gl_FragColor=vec4(col*a,a);',
+      '}'
+    ].join('\n');
+
+    function compile(type, src) {
+      var s = gl.createShader(type);
+      gl.shaderSource(s, src);
+      gl.compileShader(s);
+      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) return null;
+      return s;
+    }
+    var vs = compile(gl.VERTEX_SHADER, VERT), fs = compile(gl.FRAGMENT_SHADER, FRAG);
+    if (!vs || !fs) return;
+    var prog = gl.createProgram();
+    gl.attachShader(prog, vs); gl.attachShader(prog, fs); gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return;
+    gl.useProgram(prog);
+    var buf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+    var loc = gl.getAttribLocation(prog, 'a');
+    gl.enableVertexAttribArray(loc);
+    gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+    var uRes = gl.getUniformLocation(prog, 'u_res');
+    var uTime = gl.getUniformLocation(prog, 'u_time');
+    var uMouse = gl.getUniformLocation(prog, 'u_mouse');
+
+    var dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    function resize() {
+      canvas.width = canvas.clientWidth * dpr;
+      canvas.height = canvas.clientHeight * dpr;
+      gl.viewport(0, 0, canvas.width, canvas.height);
+    }
+    resize();
+
+    // 鼠标低通滤波目标值（-1..1，画布中心为原点）
+    var mx = 0, my = 0, tx = 0, ty = 0;
+    window.addEventListener('pointermove', function (e) {
+      var r = canvas.getBoundingClientRect();
+      tx = ((e.clientX - r.left) / r.width) * 2 - 1;
+      ty = -(((e.clientY - r.top) / r.height) * 2 - 1);
+    }, { passive: true });
+
+    var inView = true, running = false;
+    function frame(now) {
+      if (!running) return;
+      mx += (tx - mx) * 0.035;
+      my += (ty - my) * 0.035;
+      gl.uniform2f(uRes, canvas.width, canvas.height);
+      gl.uniform1f(uTime, now / 1000);
+      gl.uniform2f(uMouse, mx, my);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      requestAnimationFrame(frame);
+    }
+    function setRun(on) {
+      if (on === running) return;
+      running = on;
+      if (on) requestAnimationFrame(frame);
+    }
+    if ('IntersectionObserver' in window) {
+      new IntersectionObserver(function (entries) {
+        inView = entries[0].isIntersecting;
+        setRun(inView && !document.hidden);
+      }, { threshold: 0 }).observe(canvas);
+    }
+    document.addEventListener('visibilitychange', function () {
+      setRun(inView && !document.hidden);
+    });
+    window.addEventListener('resize', function () { resize(); }, { passive: true });
+    setRun(true);
+  }
+
+  /**
+   * Hero 标题逐行遮罩包裹：把 <br> 分隔的行装进 overflow:hidden 舞台，
+   * 配合 .hl-in 的 hl-rise 动画做「行从遮罩下缘升起」的开场。
+   * 无 JS / reduced-motion 不包裹，h1 保持静态渐变兜底形态
+   */
+  function initHeroLineMask() {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    var h1 = document.querySelector('.hero h1');
+    if (!h1 || h1.classList.contains('masked')) return;
+    var lines = h1.innerHTML.split(/<br\s*\/?>/i);
+    if (lines.length < 2) return;
+    h1.innerHTML = lines.map(function (line) {
+      return '<span class="hl"><span class="hl-in">' + line.trim() + '</span></span>';
+    }).join('');
+    h1.classList.add('masked');
+  }
+
+  /**
+   * 卡片 3D 倾斜：指针位置映射为 perspective + rotateX/rotateY，
+   * 离开时以 spring 曲线弹回原位（antimetal 卡片的「可按压实体感」）。
+   * 只对鼠标指针生效，触屏不误触；reduced-motion 不启用
+   */
+  function initTilt() {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    document.querySelectorAll('.compare-card, .install-card, #skills .card').forEach(function (card) {
+      var raf = null;
+      card.addEventListener('pointermove', function (e) {
+        if (e.pointerType !== 'mouse') return;
+        if (raf) return;
+        raf = requestAnimationFrame(function () {
+          raf = null;
+          var r = card.getBoundingClientRect();
+          var px = (e.clientX - r.left) / r.width - 0.5;
+          var py = (e.clientY - r.top) / r.height - 0.5;
+          card.style.transition = 'transform 0.12s ease-out';
+          card.style.transform = 'perspective(900px) rotateX(' + (-py * 6).toFixed(2) +
+            'deg) rotateY(' + (px * 8).toFixed(2) + 'deg) translateY(-2px)';
+        });
+      });
+      card.addEventListener('pointerleave', function () {
+        if (raf) { cancelAnimationFrame(raf); raf = null; }
+        card.style.transition = 'transform 0.6s var(--spring)';
+        card.style.transform = '';
+      });
+    });
+  }
+
+  /* ---- 钉住式流水线叙事（#how.pin-on）：滚动进度 → 光束填充 + 阶段逐个点亮 ---- */
+  var pinStageNames = LANG_EN
+    ? ['Requirement analysis', 'Test strategy', 'Case design', 'Case review', 'Automation', 'Defect analysis', 'Regression + report']
+    : ['需求分析', '测试策略', '用例设计', '用例评审', '自动执行', '缺陷分析', '回归 + 报告'];
+  var pinLastIdx = 0;
+  function syncPinMode() {
+    var how = document.getElementById('how');
+    if (!how) return;
+    var on = !window.matchMedia('(prefers-reduced-motion: reduce)').matches &&
+             window.matchMedia('(min-width: 961px)').matches;
+    how.classList.toggle('pin-on', on);
+    if (!on) {
+      document.querySelectorAll('#how .step').forEach(function (s) { s.classList.remove('lit'); });
+    }
+  }
+  function updatePin() {
+    var how = document.getElementById('how');
+    if (!how || !how.classList.contains('pin-on')) return;
+    var pin = document.querySelector('#how .steps-pin');
+    if (!pin) return;
+    var r = pin.getBoundingClientRect();
+    var vh = window.innerHeight;
+    var total = r.height - vh * 0.55;
+    var p = Math.min(Math.max((vh * 0.7 - r.top) / total, 0), 1);
+    pin.style.setProperty('--sp', p.toFixed(4));
+    var lit = Math.min(7, Math.ceil(p * 7 - 0.0001));
+    document.querySelectorAll('#how .step').forEach(function (s, i) {
+      s.classList.toggle('lit', i < lit);
+    });
+    var idx = Math.min(7, Math.max(1, Math.ceil(p * 7 - 0.0001)));
+    if (idx !== pinLastIdx) {
+      pinLastIdx = idx;
+      var psIdx = document.querySelector('#how .ps-idx');
+      var psName = document.querySelector('#how .ps-name');
+      if (psIdx) psIdx.textContent = '0' + idx + ' / 07';
+      if (psName) psName.textContent = pinStageNames[idx - 1];
+    }
+  }
+
+  /* ---- 全页滚动视差：装饰容器随滚动缓慢漂移（只挂无 reveal/tilt 的容器，
+     与子元素动效互不干扰；位移每帧由实时矩形推导，k≪1 自阻尼无需缓存布局） ---- */
+  var plxEls = [];
+  function initParallax() {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    [['#why .duo', -0.045], ['#problem .compare', 0.05], ['#what .cards', -0.045],
+     ['#skills .cards', 0.05], ['#proof .stats', -0.04], ['#proof .decision-demo', 0.05],
+     ['#install .install-grid', -0.045]].forEach(function (item) {
+      var el = document.querySelector(item[0]);
+      if (el) plxEls.push({ el: el, k: item[1] });
+    });
+  }
+  function updateParallax() {
+    if (!plxEls.length) return;
+    var vh = window.innerHeight;
+    var rects = plxEls.map(function (p) { return p.el.getBoundingClientRect(); }); // 先读后写，避免布局抖动
+    plxEls.forEach(function (p, i) {
+      var off = (rects[i].top + rects[i].height / 2) - vh / 2;
+      var ty = Math.max(-46, Math.min(46, off * p.k));
+      p.el.style.transform = 'translate3d(0,' + ty.toFixed(1) + 'px,0)';
+    });
+  }
+
+  /**
+   * 语言切换：导航到目标静态语言 URL，保留 query 与锚点。
+   * 重载而非原地改 class：逐字点亮、钉住叙事等基于测量的动效需要按新语言重新测量，
+   */
+  function initLangToggle() {
+    var btn = document.querySelector('.nav-lang');
+    if (!btn) return;
+    btn.addEventListener('click', function (event) {
+      event.preventDefault();
+      var target = document.documentElement.classList.contains('lang-en') ? 'zh' : 'en';
+      // 只增删 lang 参数，其余 query（utm 等）原样保留
+      var params = new URLSearchParams(location.search);
+      params.delete('lang');
+      var qs = params.toString();
+      var root = location.pathname.replace(/(?:en\/)?(?:index.html)?$/, '');
+      location.assign(root + (target === 'en' ? 'en/' : '') + (qs ? '?' + qs : '') + location.hash);
+    });
+  }
+
+  /* ---- 区块小剧场：IO 进入视口加 .play，一次性编排交给 CSS（.fx 门控初始态） ---- */
+  var playIO = 'IntersectionObserver' in window ? new IntersectionObserver(function (entries) {
+    entries.forEach(function (entry) {
+      if (entry.isIntersecting) {
+        entry.target.classList.add('play');
+        playIO.unobserve(entry.target); // 只演一次
+      }
+    });
+  }, { threshold: 0.3 }) : null;
+  function watchPlay(el) { if (playIO) playIO.observe(el); }
+  function initSectionPlays() {
+    if (!playIO) return;
+    document.querySelectorAll('#why .file-tree, #what .file-tree').forEach(function (t) {
+      t.querySelectorAll(':scope > div:not(.ft-title)').forEach(function (r, i) { r.style.setProperty('--i', i); });
+      watchPlay(t);
+    });
+    document.querySelectorAll('#what .agent-core .ac-cap').forEach(function (c, i) { c.style.setProperty('--i', i); });
+    var md = document.querySelector('#what .mount-diagram');
+    if (md) watchPlay(md);
+    var stats = document.querySelector('#proof .stats');
+    if (stats) watchPlay(stats);
+    document.querySelectorAll('#install .terminal').forEach(watchPlay);
+  }
+
+  // 页面就绪后启动全部交互（initWindowSequence 必须在 initMindmap 之前，见其注释）
+  if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    document.body.classList.add('fx'); // 第二幕初始隐藏态的总门（无 JS / reduced-motion 不加）
+  }
+  initRevealOnScroll();
+  initCountUp();
+  initNavElevation();
+  initLangToggle();
+  initCardSpotlight();
+  initCopyButtons();
+  initWindowSequence();
+  initMindmap();
+  initWordIlluminate();
+  initHeroLineMask();
+  initHeroShader();
+  initTilt();
+  initParallax();
+  initSectionPlays();
+  syncPinMode();
+  window.addEventListener('resize', function () { syncPinMode(); }, { passive: true });
+</script>
+
+
+
+
+
+
+
+</body></html>

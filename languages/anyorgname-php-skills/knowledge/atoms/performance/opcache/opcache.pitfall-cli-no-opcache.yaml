@@ -1,0 +1,19 @@
+atomVersion: 3
+id: opcache.pitfall-cli-no-opcache
+title: Assuming OPcache speeds up CLI or one-off scripts
+type: pitfall
+layer: 1
+skill: performance/opcache
+rule: |
+  OPcache is disabled for the CLI SAPI by default, and even enabled it re-warms per
+  process, so long batch or artisan scripts get little benefit from it.
+why: Each CLI invocation is a fresh process, so the shared bytecode cache does not persist between runs.
+remediation: |
+  Focus OPcache tuning on the FPM/web SAPI; for CLI throughput use preloading in a
+  persistent worker runtime (Octane/RoadRunner) rather than expecting CLI OPcache gains.
+versions:
+  php: ">=7.4"
+tags: [opcache, cli, performance]
+confidence: medium
+human-reviewed: true
+compile-target: references/pitfalls.md

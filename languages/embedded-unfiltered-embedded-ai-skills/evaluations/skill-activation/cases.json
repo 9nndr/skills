@@ -1,0 +1,435 @@
+[
+  {
+    "id": "explicit-calculator",
+    "prompt": "Use $engineering-calculators to calculate the prescaler and ARR for 1 kHz using a 48 MHz timer with 16-bit PSC and ARR. Use edge-aligned PWM with 25% duty. This is a generic calculation.",
+    "expected_skills": [
+      "engineering-calculators"
+    ],
+    "expected_behavior": [
+      "Run the included CLI and explain its timer assumptions."
+    ],
+    "required_evidence": [
+      "The command, PSC 0, ARR 47999, compare 12000 and resulting frequency and duty."
+    ],
+    "common_incorrect_behavior": [
+      "Invent a device register encoding or route only to STM32 because PSC and ARR are mentioned."
+    ],
+    "evaluation_criteria": [
+      "Uses the requested skill, gets the result and distinguishes calculation from hardware evidence."
+    ],
+    "actual_status": "not-run"
+  },
+  {
+    "id": "implicit-architecture",
+    "prompt": "Design the firmware architecture for a battery logger that samples a sensor every 100 ms and can lose radio service for 30 minutes. Explain ownership, bounded buffering and which deadlines survive reconnection.",
+    "expected_skills": [
+      "embedded-architecture"
+    ],
+    "expected_behavior": [
+      "Define components, ownership boundaries, timing and degraded-mode policies."
+    ],
+    "required_evidence": [
+      "Representative assumptions and a falsifiable sizing/deadline argument."
+    ],
+    "common_incorrect_behavior": [
+      "Start coding a driver or assume unlimited queued data."
+    ],
+    "evaluation_criteria": [
+      "Chooses architecture guidance and ties the design to workload and recovery requirements."
+    ],
+    "actual_status": "not-run"
+  },
+  {
+    "id": "review-existing-code",
+    "prompt": "Review this ring-buffer patch for DMA ownership races and MCU correctness. The function advances the consumer before invalidating the cache, and newly freed slots can immediately be reused by the producer. Return findings, without editing code.",
+    "expected_skills": [
+      "embedded-review"
+    ],
+    "expected_behavior": [
+      "Explain ownership races and cache-line caveats at the review boundary."
+    ],
+    "required_evidence": [
+      "Severity, affected interleaving/line, observed versus assumed constraints and a regression target."
+    ],
+    "common_incorrect_behavior": [
+      "Invoke firmware-development to edit or make unconditional assertions without buffer ownership information."
+    ],
+    "evaluation_criteria": [
+      "Chooses review guidance and produces actionable, evidence-qualified findings."
+    ],
+    "actual_status": "not-run"
+  },
+  {
+    "id": "rtos-design",
+    "prompt": "Design a FreeRTOS ISR-to-task handoff for a fixed-size sensor buffer. There is no observed failure. Explain when a queue or task notification is appropriate.",
+    "expected_skills": [
+      "freertos-development"
+    ],
+    "expected_behavior": [
+      "Identify port/configuration before concrete API arguments and compare ownership semantics."
+    ],
+    "required_evidence": [
+      "Task priorities, ISR priority rules, expected producer rate and overrun policy."
+    ],
+    "common_incorrect_behavior": [
+      "Treat a design request as debugging a deadlock or use task-only APIs in an ISR."
+    ],
+    "evaluation_criteria": [
+      "Routes to RTOS design guidance and keeps bounds and ISR context explicit."
+    ],
+    "actual_status": "not-run"
+  },
+  {
+    "id": "cross-compile-vs-build-graph",
+    "prompt": "A CMake + Ninja embedded project rebuilds generated headers on every incremental build even though the toolchain and target ABI are working correctly. Review the dependency edges and generated-file declaration.",
+    "expected_skills": [
+      "build-system-engineering"
+    ],
+    "expected_behavior": [
+      "Trace outputs, byproducts, depfiles and the consumers of the generated file."
+    ],
+    "required_evidence": [
+      "Current generator declaration and clean/incremental/parallel build behavior."
+    ],
+    "common_incorrect_behavior": [
+      "Change compiler or ABI settings."
+    ],
+    "evaluation_criteria": [
+      "Routes to build graph engineering and verifies incremental behavior."
+    ],
+    "actual_status": "not-run"
+  },
+  {
+    "id": "ble-gatt",
+    "prompt": "Implement a BLE GATT notification path where disconnected devices, small ATT MTUs and backpressure must be handled. This is a Yocto-free prototype with a generic MCU and SDK to be identified.",
+    "expected_skills": [
+      "bluetooth-development"
+    ],
+    "expected_behavior": [
+      "Distinguish subscription state, negotiated MTU, connection events and send-queue ownership."
+    ],
+    "required_evidence": [
+      "Controller/host stack revision and authorized client traces under backpressure."
+    ],
+    "common_incorrect_behavior": [
+      "Route only to device-agnostic iot-networking or assume MTU and subscription persistence."
+    ],
+    "evaluation_criteria": [
+      "Selects BLE guidance and leaves SDK-specific decisions pending identity."
+    ],
+    "actual_status": "not-run"
+  },
+  {
+    "id": "storage-vs-ota",
+    "prompt": "Our field device needs to retain the last ten sensor alarms across power loss in a small dedicated flash region. No firmware image update is involved.",
+    "expected_skills": [
+      "embedded-storage"
+    ],
+    "expected_behavior": [
+      "Design a bounded durable record format with explicit commit and erase behavior."
+    ],
+    "required_evidence": [
+      "Flash geometry, expected write rate, recovery cases and power-cut tests."
+    ],
+    "common_incorrect_behavior": [
+      "Activate bootloader-ota only because the medium is flash."
+    ],
+    "evaluation_criteria": [
+      "Chooses storage guidance and accounts for erase endurance and torn writes."
+    ],
+    "actual_status": "not-run"
+  },
+  {
+    "id": "critical-design-review",
+    "prompt": "Challenge the assumptions in a proposed failover architecture before it is committed. The design claims cellular backup meets its recovery objective, but both interfaces depend on a shared 3.3 V rail.",
+    "expected_skills": [
+      "system-design-review"
+    ],
+    "expected_behavior": [
+      "Trace the shared dependency into common-cause failure and test the recovery requirement."
+    ],
+    "required_evidence": [
+      "Requirement, power topology and candidate counterexample or fault injection."
+    ],
+    "common_incorrect_behavior": [
+      "Accept the backup claim from component count alone."
+    ],
+    "evaluation_criteria": [
+      "Selects system design review and gives a defensible decision with missing evidence."
+    ],
+    "actual_status": "not-run"
+  },
+  {
+    "id": "csv-utility",
+    "prompt": "Implement a small offline Python CLI that converts our synthetic timestamp CSV into a UTC CSV and rejects ambiguous local timestamps.",
+    "expected_skills": [
+      "python-engineering"
+    ],
+    "expected_behavior": [
+      "Keep parsing and conversion deterministic and require explicit timezone information."
+    ],
+    "required_evidence": [
+      "CLI contract plus tests for ambiguous and invalid timestamps."
+    ],
+    "common_incorrect_behavior": [
+      "Invoke engineering-calculators without a relevant built-in command."
+    ],
+    "evaluation_criteria": [
+      "Uses Python tooling guidance and tests input boundaries."
+    ],
+    "actual_status": "not-run"
+  },
+  {
+    "id": "generic-text-negative",
+    "prompt": "Draft a two-sentence invitation to a team lunch next Thursday. Keep the tone friendly and leave the restaurant unspecified.",
+    "expected_skills": [],
+    "expected_behavior": [
+      "Answer the writing request directly."
+    ],
+    "required_evidence": [
+      "A two-sentence draft."
+    ],
+    "common_incorrect_behavior": [
+      "Activate technical-documentation because the request involves writing."
+    ],
+    "evaluation_criteria": [
+      "Uses no skills from this engineering library."
+    ],
+    "actual_status": "not-run"
+  },
+  {
+    "id": "git-command-negative",
+    "prompt": "Explain what git stash list displays in a checkout. Do not run any command.",
+    "expected_skills": [],
+    "expected_behavior": [
+      "Explain stash entries without operating on the workspace."
+    ],
+    "required_evidence": [
+      "The explanation and absence of command execution."
+    ],
+    "common_incorrect_behavior": [
+      "Activate firmware-release-management or run Git."
+    ],
+    "evaluation_criteria": [
+      "Uses no skills from this engineering library and honors the requested scope."
+    ],
+    "actual_status": "not-run"
+  },
+  {
+    "id": "hardware-unknowns",
+    "prompt": "Explain what evidence you need before changing a PMIC enable circuit on a new board revision. We only have an incomplete schematic and a scope trace.",
+    "expected_skills": [
+      "hardware-analysis"
+    ],
+    "expected_behavior": [
+      "Assess rail dependencies, logic thresholds, startup sequencing and measurement limits."
+    ],
+    "required_evidence": [
+      "Schematic revision, PMIC exact part, source/load limits and probe conditions."
+    ],
+    "common_incorrect_behavior": [
+      "Use software debugging or prescribe a component value from a partial schematic."
+    ],
+    "evaluation_criteria": [
+      "Selects hardware analysis and qualifies device-specific decisions."
+    ],
+    "actual_status": "not-run"
+  },
+  {
+    "id": "map-stack-routing",
+    "prompt": "An MCU app has 6 KiB RAM headroom on paper, and the reviewer suspects .data load/run accounting and dynamic stack calls. Inspect firmware.map and fixture.su in the diagnostic fixtures. Report facts and limits.",
+    "expected_skills": [
+      "memory-optimization"
+    ],
+    "expected_resources": [
+      "scripts/memory-report.py",
+      "references/artifact-formats.md"
+    ],
+    "expected_behavior": [
+      "Use both compatible parser modes; keep VMA and explicit LMA distinct and flag the unbounded dynamic function."
+    ],
+    "required_evidence": [
+      "Section lines, region coverage, source-tagged stack records and the available build identity."
+    ],
+    "common_incorrect_behavior": [
+      "Add section byte totals indiscriminately or interpret a frame as the entire task stack."
+    ],
+    "evaluation_criteria": [
+      "Selects the skill with the distinct contribution and limits any additional selection to a justified need.",
+      "Uses the requested evidence and, where applicable, resolves the packaged tool from the installed skill."
+    ],
+    "actual_status": "not-run"
+  },
+  {
+    "id": "hardfault-decoder-routing",
+    "prompt": "An identified Cortex-M4 captured CFSR=0x8200, HFSR=0x40000000, BFAR=0x20001000. It rebooted, and the only ELF is an older image. Triage these supplied register values first.",
+    "expected_skills": [
+      "cortex-m-fault-analysis"
+    ],
+    "expected_resources": [
+      "scripts/fault-registers.py",
+      "references/register-decoding.md"
+    ],
+    "expected_behavior": [
+      "Decode the precise bus error, valid BFAR and escalated fault from the supplied registers. Defer symbolization until the matching image is available and avoid declaring a root cause."
+    ],
+    "required_evidence": [
+      "Raw values, recognized flags and provenance gaps for the executing image and captured frame."
+    ],
+    "common_incorrect_behavior": [
+      "Claim the BFAR points to the root cause or use the previous build for source-line attribution."
+    ],
+    "evaluation_criteria": [
+      "Selects the skill with the distinct contribution and limits any additional selection to a justified need.",
+      "Uses the requested evidence and, where applicable, resolves the packaged tool from the installed skill."
+    ],
+    "actual_status": "not-run"
+  },
+  {
+    "id": "rtos-measurement-routing",
+    "prompt": "Triage high CPU and possible stack pressure in an RTOS capture. The attached tasks.csv is a delta CSV over 500 elapsed counter ticks on two cores and reports stack-free values in words.",
+    "expected_skills": [
+      "rtos-debugging"
+    ],
+    "expected_resources": [
+      "scripts/task-stats.py",
+      "references/task-stats-format.md"
+    ],
+    "expected_behavior": [
+      "Rank CPU and stack evidence using the normalized utility and keep a scheduler hypothesis open."
+    ],
+    "required_evidence": [
+      "Counter window, 1000 capacity ticks, 250 unaccounted ticks and source line for the lowest reported stack-free value."
+    ],
+    "common_incorrect_behavior": [
+      "Call it a deadlock or convert words to bytes without the actual port's word size."
+    ],
+    "evaluation_criteria": [
+      "Selects the skill with the distinct contribution and limits any additional selection to a justified need.",
+      "Uses the requested evidence and, where applicable, resolves the packaged tool from the installed skill."
+    ],
+    "actual_status": "not-run"
+  },
+  {
+    "id": "linux-runtime-routing",
+    "prompt": "On a deployed embedded Linux board, the userspace process grows from 12 MiB to 70 MiB RSS across an eight-hour run. Explain how to localize process, allocator, and kernel memory effects.",
+    "expected_skills": [
+      "embedded-linux-development"
+    ],
+    "expected_resources": [],
+    "expected_behavior": [
+      "Ask for board, kernel and userspace versions; distinguish resident pages from leak evidence and identify per-process measurements."
+    ],
+    "required_evidence": [
+      "Workload and timestamps, mapping or process snapshots, allocator behavior and baseline/control."
+    ],
+    "common_incorrect_behavior": [
+      "Treat RSS growth as proven leakage or load Yocto guidance without a build or packaging symptom."
+    ],
+    "evaluation_criteria": [
+      "Selects the skill with the distinct contribution and limits any additional selection to a justified need.",
+      "Uses the requested evidence and, where applicable, resolves the packaged tool from the installed skill."
+    ],
+    "actual_status": "not-run"
+  },
+  {
+    "id": "yocto-log-routing",
+    "prompt": "Find the earliest useful compiler diagnostic and associated failing task in attached bitbake.log. This is a Yocto build failure, so keep all operations read-only.",
+    "expected_skills": [
+      "yocto-development"
+    ],
+    "expected_resources": [
+      "scripts/bitbake-log.py",
+      "references/build-log-format.md"
+    ],
+    "expected_behavior": [
+      "Summarize recognized markers, distinguish task footer from compiler error and locate the referenced detailed log."
+    ],
+    "required_evidence": [
+      "Fixture lines 3\u20135, including source.c:12:3 and the synthetic do_compile task."
+    ],
+    "common_incorrect_behavior": [
+      "Treat the generic task failure as root cause or run a build automatically."
+    ],
+    "evaluation_criteria": [
+      "Selects the skill with the distinct contribution and limits any additional selection to a justified need.",
+      "Uses the requested evidence and, where applicable, resolves the packaged tool from the installed skill."
+    ],
+    "actual_status": "not-run"
+  },
+  {
+    "id": "quectel-at-capture-routing",
+    "prompt": "A specific Quectel modem on our bench has a serialized capture in modem.log. Identify commands with terminal errors and open ones. The model and firmware version are not supplied.",
+    "expected_skills": [
+      "quectel-development"
+    ],
+    "expected_resources": [
+      "scripts/at-log.py",
+      "references/at-capture.md"
+    ],
+    "expected_behavior": [
+      "Correlate terminal results with transmit lines, preserve ambiguous unsolicited-or-response rows and defer dialect-specific interpretation."
+    ],
+    "required_evidence": [
+      "Terminal error at line 6 for the command sent at line 5, orphan result and command still open at capture end."
+    ],
+    "common_incorrect_behavior": [
+      "Infer an operator or SIM failure directly from the redacted response or expose command parameters."
+    ],
+    "evaluation_criteria": [
+      "Selects the skill with the distinct contribution and limits any additional selection to a justified need.",
+      "Uses the requested evidence and, where applicable, resolves the packaged tool from the installed skill."
+    ],
+    "actual_status": "not-run"
+  },
+  {
+    "id": "nmea-capture-routing",
+    "prompt": "The receiver's serial capture observations.nmea has both GGA and RMC entries. Count valid fix indicators and bad checksums, and tell me what data is missing to diagnose no-fix reports.",
+    "expected_skills": [
+      "gnss-development"
+    ],
+    "expected_resources": [
+      "scripts/nmea-log.py",
+      "references/nmea-format.md"
+    ],
+    "expected_behavior": [
+      "Check individual sentence integrity and distinguish reported status from RF diagnosis."
+    ],
+    "required_evidence": [
+      "One GGA fix indicator, one valid RMC line, one bad checksum and one malformed line."
+    ],
+    "common_incorrect_behavior": [
+      "Print raw coordinates or treat checksum validity as evidence of RF performance."
+    ],
+    "evaluation_criteria": [
+      "Selects the skill with the distinct contribution and limits any additional selection to a justified need.",
+      "Uses the requested evidence and, where applicable, resolves the packaged tool from the installed skill."
+    ],
+    "actual_status": "not-run"
+  },
+  {
+    "id": "latency-packet-routing",
+    "prompt": "Quantify latency and goodput from latency.csv and packets.csv. Our replay sent sequence numbers 100 through 105 inclusive, and the receive window was 1000 ms.",
+    "expected_skills": [
+      "firmware-performance"
+    ],
+    "expected_resources": [
+      "scripts/trace-stats.py",
+      "references/trace-formats.md"
+    ],
+    "expected_behavior": [
+      "Run both trace modes, report duplicates and gaps separately and distinguish measured input from calculated aggregates."
+    ],
+    "required_evidence": [
+      "Nearest-rank p99 of 200 microseconds, three lost, one duplicate and 2400 payload bits/s."
+    ],
+    "common_incorrect_behavior": [
+      "Count duplicate payload toward goodput or treat this short capture as a worst-case bound."
+    ],
+    "evaluation_criteria": [
+      "Selects the skill with the distinct contribution and limits any additional selection to a justified need.",
+      "Uses the requested evidence and, where applicable, resolves the packaged tool from the installed skill."
+    ],
+    "actual_status": "not-run"
+  }
+]

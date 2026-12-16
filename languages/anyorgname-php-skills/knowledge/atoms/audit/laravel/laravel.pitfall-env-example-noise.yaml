@@ -1,0 +1,22 @@
+atomVersion: 3
+id: laravel.pitfall-env-example-noise
+title: Flagging .env.example placeholders as leaks
+type: pitfall
+layer: 2
+skill: audit/laravel
+rule: |
+  Treating every value in `.env.example` or a dummy `.env` as a leaked secret floods the
+  report with false positives; placeholders like `APP_KEY=` or `DB_PASSWORD=secret` are
+  templates, not credentials.
+why: The template file is meant to be committed; only real values that grant access are actual leaks.
+remediation: |
+  Confirm the file is a real committed `.env` (not `.env.example`) and that the value is a
+  working credential before raising a secret-leak finding.
+versions:
+  php: ">=7.4"
+  framework:
+    laravel: ">=9.0"
+tags: [audit, laravel, env, secrets, false-positive]
+confidence: high
+human-reviewed: true
+compile-target: references/pitfalls.md

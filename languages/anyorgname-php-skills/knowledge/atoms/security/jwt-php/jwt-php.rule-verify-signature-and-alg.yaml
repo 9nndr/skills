@@ -1,0 +1,20 @@
+atomVersion: 3
+id: jwt-php.rule-verify-signature-and-alg
+title: Always verify the signature against an explicit allow-list of algorithms
+type: decision-rule
+layer: 1
+skill: security/jwt-php
+rule: |
+  Decode tokens only through a verifying call that checks the signature, and pass
+  the expected algorithm explicitly (`JWT::decode($jwt, new Key($key, 'HS256'))`);
+  never trust the `alg` field from the token header.
+why: |
+  If the verifier reads `alg` from the attacker-controlled header, a forged
+  `alg=none` or an HMAC/RSA confusion attack passes verification — pinning the
+  algorithm on the server side is what makes the signature meaningful.
+versions:
+  php: ">=7.4"
+tags: [jwt, auth, token, alg-none, signature, security]
+confidence: high
+human-reviewed: true
+compile-target: skill-md

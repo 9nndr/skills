@@ -1,0 +1,52 @@
+atomVersion: 3
+id: composer-scripts.example-check-pipeline
+title: Compose reusable scripts into a check gate
+type: example
+canonical: true
+layer: 1
+skill: composer/scripts
+context: Building a single quality-gate command from individual tool scripts.
+good: |
+  ```json version=2
+  {
+    "scripts": {
+      "lint": "php-cs-fixer fix --dry-run --diff",
+      "analyse": "phpstan analyse",
+      "test": "phpunit",
+      "check": ["@lint", "@analyse", "@test"]
+    },
+    "scripts-descriptions": {
+      "check": "Run lint, static analysis, and tests"
+    }
+  }
+  ```
+edge-cases:
+  - title: Hooking a task into a lifecycle event
+    when: A cache must be rebuilt after every install
+    code: |
+      ```json version=2
+      {
+        "scripts": {
+          "post-install-cmd": ["@php bin/console cache:clear"]
+        }
+      }
+      ```
+wrong: |
+  ```json version=2
+  {
+    "scripts": {
+      "check": "php-cs-fixer fix --dry-run || true && phpstan analyse && phpunit"
+    }
+  }
+  ```
+why: |
+  The good version defines each tool once and composes them with `@` references, so
+  Composer stops on the first non-zero exit and the gate is honest. The wrong version
+  inlines everything and adds `|| true`, which swallows the linter's failure and lets
+  CI pass with style violations.
+versions:
+  php: ">=7.4"
+tags: [composer, scripts, composition, example, canonical]
+confidence: high
+human-reviewed: true
+compile-target: references/examples.md

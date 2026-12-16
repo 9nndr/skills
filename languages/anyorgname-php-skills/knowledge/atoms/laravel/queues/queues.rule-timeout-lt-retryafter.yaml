@@ -1,0 +1,19 @@
+atomVersion: 3
+id: queues.rule-timeout-lt-retryafter
+title: Keep worker timeout below the connection retry_after
+type: decision-rule
+layer: 2
+skill: laravel/queues
+rule: |
+  Set the worker `--timeout` lower than the queue connection's `retry_after` so a
+  job is killed before the queue makes it available again.
+why: |
+  If `retry_after` is shorter than the job's runtime, the queue releases the job
+  to a second worker while the first is still running, causing duplicate execution.
+versions:
+  framework:
+    laravel: ">=10.0"
+tags: [queue, retries, timeout, retry-after, reliability]
+confidence: high
+human-reviewed: true
+compile-target: skill-md

@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>dev-event-driven-architect — Manuel d'utilisation | Claude Skills Collection</title>
+<meta name="description" content="Conception d'architectures événementielles — event sourcing, CQRS, chorégraphie vs orchestration, idempotence, ordre et rejeu des événements. Porte sur les patterns ; pour l'implémentation transactionnelle (outbox, saga) voir dev-outbox-pattern-guide, pour le choix d'un broker voir dev-message-queue-architect.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0a0a0f;--bg-card:#12121a;--border:#1e1e30;--text:#e4e4ed;--text-muted:#8888a0;--text-dim:#555570;--accent:#7c5cfc;--accent-light:#9b7fff;--green:#34d399;--cyan:#22d3ee}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Inter',-apple-system,sans-serif;background:var(--bg);color:var(--text);line-height:1.7}
+a{color:var(--accent-light)}
+nav{position:sticky;top:0;z-index:50;padding:1rem 2rem;background:rgba(10,10,15,.85);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:1rem}
+.nav-brand{font-weight:800;color:var(--text);text-decoration:none}.nav-brand span{color:var(--accent-light)}
+.nav-links{display:flex;gap:1.5rem;list-style:none;flex-wrap:wrap}
+.nav-links a{color:var(--text-muted);text-decoration:none;font-size:.875rem;font-weight:500}.nav-links a:hover{color:var(--text)}
+main{max-width:880px;margin:0 auto;padding:2.5rem 1.5rem 5rem}
+.badge{display:inline-flex;align-items:center;gap:.4rem;font-size:.78rem;font-weight:600;padding:.25rem .7rem;border-radius:999px;border:1px solid var(--border);background:var(--bg-card);color:var(--text-muted)}
+h1.skill-title{font-size:2.2rem;font-weight:800;margin:.8rem 0 .4rem;font-family:'JetBrains Mono',monospace}
+.lead{color:var(--text-muted);font-size:1.05rem;margin-bottom:1.5rem}
+.panel{background:var(--bg-card);border:1px solid var(--border);border-radius:14px;padding:1.4rem 1.6rem;margin:1.2rem 0}
+.panel h2{font-size:1.05rem;margin-bottom:.8rem;color:var(--accent-light)}
+.triggers{display:flex;flex-wrap:wrap;gap:.5rem}
+.trigger{font-family:'JetBrains Mono',monospace;font-size:.78rem;padding:.3rem .65rem;border-radius:8px;background:rgba(124,92,252,.12);border:1px solid rgba(124,92,252,.3);color:var(--accent-light)}
+.invoke{font-family:'JetBrains Mono',monospace;background:#0d0d14;border:1px solid var(--border);border-radius:10px;padding:.8rem 1rem;color:var(--green);font-size:.9rem;overflow-x:auto}
+article.manual{margin-top:2.5rem}
+article.manual h1{font-size:1.7rem;margin:2rem 0 1rem;padding-bottom:.5rem;border-bottom:1px solid var(--border)}
+article.manual h2{font-size:1.35rem;margin:2rem 0 .8rem;color:var(--accent-light)}
+article.manual h3{font-size:1.1rem;margin:1.5rem 0 .6rem}
+article.manual p{margin:.8rem 0;color:var(--text)}
+article.manual ul,article.manual ol{margin:.8rem 0 .8rem 1.5rem}
+article.manual li{margin:.3rem 0}
+article.manual code{font-family:'JetBrains Mono',monospace;font-size:.85em;background:rgba(124,92,252,.12);padding:.15em .4em;border-radius:5px;color:var(--accent-light)}
+article.manual pre{background:#0d0d14;border:1px solid var(--border);border-radius:12px;padding:1.1rem 1.3rem;overflow-x:auto;margin:1rem 0}
+article.manual pre code{background:none;padding:0;color:#c8c8d8;font-size:.83rem;line-height:1.6}
+article.manual table{width:100%;border-collapse:collapse;margin:1rem 0;font-size:.9rem}
+article.manual th,article.manual td{border:1px solid var(--border);padding:.5rem .8rem;text-align:left}
+article.manual th{background:var(--bg-card);color:var(--accent-light)}
+article.manual blockquote{border-left:3px solid var(--accent);padding:.4rem 1rem;margin:1rem 0;color:var(--text-muted);background:var(--bg-card);border-radius:0 10px 10px 0}
+article.manual hr{border:none;border-top:1px solid var(--border);margin:2rem 0}
+footer{border-top:1px solid var(--border);padding:2rem;text-align:center;color:var(--text-dim);font-size:.85rem}
+/* catalogue */
+.search{width:100%;padding:.9rem 1.2rem;border-radius:12px;border:1px solid var(--border);background:var(--bg-card);color:var(--text);font-size:1rem;margin:1.5rem 0;outline:none}
+.search:focus{border-color:var(--accent)}
+.cat-section{margin:2.2rem 0}
+.cat-title{font-size:1.2rem;font-weight:700;margin-bottom:1rem;display:flex;align-items:center;gap:.5rem}
+.cat-count{font-size:.78rem;color:var(--text-dim);font-weight:500}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:.8rem}
+.card{display:block;background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:1rem 1.1rem;text-decoration:none;transition:all .15s}
+.card:hover{border-color:var(--accent);transform:translateY(-2px)}
+.card .name{font-family:'JetBrains Mono',monospace;font-size:.88rem;font-weight:600;color:var(--text);margin-bottom:.3rem}
+.card .desc{font-size:.8rem;color:var(--text-muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.hidden{display:none}
+/* copy blocks */
+.cmd-block{position:relative;margin:.6rem 0}
+.cmd-block .invoke{padding-right:5.2rem;white-space:pre-wrap;word-break:break-all}
+.cmd-label{font-size:.72rem;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--text-dim);margin-bottom:.3rem}
+.copy-btn{position:absolute;top:.5rem;right:.5rem;background:var(--bg-card);border:1px solid var(--border);color:var(--text-muted);font-size:.72rem;font-weight:600;padding:.3rem .7rem;border-radius:7px;cursor:pointer;font-family:'Inter',sans-serif;transition:all .15s}
+.copy-btn:hover{border-color:var(--accent);color:var(--text)}
+.copy-btn.ok{border-color:var(--green);color:var(--green)}
+</style>
+</head>
+<body>
+<nav><a class="nav-brand" href="../index.html">Claude <span>Skills</span></a><ul class="nav-links"><li><a href="./index.html">Manuels</a></li><li><a href="./usecases.html">Cas d'usage</a></li><li><a href="../index.html">Accueil</a></li><li><a href="https://github.com/vantaflow/claude-skills-collection" target="_blank">GitHub</a></li></ul></nav>
+<main>
+<span class="badge">💻 Développement</span>
+<h1 class="skill-title">dev-event-driven-architect</h1>
+<p class="lead">Conception d'architectures événementielles — event sourcing, CQRS, chorégraphie vs orchestration, idempotence, ordre et rejeu des événements. Porte sur les patterns ; pour l'implémentation transactionnelle (outbox, saga) voir dev-outbox-pattern-guide, pour le choix d'un broker voir dev-message-queue-architect.</p>
+
+
+
+<div class="panel">
+<h2>⚡ Installation &amp; lancement en 1 commande</h2>
+<p style="color:var(--text-muted);font-size:.9rem;margin-bottom:.8rem">Copiez-collez dans votre terminal : le skill s'installe dans <code style="font-family:'JetBrains Mono',monospace;font-size:.82em">~/.claude/skills</code> et Claude Code se lance directement dessus.</p>
+<div class="cmd-label">macOS / Linux</div>
+<div class="cmd-block"><div class="invoke">curl -fsSL https://raw.githubusercontent.com/vantaflow/claude-skills-collection/main/install.sh | sh -s -- dev-event-driven-architect --launch</div><button class="copy-btn">Copier</button></div>
+<div class="cmd-label" style="margin-top:.8rem">Windows (PowerShell)</div>
+<div class="cmd-block"><div class="invoke">iex &quot;&amp; { $(iwr -useb https://raw.githubusercontent.com/vantaflow/claude-skills-collection/main/install.ps1) } dev-event-driven-architect -Launch&quot;</div><button class="copy-btn">Copier</button></div>
+</div>
+
+<div class="panel">
+<h2>🚀 Déjà installé ?</h2>
+<div class="cmd-block"><div class="invoke">claude &quot;/dev-event-driven-architect&quot;</div><button class="copy-btn">Copier</button></div>
+<p style="margin-top:.8rem;color:var(--text-muted);font-size:.9rem">Ou tapez <code style="font-family:'JetBrains Mono',monospace;font-size:.82em">/dev-event-driven-architect</code> dans une session Claude Code, ou décrivez simplement votre besoin — le skill se déclenche automatiquement via le <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/agent-skills/skill-router">skill-router</a>.</p>
+</div>
+
+<div class="panel"><h2>🔑 Déclencheurs automatiques</h2><p style="color:var(--text-muted);font-size:.9rem;margin-bottom:.8rem">Le skill s'active automatiquement quand votre demande contient :</p><div class="triggers"><span class="trigger">event driven</span><span class="trigger">architecture événementielle</span><span class="trigger">event sourcing</span><span class="trigger">CQRS</span><span class="trigger">chorégraphie</span><span class="trigger">event store</span><span class="trigger">idempotence</span><span class="trigger">rejeu d'événements</span><span class="trigger">event-driven architecture</span><span class="trigger">event sourcing design</span><span class="trigger">CQRS read model</span></div></div>
+
+<div class="panel">
+<h2>📦 Installation manuelle</h2>
+<div class="cmd-block"><div class="invoke">git clone https://github.com/vantaflow/claude-skills-collection.git
+cp -r claude-skills-collection/skills/dev-event-driven-architect ~/.claude/skills/</div><button class="copy-btn">Copier</button></div>
+<p style="margin-top:.8rem;color:var(--text-muted);font-size:.9rem">Payload du plugin : <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/skills/dev-event-driven-architect" target="_blank">skills/dev-event-driven-architect</a> · source éditable : <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/dev-skills/event-driven-architect" target="_blank">dev-skills/event-driven-architect</a></p>
+</div>
+
+<article class="manual">
+<h1 style="margin-top:2.5rem">📖 Manuel</h1>
+<h1>Event-Driven Architect</h1>
+<h2>Workflow</h2>
+<h3>1. Identifier les événements métier</h3>
+<p>Modéliser les faits immuables nommés <strong>au passé</strong> (verbe passé + sujet) :</p>
+<pre><code>OrderPlaced / PaymentProcessed / UserRegistered / ShipmentDispatched</code></pre>
+<p>Distinguer deux types :</p>
+<ul>
+<li><strong>Domain event</strong> : interne à un bounded context (même déploiement possible).</li>
+<li><strong>Integration event</strong> : traverse les frontières de service → passe obligatoirement par un broker.</li>
+</ul>
+<p>Pratiquer l'<strong>Event Storming</strong> pour découvrir les événements avec les parties métier avant d'écrire la moindre ligne de code.</p>
+<hr>
+<h3>2. Choisir le broker</h3>
+<table><thead><tr><th>Critère</th><th>RabbitMQ</th><th>Kafka</th><th>Azure Service Bus</th><th>Redis Streams</th></tr></thead><tbody><tr><td>Débit</td><td>Moyen (50 k msg/s)</td><td>Très élevé (M msg/s)</td><td>Moyen</td><td>Faible-moyen</td></tr><tr><td>Rétention</td><td>Non (ack = supprimé)</td><td>Oui (configurable)</td><td>14 jours max</td><td>Configurable</td></tr><tr><td>Ordering strict</td><td>Par queue</td><td>Par partition</td><td>Par session</td><td>Par stream</td></tr><tr><td>Rejeu</td><td>Non natif</td><td>Oui</td><td>Non natif</td><td>Oui</td></tr><tr><td>Complexité opé.</td><td>Faible</td><td>Élevée</td><td>Faible (SaaS)</td><td>Très faible</td></tr></tbody></table>
+<p><strong>Règle de sélection :</strong></p>
+<ul>
+<li>Audit trail / event sourcing / gros débit → <strong>Kafka</strong></li>
+<li>Workflow, saga, routing complexe → <strong>RabbitMQ</strong></li>
+<li>Équipe Azure sans infra dédiée → <strong>Azure Service Bus</strong></li>
+<li>Cache + messaging léger → <strong>Redis Streams</strong></li>
+</ul>
+<hr>
+<h3>3. Topologie topics / queues</h3>
+<p><strong>RabbitMQ — exchange fanout + routing :</strong></p>
+<pre><code>Exchange: order.events (type: topic)
+  → order.placed        → queue: billing.order-placed
+  → order.placed        → queue: inventory.order-placed
+  → order.cancelled     → queue: billing.order-cancelled</code></pre>
+<p><strong>Kafka — topics + partitions :</strong></p>
+<pre><code>Topic: order-events          (partitions: 12, replication: 3)
+Topic: payment-events        (partitions: 6,  replication: 3)
+Consumer group: billing-svc  → offset par partition géré par Kafka</code></pre>
+<p>Règle : <strong>1 consumer group = 1 responsabilité</strong>. Ne pas partager un group entre services différents.</p>
+<hr>
+<h3>4. Implémenter le pattern</h3>
+<h4>Pub/Sub (découplage simple)</h4>
+<pre><code class="lang-csharp">// Producteur (.NET + MassTransit + RabbitMQ)
+await _publishEndpoint.Publish(new OrderPlaced
+{
+    OrderId   = order.Id,
+    CustomerId = order.CustomerId,
+    OccurredAt = DateTimeOffset.UtcNow
+});
+
+// Consommateur
+public class OrderPlacedConsumer : IConsumer&lt;OrderPlaced&gt;
+{
+    public async Task Consume(ConsumeContext&lt;OrderPlaced&gt; context)
+    {
+        // logique idempotente ici
+    }
+}</code></pre>
+<h4>Outbox Pattern (cohérence sans saga)</h4>
+<pre><code class="lang-sql">-- Table outbox dans la même base que l'entité
+CREATE TABLE outbox_messages (
+    id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    type        VARCHAR(200) NOT NULL,
+    payload     JSONB        NOT NULL,
+    created_at  TIMESTAMPTZ  NOT NULL DEFAULT now(),
+    processed_at TIMESTAMPTZ
+);</code></pre>
+<pre><code class="lang-csharp">// Dans la même transaction que la mutation métier
+await db.OutboxMessages.AddAsync(new OutboxMessage
+{
+    Type    = nameof(OrderPlaced),
+    Payload = JsonSerializer.Serialize(evt)
+});
+await db.SaveChangesAsync(); // atomique avec l'entité
+
+// Worker séparé publie les messages non traités toutes les N secondes</code></pre>
+<h4>Saga (orchestration de compensation)</h4>
+<pre><code class="lang-csharp">// MassTransit StateMachine
+public class OrderSaga : MassTransitStateMachine&lt;OrderSagaState&gt;
+{
+    public State PaymentPending { get; private set; }
+    public State Completed      { get; private set; }
+    public State Compensating   { get; private set; }
+
+    public OrderSaga()
+    {
+        Initially(
+            When(OrderPlaced)
+                .TransitionTo(PaymentPending)
+                .Publish(ctx =&gt; new RequestPayment { OrderId = ctx.Saga.CorrelationId }));
+
+        During(PaymentPending,
+            When(PaymentFailed)
+                .TransitionTo(Compensating)
+                .Publish(ctx =&gt; new CancelOrder { OrderId = ctx.Saga.CorrelationId }));
+    }
+}</code></pre>
+<h4>CQRS + Event Sourcing (audit total)</h4>
+<pre><code class="lang-csharp">// Aggregate reconstruit depuis les events
+public class Order
+{
+    private readonly List&lt;IDomainEvent&gt; _events = new();
+
+    public static Order Reconstitute(IEnumerable&lt;IDomainEvent&gt; history)
+    {
+        var order = new Order();
+        foreach (var e in history) order.Apply(e);
+        return order;
+    }
+
+    private void Apply(OrderPlaced e) { /* muter l'état */ }
+}</code></pre>
+<hr>
+<h3>5. Idempotence et ordering</h3>
+<p><strong>Idempotence :</strong></p>
+<pre><code class="lang-csharp">// Vérifier si l'événement a déjà été traité (stocké dans DB ou cache Redis)
+if (await _processedEvents.ExistsAsync(context.Message.EventId))
+    return; // skip silencieux
+
+await ProcessAsync(context.Message);
+await _processedEvents.MarkAsync(context.Message.EventId, ttl: TimeSpan.FromDays(7));</code></pre>
+<p><strong>Ordering strict :</strong> utiliser une clé de partition cohérente (<code>CustomerId</code>, <code>OrderId</code>) pour que les messages d'une même entité atterrissent dans la même partition Kafka ou la même queue RabbitMQ.</p>
+<hr>
+<h3>6. Error handling</h3>
+<pre><code>Tentative 1 → échec → retry après 5 s
+Tentative 2 → échec → retry après 30 s
+Tentative 3 → échec → Dead Letter Queue (DLQ)</code></pre>
+<pre><code class="lang-csharp">// MassTransit retry + DLQ
+cfg.ReceiveEndpoint(&quot;order-placed&quot;, ep =&gt;
+{
+    ep.UseMessageRetry(r =&gt; r.Exponential(3, TimeSpan.FromSeconds(5),
+                                             TimeSpan.FromSeconds(60),
+                                             TimeSpan.FromSeconds(5)));
+    ep.UseDeadLetterQueue(&quot;order-placed-dlq&quot;);
+    ep.ConfigureConsumer&lt;OrderPlacedConsumer&gt;(context);
+});</code></pre>
+<p>Alerter sur toute montée du DLQ (metric : <code>dlq_message_count &gt; 0</code>).</p>
+<hr>
+<h3>7. Monitoring et observabilité</h3>
+<p>Métriques essentielles :</p>
+<ul>
+<li><strong>Consumer lag</strong> (Kafka) : <code>kafka_consumer_lag_sum</code> — alerter si &gt; seuil sur 5 min.</li>
+<li><strong>Queue depth</strong> (RabbitMQ/ASB) : messages accumulés = consumer lent ou mort.</li>
+<li><strong>DLQ count</strong> : tout message en DLQ = bug ou données invalides.</li>
+<li><strong>End-to-end latency</strong> : temps entre publication et traitement (tracer via <code>CorrelationId</code>).</li>
+</ul>
+<pre><code class="lang-csharp">// Injecter le CorrelationId dans le header de chaque message
+Activity.Current?.SetTag(&quot;messaging.message_id&quot;, message.EventId.ToString());
+Activity.Current?.SetTag(&quot;messaging.destination&quot;,  topicName);</code></pre>
+<hr>
+<h3>8. Schema evolution</h3>
+<p>Stratégie recommandée : <strong>backward + forward compatible</strong> via <strong>Confluent Schema Registry</strong> (Avro) ou <strong>JSON Schema</strong> versioned.</p>
+<p>Règles :</p>
+<ul>
+<li><strong>Ajouter</strong> un champ optionnel → OK (backward compatible).</li>
+<li><strong>Supprimer</strong> un champ → KO sans migration consommateurs.</li>
+<li><strong>Renommer</strong> → créer un nouveau champ, déprécier l'ancien, supprimer après migration.</li>
+</ul>
+<pre><code class="lang-json">// v1
+{ &quot;orderId&quot;: &quot;...&quot;, &quot;amount&quot;: 100 }
+
+// v2 — ajout optionnel, rétrocompatible
+{ &quot;orderId&quot;: &quot;...&quot;, &quot;amount&quot;: 100, &quot;currency&quot;: &quot;TND&quot; }</code></pre>
+<hr>
+<h2>Garde-fous / Anti-patterns</h2>
+<table><thead><tr><th>Anti-pattern</th><th>Conséquence</th><th>Correction</th></tr></thead><tbody><tr><td><strong>Event as command</strong> nommé <code>ProcessOrder</code></td><td>Couplage fort, orchestration cachée</td><td>Renommer en <code>OrderPlaced</code> — le fait, pas l'ordre</td></tr><tr><td><strong>Payload trop gros</strong> (embed entité complète)</td><td>Overhead réseau, couplage schéma</td><td>Stocker l'ID + champs essentiels ; consumer fetch si besoin</td></tr><tr><td><strong>Saga trop large</strong> (10+ étapes)</td><td>Impossible à déboguer</td><td>Découper en sous-sagas ou passer à chorégraphie</td></tr><tr><td><strong>Pas d'idempotence</strong></td><td>Messages dupliqués → double facturation</td><td>EventId unique + table <code>processed_events</code></td></tr><tr><td><strong>Topic générique</strong> (<code>events</code>)</td><td>Impossible à scaler/monitorer</td><td>1 topic par aggregate type ou domaine</td></tr><tr><td><strong>Consumer partage l'ORM</strong></td><td>Couplage DB inter-services</td><td>Consumer expose sa propre projection (read model)</td></tr><tr><td><strong>Ignorer le DLQ</strong></td><td>Perte de données silencieuse</td><td>Alertes + runbook de replay obligatoires</td></tr></tbody></table>
+<hr>
+<h2>Critères pour adopter ou non l'EDA</h2>
+<p><strong>Adopter si :</strong></p>
+<ul>
+<li>Services distincts qui doivent réagir au même fait métier.</li>
+<li>Besoin d'audit trail complet / event sourcing.</li>
+<li>Pic de charge absorbable par queue (découplage producteur/consommateur).</li>
+<li>Intégration avec systèmes tiers asynchrones.</li>
+</ul>
+<p><strong>Ne pas adopter si :</strong></p>
+<ul>
+<li>CRUD simple sans logique distribuée.</li>
+<li>Équipe &lt; 5 devs sans expertise ops messaging.</li>
+<li>Latence &lt; 10 ms requise (préférer appel REST synchrone).</li>
+<li>Pas de budget pour infrastructure broker + monitoring.</li>
+</ul>
+</article>
+</main>
+<footer>Fait par <a href="https://github.com/vantaflow" target="_blank">@vantaflow</a> — MIT License</footer>
+<script>
+document.querySelectorAll('.copy-btn').forEach(b=>b.addEventListener('click',()=>{
+  navigator.clipboard.writeText(b.previousElementSibling.textContent).then(()=>{
+    b.textContent='Copié ✓';b.classList.add('ok');
+    setTimeout(()=>{b.textContent='Copier';b.classList.remove('ok')},1800);
+  });
+}));
+</script>
+</body>
+</html>

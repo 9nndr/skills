@@ -1,0 +1,19 @@
+atomVersion: 3
+id: bitrix.pitfall-hit-agent-mistaken-late
+title: Missing that a hit-based agent drifts
+type: pitfall
+layer: 2
+skill: audit/bitrix
+rule: |
+  Reading an agent's interval as its real schedule misses that a hit-based agent only runs when a
+  page is requested, so on a low-traffic site a "every 5 minutes" agent can fire hours late.
+why: Agents without cron are scheduled by page hits, not wall-clock time, so the registered interval is a ceiling, not a guarantee.
+remediation: |
+  Check whether the agent runs from cron (`BX_CRONTAB`); if a time-critical agent is hit-based,
+  raise a reliability finding recommending the move to OS cron.
+versions:
+  bitrix: ">=14.0"
+tags: [audit, bitrix, agents, cron, reliability, агенты]
+confidence: high
+human-reviewed: true
+compile-target: references/pitfalls.md

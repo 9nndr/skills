@@ -1,0 +1,19 @@
+atomVersion: 3
+id: laravel-rate-limiting.table-guest-null-error
+title: Limiter throws a null error for guests
+type: decision-table-row
+layer: 1
+skill: laravel/rate-limiting
+engine-id: laravel-rate-limiting-engine
+condition: |
+  A limiter throws "attempt to read property id on null" on a guest-accessible
+  route because it calls `->by($request->user()->id)` without a fallback.
+action: |
+  Change the key to `->by($request->user()?->id ?: $request->ip())` so guests key
+  by IP and authenticated callers key by id.
+verify: Guests are throttled by IP without error and authenticated callers key by id.
+rule: Fix guest null errors with a null-safe user-id-or-IP key.
+tags: [rate-limiting, ratelimiter, input, troubleshooting]
+confidence: high
+human-reviewed: true
+compile-target: references/decision-engine.md

@@ -1,0 +1,79 @@
+recipeVersion: 1
+id: project-audit-roi
+title: Real Project Audit → Top fixes by ROI
+description: >-
+  Analyze a brownfield PHP codebase end to end: detect the stack, run domain
+  scans (PHP, security, performance, refactoring, framework), deduplicate
+  findings, and deliver the top issues ranked by ROI with evidence. Use when the
+  user asks to audit a project, review technical debt, or prioritize fixes.
+license: MIT
+version: "1.0.0"
+status: stable
+review-by: "2027-06-01"
+layer: 2
+
+metadata:
+  php: ">=7.4"
+  tags: [audit, brownfield, roi, technical-debt, review]
+  architecture: audit-pipeline
+
+when-to-use:
+  - Full project audit with ranked, evidence-backed fixes
+  - Technical-debt review before a launch or handover
+  - Multi-framework brownfield triage
+
+when-not-to-use:
+  - Fixing a single known bug — use the relevant implementation skill
+  - Greenfield scaffolding — use a framework recipe
+
+skills:
+  required:
+    - path: audit/stack-detection
+      role: Detect PHP version, frameworks, and modules from the repo
+    - path: audit/roi-prioritization
+      role: Score and rank findings by ROI
+    - path: audit/project-analysis
+      role: Orchestrate recon → scan → dedupe → rank → deliver
+    - path: audit/php
+      role: PHP version drift, deprecated APIs, autoload smells
+    - path: audit/security
+      role: OWASP issues, secrets, auth/CSRF gaps
+    - path: audit/performance
+      role: N+1, missing indexes, uncached hot paths
+    - path: audit/refactoring
+      role: God classes, dead code, untested hot paths
+    - path: audit/laravel
+      role: Framework-specific findings (selected by stack-detection)
+    - path: audit/findings-report
+      role: Top 20 by ROI + quick wins + strategic backlog
+
+load-order:
+  - audit/stack-detection
+  - audit/roi-prioritization
+  - audit/project-analysis
+  - audit/php
+  - audit/security
+  - audit/performance
+  - audit/refactoring
+  - audit/laravel
+  - audit/findings-report
+
+extends: null
+
+related-recipes:
+  - secure-api
+
+wiring:
+  - skills: [audit/stack-detection, audit/project-analysis]
+    integration: Stack detection selects which framework audit (e.g. audit/laravel, audit/bitrix) runs.
+  - skills: [audit/roi-prioritization, audit/findings-report]
+    integration: ROI ranks findings; the report renders Top 20 + quick wins + strategic backlog.
+
+checklist:
+  - Every finding carries path:line evidence
+  - Findings deduplicated across domain scans
+  - Output sorted by ROI, not raw severity
+  - Top 20 separated from quick wins and strategic backlog
+
+sources:
+  - id: owasp-top-10

@@ -1,0 +1,61 @@
+#!/usr/bin/env bash
+# MobiAI-Core — SessionStart hook
+# Loads the bootstrap skill into the agent's context on every session start.
+# Supports Claude Code, Cursor, Copilot CLI, and SDK-standard platforms.
+
+set -euo pipefail
+
+# Determine plugin root directory (Cursor, Claude Code, or fallback)
+PLUGIN_ROOT="${CURSOR_PLUGIN_ROOT:-${CLAUDE_PLUGIN_ROOT:-$(cd "$(dirname "$0")/.." && pwd)}}"
+# Cursor loads the full repo → skill lives at skills/core/skills/
+# Claude Code caches each plugin separately → skill lives at skills/ (within core's cache dir)
+if [ -n "${CURSOR_PLUGIN_ROOT:-}" ]; then
+  SKILL_FILE="$PLUGIN_ROOT/skills/core/skills/using-mobiai/SKILL.md"
+else
+  SKILL_FILE="$PLUGIN_ROOT/skills/using-mobiai/SKILL.md"
+fi
+
+if [ ! -f "$SKILL_FILE" ]; then
+  printf '{"message": "MobiAI-Core: bootstrap skill not found at %s"}\n' "$SKILL_FILE"
+  exit 0
+fi
+
+# Read the skill content
+SKILL_CONTENT=$(cat "$SKILL_FILE")
+
+# Escape string for JSON embedding using bash parameter substitution.
+# Each ${s//old/new} is a single C-level pass — orders of magnitude
+# faster than the python3/node/sed chain this replaces.
+escape_for_json() {
+    local s="$1"
+    s="${s//\\/\\\\}"
+    s="${s//\"/\\\"}"
+    s="${s//$'\n'/\\n}"
+    s="${s//$'\r'/\\r}"
+    s="${s//$'\t'/\\t}"
+    printf '%s' "$s"
+}
+
+SKILL_ESCAPED=$(escape_for_json "$SKILL_CONTENT")
+SESSION_CONTEXT="<EXTREMELY_IMPORTANT>\nYou have MobiAI.\n\n**Below is the full content of your 'core:using-mobiai' skill — your introduction to using MobiAI skills. For all other skills, invoke them via the \`Skill\` tool:**\n\n${SKILL_ESCAPED}\n</EXTREMELY_IMPORTANT>"
+
+# Output context injection as JSON.
+# Cursor hooks expect additional_context (snake_case).
+# Claude Code hooks expect hookSpecificOutput.additionalContext (nested).
+# Copilot CLI (v1.0.11+) and others expect additionalContext (top-level, SDK standard).
+# Claude Code reads BOTH additional_context and hookSpecificOutput without
+# deduplication, so we must emit only the field the current platform consumes.
+#
+# Uses printf instead of heredoc to work around bash 5.3+ heredoc hang.
+if [ -n "${CURSOR_PLUGIN_ROOT:-}" ]; then
+  # Cursor sets CURSOR_PLUGIN_ROOT (may also set CLAUDE_PLUGIN_ROOT)
+  printf '{\n  "additional_context": "%s"\n}\n' "$SESSION_CONTEXT"
+elif [ -n "${CLAUDE_PLUGIN_ROOT:-}" ] && [ -z "${COPILOT_CLI:-}" ]; then
+  # Claude Code sets CLAUDE_PLUGIN_ROOT without COPILOT_CLI
+  printf '{\n  "hookSpecificOutput": {\n    "hookEventName": "SessionStart",\n    "additionalContext": "%s"\n  }\n}\n' "$SESSION_CONTEXT"
+else
+  # Copilot CLI (sets COPILOT_CLI=1) or unknown platform — SDK standard format
+  printf '{\n  "additionalContext": "%s"\n}\n' "$SESSION_CONTEXT"
+fi
+
+exit 0

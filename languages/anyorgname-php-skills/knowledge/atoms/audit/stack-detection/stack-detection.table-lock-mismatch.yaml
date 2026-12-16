@@ -1,0 +1,21 @@
+atomVersion: 3
+id: stack-detection.table-lock-mismatch
+title: composer.json range disagrees with composer.lock
+type: decision-table-row
+layer: 1
+skill: audit/stack-detection
+engine-id: stack-detection-engine
+condition: |
+  composer.json declares a wide PHP range but composer.lock pins a specific newer or
+  older version.
+action: |
+  Record the resolved lock version as the audit target and raise a finding that the
+  declared constraint is misleading, citing both `path:line` locations.
+verify: |
+  The stack-profile php field equals the lock version and a drift finding references
+  both files.
+rule: On a json-vs-lock mismatch, target the lock version and flag the drift.
+tags: [audit, composer, drift, detection]
+confidence: high
+human-reviewed: true
+compile-target: references/decision-engine.md

@@ -1,0 +1,59 @@
+atomVersion: 3
+id: php-typed-properties.example-initialization
+title: Safely handle the uninitialized state
+type: example
+canonical: true
+layer: 1
+skill: php/typed-properties
+context: A class declares typed properties and must avoid the uninitialized-access error.
+good: |
+  ```php version=8.0
+  final class User
+  {
+      // Initialized via promotion — never uninitialized
+      public function __construct(
+          public string $name,
+          public ?string $nickname = null, // absent is a valid state
+      ) {}
+
+      public function displayName(): string
+      {
+          return $this->nickname ?? $this->name;
+      }
+  }
+  ```
+edge-cases:
+  - title: Optional property set later, guarded with isset()
+    when: A property is assigned after construction and may be read before then
+    code: |
+      ```php version=8.0
+      private ?Token $token; // no default: uninitialized until set
+
+      public function token(): ?Token
+      {
+          return isset($this->token) ? $this->token : null;
+      }
+      ```
+wrong: |
+  ```php version=8.0
+  final class User
+  {
+      public string $name; // never initialized
+
+      public function greet(): string
+      {
+          // Error: Typed property User::$name must not be accessed before initialization
+          return "Hi {$this->name}";
+      }
+  }
+  ```
+why: |
+  A non-nullable typed property with no default is uninitialized, and reading it
+  throws an `Error` rather than returning `null`. Initialize it in the constructor
+  (here via promotion), or make it nullable and guard reads with `isset()`.
+versions:
+  php: ">=7.4"
+tags: [typed-properties, example, canonical, initialization]
+confidence: high
+human-reviewed: true
+compile-target: references/examples.md

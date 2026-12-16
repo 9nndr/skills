@@ -1,0 +1,22 @@
+atomVersion: 3
+id: eloquent-casting.pitfall-array-mutation
+title: Mutating an array cast in place does not persist
+type: pitfall
+layer: 1
+skill: laravel/eloquent-casting
+rule: |
+  With an `array` cast, `$model->options['key'] = 'x'` does not mark the attribute
+  dirty, so the change is silently lost on save.
+why: |
+  The cast returns a copy of the array; mutating the copy never flows back into the
+  model's attribute state.
+remediation: |
+  Reassign the whole attribute — `$model->options = [...$model->options, 'key' => 'x']` —
+  or use the `AsArrayObject` cast which tracks nested mutations.
+versions:
+  framework:
+    laravel: ">=10.0"
+tags: [eloquent, casting, array, mutation]
+confidence: high
+human-reviewed: true
+compile-target: references/pitfalls.md

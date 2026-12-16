@@ -1,0 +1,19 @@
+atomVersion: 3
+id: transactions.antipattern-transaction-per-loop
+title: One giant transaction wrapping a whole batch loop
+type: anti-pattern
+layer: 1
+skill: databases/transactions
+rule: |
+  Do not wrap a loop over 100k rows in a single transaction; it holds locks and
+  undo for the entire run and rolls the whole batch back on one failure.
+why: A huge transaction bloats the undo log, holds locks for minutes, and makes retries all-or-nothing.
+remediation: |
+  Commit in bounded chunks (e.g. every 1k rows) so locks release, undo stays
+  small, and a failure only costs the current chunk.
+versions:
+  php: ">=7.4"
+tags: [transactions, batch, chunking, anti-pattern, performance]
+confidence: high
+human-reviewed: true
+compile-target: references/anti-patterns.md

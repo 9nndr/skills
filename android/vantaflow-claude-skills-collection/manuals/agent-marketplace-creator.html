@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>agent-marketplace-creator — Manuel d'utilisation | Claude Skills Collection</title>
+<meta name="description" content="Création de marketplaces et registres d'agents IA réutilisables et partageables.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0a0a0f;--bg-card:#12121a;--border:#1e1e30;--text:#e4e4ed;--text-muted:#8888a0;--text-dim:#555570;--accent:#7c5cfc;--accent-light:#9b7fff;--green:#34d399;--cyan:#22d3ee}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Inter',-apple-system,sans-serif;background:var(--bg);color:var(--text);line-height:1.7}
+a{color:var(--accent-light)}
+nav{position:sticky;top:0;z-index:50;padding:1rem 2rem;background:rgba(10,10,15,.85);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:1rem}
+.nav-brand{font-weight:800;color:var(--text);text-decoration:none}.nav-brand span{color:var(--accent-light)}
+.nav-links{display:flex;gap:1.5rem;list-style:none;flex-wrap:wrap}
+.nav-links a{color:var(--text-muted);text-decoration:none;font-size:.875rem;font-weight:500}.nav-links a:hover{color:var(--text)}
+main{max-width:880px;margin:0 auto;padding:2.5rem 1.5rem 5rem}
+.badge{display:inline-flex;align-items:center;gap:.4rem;font-size:.78rem;font-weight:600;padding:.25rem .7rem;border-radius:999px;border:1px solid var(--border);background:var(--bg-card);color:var(--text-muted)}
+h1.skill-title{font-size:2.2rem;font-weight:800;margin:.8rem 0 .4rem;font-family:'JetBrains Mono',monospace}
+.lead{color:var(--text-muted);font-size:1.05rem;margin-bottom:1.5rem}
+.panel{background:var(--bg-card);border:1px solid var(--border);border-radius:14px;padding:1.4rem 1.6rem;margin:1.2rem 0}
+.panel h2{font-size:1.05rem;margin-bottom:.8rem;color:var(--accent-light)}
+.triggers{display:flex;flex-wrap:wrap;gap:.5rem}
+.trigger{font-family:'JetBrains Mono',monospace;font-size:.78rem;padding:.3rem .65rem;border-radius:8px;background:rgba(124,92,252,.12);border:1px solid rgba(124,92,252,.3);color:var(--accent-light)}
+.invoke{font-family:'JetBrains Mono',monospace;background:#0d0d14;border:1px solid var(--border);border-radius:10px;padding:.8rem 1rem;color:var(--green);font-size:.9rem;overflow-x:auto}
+article.manual{margin-top:2.5rem}
+article.manual h1{font-size:1.7rem;margin:2rem 0 1rem;padding-bottom:.5rem;border-bottom:1px solid var(--border)}
+article.manual h2{font-size:1.35rem;margin:2rem 0 .8rem;color:var(--accent-light)}
+article.manual h3{font-size:1.1rem;margin:1.5rem 0 .6rem}
+article.manual p{margin:.8rem 0;color:var(--text)}
+article.manual ul,article.manual ol{margin:.8rem 0 .8rem 1.5rem}
+article.manual li{margin:.3rem 0}
+article.manual code{font-family:'JetBrains Mono',monospace;font-size:.85em;background:rgba(124,92,252,.12);padding:.15em .4em;border-radius:5px;color:var(--accent-light)}
+article.manual pre{background:#0d0d14;border:1px solid var(--border);border-radius:12px;padding:1.1rem 1.3rem;overflow-x:auto;margin:1rem 0}
+article.manual pre code{background:none;padding:0;color:#c8c8d8;font-size:.83rem;line-height:1.6}
+article.manual table{width:100%;border-collapse:collapse;margin:1rem 0;font-size:.9rem}
+article.manual th,article.manual td{border:1px solid var(--border);padding:.5rem .8rem;text-align:left}
+article.manual th{background:var(--bg-card);color:var(--accent-light)}
+article.manual blockquote{border-left:3px solid var(--accent);padding:.4rem 1rem;margin:1rem 0;color:var(--text-muted);background:var(--bg-card);border-radius:0 10px 10px 0}
+article.manual hr{border:none;border-top:1px solid var(--border);margin:2rem 0}
+footer{border-top:1px solid var(--border);padding:2rem;text-align:center;color:var(--text-dim);font-size:.85rem}
+/* catalogue */
+.search{width:100%;padding:.9rem 1.2rem;border-radius:12px;border:1px solid var(--border);background:var(--bg-card);color:var(--text);font-size:1rem;margin:1.5rem 0;outline:none}
+.search:focus{border-color:var(--accent)}
+.cat-section{margin:2.2rem 0}
+.cat-title{font-size:1.2rem;font-weight:700;margin-bottom:1rem;display:flex;align-items:center;gap:.5rem}
+.cat-count{font-size:.78rem;color:var(--text-dim);font-weight:500}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:.8rem}
+.card{display:block;background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:1rem 1.1rem;text-decoration:none;transition:all .15s}
+.card:hover{border-color:var(--accent);transform:translateY(-2px)}
+.card .name{font-family:'JetBrains Mono',monospace;font-size:.88rem;font-weight:600;color:var(--text);margin-bottom:.3rem}
+.card .desc{font-size:.8rem;color:var(--text-muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.hidden{display:none}
+/* copy blocks */
+.cmd-block{position:relative;margin:.6rem 0}
+.cmd-block .invoke{padding-right:5.2rem;white-space:pre-wrap;word-break:break-all}
+.cmd-label{font-size:.72rem;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--text-dim);margin-bottom:.3rem}
+.copy-btn{position:absolute;top:.5rem;right:.5rem;background:var(--bg-card);border:1px solid var(--border);color:var(--text-muted);font-size:.72rem;font-weight:600;padding:.3rem .7rem;border-radius:7px;cursor:pointer;font-family:'Inter',sans-serif;transition:all .15s}
+.copy-btn:hover{border-color:var(--accent);color:var(--text)}
+.copy-btn.ok{border-color:var(--green);color:var(--green)}
+</style>
+</head>
+<body>
+<nav><a class="nav-brand" href="../index.html">Claude <span>Skills</span></a><ul class="nav-links"><li><a href="./index.html">Manuels</a></li><li><a href="./usecases.html">Cas d'usage</a></li><li><a href="../index.html">Accueil</a></li><li><a href="https://github.com/vantaflow/claude-skills-collection" target="_blank">GitHub</a></li></ul></nav>
+<main>
+<span class="badge">🤖 Agents IA</span>
+<h1 class="skill-title">agent-marketplace-creator</h1>
+<p class="lead">Création de marketplaces et registres d'agents IA réutilisables et partageables.</p>
+
+
+
+<div class="panel">
+<h2>⚡ Installation &amp; lancement en 1 commande</h2>
+<p style="color:var(--text-muted);font-size:.9rem;margin-bottom:.8rem">Copiez-collez dans votre terminal : le skill s'installe dans <code style="font-family:'JetBrains Mono',monospace;font-size:.82em">~/.claude/skills</code> et Claude Code se lance directement dessus.</p>
+<div class="cmd-label">macOS / Linux</div>
+<div class="cmd-block"><div class="invoke">curl -fsSL https://raw.githubusercontent.com/vantaflow/claude-skills-collection/main/install.sh | sh -s -- agent-marketplace-creator --launch</div><button class="copy-btn">Copier</button></div>
+<div class="cmd-label" style="margin-top:.8rem">Windows (PowerShell)</div>
+<div class="cmd-block"><div class="invoke">iex &quot;&amp; { $(iwr -useb https://raw.githubusercontent.com/vantaflow/claude-skills-collection/main/install.ps1) } agent-marketplace-creator -Launch&quot;</div><button class="copy-btn">Copier</button></div>
+</div>
+
+<div class="panel">
+<h2>🚀 Déjà installé ?</h2>
+<div class="cmd-block"><div class="invoke">claude &quot;/agent-marketplace-creator&quot;</div><button class="copy-btn">Copier</button></div>
+<p style="margin-top:.8rem;color:var(--text-muted);font-size:.9rem">Ou tapez <code style="font-family:'JetBrains Mono',monospace;font-size:.82em">/agent-marketplace-creator</code> dans une session Claude Code, ou décrivez simplement votre besoin — le skill se déclenche automatiquement via le <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/agent-skills/skill-router">skill-router</a>.</p>
+</div>
+
+<div class="panel"><h2>🔑 Déclencheurs automatiques</h2><p style="color:var(--text-muted);font-size:.9rem;margin-bottom:.8rem">Le skill s'active automatiquement quand votre demande contient :</p><div class="triggers"><span class="trigger">marketplace agent</span><span class="trigger">agent store</span><span class="trigger">agent registry</span><span class="trigger">partager agent</span><span class="trigger">distribuer agent</span><span class="trigger">agent template</span><span class="trigger">agent catalog</span><span class="trigger">agent as a service</span><span class="trigger">skill marketplace</span><span class="trigger">agent marketplace</span><span class="trigger">share agents</span></div></div>
+
+<div class="panel">
+<h2>📦 Installation manuelle</h2>
+<div class="cmd-block"><div class="invoke">git clone https://github.com/vantaflow/claude-skills-collection.git
+cp -r claude-skills-collection/skills/agent-marketplace-creator ~/.claude/skills/</div><button class="copy-btn">Copier</button></div>
+<p style="margin-top:.8rem;color:var(--text-muted);font-size:.9rem">Payload du plugin : <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/skills/agent-marketplace-creator" target="_blank">skills/agent-marketplace-creator</a> · source éditable : <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/agent-skills/marketplace-creator" target="_blank">agent-skills/marketplace-creator</a></p>
+</div>
+
+<article class="manual">
+<h1 style="margin-top:2.5rem">📖 Manuel</h1>
+<h1>Agent Marketplace Creator</h1>
+<h2>Quand utiliser ce skill</h2>
+<p>Utilise ce skill pour concevoir une plateforme de distribution d'agents IA : registre interne d'entreprise, marketplace public, bibliothèque de templates réutilisables ou place de marché avec monétisation. Il couvre l'architecture, le packaging, la gouvernance et la distribution.</p>
+<hr>
+<h2>Étape 1 — Choisir l'architecture cible</h2>
+<p><strong>Critère de décision :</strong></p>
+<table><thead><tr><th>Besoin</th><th>Architecture</th></tr></thead><tbody><tr><td>Contrôle total, déploiement simplifié</td><td>Centralisée (registry + runtime hébergés)</td></tr><tr><td>Agents hébergés chez leurs créateurs</td><td>Fédérée (marketplace = couche discovery)</td></tr><tr><td>Usage interne entreprise uniquement</td><td>Registry privé (Artifact Hub, Harbor, custom)</td></tr><tr><td>Monétisation publique</td><td>SaaS centralisé avec billing intégré</td></tr></tbody></table>
+<p><strong>Composants obligatoires :</strong></p>
+<ul>
+<li><strong>Registry</strong> : base de données des agents + métadonnées indexées</li>
+<li><strong>Versioning</strong> : semantic versioning strict, compatibilité ascendante</li>
+<li><strong>Discovery</strong> : search full-text + filtres + recommandations</li>
+<li><strong>Runtime</strong> : sandbox isolée par agent, ressources déclarées</li>
+<li><strong>IAM</strong> : auth créateur (publication) séparée de auth utilisateur (consommation)</li>
+</ul>
+<hr>
+<h2>Étape 2 — Format de packaging standardisé</h2>
+<p>Structure minimale d'un agent publiable :</p>
+<pre><code>my-agent/
+├── agent.yaml          # manifeste principal
+├── system_prompt.md    # instructions de l'agent
+├── tools.json          # outils requis et configs
+├── config.schema.json  # paramètres configurables (JSON Schema)
+├── README.md           # documentation utilisateur
+└── tests/
+    ├── fixtures/       # inputs de test
+    └── expected/       # outputs attendus</code></pre>
+<p><strong><code>agent.yaml</code> minimal :</strong></p>
+<pre><code class="lang-yaml">name: my-data-analyst
+version: 1.2.0
+description: Analyse des fichiers CSV et génère des rapports visuels.
+author: 76207730+vantaflow@users.noreply.github.com
+license: MIT
+category: data
+tags: [csv, analysis, reporting]
+runtime:
+  model: claude-sonnet-4-6
+  max_tokens: 4096
+permissions:
+  network: false
+  filesystem: read-only
+  tools: [code_execution, file_read]
+dependencies:
+  agents: []
+  mcp_servers: []</code></pre>
+<p><strong><code>config.schema.json</code> exemple :</strong></p>
+<pre><code class="lang-json">{
+  &quot;$schema&quot;: &quot;http://json-schema.org/draft-07/schema#&quot;,
+  &quot;properties&quot;: {
+    &quot;language&quot;: {
+      &quot;type&quot;: &quot;string&quot;,
+      &quot;enum&quot;: [&quot;fr&quot;, &quot;en&quot;, &quot;ar&quot;],
+      &quot;default&quot;: &quot;fr&quot;,
+      &quot;description&quot;: &quot;Langue des rapports générés&quot;
+    },
+    &quot;chart_style&quot;: {
+      &quot;type&quot;: &quot;string&quot;,
+      &quot;enum&quot;: [&quot;minimal&quot;, &quot;detailed&quot;],
+      &quot;default&quot;: &quot;minimal&quot;
+    }
+  }
+}</code></pre>
+<p><strong>Publier un SDK CLI :</strong></p>
+<pre><code class="lang-bash"># Initialiser un nouveau package agent
+agent-sdk init my-agent --template data-analyst
+
+# Valider le package avant publication
+agent-sdk validate ./my-agent
+
+# Publier sur le registry
+agent-sdk publish ./my-agent --registry https://registry.monentreprise.com</code></pre>
+<hr>
+<h2>Étape 3 — Discovery et indexation</h2>
+<p>Utiliser <strong>Typesense</strong> (léger) ou <strong>Elasticsearch</strong> (scalable) pour l'index.</p>
+<p><strong>Champs à indexer :</strong> <code>name</code>, <code>description</code>, <code>tags[]</code>, <code>category</code>, <code>author</code>, <code>downloads_count</code>, <code>rating_avg</code>, <code>updated_at</code>.</p>
+<p><strong>Filtres clés à exposer :</strong></p>
+<ul>
+<li>Catégorie (data, code, communication, productivité, sécurité)</li>
+<li>Modèle requis (claude, gpt-4, gemini…)</li>
+<li>Permissions réseau (réseau autorisé / sandbox strict)</li>
+<li>Licence (open-source / commercial)</li>
+<li>Tier (gratuit / pro)</li>
+</ul>
+<p><strong>API search minimale :</strong></p>
+<pre><code class="lang-http">GET /api/v1/agents?q=csv+analysis&amp;category=data&amp;license=open&amp;sort=downloads</code></pre>
+<hr>
+<h2>Étape 4 — Versionnage et cycle de vie</h2>
+<p>Appliquer <strong>SemVer strict</strong> (MAJOR.MINOR.PATCH) :</p>
+<table><thead><tr><th>Changement</th><th>Version</th></tr></thead><tbody><tr><td>Breaking change prompt/API</td><td>MAJOR</td></tr><tr><td>Nouvelle fonctionnalité rétrocompat</td><td>MINOR</td></tr><tr><td>Bugfix, correction de prompt</td><td>PATCH</td></tr></tbody></table>
+<p><strong>Politique de dépréciation :</strong></p>
+<ul>
+<li>Annonce 90 jours avant la fin de support d'une version MAJOR</li>
+<li>Tag <code>deprecated</code> dans le registry, bannière dans la UI</li>
+<li>Support de la version précédente pendant 6 mois minimum</li>
+<li>Guide de migration fourni obligatoirement pour tout changement MAJOR</li>
+</ul>
+<p><strong>CI du registry — vérifications automatiques à chaque push :</strong></p>
+<pre><code class="lang-yaml"># .github/workflows/agent-ci.yml
+steps:
+  - name: Validate schema
+    run: agent-sdk validate .
+  - name: Run tests
+    run: agent-sdk test . --fixture tests/fixtures/
+  - name: Security scan
+    run: agent-sdk scan . --check prompt-injection,data-leak
+  - name: Compat check
+    run: agent-sdk compat-check . --against-previous</code></pre>
+<hr>
+<h2>Étape 5 — Authentification et accès</h2>
+<p><strong>Séparation des rôles :</strong></p>
+<table><thead><tr><th>Rôle</th><th>Auth</th><th>Permissions</th></tr></thead><tbody><tr><td>Créateur</td><td>API key longue durée + 2FA</td><td>Publish, update, delete ses propres agents</td></tr><tr><td>Utilisateur</td><td>OAuth2 / API key</td><td>Install, invoke, rate</td></tr><tr><td>Admin</td><td>RBAC interne</td><td>Approve, ban, override</td></tr></tbody></table>
+<p><strong>Rate limiting par tier (exemple Nginx/Kong) :</strong></p>
+<pre><code class="lang-yaml"># Kong rate-limit plugin
+config:
+  minute: 60      # free tier
+  hour: 1000
+  policy: local</code></pre>
+<hr>
+<h2>Étape 6 — Déploiement des agents — 4 modes</h2>
+<table><thead><tr><th>Mode</th><th>Description</th><th>Idéal pour</th></tr></thead><tbody><tr><td><strong>Managed</strong></td><td>Marketplace héberge et exécute</td><td>Zero-ops, usage ponctuel</td></tr><tr><td><strong>Self-hosted</strong></td><td>Package exporté, runtime interne</td><td>Données sensibles, air-gapped</td></tr><tr><td><strong>API endpoint</strong></td><td>Agent exposé en REST/streaming</td><td>Intégration applicative</td></tr><tr><td><strong>Embedded SDK</strong></td><td>Bibliothèque à intégrer</td><td>Produit SaaS tiers</td></tr></tbody></table>
+<p><strong>Endpoint API standard :</strong></p>
+<pre><code class="lang-http">POST /api/v1/agents/{agent_id}/invoke
+Authorization: Bearer &lt;api_key&gt;
+Content-Type: application/json
+
+{
+  &quot;input&quot;: &quot;Analyse ce fichier CSV...&quot;,
+  &quot;config&quot;: { &quot;language&quot;: &quot;fr&quot; },
+  &quot;stream&quot;: true
+}</code></pre>
+<hr>
+<h2>Étape 7 — Facturation et monétisation</h2>
+<p><strong>Modèles disponibles :</strong></p>
+<ul>
+<li><strong>Pay-per-use</strong> : facturation au token ou à l'invocation</li>
+<li><strong>Subscription</strong> : accès illimité mensuel/annuel</li>
+<li><strong>Freemium</strong> : quota gratuit (ex : 100 invocations/mois) + payant</li>
+<li><strong>Revenue sharing</strong> : créateurs touchent 70 % des revenus générés</li>
+</ul>
+<p><strong>Intégration Stripe :</strong></p>
+<pre><code class="lang-python"># Webhook Stripe pour crediter le créateur
+@app.post(&quot;/webhooks/stripe&quot;)
+async def stripe_webhook(event: StripeEvent):
+    if event.type == &quot;invoice.payment_succeeded&quot;:
+        agent_id = event.metadata[&quot;agent_id&quot;]
+        creator_id = get_agent_creator(agent_id)
+        amount = event.amount_paid * 0.70  # 70% pour le créateur
+        credit_creator_wallet(creator_id, amount)</code></pre>
+<p>Afficher <strong>coût estimé par invocation</strong> sur la fiche agent (inclure coût LLM sous-jacent + frais marketplace).</p>
+<hr>
+<h2>Étape 8 — Assurance qualité et validation</h2>
+<p><strong>Pipeline de review à deux niveaux :</strong></p>
+<ol>
+<li><strong>Automatique (bloquant) :</strong></li>
+<ul>
+<li>Validation du schema <code>agent.yaml</code> + <code>config.schema.json</code></li>
+<li>Tests fournis passants à 100 %</li>
+<li>Scan injection de prompt (<code>agent-sdk scan</code>)</li>
+<li>Taille du system prompt &lt; 50 000 tokens</li>
+<li>Permissions déclarées cohérentes avec les outils utilisés</li>
+</ul>
+</ol>
+<ol>
+<li><strong>Manuelle (pour agents sensibles) :</strong></li>
+<ul>
+<li>Accès à des données utilisateurs</li>
+<li>Permissions réseau + filesystem write</li>
+<li>Niveau de permission <code>enterprise</code></li>
+</ul>
+</ol>
+<p><strong>Score de qualité public (0–100) :</strong></p>
+<pre><code>score = (test_coverage * 0.3) + (rating_avg/5 * 0.3) + (doc_completeness * 0.2) + (uptime * 0.2)</code></pre>
+<hr>
+<h2>Anti-patterns et pièges</h2>
+<ul>
+<li><strong>Ne jamais publier un agent sans sandbox</strong> : exécuter des agents en environnement non isolé expose l'infrastructure hôte à des injections de prompt qui déclenchent des commandes système.</li>
+<li><strong>Éviter les configurations &quot;tout-en-un&quot;</strong> : un agent qui fait trop de choses est impossible à tester, versionner et monitorer correctement. Préférer la composition d'agents spécialisés.</li>
+<li><strong>Ne pas négliger la migration</strong> : un MAJOR sans guide de migration force les utilisateurs à rester bloqués sur l'ancienne version — cela fragmente l'écosystème.</li>
+<li><strong>Éviter les secrets dans <code>agent.yaml</code></strong> : toujours passer les credentials via un vault (AWS Secrets Manager, HashiCorp Vault, Doppler) référencé par nom, jamais en clair dans le manifeste.</li>
+<li><strong>Ne pas mélanger auth créateur et auth utilisateur</strong> : deux surfaces d'attaque distinctes, deux rotations de clés distinctes, deux audit logs distincts.</li>
+<li><strong>Pas de rate limiting absent</strong> : sans limite, un seul agent malveillant ou bogué peut consommer tout le budget LLM du marketplace en quelques minutes.</li>
+</ul>
+<hr>
+<h2>Bonnes pratiques 2026</h2>
+<ul>
+<li><strong>Observabilité créateur</strong> : exposer via dashboard les métriques par agent — invocations, taux d'erreur, latence p50/p99, satisfaction (thumbs up/down). Sans données, pas d'amélioration.</li>
+<li><strong>Licence explicite obligatoire</strong> : MIT, Apache 2.0, BSL, commercial ou propriétaire — refuser toute publication sans déclaration de licence.</li>
+<li><strong>Interopérabilité MCP</strong> : exposer les agents comme serveurs MCP pour permettre leur consommation directe depuis Claude Code et d'autres clients compatibles.</li>
+<li><strong>Tests de non-régression comportementale</strong> : les benchmarks de réponse sur un dataset golden set doivent être exécutés à chaque nouvelle version pour détecter les dérives de comportement liées aux mises à jour de modèle.</li>
+<li><strong>Changelog public automatique</strong> : générer le changelog depuis les commits Git (Conventional Commits) et le publier automatiquement sur la fiche marketplace à chaque release.</li>
+</ul>
+</article>
+</main>
+<footer>Fait par <a href="https://github.com/vantaflow" target="_blank">@vantaflow</a> — MIT License</footer>
+<script>
+document.querySelectorAll('.copy-btn').forEach(b=>b.addEventListener('click',()=>{
+  navigator.clipboard.writeText(b.previousElementSibling.textContent).then(()=>{
+    b.textContent='Copié ✓';b.classList.add('ok');
+    setTimeout(()=>{b.textContent='Copier';b.classList.remove('ok')},1800);
+  });
+}));
+</script>
+</body>
+</html>

@@ -1,0 +1,266 @@
+import { CancelledError } from '../errors.js';
+import { sanitizeTerminal, singleLine } from '../core/security/output.js';
+import process from 'node:process';
+import { LOW_SAMPLE_TASK_THRESHOLD, type EvalResult, type ExplainTask } from '../eval.js';
+import { exitOnInterrupt } from './terminal.js';
+import { BOX, SYM, epaint, layoutWidth, padDisplay, paint, truncateDisplay, wrapText } from './theme.js';
+
+type Paint = (value: string) => string;
+
+function formatPercent(value: number): string {
+  return `${(value * 100).toFixed(1)}%`;
+}
+
+function verdictBadge(verdict: string): string {
+  if (verdict === 'helps') {
+    return paint.badge('HELPS', 'ok');
+  }
+  if (verdict === 'harms') {
+    return paint.badge('HARMS', 'err');
+  }
+  return paint.badge(verdict.toUpperCase(), 'warn');
+}
+
+function satisfactionBand(score: number): { label: string; paint: Paint } {
+  if (score <= 10) return { label: 'Very bad', paint: paint.err };
+  if (score <= 30) return { label: 'Bad', paint: paint.err };
+  if (score <= 50) return { label: 'Normal', paint: paint.warn };
+  if (score <= 60) return { label: 'Decent', paint: paint.warn };
+  if (score <= 80) return { label: 'Good', paint: paint.ok };
+  return { label: 'Excellent', paint: paint.ok };
+}
+
+const CARD_LABEL_WIDTH = 14;
+const SATISFACTION_BAR_WIDTH = 18;
+
+function satisfactionBar(score: number, fill: Paint): string {
+  const filled = Math.max(0, Math.min(SATISFACTION_BAR_WIDTH, Math.round((SATISFACTION_BAR_WIDTH * score) / 100)));
+  return `${fill(SYM.blockOn.repeat(filled))}${paint.dim(SYM.blockOff.repeat(SATISFACTION_BAR_WIDTH - filled))}`;
+}
+
+interface CardGeometry {
+  width: number;
+  content: number;
+}
+
+function cardGeometry(): CardGeometry {
+  const width = layoutWidth(process.stdout);
+  return { width, content: width - 4 };
+}
+
+function cardRow(geometry: CardGeometry, content: string): string {
+  return `${paint.accent(BOX.v)} ${padDisplay(content, geometry.content)} ${paint.accent(BOX.v)}`;
+}
+
+function cardLabelRow(geometry: CardGeometry, label: string, value: string): string {
+  const room = geometry.content - CARD_LABEL_WIDTH;
+  return cardRow(geometry, `${paint.bold(label.padEnd(CARD_LABEL_WIDTH))}${truncateDisplay(value, room)}`);
+}
+
+function cardEdge(geometry: CardGeometry, kind: 'top' | 'mid' | 'bottom'): string {
+  const left = kind === 'top' ? BOX.tl : kind === 'mid' ? BOX.ml : BOX.bl;
+  const right = kind === 'top' ? BOX.tr : kind === 'mid' ? BOX.mr : BOX.br;
+  return paint.accent(`${left}${BOX.h.repeat(geometry.width - 2)}${right}`);
+}
+
+function satisfactionLine(geometry: CardGeometry, finalScore: number, atScore: number): string {
+  const current = satisfactionBand(atScore);
+  const settled = satisfactionBand(finalScore);
+  const bar = satisfactionBar(atScore, current.paint);
+  const number = current.paint(`${atScore.toFixed(1).padStart(5)}/100`);
+  return cardRow(
+    geometry,
+    `${paint.bold('Satisfaction'.padEnd(CARD_LABEL_WIDTH))}${bar} ${number}  ${settled.paint(settled.label.toUpperCase())}`
+  );
+}
+
+function plainVerdict(verdict: string, withPass: number, noPass: number): string {
+  const w = `${Math.round(withPass * 100)}%`;
+  const n = `${Math.round(noPass * 100)}%`;
+  if (verdict === 'helps') return `The skill HELPED — model passed ${w} of tasks with it vs ${n} without.`;
+  if (verdict === 'harms') return `The skill HURT — model passed ${w} of tasks with it vs ${n} without.`;
+  return `No measurable difference — ${w} passed with the skill, ${n} without.`;
+}
+
+function signedPp(value: number): string {
+  return `${value >= 0 ? '+' : ''}${value.toFixed(1)} pp`;
+}
+
+function countNoun(value: number, noun: string): string {
+  return `${value} ${noun}${value === 1 ? '' : 's'}`;
+}
+
+function resultHeaderLines(geometry: CardGeometry, result: EvalResult, outputPath?: string): string[] {
+  const { skill, config, result: score } = result;
+  const [ciLow, ciHigh] = score.ci_pp;
+  const ciText = `${signedPp(ciLow)} to ${signedPp(ciHigh)}`;
+  const inconclusive = ciLow < 0 && ciHigh > 0 && ciHigh - ciLow > 40;
+  const verdict = score.verdict;
+  const toolDependent = skill.tool_dependent;
+
+  const lines = [
+    cardEdge(geometry, 'top'),
+    cardRow(geometry, paint.bold('SKILLCHECK RESULT')),
+    cardEdge(geometry, 'mid'),
+    cardLabelRow(geometry, 'Skill', singleLine(skill.name)),
+    cardLabelRow(geometry, 'Run size', `${countNoun(config.tasks, 'task')} × ${countNoun(config.trials, 'trial')}`),
+    cardRow(geometry, ''),
+    cardLabelRow(geometry, 'Verdict', verdictBadge(verdict))
+  ];
+  for (const wrapped of wrapText(plainVerdict(verdict, score.with_skill_pass, score.no_skill_pass), geometry.content)) {
+    lines.push(cardRow(geometry, paint.dim(wrapped)));
+  }
+  if (toolDependent) {
+    for (const wrapped of wrapText(
+      "Note: this skill's instructions reference script or file execution, results may not reflect real-world performance.",
+      geometry.content
+    )) {
+      lines.push(cardRow(geometry, paint.warn(wrapped)));
+    }
+  }
+  if (score.low_sample ?? result.low_sample) {
+    for (const wrapped of wrapText(
+      `Warning: small sample (under ${LOW_SAMPLE_TASK_THRESHOLD} tasks). When task difficulty varies across a domain, verdicts can be wrong more often than the 95% interval suggests.`,
+      geometry.content
+    )) {
+      lines.push(cardRow(geometry, paint.warn(wrapped)));
+    }
+  }
+  lines.push(cardRow(geometry, ''));
+  lines.push(cardLabelRow(geometry, 'With skill', `${formatPercent(score.with_skill_pass)} of tasks passed`));
+  lines.push(cardLabelRow(geometry, 'Without skill', `${formatPercent(score.no_skill_pass)} of tasks passed`));
+  lines.push(cardLabelRow(geometry, 'Skill effect', `${signedPp(score.effect_pp)} ${paint.dim('change in pass rate')}`));
+  lines.push(cardLabelRow(geometry, 'Confidence', `${ciText} ${paint.dim('(95% range)')}`));
+  if (inconclusive) {
+    for (const wrapped of wrapText('Wide range — inconclusive. Re-run with Thorough effort or more tasks.', geometry.content)) {
+      lines.push(cardRow(geometry, paint.warn(wrapped)));
+    }
+  }
+  lines.push(cardLabelRow(geometry, 'Token cost', `+${score.token_overhead} ${paint.dim('tokens to include the skill')}`));
+  if (outputPath) {
+    lines.push(cardLabelRow(geometry, 'Saved JSON', singleLine(outputPath)));
+  }
+  lines.push(cardEdge(geometry, 'mid'));
+  return lines;
+}
+
+export function formatResultCard(result: EvalResult, outputPath?: string): string {
+  const geometry = cardGeometry();
+  const sat = Math.max(0, Math.min(100, result.result.satisfaction));
+  return [...resultHeaderLines(geometry, result, outputPath), satisfactionLine(geometry, sat, sat), cardEdge(geometry, 'bottom')].join('\n');
+}
+
+function explainExampleLines(armLabel: string, mark: Paint, example: ExplainTask['example_with'], width: number): string[] {
+  if (example === null || example.output.length === 0) {
+    return [];
+  }
+  const verdict = example.pass ? paint.ok('pass') : paint.err('fail');
+  const lines = [`      ${mark(armLabel)} ${paint.dim(SYM.dot)} ${verdict}`];
+  for (const wrapped of wrapText(sanitizeTerminal(example.output), width - 8)) {
+    lines.push(`        ${paint.dim(wrapped)}`);
+  }
+  return lines;
+}
+
+export function formatExplain(result: EvalResult): string {
+  const tasks = result.explain?.tasks ?? [];
+  if (tasks.length === 0) {
+    return '';
+  }
+  const width = layoutWidth(process.stdout, 78, 50);
+  const lines: string[] = ['', `  ${paint.bold('Per-task breakdown')}`];
+
+  for (const task of tasks) {
+    const withPct = Math.round(task.with_skill_pass_rate * 100);
+    const noPct = Math.round(task.no_skill_pass_rate * 100);
+    const label = task.label;
+    const labelPaint = label === 'helped' ? paint.ok : label === 'hurt' ? paint.err : paint.dim;
+    lines.push(
+      `  ${paint.accent(singleLine(task.id))}  ${paint.dim('with')} ${String(withPct).padStart(3)}%  ${paint.dim('without')} ${String(noPct).padStart(3)}%  ${signedPp(task.delta_pp)}  ${labelPaint(label)}`
+    );
+    for (const wrapped of wrapText(sanitizeTerminal(task.prompt), width - 6)) {
+      lines.push(`      ${paint.dim(wrapped)}`);
+    }
+    lines.push(...explainExampleLines('with skill', paint.ok, task.example_with, width));
+    lines.push(...explainExampleLines('without', paint.accent, task.example_without, width));
+  }
+  return lines.join('\n');
+}
+
+function easeOutCubic(t: number): number {
+  return 1 - Math.pow(1 - t, 3);
+}
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+export async function printResultCard(result: EvalResult, outputPath?: string): Promise<void> {
+  const geometry = cardGeometry();
+  const finalScore = Math.max(0, Math.min(100, result.result.satisfaction));
+
+  if (!process.stdout.isTTY) {
+    console.log(formatResultCard(result, outputPath));
+    return;
+  }
+
+  console.log(resultHeaderLines(geometry, result, outputPath).join('\n'));
+  const unregisterInterrupt = exitOnInterrupt(() => process.stdout.write('\x1b[?25h\n'));
+  process.stdout.write('\x1b[?25l');
+  try {
+    const frames = 32;
+    for (let i = 0; i <= frames; i += 1) {
+      const at = finalScore * easeOutCubic(i / frames);
+      process.stdout.write(`\r\x1b[2K${satisfactionLine(geometry, finalScore, at)}`);
+      await sleep(24);
+    }
+    process.stdout.write(`\r\x1b[2K${satisfactionLine(geometry, finalScore, finalScore)}\n`);
+  } finally {
+    unregisterInterrupt();
+    process.stdout.write('\x1b[?25h');
+  }
+  console.log(cardEdge(geometry, 'bottom'));
+}
+
+export function sanitizeCliError(error: unknown): string {
+  return sanitizeTerminal(error instanceof Error ? error.message : String(error));
+}
+
+export function formatFatalError(error: unknown): string {
+  if (error instanceof CancelledError) {
+    return epaint.dim(error.message);
+  }
+  const message = sanitizeCliError(error);
+  const body = message
+    .split('\n')
+    .map((line) => `  ${line}`)
+    .join('\n');
+  return `${epaint.err(SYM.cross)} ${epaint.bold('Skillcheck stopped')}\n${body}`;
+}
+
+export function printUpdateAvailable(current: string, latest: string): void {
+  const geometry = cardGeometry();
+  console.log('');
+  console.log(cardEdge(geometry, 'top'));
+  console.log(cardRow(geometry, `${paint.bold('Update available')}   ${paint.dim(`v${singleLine(current)}`)} ${paint.accent(SYM.arrow)} ${paint.ok(`v${singleLine(latest)}`)}`));
+  console.log(cardRow(geometry, paint.dim('A newer version of Skillcheck is ready to install.')));
+  console.log(cardEdge(geometry, 'bottom'));
+}
+
+export function printUpdateApplied(latest: string): void {
+  console.log(`${paint.ok(SYM.tick)} ${paint.bold(`Updated to v${singleLine(latest)}.`)} ${paint.dim('Re-run skillcheck to use the new version.')}\n`);
+}
+
+export function printUpdateSkipped(latest: string): void {
+  console.log(`${paint.dim('Skipped. Update any time with')} ${paint.bold('npm install -g @sx4im/skillcheck@latest')}${paint.dim(`  (v${singleLine(latest)})`)}\n`);
+}
+
+export function printUpdateFailed(): void {
+  console.log(`${paint.warn('Could not update automatically.')} ${paint.dim('Run')} ${paint.bold('npm install -g @sx4im/skillcheck@latest')} ${paint.dim('yourself.')}\n`);
+}
+
+export function printLogout(result: { removed: boolean }): void {
+  console.log(result.removed
+    ? `${paint.ok(SYM.tick)} Saved provider API key removed.`
+    : 'No saved provider API key to remove.');
+  console.log(`Run ${paint.bold('skillcheck setup')} to connect a provider again.`);
+}

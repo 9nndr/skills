@@ -1,0 +1,21 @@
+atomVersion: 3
+id: audit-security.table-injection
+title: Request input concatenated into raw SQL
+type: decision-table-row
+layer: 2
+skill: audit/security
+engine-id: audit-security-engine
+condition: |
+  A request value ($_GET/$_POST/body) is concatenated or interpolated into a raw SQL
+  string, whereRaw, or mysqli_query without binding.
+action: |
+  Raise an A03 injection AUD-SEC finding with the source-to-sink evidence, set severity
+  by whether the endpoint is authenticated, and link security/sql-injection-prevention.
+verify: |
+  The finding shows the tainted source and the raw-SQL sink at path:line, and a probe
+  payload alters the query result in a local reproduction.
+rule: Raw-SQL interpolation of request input becomes an A03 injection finding.
+tags: [audit, security, injection, sql, table]
+confidence: high
+human-reviewed: true
+compile-target: references/decision-engine.md

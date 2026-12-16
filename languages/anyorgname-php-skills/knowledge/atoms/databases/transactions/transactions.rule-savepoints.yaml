@@ -1,0 +1,19 @@
+atomVersion: 3
+id: transactions.rule-savepoints
+title: Use savepoints for partial rollback of nested work
+type: decision-rule
+layer: 1
+skill: databases/transactions
+rule: |
+  Wrap an optional sub-step in `SAVEPOINT sp; ... ROLLBACK TO sp;` so one failing
+  part rolls back without discarding the whole transaction. Frameworks emulate
+  nested transactions this way.
+why: |
+  A plain nested BEGIN does not create a real inner transaction; savepoints are
+  the only way to undo part of the work while keeping the outer transaction open.
+versions:
+  php: ">=7.4"
+tags: [transactions, savepoints, nested-transactions]
+confidence: high
+human-reviewed: true
+compile-target: references/core.md

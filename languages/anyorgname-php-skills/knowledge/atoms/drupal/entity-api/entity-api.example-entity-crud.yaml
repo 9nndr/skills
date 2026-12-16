@@ -1,0 +1,51 @@
+atomVersion: 3
+id: drupal-entity-api.example-entity-crud
+skill: drupal/entity-api
+title: Create and query a content entity through storage
+type: example
+canonical: true
+layer: 1
+context: A service creates and lists content entities using the injected entity type manager.
+good: |
+  ```php version=8.1
+  use Drupal\Core\Entity\EntityTypeManagerInterface;
+
+  final class TaskRepository {
+      public function __construct(private EntityTypeManagerInterface $etm) {}
+
+      public function create(string $title): int {
+          $storage = $this->etm->getStorage('task');
+          $task = $storage->create(['title' => $title]);
+          $task->save();
+          return (int) $task->id();
+      }
+
+      public function openIds(): array {
+          return $this->etm->getStorage('task')->getQuery()
+              ->condition('status', 'open')
+              ->accessCheck(TRUE)
+              ->execute();
+      }
+  }
+  ```
+wrong: |
+  ```php version=8.1
+  // Raw SQL bypasses hooks, access, translation, and cache invalidation.
+  $db = \Drupal::database();
+  $db->insert('task')->fields(['title' => $title])->execute();
+  $ids = $db->query('SELECT id FROM {task} WHERE status = :s', [':s' => 'open'])
+      ->fetchCol();
+  ```
+why: |
+  Creating via `$storage->create()->save()` and querying with `accessCheck(TRUE)` goes through the Entity API, so hooks fire, access is enforced, and caches invalidate. The raw SQL version skips all of that, causing stale caches, missing access control, and broken translation. Drupal 10+ also requires an explicit `accessCheck()`.
+versions:
+  php: '>=8.1'
+tags:
+  - drupal
+  - example
+  - canonical
+  - entity
+  - storage
+confidence: high
+human-reviewed: true
+compile-target: references/examples.md

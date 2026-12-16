@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>dev-flutter-helper — Manuel d'utilisation | Claude Skills Collection</title>
+<meta name="description" content="Aide au développement Flutter/Dart avec bonnes pratiques, patterns, snippets copiables et diagnostics d'erreurs.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0a0a0f;--bg-card:#12121a;--border:#1e1e30;--text:#e4e4ed;--text-muted:#8888a0;--text-dim:#555570;--accent:#7c5cfc;--accent-light:#9b7fff;--green:#34d399;--cyan:#22d3ee}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Inter',-apple-system,sans-serif;background:var(--bg);color:var(--text);line-height:1.7}
+a{color:var(--accent-light)}
+nav{position:sticky;top:0;z-index:50;padding:1rem 2rem;background:rgba(10,10,15,.85);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:1rem}
+.nav-brand{font-weight:800;color:var(--text);text-decoration:none}.nav-brand span{color:var(--accent-light)}
+.nav-links{display:flex;gap:1.5rem;list-style:none;flex-wrap:wrap}
+.nav-links a{color:var(--text-muted);text-decoration:none;font-size:.875rem;font-weight:500}.nav-links a:hover{color:var(--text)}
+main{max-width:880px;margin:0 auto;padding:2.5rem 1.5rem 5rem}
+.badge{display:inline-flex;align-items:center;gap:.4rem;font-size:.78rem;font-weight:600;padding:.25rem .7rem;border-radius:999px;border:1px solid var(--border);background:var(--bg-card);color:var(--text-muted)}
+h1.skill-title{font-size:2.2rem;font-weight:800;margin:.8rem 0 .4rem;font-family:'JetBrains Mono',monospace}
+.lead{color:var(--text-muted);font-size:1.05rem;margin-bottom:1.5rem}
+.panel{background:var(--bg-card);border:1px solid var(--border);border-radius:14px;padding:1.4rem 1.6rem;margin:1.2rem 0}
+.panel h2{font-size:1.05rem;margin-bottom:.8rem;color:var(--accent-light)}
+.triggers{display:flex;flex-wrap:wrap;gap:.5rem}
+.trigger{font-family:'JetBrains Mono',monospace;font-size:.78rem;padding:.3rem .65rem;border-radius:8px;background:rgba(124,92,252,.12);border:1px solid rgba(124,92,252,.3);color:var(--accent-light)}
+.invoke{font-family:'JetBrains Mono',monospace;background:#0d0d14;border:1px solid var(--border);border-radius:10px;padding:.8rem 1rem;color:var(--green);font-size:.9rem;overflow-x:auto}
+article.manual{margin-top:2.5rem}
+article.manual h1{font-size:1.7rem;margin:2rem 0 1rem;padding-bottom:.5rem;border-bottom:1px solid var(--border)}
+article.manual h2{font-size:1.35rem;margin:2rem 0 .8rem;color:var(--accent-light)}
+article.manual h3{font-size:1.1rem;margin:1.5rem 0 .6rem}
+article.manual p{margin:.8rem 0;color:var(--text)}
+article.manual ul,article.manual ol{margin:.8rem 0 .8rem 1.5rem}
+article.manual li{margin:.3rem 0}
+article.manual code{font-family:'JetBrains Mono',monospace;font-size:.85em;background:rgba(124,92,252,.12);padding:.15em .4em;border-radius:5px;color:var(--accent-light)}
+article.manual pre{background:#0d0d14;border:1px solid var(--border);border-radius:12px;padding:1.1rem 1.3rem;overflow-x:auto;margin:1rem 0}
+article.manual pre code{background:none;padding:0;color:#c8c8d8;font-size:.83rem;line-height:1.6}
+article.manual table{width:100%;border-collapse:collapse;margin:1rem 0;font-size:.9rem}
+article.manual th,article.manual td{border:1px solid var(--border);padding:.5rem .8rem;text-align:left}
+article.manual th{background:var(--bg-card);color:var(--accent-light)}
+article.manual blockquote{border-left:3px solid var(--accent);padding:.4rem 1rem;margin:1rem 0;color:var(--text-muted);background:var(--bg-card);border-radius:0 10px 10px 0}
+article.manual hr{border:none;border-top:1px solid var(--border);margin:2rem 0}
+footer{border-top:1px solid var(--border);padding:2rem;text-align:center;color:var(--text-dim);font-size:.85rem}
+/* catalogue */
+.search{width:100%;padding:.9rem 1.2rem;border-radius:12px;border:1px solid var(--border);background:var(--bg-card);color:var(--text);font-size:1rem;margin:1.5rem 0;outline:none}
+.search:focus{border-color:var(--accent)}
+.cat-section{margin:2.2rem 0}
+.cat-title{font-size:1.2rem;font-weight:700;margin-bottom:1rem;display:flex;align-items:center;gap:.5rem}
+.cat-count{font-size:.78rem;color:var(--text-dim);font-weight:500}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:.8rem}
+.card{display:block;background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:1rem 1.1rem;text-decoration:none;transition:all .15s}
+.card:hover{border-color:var(--accent);transform:translateY(-2px)}
+.card .name{font-family:'JetBrains Mono',monospace;font-size:.88rem;font-weight:600;color:var(--text);margin-bottom:.3rem}
+.card .desc{font-size:.8rem;color:var(--text-muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.hidden{display:none}
+/* copy blocks */
+.cmd-block{position:relative;margin:.6rem 0}
+.cmd-block .invoke{padding-right:5.2rem;white-space:pre-wrap;word-break:break-all}
+.cmd-label{font-size:.72rem;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--text-dim);margin-bottom:.3rem}
+.copy-btn{position:absolute;top:.5rem;right:.5rem;background:var(--bg-card);border:1px solid var(--border);color:var(--text-muted);font-size:.72rem;font-weight:600;padding:.3rem .7rem;border-radius:7px;cursor:pointer;font-family:'Inter',sans-serif;transition:all .15s}
+.copy-btn:hover{border-color:var(--accent);color:var(--text)}
+.copy-btn.ok{border-color:var(--green);color:var(--green)}
+</style>
+</head>
+<body>
+<nav><a class="nav-brand" href="../index.html">Claude <span>Skills</span></a><ul class="nav-links"><li><a href="./index.html">Manuels</a></li><li><a href="./usecases.html">Cas d'usage</a></li><li><a href="../index.html">Accueil</a></li><li><a href="https://github.com/vantaflow/claude-skills-collection" target="_blank">GitHub</a></li></ul></nav>
+<main>
+<span class="badge">💻 Développement</span>
+<h1 class="skill-title">dev-flutter-helper</h1>
+<p class="lead">Aide au développement Flutter/Dart avec bonnes pratiques, patterns, snippets copiables et diagnostics d'erreurs.</p>
+
+
+
+<div class="panel">
+<h2>⚡ Installation &amp; lancement en 1 commande</h2>
+<p style="color:var(--text-muted);font-size:.9rem;margin-bottom:.8rem">Copiez-collez dans votre terminal : le skill s'installe dans <code style="font-family:'JetBrains Mono',monospace;font-size:.82em">~/.claude/skills</code> et Claude Code se lance directement dessus.</p>
+<div class="cmd-label">macOS / Linux</div>
+<div class="cmd-block"><div class="invoke">curl -fsSL https://raw.githubusercontent.com/vantaflow/claude-skills-collection/main/install.sh | sh -s -- dev-flutter-helper --launch</div><button class="copy-btn">Copier</button></div>
+<div class="cmd-label" style="margin-top:.8rem">Windows (PowerShell)</div>
+<div class="cmd-block"><div class="invoke">iex &quot;&amp; { $(iwr -useb https://raw.githubusercontent.com/vantaflow/claude-skills-collection/main/install.ps1) } dev-flutter-helper -Launch&quot;</div><button class="copy-btn">Copier</button></div>
+</div>
+
+<div class="panel">
+<h2>🚀 Déjà installé ?</h2>
+<div class="cmd-block"><div class="invoke">claude &quot;/dev-flutter-helper&quot;</div><button class="copy-btn">Copier</button></div>
+<p style="margin-top:.8rem;color:var(--text-muted);font-size:.9rem">Ou tapez <code style="font-family:'JetBrains Mono',monospace;font-size:.82em">/dev-flutter-helper</code> dans une session Claude Code, ou décrivez simplement votre besoin — le skill se déclenche automatiquement via le <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/agent-skills/skill-router">skill-router</a>.</p>
+</div>
+
+<div class="panel"><h2>🔑 Déclencheurs automatiques</h2><p style="color:var(--text-muted);font-size:.9rem;margin-bottom:.8rem">Le skill s'active automatiquement quand votre demande contient :</p><div class="triggers"><span class="trigger">Flutter</span><span class="trigger">Dart</span><span class="trigger">Widget</span><span class="trigger">BLoC</span><span class="trigger">Riverpod</span><span class="trigger">Provider</span><span class="trigger">pub.dev</span><span class="trigger">MaterialApp</span><span class="trigger">flutter build</span><span class="trigger">Flutter app</span><span class="trigger">Dart widget</span><span class="trigger">Flutter state management</span></div></div>
+
+<div class="panel">
+<h2>📦 Installation manuelle</h2>
+<div class="cmd-block"><div class="invoke">git clone https://github.com/vantaflow/claude-skills-collection.git
+cp -r claude-skills-collection/skills/dev-flutter-helper ~/.claude/skills/</div><button class="copy-btn">Copier</button></div>
+<p style="margin-top:.8rem;color:var(--text-muted);font-size:.9rem">Payload du plugin : <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/skills/dev-flutter-helper" target="_blank">skills/dev-flutter-helper</a> · source éditable : <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/dev-skills/flutter-helper" target="_blank">dev-skills/flutter-helper</a></p>
+</div>
+
+<article class="manual">
+<h1 style="margin-top:2.5rem">📖 Manuel</h1>
+<h1>Flutter Helper</h1>
+<h2>1. Diagnostic initial</h2>
+<p>Avant tout, collecter :</p>
+<ul>
+<li><code>flutter --version</code> → version SDK (cible : Flutter 3.22+, Dart 3.4+)</li>
+<li><code>flutter doctor -v</code> → chaîne outils (Xcode, Android SDK, etc.)</li>
+<li>Message d'erreur complet (stack trace si disponible)</li>
+<li>Plateforme cible (Android / iOS / Web / Desktop)</li>
+</ul>
+<hr>
+<h2>2. Structure projet</h2>
+<p><strong>Feature-first</strong> (projets moyens/grands) :</p>
+<pre><code>lib/
+  features/
+    auth/
+      data/        # repositories, data sources, models
+      domain/      # entities, use cases
+      presentation/ # pages, widgets, controllers
+  core/            # DI, router, theme, utils
+  main.dart</code></pre>
+<p><strong>Layer-first</strong> (petits projets ou prototypes) :</p>
+<pre><code>lib/
+  data/ domain/ presentation/
+  main.dart</code></pre>
+<p>Critère de choix : si &gt; 3 features ou &gt; 2 devs → feature-first obligatoire.</p>
+<hr>
+<h2>3. State management — décision</h2>
+<table><thead><tr><th>Taille projet</th><th>Solution recommandée</th><th>Quand éviter</th></tr></thead><tbody><tr><td>Prototype / très petit</td><td><code>Provider</code></td><td>&gt; 3 features</td></tr><tr><td>Moyen</td><td><strong>Riverpod 2.x</strong></td><td>jamais — convient toujours</td></tr><tr><td>Grande logique métier</td><td><strong>BLoC/Cubit</strong></td><td>sur-architecture sur petits cas</td></tr><tr><td>Full-stack léger</td><td><code>GetX</code></td><td>maintainability sacrifiée</td></tr></tbody></table>
+<p><strong>Riverpod — pattern minimal fonctionnel :</strong></p>
+<pre><code class="lang-dart">// counter_provider.dart
+final counterProvider = StateNotifierProvider&lt;CounterNotifier, int&gt;(
+  (ref) =&gt; CounterNotifier(),
+);
+
+class CounterNotifier extends StateNotifier&lt;int&gt; {
+  CounterNotifier() : super(0);
+  void increment() =&gt; state++;
+}
+
+// widget
+class CounterPage extends ConsumerWidget {
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final count = ref.watch(counterProvider);
+    return Text('$count');
+  }
+}</code></pre>
+<p><strong>Cubit — pattern minimal :</strong></p>
+<pre><code class="lang-dart">class AuthCubit extends Cubit&lt;AuthState&gt; {
+  AuthCubit(this._repo) : super(AuthInitial());
+  final AuthRepository _repo;
+
+  Future&lt;void&gt; login(String email, String password) async {
+    emit(AuthLoading());
+    try {
+      final user = await _repo.login(email, password);
+      emit(AuthSuccess(user));
+    } catch (e) {
+      emit(AuthError(e.toString()));
+    }
+  }
+}</code></pre>
+<hr>
+<h2>4. Widgets — règles de performance</h2>
+<pre><code class="lang-dart">// ✅ Bon : const constructor évite le rebuild
+const MyCard({super.key, required this.title});
+
+// ✅ Isoler le Consumer au plus proche de la donnée
+Consumer&lt;CartModel&gt;(
+  builder: (_, cart, __) =&gt; Text('${cart.itemCount}'),
+);
+
+// ❌ Mauvais : Consumer sur tout l'arbre
+Consumer&lt;CartModel&gt;(
+  builder: (_, cart, __) =&gt; Scaffold(...),  // rebuild = toute la page
+);
+
+// ✅ ListView.builder pour listes longues
+ListView.builder(
+  itemCount: items.length,
+  itemBuilder: (_, i) =&gt; ItemTile(item: items[i]),
+);</code></pre>
+<p>Règle : <strong>jamais de logique métier dans <code>build()</code></strong> — uniquement présentation.</p>
+<hr>
+<h2>5. Navigation — GoRouter (recommandé 2025+)</h2>
+<pre><code class="lang-yaml"># pubspec.yaml
+dependencies:
+  go_router: ^14.0.0</code></pre>
+<pre><code class="lang-dart">final router = GoRouter(
+  initialLocation: '/home',
+  redirect: (context, state) {
+    final loggedIn = ref.read(authProvider).isLoggedIn;
+    if (!loggedIn &amp;&amp; state.matchedLocation != '/login') return '/login';
+    return null;
+  },
+  routes: [
+    GoRoute(path: '/login', builder: (_, __) =&gt; const LoginPage()),
+    GoRoute(
+      path: '/home',
+      builder: (_, __) =&gt; const HomePage(),
+      routes: [
+        GoRoute(path: 'detail/:id', builder: (_, s) =&gt; DetailPage(id: s.pathParameters['id']!)),
+      ],
+    ),
+  ],
+);
+
+// Navigation
+context.go('/home/detail/42');
+context.push('/home/detail/42');  // ajoute au back stack</code></pre>
+<hr>
+<h2>6. Networking + modèles</h2>
+<pre><code class="lang-yaml">dependencies:
+  dio: ^5.4.0
+  retrofit: ^4.1.0
+  freezed_annotation: ^2.4.1
+  json_annotation: ^4.9.0
+dev_dependencies:
+  build_runner: ^2.4.9
+  freezed: ^2.4.7
+  json_serializable: ^6.7.1
+  retrofit_generator: ^8.1.0</code></pre>
+<pre><code class="lang-dart">// model généré via freezed
+@freezed
+class User with _$User {
+  const factory User({
+    required int id,
+    required String name,
+    String? avatar,
+  }) = _User;
+  factory User.fromJson(Map&lt;String, dynamic&gt; json) =&gt; _$UserFromJson(json);
+}
+
+// génération : flutter pub run build_runner build --delete-conflicting-outputs</code></pre>
+<p>Intercepteur Dio pour token :</p>
+<pre><code class="lang-dart">dio.interceptors.add(InterceptorsWrapper(
+  onRequest: (options, handler) {
+    options.headers['Authorization'] = 'Bearer $token';
+    handler.next(options);
+  },
+));</code></pre>
+<hr>
+<h2>7. Testing</h2>
+<pre><code class="lang-dart">// Widget test
+testWidgets('affiche le titre', (tester) async {
+  await tester.pumpWidget(const MaterialApp(home: MyWidget(title: 'Test')));
+  expect(find.text('Test'), findsOneWidget);
+});
+
+// BLoC/Cubit test
+blocTest&lt;AuthCubit, AuthState&gt;(
+  'émet AuthSuccess après login réussi',
+  build: () =&gt; AuthCubit(mockRepo),
+  act: (c) =&gt; c.login('u@test.com', 'pass'),
+  expect: () =&gt; [isA&lt;AuthLoading&gt;(), isA&lt;AuthSuccess&gt;()],
+);</code></pre>
+<p>Commandes utiles :</p>
+<pre><code class="lang-bash">flutter test                          # tous les tests
+flutter test --coverage               # avec couverture
+genhtml coverage/lcov.info -o cov_html # rapport HTML
+flutter test integration_test/        # tests d'intégration</code></pre>
+<hr>
+<h2>8. Performance — checklist</h2>
+<ul>
+<li>[ ] <code>const</code> sur tous les constructeurs éligibles</li>
+<li>[ ] <code>ListView.builder</code> / <code>SliverList</code> pour listes &gt; 20 items</li>
+<li>[ ] <code>RepaintBoundary</code> autour des animations complexes</li>
+<li>[ ] Traitements lourds dans <code>Isolate</code> ou <code>compute()</code></li>
+<li>[ ] <code>cached_network_image</code> pour images distantes</li>
+<li>[ ] Profiler avec <strong>Flutter DevTools</strong> → onglet Performance (frame budget 16ms)</li>
+</ul>
+<pre><code class="lang-dart">// compute() = Isolate simplifié
+final result = await compute(parseJsonHeavy, rawString);</code></pre>
+<hr>
+<h2>9. Build &amp; déploiement</h2>
+<pre><code class="lang-bash"># flavors via dart-define
+flutter run --dart-define=ENV=staging
+flutter build apk --dart-define=ENV=prod --release
+
+# APK split par ABI (taille réduite)
+flutter build apk --split-per-abi
+
+# iOS archive
+flutter build ipa --release
+
+# Versions automatiques
+flutter pub version          # avec package cider</code></pre>
+<p>Flavors dans le code :</p>
+<pre><code class="lang-dart">const env = String.fromEnvironment('ENV', defaultValue: 'dev');</code></pre>
+<hr>
+<h2>10. Anti-patterns / pièges à éviter</h2>
+<table><thead><tr><th>Piège</th><th>Solution</th></tr></thead><tbody><tr><td><code>setState</code> dans un <code>StatelessWidget</code></td><td>Passer à <code>StatefulWidget</code> ou state manager</td></tr><tr><td><code>BuildContext</code> utilisé après <code>await</code></td><td>Vérifier <code>mounted</code> avant toute opération post-await</td></tr><tr><td>Appels API dans <code>build()</code></td><td>Déplacer dans <code>initState</code> ou un provider</td></tr><tr><td><code>Image.network()</code> sans cache</td><td>Utiliser <code>CachedNetworkImage</code></td></tr><tr><td>Packages abandonnés (vérifier pub.dev)</td><td>Filtrer par &quot;Likes &gt; 100&quot; et &quot;Maintained&quot;</td></tr><tr><td><code>print()</code> en production</td><td>Remplacer par <code>debugPrint()</code> ou logger package</td></tr><tr><td>Nested <code>Scaffold</code></td><td>Un seul <code>Scaffold</code> par route</td></tr></tbody></table>
+<pre><code class="lang-dart">// ✅ Vérification mounted après async
+Future&lt;void&gt; fetchData() async {
+  final data = await api.get();
+  if (!mounted) return;          // évite memory leak / crash
+  setState(() =&gt; _data = data);
+}</code></pre>
+</article>
+</main>
+<footer>Fait par <a href="https://github.com/vantaflow" target="_blank">@vantaflow</a> — MIT License</footer>
+<script>
+document.querySelectorAll('.copy-btn').forEach(b=>b.addEventListener('click',()=>{
+  navigator.clipboard.writeText(b.previousElementSibling.textContent).then(()=>{
+    b.textContent='Copié ✓';b.classList.add('ok');
+    setTimeout(()=>{b.textContent='Copier';b.classList.remove('ok')},1800);
+  });
+}));
+</script>
+</body>
+</html>

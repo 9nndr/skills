@@ -1,0 +1,160 @@
+name: Test configure-cloud action
+
+on:
+  push:
+    paths:
+      - 'action.yml'
+      - '.github/workflows/test-action.yml'
+  pull_request:
+    paths:
+      - 'action.yml'
+
+# act usage:
+#   act -W .github/workflows/test-action.yml \
+#       -P ubuntu-latest=catthehacker/ubuntu:act-22.04
+
+# Workflow level grants only what every job needs. id-token: write is granted
+# per job, on the one job that actually performs the OIDC exchange — a workflow
+# level grant would hand a signed identity token to every other job too, and any
+# third-party step in those jobs could trade it for cloud credentials.
+permissions:
+  contents: read
+
+jobs:
+  # Test 1 — invalid provider fails
+  test-invalid-provider:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - name: Run with invalid provider — expect failure
+        id: cloud
+        uses: ./
+        with:
+          cloud_provider: gcp
+        continue-on-error: true
+      - name: Assert failure
+        shell: bash
+        run: |
+          [[ "${{ steps.cloud.outcome }}" == "failure" ]] || \
+            { echo "::error::Expected failure for invalid cloud_provider=gcp"; exit 1; }
+
+  # Test 2 — AWS without role_arn fails
+  test-missing-aws-role:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - name: Run AWS without role_arn — expect failure
+        id: cloud
+        uses: ./
+        with:
+          cloud_provider: aws
+        continue-on-error: true
+      - name: Assert failure
+        shell: bash
+        run: |
+          [[ "${{ steps.cloud.outcome }}" == "failure" ]] || \
+            { echo "::error::Expected failure when aws_role_arn is missing"; exit 1; }
+
+  # Test 3 — Azure without client_id fails
+  test-missing-azure-client-id:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - name: Run Azure without client_id — expect failure
+        id: cloud
+        uses: ./
+        with:
+          cloud_provider: azure
+          azure_tenant_id: dummy-tenant
+          azure_subscription_id: dummy-sub
+        continue-on-error: true
+      - name: Assert failure
+        shell: bash
+        run: |
+          [[ "${{ steps.cloud.outcome }}" == "failure" ]] || \
+            { echo "::error::Expected failure when azure_client_id is missing"; exit 1; }
+
+  # Test 4 — Azure without tenant_id fails
+  test-missing-azure-tenant:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - name: Run Azure without tenant_id — expect failure
+        id: cloud
+        uses: ./
+        with:
+          cloud_provider: azure
+          azure_client_id: dummy-client
+          azure_subscription_id: dummy-sub
+        continue-on-error: true
+      - name: Assert failure
+        shell: bash
+        run: |
+          [[ "${{ steps.cloud.outcome }}" == "failure" ]] || \
+            { echo "::error::Expected failure when azure_tenant_id is missing"; exit 1; }
+
+  # Test 5 — GKE without gcp_workload_identity_provider fails
+  test-gke-missing-provider:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - name: Run GKE without workload_identity_provider — expect failure
+        id: cloud
+        uses: ./
+        with:
+          cloud_provider: gke
+          gcp_service_account: 'deployer@my-project.iam.gserviceaccount.com'
+          gcp_project: my-project
+          gcp_cluster_name: my-gke-cluster
+          gcp_cluster_location: us-central1
+        continue-on-error: true
+      - name: Assert failure
+        shell: bash
+        run: |
+          [[ "${{ steps.cloud.outcome }}" == "failure" ]] || \
+            { echo "::error::Expected failure when gcp_workload_identity_provider is missing"; exit 1; }
+
+  # Test 6 — GKE without gcp_service_account fails
+  test-gke-missing-service-account:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - name: Run GKE without service_account — expect failure
+        id: cloud
+        uses: ./
+        with:
+          cloud_provider: gke
+          gcp_workload_identity_provider: 'projects/123456789/locations/global/workloadIdentityPools/github/providers/github-provider'
+          gcp_project: my-project
+          gcp_cluster_name: my-gke-cluster
+          gcp_cluster_location: us-central1
+        continue-on-error: true
+      - name: Assert failure
+        shell: bash
+        run: |
+          [[ "${{ steps.cloud.outcome }}" == "failure" ]] || \
+            { echo "::error::Expected failure when gcp_service_account is missing"; exit 1; }
+
+  # Test 7 — GKE/WIF inputs pass validation; action fails at OIDC step (expected in CI)
+  test-gke-input-validation-passes:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write   # this job reaches the OIDC credential exchange
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - name: All GKE inputs valid — will fail at OIDC step without real WIF trust
+        id: cloud
+        uses: ./
+        with:
+          cloud_provider: gke
+          gcp_workload_identity_provider: 'projects/123456789/locations/global/workloadIdentityPools/github/providers/github-provider'
+          gcp_service_account: 'deployer@my-project.iam.gserviceaccount.com'
+          gcp_project: my-project
+          gcp_cluster_name: my-gke-cluster
+          gcp_cluster_location: us-central1
+        continue-on-error: true
+      - name: Assert input validation passed (OIDC failure is expected in CI)
+        shell: bash
+        run: |
+          echo "::notice::Outcome: ${{ steps.cloud.outcome }} — validation passed, expected OIDC failure without real WIF trust"

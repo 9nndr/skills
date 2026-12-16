@@ -1,0 +1,22 @@
+atomVersion: 3
+id: rate-limiter.rule-minimize-store-roundtrips
+title: Consume once per request to keep the store hot path cheap
+type: decision-rule
+layer: 2
+skill: symfony/rate-limiter
+rule: |
+  Call `consume()` a single time per request on the hot path and reuse the returned
+  `RateLimit`, since every consume is a network round-trip to the shared store; use a
+  local cache adapter in front of Redis only if the policy tolerates slight drift.
+why: |
+  The limiter sits on every request to a protected endpoint, so extra store
+  round-trips add latency to the critical path and load the Redis instance
+  unnecessarily.
+versions:
+  php: ">=8.1"
+  framework:
+    symfony: ">=6.4"
+tags: [rate-limiter, performance, redis, cache]
+confidence: high
+human-reviewed: true
+compile-target: references/core.md

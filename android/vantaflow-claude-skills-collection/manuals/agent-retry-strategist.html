@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>agent-retry-strategist — Manuel d'utilisation | Claude Skills Collection</title>
+<meta name="description" content="Stratégies de retry intelligentes pour sous-agents qui échouent — backoff, fallback, alternatives et recovery.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0a0a0f;--bg-card:#12121a;--border:#1e1e30;--text:#e4e4ed;--text-muted:#8888a0;--text-dim:#555570;--accent:#7c5cfc;--accent-light:#9b7fff;--green:#34d399;--cyan:#22d3ee}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Inter',-apple-system,sans-serif;background:var(--bg);color:var(--text);line-height:1.7}
+a{color:var(--accent-light)}
+nav{position:sticky;top:0;z-index:50;padding:1rem 2rem;background:rgba(10,10,15,.85);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:1rem}
+.nav-brand{font-weight:800;color:var(--text);text-decoration:none}.nav-brand span{color:var(--accent-light)}
+.nav-links{display:flex;gap:1.5rem;list-style:none;flex-wrap:wrap}
+.nav-links a{color:var(--text-muted);text-decoration:none;font-size:.875rem;font-weight:500}.nav-links a:hover{color:var(--text)}
+main{max-width:880px;margin:0 auto;padding:2.5rem 1.5rem 5rem}
+.badge{display:inline-flex;align-items:center;gap:.4rem;font-size:.78rem;font-weight:600;padding:.25rem .7rem;border-radius:999px;border:1px solid var(--border);background:var(--bg-card);color:var(--text-muted)}
+h1.skill-title{font-size:2.2rem;font-weight:800;margin:.8rem 0 .4rem;font-family:'JetBrains Mono',monospace}
+.lead{color:var(--text-muted);font-size:1.05rem;margin-bottom:1.5rem}
+.panel{background:var(--bg-card);border:1px solid var(--border);border-radius:14px;padding:1.4rem 1.6rem;margin:1.2rem 0}
+.panel h2{font-size:1.05rem;margin-bottom:.8rem;color:var(--accent-light)}
+.triggers{display:flex;flex-wrap:wrap;gap:.5rem}
+.trigger{font-family:'JetBrains Mono',monospace;font-size:.78rem;padding:.3rem .65rem;border-radius:8px;background:rgba(124,92,252,.12);border:1px solid rgba(124,92,252,.3);color:var(--accent-light)}
+.invoke{font-family:'JetBrains Mono',monospace;background:#0d0d14;border:1px solid var(--border);border-radius:10px;padding:.8rem 1rem;color:var(--green);font-size:.9rem;overflow-x:auto}
+article.manual{margin-top:2.5rem}
+article.manual h1{font-size:1.7rem;margin:2rem 0 1rem;padding-bottom:.5rem;border-bottom:1px solid var(--border)}
+article.manual h2{font-size:1.35rem;margin:2rem 0 .8rem;color:var(--accent-light)}
+article.manual h3{font-size:1.1rem;margin:1.5rem 0 .6rem}
+article.manual p{margin:.8rem 0;color:var(--text)}
+article.manual ul,article.manual ol{margin:.8rem 0 .8rem 1.5rem}
+article.manual li{margin:.3rem 0}
+article.manual code{font-family:'JetBrains Mono',monospace;font-size:.85em;background:rgba(124,92,252,.12);padding:.15em .4em;border-radius:5px;color:var(--accent-light)}
+article.manual pre{background:#0d0d14;border:1px solid var(--border);border-radius:12px;padding:1.1rem 1.3rem;overflow-x:auto;margin:1rem 0}
+article.manual pre code{background:none;padding:0;color:#c8c8d8;font-size:.83rem;line-height:1.6}
+article.manual table{width:100%;border-collapse:collapse;margin:1rem 0;font-size:.9rem}
+article.manual th,article.manual td{border:1px solid var(--border);padding:.5rem .8rem;text-align:left}
+article.manual th{background:var(--bg-card);color:var(--accent-light)}
+article.manual blockquote{border-left:3px solid var(--accent);padding:.4rem 1rem;margin:1rem 0;color:var(--text-muted);background:var(--bg-card);border-radius:0 10px 10px 0}
+article.manual hr{border:none;border-top:1px solid var(--border);margin:2rem 0}
+footer{border-top:1px solid var(--border);padding:2rem;text-align:center;color:var(--text-dim);font-size:.85rem}
+/* catalogue */
+.search{width:100%;padding:.9rem 1.2rem;border-radius:12px;border:1px solid var(--border);background:var(--bg-card);color:var(--text);font-size:1rem;margin:1.5rem 0;outline:none}
+.search:focus{border-color:var(--accent)}
+.cat-section{margin:2.2rem 0}
+.cat-title{font-size:1.2rem;font-weight:700;margin-bottom:1rem;display:flex;align-items:center;gap:.5rem}
+.cat-count{font-size:.78rem;color:var(--text-dim);font-weight:500}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:.8rem}
+.card{display:block;background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:1rem 1.1rem;text-decoration:none;transition:all .15s}
+.card:hover{border-color:var(--accent);transform:translateY(-2px)}
+.card .name{font-family:'JetBrains Mono',monospace;font-size:.88rem;font-weight:600;color:var(--text);margin-bottom:.3rem}
+.card .desc{font-size:.8rem;color:var(--text-muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.hidden{display:none}
+/* copy blocks */
+.cmd-block{position:relative;margin:.6rem 0}
+.cmd-block .invoke{padding-right:5.2rem;white-space:pre-wrap;word-break:break-all}
+.cmd-label{font-size:.72rem;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--text-dim);margin-bottom:.3rem}
+.copy-btn{position:absolute;top:.5rem;right:.5rem;background:var(--bg-card);border:1px solid var(--border);color:var(--text-muted);font-size:.72rem;font-weight:600;padding:.3rem .7rem;border-radius:7px;cursor:pointer;font-family:'Inter',sans-serif;transition:all .15s}
+.copy-btn:hover{border-color:var(--accent);color:var(--text)}
+.copy-btn.ok{border-color:var(--green);color:var(--green)}
+</style>
+</head>
+<body>
+<nav><a class="nav-brand" href="../index.html">Claude <span>Skills</span></a><ul class="nav-links"><li><a href="./index.html">Manuels</a></li><li><a href="./usecases.html">Cas d'usage</a></li><li><a href="../index.html">Accueil</a></li><li><a href="https://github.com/vantaflow/claude-skills-collection" target="_blank">GitHub</a></li></ul></nav>
+<main>
+<span class="badge">🤖 Agents IA</span>
+<h1 class="skill-title">agent-retry-strategist</h1>
+<p class="lead">Stratégies de retry intelligentes pour sous-agents qui échouent — backoff, fallback, alternatives et recovery.</p>
+
+
+
+<div class="panel">
+<h2>⚡ Installation &amp; lancement en 1 commande</h2>
+<p style="color:var(--text-muted);font-size:.9rem;margin-bottom:.8rem">Copiez-collez dans votre terminal : le skill s'installe dans <code style="font-family:'JetBrains Mono',monospace;font-size:.82em">~/.claude/skills</code> et Claude Code se lance directement dessus.</p>
+<div class="cmd-label">macOS / Linux</div>
+<div class="cmd-block"><div class="invoke">curl -fsSL https://raw.githubusercontent.com/vantaflow/claude-skills-collection/main/install.sh | sh -s -- agent-retry-strategist --launch</div><button class="copy-btn">Copier</button></div>
+<div class="cmd-label" style="margin-top:.8rem">Windows (PowerShell)</div>
+<div class="cmd-block"><div class="invoke">iex &quot;&amp; { $(iwr -useb https://raw.githubusercontent.com/vantaflow/claude-skills-collection/main/install.ps1) } agent-retry-strategist -Launch&quot;</div><button class="copy-btn">Copier</button></div>
+</div>
+
+<div class="panel">
+<h2>🚀 Déjà installé ?</h2>
+<div class="cmd-block"><div class="invoke">claude &quot;/agent-retry-strategist&quot;</div><button class="copy-btn">Copier</button></div>
+<p style="margin-top:.8rem;color:var(--text-muted);font-size:.9rem">Ou tapez <code style="font-family:'JetBrains Mono',monospace;font-size:.82em">/agent-retry-strategist</code> dans une session Claude Code, ou décrivez simplement votre besoin — le skill se déclenche automatiquement via le <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/agent-skills/skill-router">skill-router</a>.</p>
+</div>
+
+<div class="panel"><h2>🔑 Déclencheurs automatiques</h2><p style="color:var(--text-muted);font-size:.9rem;margin-bottom:.8rem">Le skill s'active automatiquement quand votre demande contient :</p><div class="triggers"><span class="trigger">retry agent</span><span class="trigger">agent qui échoue</span><span class="trigger">agent retry</span><span class="trigger">fallback agent</span><span class="trigger">error recovery agent</span><span class="trigger">agent resilience</span><span class="trigger">agent failure handling</span><span class="trigger">relancer agent</span><span class="trigger">backoff strategy for agents</span><span class="trigger">agent keeps failing</span></div></div>
+
+<div class="panel">
+<h2>📦 Installation manuelle</h2>
+<div class="cmd-block"><div class="invoke">git clone https://github.com/vantaflow/claude-skills-collection.git
+cp -r claude-skills-collection/skills/agent-retry-strategist ~/.claude/skills/</div><button class="copy-btn">Copier</button></div>
+<p style="margin-top:.8rem;color:var(--text-muted);font-size:.9rem">Payload du plugin : <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/skills/agent-retry-strategist" target="_blank">skills/agent-retry-strategist</a> · source éditable : <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/agent-skills/retry-strategist" target="_blank">agent-skills/retry-strategist</a></p>
+</div>
+
+<article class="manual">
+<h1 style="margin-top:2.5rem">📖 Manuel</h1>
+<h1>Agent Retry Strategist</h1>
+<h2>Quand utiliser ce skill</h2>
+<p>Dès qu'un sous-agent peut échouer et que l'échec ne doit pas remonter brutalement. Cas typiques : pipelines de production avec erreurs transitoires (rate limit, timeout, 503), architectures multi-modèles avec quota par provider, traitements longs nécessitant des checkpoints.</p>
+<hr>
+<h2>Workflow — 10 étapes actionnables</h2>
+<h3>Étape 1 — Classifier l'erreur avant tout retry</h3>
+<table><thead><tr><th>Classe</th><th>Signaux</th><th>Action</th></tr></thead><tbody><tr><td><code>TRANSIENT</code></td><td>429, 503, timeout, connexion reset</td><td>Retry avec backoff</td></tr><tr><td><code>PERMANENT</code></td><td>400 schéma invalide, content policy, token limit</td><td>Fallback ou escalade — <strong>jamais de retry</strong></td></tr><tr><td><code>UNKNOWN</code></td><td>Toute autre exception</td><td>Retry prudent (max 1–2 fois)</td></tr></tbody></table>
+<pre><code class="lang-python">TRANSIENT_SIGNALS = [&quot;rate limit&quot;, &quot;429&quot;, &quot;503&quot;, &quot;timeout&quot;, &quot;connection&quot;, &quot;temporarily&quot;]
+PERMANENT_SIGNALS = [&quot;token limit&quot;, &quot;content policy&quot;, &quot;invalid schema&quot;, &quot;401&quot;, &quot;403&quot;, &quot;400&quot;]
+
+def classify_error(error: Exception) -&gt; str:
+    s = str(error).lower()
+    if any(x in s for x in TRANSIENT_SIGNALS): return &quot;transient&quot;
+    if any(x in s for x in PERMANENT_SIGNALS):  return &quot;permanent&quot;
+    return &quot;unknown&quot;</code></pre>
+<h3>Étape 2 — Choisir la retry policy selon le contexte</h3>
+<table><thead><tr><th>Stratégie</th><th>Formule délai</th><th>Usage</th></tr></thead><tbody><tr><td><code>immediate</code></td><td>0 s</td><td>429 avec <code>Retry-After: 1</code></td></tr><tr><td><code>fixed</code></td><td>base_delay</td><td>service interne fiable</td></tr><tr><td><code>exponential</code></td><td><code>base × 2^attempt</code></td><td>API externe instable</td></tr><tr><td><code>jittered</code></td><td><code>exponential × random(0.5–1.5)</code></td><td><strong>défaut recommandé</strong> — évite thundering herd</td></tr></tbody></table>
+<pre><code class="lang-python">def compute_delay(attempt: int, base: float = 1.0, jitter: bool = True) -&gt; float:
+    delay = base * (2 ** attempt)          # 1s, 2s, 4s, 8s...
+    if jitter:
+        delay *= 0.5 + random.random()     # ±50% de bruit
+    return min(delay, 60.0)               # plafond à 60 s</code></pre>
+<h3>Étape 3 — Circuit breaker (3 états)</h3>
+<pre><code>CLOSED ──N failures──► OPEN ──recovery_timeout──► HALF-OPEN
+  ▲                                                    │
+  └─────────────────── succès ────────────────────────┘</code></pre>
+<pre><code class="lang-python">class CircuitBreaker:
+    # failure_threshold=5, recovery_timeout=30s
+    def can_attempt(self) -&gt; bool:
+        if self.state == &quot;OPEN&quot;:
+            if time.time() - self.last_failure &gt; self.recovery_timeout:
+                self.state = &quot;HALF_OPEN&quot;
+                return True
+            return False   # rejeter sans appel réseau
+        return True</code></pre>
+<p>Paramètres conseillés par défaut : <code>failure_threshold=5</code>, <code>recovery_timeout=30s</code>.</p>
+<h3>Étape 4 — Modifier la tâche si l'échec persiste</h3>
+<p>Un retry identique sur un input identique produit le même échec. Dès la 2e tentative :</p>
+<ul>
+<li>Tronquer le prompt à 60 % de sa longueur initiale</li>
+<li>Supprimer les exemples few-shot pour réduire les tokens</li>
+<li>Simplifier la consigne : <code>&quot;Réponds en JSON strict, rien d'autre&quot;</code></li>
+<li>Basculer vers un modèle plus petit (voir étape 5)</li>
+</ul>
+<pre><code class="lang-python">def modify_task(args: dict, attempt: int) -&gt; dict:
+    m = args.copy()
+    if attempt == 1 and &quot;prompt&quot; in m:
+        m[&quot;prompt&quot;] = m[&quot;prompt&quot;][:int(len(m[&quot;prompt&quot;]) * 0.6)]
+    if attempt == 2:
+        m[&quot;prompt&quot;] = &quot;Réponse JSON uniquement: &quot; + m[&quot;prompt&quot;][:300]
+    return m</code></pre>
+<h3>Étape 5 — Model fallback chain</h3>
+<p>Définir la chaîne une seule fois dans la config :</p>
+<pre><code class="lang-python">MODEL_FALLBACK_CHAIN = [
+    &quot;claude-opus-4-5&quot;,      # modèle principal
+    &quot;claude-sonnet-4-5&quot;,    # fallback intermédiaire
+    &quot;claude-haiku-3-5&quot;,     # fallback léger
+]</code></pre>
+<p>Basculer vers le suivant à chaque échec consécutif. Journaliser le changement de modèle.</p>
+<h3>Étape 6 — Tool fallback</h3>
+<pre><code class="lang-python">TOOL_FALLBACKS = {
+    &quot;search_web&quot;:    [&quot;fetch_url&quot;, &quot;search_academic&quot;],
+    &quot;fetch_url&quot;:     [&quot;search_web&quot;],
+    &quot;db_primary&quot;:    [&quot;db_replica&quot;],
+    &quot;api_weather_1&quot;: [&quot;api_weather_2&quot;],
+}</code></pre>
+<p>Si l'outil <code>search_web</code> échoue 2 fois → essayer <code>fetch_url</code>. Si le tool de fallback est indisponible aussi → remonter une erreur métier claire.</p>
+<h3>Étape 7 — Décomposition de tâche sur échec de complexité</h3>
+<p>Indicateur : erreur de token limit ou réponse tronquée/incohérente.</p>
+<pre><code class="lang-python"># Découper une liste de 100 items en chunks de 20
+def decompose(items: list, chunk_size: int = 20) -&gt; list[list]:
+    return [items[i:i+chunk_size] for i in range(0, len(items), chunk_size)]
+
+# Relancer chaque chunk indépendamment, agréger les résultats
+results = await asyncio.gather(*[process_chunk(c) for c in decompose(items)])</code></pre>
+<h3>Étape 8 — Checkpoints et partial recovery</h3>
+<p>Persister l'état après chaque étape critique :</p>
+<pre><code class="lang-python"># Redis / fichier / base de données
+checkpoint = {&quot;step&quot;: &quot;step_3&quot;, &quot;processed_ids&quot;: [1, 2, 3], &quot;ts&quot;: time.time()}
+redis_client.set(f&quot;checkpoint:{job_id}&quot;, json.dumps(checkpoint), ex=3600)
+
+# Au redémarrage : reprendre depuis le checkpoint
+ckpt = redis_client.get(f&quot;checkpoint:{job_id}&quot;)
+if ckpt:
+    state = json.loads(ckpt)
+    start_from = state[&quot;step&quot;]</code></pre>
+<h3>Étape 9 — Dead Letter Queue (DLQ)</h3>
+<p>Toute tâche qui épuise ses retries ET ses fallbacks → DLQ. Ne jamais l'abandonner silencieusement.</p>
+<pre><code class="lang-python">def send_to_dlq(task: dict, error: Exception, attempts: int):
+    record = {
+        &quot;task&quot;: task,
+        &quot;error&quot;: str(error),
+        &quot;attempts&quot;: attempts,
+        &quot;ts&quot;: datetime.utcnow().isoformat(),
+    }
+    # SQS: sqs.send_message(QueueUrl=DLQ_URL, MessageBody=json.dumps(record))
+    # Redis: redis_client.rpush(&quot;dlq:agents&quot;, json.dumps(record))
+    # Fichier: append to dlq.jsonl
+    logger.error(&quot;[DLQ] %s&quot;, json.dumps(record))</code></pre>
+<h3>Étape 10 — Analyse des patterns d'échec</h3>
+<pre><code class="lang-python">from collections import Counter
+
+def failure_report(failure_log: list[dict]) -&gt; dict:
+    by_class   = Counter(f[&quot;class&quot;]   for f in failure_log)
+    by_model   = Counter(f[&quot;model&quot;]   for f in failure_log)
+    by_tool    = Counter(f[&quot;tool&quot;]    for f in failure_log)
+    return {&quot;total&quot;: len(failure_log), &quot;by_class&quot;: dict(by_class),
+            &quot;by_model&quot;: dict(by_model), &quot;by_tool&quot;: dict(by_tool)}</code></pre>
+<p>Réviser les politiques si <code>transient/permanent ratio &gt; 3 : 1</code> → le backoff base est probablement trop court.</p>
+<hr>
+<h2>Comparaison frameworks</h2>
+<table><thead><tr><th>Critère</th><th>LangGraph</th><th>CrewAI</th><th>Custom Python</th></tr></thead><tbody><tr><td>Retry natif</td><td>Partiel (node)</td><td>Non</td><td>Total contrôle</td></tr><tr><td>Circuit breaker</td><td>Non</td><td>Non</td><td>Manuel</td></tr><tr><td>Model fallback</td><td>Non</td><td>Non</td><td>Manuel</td></tr><tr><td>DLQ</td><td>Non</td><td>Non</td><td>Manuel</td></tr><tr><td>Modification de tâche</td><td>Non</td><td>Non</td><td>Manuel</td></tr></tbody></table>
+<p>Recommandation : implémenter <code>RetryStrategist</code> en couche transversale, appelée par l'orchestrateur, indépendamment du framework agent.</p>
+<hr>
+<h2>Anti-patterns et pièges</h2>
+<ul>
+<li><strong>Retry immédiat sans délai</strong> — aggrave la surcharge du service et risque la mise en quarantaine IP.</li>
+<li><strong>Retry sur erreurs permanentes</strong> — gaspille du budget ; classifier <em>avant</em> de retenter.</li>
+<li><strong>Retry identique sans modification</strong> — un prompt qui dépasse le token limit restera trop long au 3e essai.</li>
+<li><strong>Circuit breaker absent</strong> — un sous-agent en cascade failure appellera le service dégradé N × max_attempts fois.</li>
+<li><strong>DLQ silencieuse</strong> — une tâche abandonnée sans trace crée des données manquantes invisibles.</li>
+<li><strong>Jitter absent en environnement multi-agents</strong> — tous les agents retenent en même temps après un outage → thundering herd.</li>
+<li><strong>Checkpoints non atomiques</strong> — écrire le checkpoint avant que l'opération soit réellement confirmée provoque des doublons.</li>
+</ul>
+<h2>Règles de décision rapide</h2>
+<ol>
+<li>Erreur permanente → pas de retry, fallback ou escalade immédiate.</li>
+<li>Erreur transient → jittered exponential backoff, max 3–5 attempts.</li>
+<li>2e tentative → modifier le prompt / réduire le scope.</li>
+<li>3e tentative → changer de modèle ou d'outil.</li>
+<li>Toutes tentatives épuisées → DLQ obligatoire, jamais silencieux.</li>
+<li>Circuit OPEN → rejeter sans appel réseau, tester une sonde après <code>recovery_timeout</code>.</li>
+</ol>
+</article>
+</main>
+<footer>Fait par <a href="https://github.com/vantaflow" target="_blank">@vantaflow</a> — MIT License</footer>
+<script>
+document.querySelectorAll('.copy-btn').forEach(b=>b.addEventListener('click',()=>{
+  navigator.clipboard.writeText(b.previousElementSibling.textContent).then(()=>{
+    b.textContent='Copié ✓';b.classList.add('ok');
+    setTimeout(()=>{b.textContent='Copier';b.classList.remove('ok')},1800);
+  });
+}));
+</script>
+</body>
+</html>

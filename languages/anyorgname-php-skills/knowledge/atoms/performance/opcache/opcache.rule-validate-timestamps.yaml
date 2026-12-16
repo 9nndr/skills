@@ -1,0 +1,19 @@
+atomVersion: 3
+id: opcache.rule-validate-timestamps
+title: Disable validate_timestamps in production and reset on deploy
+type: decision-rule
+layer: 1
+skill: performance/opcache
+rule: |
+  Set `opcache.validate_timestamps=0` in production so PHP never stats files, and
+  make deploys atomic (symlink swap) followed by an explicit
+  `opcache_reset()`/FPM reload to load the new code.
+why: |
+  Skipping the per-request `stat()` on every included file is a measurable latency
+  win at scale; the trade-off is that new code only appears after an explicit reset.
+versions:
+  php: ">=7.4"
+tags: [opcache, validate-timestamps, deployment, performance]
+confidence: high
+human-reviewed: true
+compile-target: skill-md

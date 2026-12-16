@@ -1,0 +1,54 @@
+atomVersion: 3
+id: autowiring.example-autowire
+title: Type-resolved constructor with one #[Autowire] override
+type: example
+canonical: true
+layer: 1
+skill: symfony/autowiring
+context: |
+  A service needs an autowired collaborator by type plus one value the container
+  cannot infer (an env-backed API key); avoid hand-writing a full definition.
+good: |
+  ```php version=8.2
+  final class WeatherClient
+  {
+      public function __construct(
+          private readonly HttpClientInterface $http,               // resolved by type
+          #[Autowire('%env(WEATHER_API_KEY)%')] private readonly string $apiKey,
+      ) {}
+  }
+  // services.yaml needs no entry for WeatherClient — autowiring handles the rest.
+  ```
+edge-cases:
+  - title: Choosing a specific implementation of an interface
+    when: Two services implement the interface and this one needs the non-default
+    code: |
+      ```php version=8.2
+      public function __construct(
+          #[Autowire(service: 'App\\Notifier\\EmailNotifier')]
+          private readonly NotifierInterface $notifier,
+      ) {}
+      ```
+wrong: |
+  ```yaml version=6.4
+  services:
+      # hand-listing arguments autowiring could resolve, plus a hardcoded secret
+      App\Client\WeatherClient:
+          autowire: false
+          arguments:
+              $http: '@http_client'
+              $apiKey: 'live_secret_key_123'
+  ```
+why: |
+  The good version lets autowiring resolve the typed collaborator and uses one
+  `#[Autowire]` for the value it cannot infer, so the constructor stays the single
+  source of truth. The wrong version disables autowiring, duplicates the signature
+  in YAML (which drifts on change), and bakes a secret into committed config.
+versions:
+  php: ">=8.1"
+  framework:
+    symfony: ">=6.4"
+tags: [autowiring, example, canonical, autowire-attribute]
+confidence: high
+human-reviewed: true
+compile-target: references/examples.md

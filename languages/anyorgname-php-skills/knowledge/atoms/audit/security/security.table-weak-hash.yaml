@@ -1,0 +1,21 @@
+atomVersion: 3
+id: audit-security.table-weak-hash
+title: Passwords hashed with md5 or sha1
+type: decision-table-row
+layer: 2
+skill: audit/security
+engine-id: audit-security-engine
+condition: |
+  User passwords are stored using md5(), sha1(), or an unsalted fast hash instead of
+  password_hash().
+action: |
+  Raise an A02 cryptographic-failure finding citing the hashing call, and recommend
+  migrating to password_hash() with rehash-on-login.
+verify: |
+  The finding cites the md5/sha1 call at path:line and the storage column holds fast-hash
+  digests rather than a bcrypt/argon prefix.
+rule: Fast-hash password storage becomes an A02 crypto-failure finding.
+tags: [audit, security, crypto, password, table]
+confidence: high
+human-reviewed: true
+compile-target: references/decision-engine.md

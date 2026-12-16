@@ -1,0 +1,42 @@
+name: Release Please
+
+# Opens / updates a Release PR that bumps the version and CHANGELOG.md from
+# conventional-commit messages on `main`. Merging that PR cuts a GitHub
+# Release + tag.
+#
+# This is a content-only repo — no release assets are built or uploaded.
+# The tag is the artifact: consumers can pin to it via
+# `git ls-remote` or the GitHub archive URL.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-please-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release-please:
+    permissions:
+      contents: write
+      pull-requests: write
+    runs-on: ubuntu-latest
+    steps:
+      - uses: googleapis/release-please-action@v5.0.2
+        id: release-please
+        # A release PR merged while this runs leaves a duplicate PR and a failure;
+        # the guard below closes the one and passes the other.
+        continue-on-error: true
+        with:
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
+
+      - uses: yschimke/renovate-config/.github/actions/release-please-guard@main # zizmor: ignore[unpinned-uses]
+        if: ${{ !cancelled() }}
+        with:
+          outcome: ${{ steps.release-please.outcome }}

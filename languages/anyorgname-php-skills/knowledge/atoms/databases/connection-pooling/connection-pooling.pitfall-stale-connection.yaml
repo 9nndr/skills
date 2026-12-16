@@ -1,0 +1,20 @@
+atomVersion: 3
+id: connection-pooling.pitfall-stale-connection
+title: Reusing a dead connection throws "server has gone away"
+type: pitfall
+layer: 1
+skill: databases/connection-pooling
+rule: |
+  A cached persistent connection can be closed by the server (idle `wait_timeout`,
+  restart, failover) while the client still believes it is open, so the next query
+  fails with error 2006 "MySQL server has gone away".
+why: The client library reuses a handle whose underlying socket is already dead.
+remediation: |
+  Keep idle timeouts below `wait_timeout`, enable the client's ping/validation, and
+  wrap the first query in a reconnect-once retry after a gone-away error.
+versions:
+  php: ">=7.4"
+tags: [connection-pooling, stale-connection, reliability]
+confidence: high
+human-reviewed: true
+compile-target: references/pitfalls.md

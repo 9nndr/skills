@@ -1,0 +1,39 @@
+recipeVersion: 1
+id: bitrix-rest-api
+title: Bitrix D7 REST API
+description: >-
+  Expose Bitrix data over a D7 REST API with tagged caching, event-driven invalidation, and
+  JWT auth for external consumers. Use when integrating a Bitrix portal with external apps.
+license: MIT
+version: "1.0.0"
+status: stable
+review-by: "2027-06-01"
+layer: 2
+metadata:
+  php: ">=7.4"
+  tags: [bitrix, rest, d7, cache, jwt]
+skills:
+  required:
+    - path: bitrix/d7-orm-queries
+      role: D7 ORM data access
+    - path: bitrix/d7-events
+      role: Event-driven cache invalidation
+    - path: bitrix/cache-layers
+      role: Tagged/managed caching of responses
+    - path: security/jwt-php
+      role: Auth for external API consumers
+load-order:
+  - bitrix/d7-orm-queries
+  - bitrix/cache-layers
+  - bitrix/d7-events
+  - security/jwt-php
+extends: null
+wiring:
+  - skills: [bitrix/cache-layers, bitrix/d7-events]
+    integration: Invalidate tagged cache on entity events.
+  - skills: [bitrix/d7-orm-queries, security/jwt-php]
+    integration: Authorize before serving ORM-backed data.
+checklist:
+  - Tagged cache invalidated on writes
+  - JWT validated on every external call
+  - No legacy CIBlockElement in new endpoints

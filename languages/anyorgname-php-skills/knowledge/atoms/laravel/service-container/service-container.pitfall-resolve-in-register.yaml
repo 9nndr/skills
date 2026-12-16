@@ -1,0 +1,18 @@
+atomVersion: 3
+id: service-container.pitfall-resolve-in-register
+title: Resolving services inside register() causes ordering bugs
+type: pitfall
+layer: 2
+skill: laravel/service-container
+rule: |
+  Calling `$this->app->make()` or resolving another service inside a provider's
+  `register()` can fail because that service's provider may not be registered yet.
+why: All providers' `register()` methods run before any `boot()`, so cross-service resolution in `register()` depends on load order.
+remediation: Move resolution into `boot()`, which runs only after every provider has registered its bindings.
+versions:
+  framework:
+    laravel: ">=10.0"
+tags: [service-container, service-provider, register, boot]
+confidence: high
+human-reviewed: true
+compile-target: references/pitfalls.md

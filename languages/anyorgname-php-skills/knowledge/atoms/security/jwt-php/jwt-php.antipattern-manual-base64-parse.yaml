@@ -1,0 +1,22 @@
+atomVersion: 3
+id: jwt-php.antipattern-manual-base64-parse
+title: Reading claims by base64-decoding without verifying
+type: anti-pattern
+layer: 1
+skill: security/jwt-php
+rule: |
+  Do not split the JWT on dots and `base64_decode` the payload to read claims like
+  `sub` or `role` before (or instead of) verifying the signature.
+why: |
+  The payload is only base64url-encoded, not encrypted or trusted; reading it
+  unverified means acting on attacker-controlled data — a classic privilege
+  escalation.
+remediation: |
+  Verify first with a library (`JWT::decode(...)`) and read claims only from the
+  returned, signature-checked object; treat raw payload bytes as untrusted.
+versions:
+  php: ">=7.4"
+tags: [jwt, auth, token, signature, anti-pattern, input]
+confidence: high
+human-reviewed: true
+compile-target: references/anti-patterns.md

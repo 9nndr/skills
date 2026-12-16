@@ -1,0 +1,40 @@
+{
+  "description": "Shared AI context relay: prompt to load prior context on start, checkpoint periodically, flush + compress on stop.",
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup|resume|clear",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/session-start-context.js\"",
+            "timeout": 15
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/post-tool-autosave.js\"",
+            "timeout": 10
+          }
+        ],
+        "matcher": "Write|Edit|Bash"
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/stop-flush.js\"",
+            "timeout": 30
+          }
+        ]
+      }
+    ]
+  }
+}

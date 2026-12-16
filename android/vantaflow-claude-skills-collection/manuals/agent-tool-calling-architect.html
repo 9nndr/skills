@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>agent-tool-calling-architect — Manuel d'utilisation | Claude Skills Collection</title>
+<meta name="description" content="Design et implémentation de systèmes de tool calling pour agents IA. Function calling, API wrapping, schema design, MCP server, parallel calls, sécurité et monitoring.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0a0a0f;--bg-card:#12121a;--border:#1e1e30;--text:#e4e4ed;--text-muted:#8888a0;--text-dim:#555570;--accent:#7c5cfc;--accent-light:#9b7fff;--green:#34d399;--cyan:#22d3ee}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Inter',-apple-system,sans-serif;background:var(--bg);color:var(--text);line-height:1.7}
+a{color:var(--accent-light)}
+nav{position:sticky;top:0;z-index:50;padding:1rem 2rem;background:rgba(10,10,15,.85);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:1rem}
+.nav-brand{font-weight:800;color:var(--text);text-decoration:none}.nav-brand span{color:var(--accent-light)}
+.nav-links{display:flex;gap:1.5rem;list-style:none;flex-wrap:wrap}
+.nav-links a{color:var(--text-muted);text-decoration:none;font-size:.875rem;font-weight:500}.nav-links a:hover{color:var(--text)}
+main{max-width:880px;margin:0 auto;padding:2.5rem 1.5rem 5rem}
+.badge{display:inline-flex;align-items:center;gap:.4rem;font-size:.78rem;font-weight:600;padding:.25rem .7rem;border-radius:999px;border:1px solid var(--border);background:var(--bg-card);color:var(--text-muted)}
+h1.skill-title{font-size:2.2rem;font-weight:800;margin:.8rem 0 .4rem;font-family:'JetBrains Mono',monospace}
+.lead{color:var(--text-muted);font-size:1.05rem;margin-bottom:1.5rem}
+.panel{background:var(--bg-card);border:1px solid var(--border);border-radius:14px;padding:1.4rem 1.6rem;margin:1.2rem 0}
+.panel h2{font-size:1.05rem;margin-bottom:.8rem;color:var(--accent-light)}
+.triggers{display:flex;flex-wrap:wrap;gap:.5rem}
+.trigger{font-family:'JetBrains Mono',monospace;font-size:.78rem;padding:.3rem .65rem;border-radius:8px;background:rgba(124,92,252,.12);border:1px solid rgba(124,92,252,.3);color:var(--accent-light)}
+.invoke{font-family:'JetBrains Mono',monospace;background:#0d0d14;border:1px solid var(--border);border-radius:10px;padding:.8rem 1rem;color:var(--green);font-size:.9rem;overflow-x:auto}
+article.manual{margin-top:2.5rem}
+article.manual h1{font-size:1.7rem;margin:2rem 0 1rem;padding-bottom:.5rem;border-bottom:1px solid var(--border)}
+article.manual h2{font-size:1.35rem;margin:2rem 0 .8rem;color:var(--accent-light)}
+article.manual h3{font-size:1.1rem;margin:1.5rem 0 .6rem}
+article.manual p{margin:.8rem 0;color:var(--text)}
+article.manual ul,article.manual ol{margin:.8rem 0 .8rem 1.5rem}
+article.manual li{margin:.3rem 0}
+article.manual code{font-family:'JetBrains Mono',monospace;font-size:.85em;background:rgba(124,92,252,.12);padding:.15em .4em;border-radius:5px;color:var(--accent-light)}
+article.manual pre{background:#0d0d14;border:1px solid var(--border);border-radius:12px;padding:1.1rem 1.3rem;overflow-x:auto;margin:1rem 0}
+article.manual pre code{background:none;padding:0;color:#c8c8d8;font-size:.83rem;line-height:1.6}
+article.manual table{width:100%;border-collapse:collapse;margin:1rem 0;font-size:.9rem}
+article.manual th,article.manual td{border:1px solid var(--border);padding:.5rem .8rem;text-align:left}
+article.manual th{background:var(--bg-card);color:var(--accent-light)}
+article.manual blockquote{border-left:3px solid var(--accent);padding:.4rem 1rem;margin:1rem 0;color:var(--text-muted);background:var(--bg-card);border-radius:0 10px 10px 0}
+article.manual hr{border:none;border-top:1px solid var(--border);margin:2rem 0}
+footer{border-top:1px solid var(--border);padding:2rem;text-align:center;color:var(--text-dim);font-size:.85rem}
+/* catalogue */
+.search{width:100%;padding:.9rem 1.2rem;border-radius:12px;border:1px solid var(--border);background:var(--bg-card);color:var(--text);font-size:1rem;margin:1.5rem 0;outline:none}
+.search:focus{border-color:var(--accent)}
+.cat-section{margin:2.2rem 0}
+.cat-title{font-size:1.2rem;font-weight:700;margin-bottom:1rem;display:flex;align-items:center;gap:.5rem}
+.cat-count{font-size:.78rem;color:var(--text-dim);font-weight:500}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:.8rem}
+.card{display:block;background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:1rem 1.1rem;text-decoration:none;transition:all .15s}
+.card:hover{border-color:var(--accent);transform:translateY(-2px)}
+.card .name{font-family:'JetBrains Mono',monospace;font-size:.88rem;font-weight:600;color:var(--text);margin-bottom:.3rem}
+.card .desc{font-size:.8rem;color:var(--text-muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.hidden{display:none}
+/* copy blocks */
+.cmd-block{position:relative;margin:.6rem 0}
+.cmd-block .invoke{padding-right:5.2rem;white-space:pre-wrap;word-break:break-all}
+.cmd-label{font-size:.72rem;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--text-dim);margin-bottom:.3rem}
+.copy-btn{position:absolute;top:.5rem;right:.5rem;background:var(--bg-card);border:1px solid var(--border);color:var(--text-muted);font-size:.72rem;font-weight:600;padding:.3rem .7rem;border-radius:7px;cursor:pointer;font-family:'Inter',sans-serif;transition:all .15s}
+.copy-btn:hover{border-color:var(--accent);color:var(--text)}
+.copy-btn.ok{border-color:var(--green);color:var(--green)}
+</style>
+</head>
+<body>
+<nav><a class="nav-brand" href="../index.html">Claude <span>Skills</span></a><ul class="nav-links"><li><a href="./index.html">Manuels</a></li><li><a href="./usecases.html">Cas d'usage</a></li><li><a href="../index.html">Accueil</a></li><li><a href="https://github.com/vantaflow/claude-skills-collection" target="_blank">GitHub</a></li></ul></nav>
+<main>
+<span class="badge">🤖 Agents IA</span>
+<h1 class="skill-title">agent-tool-calling-architect</h1>
+<p class="lead">Design et implémentation de systèmes de tool calling pour agents IA. Function calling, API wrapping, schema design, MCP server, parallel calls, sécurité et monitoring.</p>
+
+
+
+<div class="panel">
+<h2>⚡ Installation &amp; lancement en 1 commande</h2>
+<p style="color:var(--text-muted);font-size:.9rem;margin-bottom:.8rem">Copiez-collez dans votre terminal : le skill s'installe dans <code style="font-family:'JetBrains Mono',monospace;font-size:.82em">~/.claude/skills</code> et Claude Code se lance directement dessus.</p>
+<div class="cmd-label">macOS / Linux</div>
+<div class="cmd-block"><div class="invoke">curl -fsSL https://raw.githubusercontent.com/vantaflow/claude-skills-collection/main/install.sh | sh -s -- agent-tool-calling-architect --launch</div><button class="copy-btn">Copier</button></div>
+<div class="cmd-label" style="margin-top:.8rem">Windows (PowerShell)</div>
+<div class="cmd-block"><div class="invoke">iex &quot;&amp; { $(iwr -useb https://raw.githubusercontent.com/vantaflow/claude-skills-collection/main/install.ps1) } agent-tool-calling-architect -Launch&quot;</div><button class="copy-btn">Copier</button></div>
+</div>
+
+<div class="panel">
+<h2>🚀 Déjà installé ?</h2>
+<div class="cmd-block"><div class="invoke">claude &quot;/agent-tool-calling-architect&quot;</div><button class="copy-btn">Copier</button></div>
+<p style="margin-top:.8rem;color:var(--text-muted);font-size:.9rem">Ou tapez <code style="font-family:'JetBrains Mono',monospace;font-size:.82em">/agent-tool-calling-architect</code> dans une session Claude Code, ou décrivez simplement votre besoin — le skill se déclenche automatiquement via le <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/agent-skills/skill-router">skill-router</a>.</p>
+</div>
+
+<div class="panel"><h2>🔑 Déclencheurs automatiques</h2><p style="color:var(--text-muted);font-size:.9rem;margin-bottom:.8rem">Le skill s'active automatiquement quand votre demande contient :</p><div class="triggers"><span class="trigger">tool calling</span><span class="trigger">function calling</span><span class="trigger">tools agent</span><span class="trigger">API tools</span><span class="trigger">agent tools</span><span class="trigger">créer un outil</span><span class="trigger">custom tool</span><span class="trigger">tool schema</span><span class="trigger">MCP tool</span><span class="trigger">function calling schema</span><span class="trigger">give my agent tools</span></div></div>
+
+<div class="panel">
+<h2>📦 Installation manuelle</h2>
+<div class="cmd-block"><div class="invoke">git clone https://github.com/vantaflow/claude-skills-collection.git
+cp -r claude-skills-collection/skills/agent-tool-calling-architect ~/.claude/skills/</div><button class="copy-btn">Copier</button></div>
+<p style="margin-top:.8rem;color:var(--text-muted);font-size:.9rem">Payload du plugin : <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/skills/agent-tool-calling-architect" target="_blank">skills/agent-tool-calling-architect</a> · source éditable : <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/agent-skills/tool-calling-architect" target="_blank">agent-skills/tool-calling-architect</a></p>
+</div>
+
+<article class="manual">
+<h1 style="margin-top:2.5rem">📖 Manuel</h1>
+<h1>Tool Calling Architect</h1>
+<h2>Critères de décision : quel pattern choisir ?</h2>
+<table><thead><tr><th>Situation</th><th>Pattern recommandé</th></tr></thead><tbody><tr><td>Outil ponctuel dans un seul agent</td><td>Function calling inline (JSON schema dans le prompt)</td></tr><tr><td>Outil partagé entre plusieurs agents</td><td>MCP Server (stdio ou HTTP+SSE)</td></tr><tr><td>Enchaînement prévisible de 3+ étapes</td><td>Pipeline déterministe, pas tool chaining LLM</td></tr><tr><td>Actions parallèles indépendantes</td><td>Parallel tool calling natif (OpenAI/Anthropic)</td></tr><tr><td>Outil exposé à des LLMs tiers/clients</td><td>MCP Server avec authentification</td></tr><tr><td>Wrapping d'API REST existante</td><td>Tool = thin wrapper + validation Pydantic</td></tr></tbody></table>
+<hr>
+<h2>Workflow en 10 étapes</h2>
+<h3>1. Définir le contrat de l'outil</h3>
+<p>Avant d'écrire du code, complète cette fiche :</p>
+<ul>
+<li><strong>Nom</strong> : snake_case explicite (<code>get_invoice_by_id</code>, pas <code>get_data</code>)</li>
+<li><strong>Description</strong> : une phrase claire sur CE QUE l'outil fait + QUAND l'utiliser (le LLM lit cette phrase pour décider d'appeler ou non)</li>
+<li><strong>Inputs</strong> : chaque paramètre typé, obligatoire ou optionnel, avec valeurs autorisées si <code>enum</code></li>
+<li><strong>Output</strong> : format de retour standardisé (<code>status</code>, <code>data</code> ou <code>error</code>)</li>
+<li><strong>Effets de bord</strong> : lecture seule ? écriture ? irréversible ?</li>
+</ul>
+<blockquote>Règle : si la description de l'outil est ambiguë pour un développeur humain, elle le sera aussi pour le LLM.</blockquote>
+<hr>
+<h3>2. Rédiger le JSON Schema</h3>
+<p>Format OpenAI-compatible (compatible Anthropic, Gemini, Mistral) :</p>
+<pre><code class="lang-python">SEARCH_WEB_SCHEMA = {
+    &quot;name&quot;: &quot;search_web&quot;,
+    &quot;description&quot;: (
+        &quot;Recherche des informations récentes sur le web. &quot;
+        &quot;Utilise cet outil uniquement quand tu as besoin d'informations &quot;
+        &quot;publiées après ta date de coupure ou de données factuelles précises.&quot;
+    ),
+    &quot;parameters&quot;: {
+        &quot;type&quot;: &quot;object&quot;,
+        &quot;properties&quot;: {
+            &quot;query&quot;: {
+                &quot;type&quot;: &quot;string&quot;,
+                &quot;description&quot;: &quot;Requête en langage naturel, la plus spécifique possible&quot;
+            },
+            &quot;max_results&quot;: {
+                &quot;type&quot;: &quot;integer&quot;,
+                &quot;description&quot;: &quot;Nombre max de résultats retournés (1-10)&quot;,
+                &quot;default&quot;: 5
+            },
+            &quot;language&quot;: {
+                &quot;type&quot;: &quot;string&quot;,
+                &quot;enum&quot;: [&quot;fr&quot;, &quot;en&quot;, &quot;ar&quot;],
+                &quot;description&quot;: &quot;Langue des résultats&quot;,
+                &quot;default&quot;: &quot;fr&quot;
+            }
+        },
+        &quot;required&quot;: [&quot;query&quot;],
+        &quot;additionalProperties&quot;: False   # bloque les paramètres inconnus
+    }
+}</code></pre>
+<p><strong>Pièges courants dans les schémas :</strong></p>
+<ul>
+<li>Oublier <code>&quot;additionalProperties&quot;: False</code> → le LLM invente des champs</li>
+<li>Description trop courte → appels au mauvais moment</li>
+<li>Trop de paramètres optionnels → le LLM les omet aléatoirement</li>
+</ul>
+<hr>
+<h3>3. Implémenter le tool (Python)</h3>
+<pre><code class="lang-python">from pydantic import BaseModel, Field, field_validator
+import httpx
+
+class SearchInput(BaseModel):
+    query: str = Field(..., min_length=1, max_length=500)
+    max_results: int = Field(5, ge=1, le=10)
+    language: str = Field(&quot;fr&quot;, pattern=&quot;^(fr|en|ar)$&quot;)
+
+    @field_validator(&quot;query&quot;)
+    @classmethod
+    def no_injection(cls, v: str) -&gt; str:
+        forbidden = [&quot;&lt;script&quot;, &quot;DROP TABLE&quot;, &quot;--&quot;]
+        if any(f in v for f in forbidden):
+            raise ValueError(&quot;Requête invalide&quot;)
+        return v.strip()
+
+
+async def search_web(query: str, max_results: int = 5, language: str = &quot;fr&quot;) -&gt; dict:
+    try:
+        inp = SearchInput(query=query, max_results=max_results, language=language)
+    except Exception as e:
+        return {&quot;status&quot;: &quot;error&quot;, &quot;code&quot;: &quot;INVALID_INPUT&quot;, &quot;message&quot;: str(e)}
+
+    try:
+        async with httpx.AsyncClient(timeout=8.0) as client:
+            resp = await client.get(
+                &quot;https://search-api/v1/search&quot;,
+                params=inp.model_dump(),
+                headers={&quot;Authorization&quot;: f&quot;Bearer {SEARCH_API_KEY}&quot;}
+            )
+            resp.raise_for_status()
+            items = resp.json().get(&quot;items&quot;, [])[:inp.max_results]
+            return {&quot;status&quot;: &quot;success&quot;, &quot;data&quot;: items}
+    except httpx.TimeoutException:
+        return {&quot;status&quot;: &quot;error&quot;, &quot;code&quot;: &quot;TIMEOUT&quot;, &quot;message&quot;: &quot;Search API timeout after 8s&quot;}
+    except httpx.HTTPStatusError as e:
+        return {&quot;status&quot;: &quot;error&quot;, &quot;code&quot;: f&quot;HTTP_{e.response.status_code}&quot;, &quot;message&quot;: str(e)}
+    except Exception as e:
+        return {&quot;status&quot;: &quot;error&quot;, &quot;code&quot;: &quot;UNKNOWN&quot;, &quot;message&quot;: str(e)}</code></pre>
+<hr>
+<h3>4. Dynamic tool loading</h3>
+<p>Ne passe jamais 20+ outils dans chaque prompt. Charge uniquement les outils pertinents :</p>
+<pre><code class="lang-python">TOOL_REGISTRY = {
+    &quot;search&quot;: {&quot;schema&quot;: SEARCH_WEB_SCHEMA, &quot;fn&quot;: search_web, &quot;tags&quot;: [&quot;read&quot;, &quot;web&quot;]},
+    &quot;send_email&quot;: {&quot;schema&quot;: SEND_EMAIL_SCHEMA, &quot;fn&quot;: send_email, &quot;tags&quot;: [&quot;write&quot;, &quot;email&quot;]},
+    &quot;query_db&quot;: {&quot;schema&quot;: QUERY_DB_SCHEMA, &quot;fn&quot;: query_db, &quot;tags&quot;: [&quot;read&quot;, &quot;db&quot;]},
+}
+
+def get_tools_for_task(tags: list[str]) -&gt; list[dict]:
+    return [
+        t[&quot;schema&quot;] for t in TOOL_REGISTRY.values()
+        if any(tag in t[&quot;tags&quot;] for tag in tags)
+    ]
+
+# Utilisation
+tools = get_tools_for_task([&quot;read&quot;, &quot;web&quot;])</code></pre>
+<p><strong>Seuils pratiques :</strong></p>
+<ul>
+<li>1–5 outils : pas de filtrage nécessaire</li>
+<li>6–15 outils : filtrer par catégorie selon le contexte</li>
+<li>16+ outils : filtrage sémantique (embeddings) ou multi-agent avec spécialisation</li>
+</ul>
+<hr>
+<h3>5. Parallel tool calling</h3>
+<p>Les LLMs modernes (GPT-4o, Claude 3.5+, Gemini 1.5+) retournent plusieurs <code>tool_calls</code> en un seul tour. Exécute-les en parallèle :</p>
+<pre><code class="lang-python">import asyncio
+
+async def dispatch_tool(tool_call) -&gt; dict:
+    name = tool_call.function.name
+    args = json.loads(tool_call.function.arguments)
+    fn = TOOL_REGISTRY[name][&quot;fn&quot;]
+    result = await fn(**args)
+    return {
+        &quot;tool_call_id&quot;: tool_call.id,
+        &quot;role&quot;: &quot;tool&quot;,
+        &quot;content&quot;: json.dumps(result)
+    }
+
+# Dans la boucle agent
+if response.tool_calls:
+    results = await asyncio.gather(
+        *[dispatch_tool(tc) for tc in response.tool_calls],
+        return_exceptions=True  # une erreur n'annule pas les autres
+    )
+    messages.extend(results)</code></pre>
+<hr>
+<h3>6. Tool chaining — quand laisser le LLM décider vs. pipeline déterministe</h3>
+<pre><code>LLM-driven chaining → quand les étapes sont imprévisibles (exploration, recherche)
+Pipeline déterministe → quand l'ordre est toujours le même (ETL, workflow métier)</code></pre>
+<p>Pipeline déterministe (exemple) :</p>
+<pre><code class="lang-python">async def invoice_pipeline(invoice_id: str) -&gt; dict:
+    raw = await get_invoice_by_id(invoice_id)           # step 1
+    if raw[&quot;status&quot;] == &quot;error&quot;: return raw
+    enriched = await enrich_with_client_data(raw[&quot;data&quot;])  # step 2
+    return await generate_pdf(enriched[&quot;data&quot;])            # step 3</code></pre>
+<p>Expose ce pipeline comme <strong>un seul tool</strong> à l'agent. L'agent n'a pas à orchestrer les 3 étapes.</p>
+<hr>
+<h3>7. MCP Server (partage inter-agents)</h3>
+<pre><code class="lang-python">from mcp.server import Server
+from mcp.server.stdio import stdio_server
+from mcp.types import Tool, TextContent
+
+app = Server(&quot;mon-mcp-server&quot;)
+
+@app.list_tools()
+async def list_tools():
+    return [
+        Tool(
+            name=&quot;search_web&quot;,
+            description=&quot;Recherche des infos récentes. Utiliser pour toute question post-2024.&quot;,
+            inputSchema={
+                &quot;type&quot;: &quot;object&quot;,
+                &quot;properties&quot;: {
+                    &quot;query&quot;: {&quot;type&quot;: &quot;string&quot;},
+                    &quot;max_results&quot;: {&quot;type&quot;: &quot;integer&quot;, &quot;default&quot;: 5}
+                },
+                &quot;required&quot;: [&quot;query&quot;]
+            }
+        )
+    ]
+
+@app.call_tool()
+async def call_tool(name: str, arguments: dict):
+    if name == &quot;search_web&quot;:
+        result = await search_web(**arguments)
+        return [TextContent(type=&quot;text&quot;, text=json.dumps(result))]
+    raise ValueError(f&quot;Outil inconnu : {name}&quot;)
+
+# Lancement stdio
+async def main():
+    async with stdio_server() as (r, w):
+        await app.run(r, w, app.create_initialization_options())</code></pre>
+<p><strong>Choisir le transport :</strong></p>
+<ul>
+<li><code>stdio</code> → usage local (Claude Desktop, Claude Code, scripts)</li>
+<li><code>HTTP+SSE</code> (FastMCP) → usage distant, multi-clients, auth OAuth2</li>
+</ul>
+<hr>
+<h3>8. Sécurité</h3>
+<p>Checklist à appliquer sur chaque outil :</p>
+<ul>
+<li>[ ] <strong>Validation input</strong> — Pydantic avec contraintes strictes (<code>min_length</code>, <code>pattern</code>, <code>enum</code>)</li>
+<li>[ ] <strong>Sanitisation</strong> — rejette les injections SQL, prompt injection, path traversal (<code>../</code>)</li>
+<li>[ ] <strong>Sandboxing</strong> — outils d'exécution de code dans Docker ou subprocess avec timeout</li>
+<li>[ ] <strong>Rate limiting</strong> — par outil ET par session (ex. max 10 calls/min pour <code>send_email</code>)</li>
+<li>[ ] <strong>Permission scoping</strong> — l'agent reçoit uniquement les outils autorisés pour la session</li>
+<li>[ ] <strong>Budget par outil</strong> — coût max par appel pour les APIs payantes (éviter les loops infinis)</li>
+<li>[ ] <strong>Audit log</strong> — chaque appel loggé avec tool_name, user_id, timestamp, inputs (sans secrets)</li>
+</ul>
+<pre><code class="lang-python"># Exemple rate limiting simple
+from collections import defaultdict
+import time
+
+call_counts: dict[str, list[float]] = defaultdict(list)
+
+def check_rate_limit(tool_name: str, user_id: str, max_calls: int = 10, window: int = 60):
+    key = f&quot;{tool_name}:{user_id}&quot;
+    now = time.time()
+    call_counts[key] = [t for t in call_counts[key] if now - t &lt; window]
+    if len(call_counts[key]) &gt;= max_calls:
+        raise PermissionError(f&quot;Rate limit: {max_calls} appels/{window}s pour {tool_name}&quot;)
+    call_counts[key].append(now)</code></pre>
+<hr>
+<h3>9. Testing des tools</h3>
+<pre><code class="lang-python">import pytest
+
+@pytest.mark.asyncio
+async def test_search_web_valid():
+    result = await search_web(query=&quot;Python asyncio tutorial&quot;, max_results=3)
+    assert result[&quot;status&quot;] == &quot;success&quot;
+    assert len(result[&quot;data&quot;]) &lt;= 3
+
+@pytest.mark.asyncio
+async def test_search_web_empty_query():
+    result = await search_web(query=&quot;&quot;)
+    assert result[&quot;status&quot;] == &quot;error&quot;
+    assert result[&quot;code&quot;] == &quot;INVALID_INPUT&quot;
+
+@pytest.mark.asyncio
+async def test_search_web_timeout(monkeypatch):
+    async def slow_get(*args, **kwargs):
+        raise httpx.TimeoutException(&quot;timeout&quot;)
+    monkeypatch.setattr(httpx.AsyncClient, &quot;get&quot;, slow_get)
+    result = await search_web(query=&quot;test&quot;)
+    assert result[&quot;code&quot;] == &quot;TIMEOUT&quot;</code></pre>
+<p><strong>Matrice de test pour chaque outil :</strong></p>
+<ol>
+<li>Input valide nominal → succès attendu</li>
+<li>Input invalide (type, longueur, enum) → erreur <code>INVALID_INPUT</code></li>
+<li>API downstream en erreur (4xx, 5xx) → erreur propre (pas d'exception non catchée)</li>
+<li>Timeout → erreur <code>TIMEOUT</code></li>
+<li>Parallel calls (si supporté) → pas de race condition</li>
+</ol>
+<hr>
+<h3>10. Monitoring</h3>
+<pre><code class="lang-python">import structlog
+import time
+
+log = structlog.get_logger()
+
+async def instrumented_dispatch(tool_call) -&gt; dict:
+    name = tool_call.function.name
+    args = json.loads(tool_call.function.arguments)
+    start = time.perf_counter()
+    result = await TOOL_REGISTRY[name][&quot;fn&quot;](**args)
+    duration_ms = (time.perf_counter() - start) * 1000
+
+    log.info(
+        &quot;tool_call&quot;,
+        tool=name,
+        duration_ms=round(duration_ms, 1),
+        status=result.get(&quot;status&quot;),
+        error_code=result.get(&quot;code&quot;),
+        # NE PAS logger les inputs complets (secrets potentiels)
+    )
+    return result</code></pre>
+<p><strong>Métriques à suivre :</strong></p>
+<ul>
+<li>Taux d'erreur par outil (cible &lt; 2%)</li>
+<li>Latence p95 par outil</li>
+<li>Top 5 outils les plus appelés (détecte les loops)</li>
+<li>Taux d'appels sans résultat utilisé (outil appelé, LLM ignore la réponse → symptôme de description floue)</li>
+</ul>
+<hr>
+<h2>Anti-patterns à éviter</h2>
+<table><thead><tr><th>Anti-pattern</th><th>Symptôme</th><th>Correction</th></tr></thead><tbody><tr><td>Outil fourre-tout</td><td>LLM appelle avec les mauvais params</td><td>Découpe en plusieurs outils spécialisés</td></tr><tr><td>Description vague (&quot;do stuff&quot;)</td><td>Appels au mauvais moment</td><td>Ajouter &quot;Utilise UNIQUEMENT quand...&quot;</td></tr><tr><td>Exception non catchée</td><td>Agent crash sans message utile</td><td><code>try/except</code> exhaustif, retour <code>{&quot;status&quot;:&quot;error&quot;}</code></td></tr><tr><td>Trop d'outils dans le prompt</td><td>Hallucination de tool names</td><td>Dynamic loading par tags/catégorie</td></tr><tr><td>Output non structuré (plain text)</td><td>LLM réinterprète mal</td><td>JSON standardisé avec <code>status</code> + <code>data</code>/<code>error</code></td></tr><tr><td>Outil avec effets de bord cachés</td><td>Actions non voulues</td><td>Documenter les effets de bord dans la description</td></tr><tr><td>Idempotence ignorée</td><td>Double send d'email, double débit</td><td>Idempotency key côté outil et API downstream</td></tr><tr><td>Tests absents sur les timeouts</td><td>Silent failure en prod</td><td>Mocker les timeouts, vérifier le retour</td></tr></tbody></table>
+</article>
+</main>
+<footer>Fait par <a href="https://github.com/vantaflow" target="_blank">@vantaflow</a> — MIT License</footer>
+<script>
+document.querySelectorAll('.copy-btn').forEach(b=>b.addEventListener('click',()=>{
+  navigator.clipboard.writeText(b.previousElementSibling.textContent).then(()=>{
+    b.textContent='Copié ✓';b.classList.add('ok');
+    setTimeout(()=>{b.textContent='Copier';b.classList.remove('ok')},1800);
+  });
+}));
+</script>
+</body>
+</html>

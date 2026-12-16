@@ -1,0 +1,51 @@
+atomVersion: 3
+id: composer-autoload-psr4.example-mapping
+title: Map production and test namespaces correctly
+type: example
+canonical: true
+layer: 1
+skill: composer/autoload-psr4
+context: Configuring autoloading for an application's src and tests directories.
+good: |
+  ```json version=2
+  {
+    "autoload": {
+      "psr-4": { "App\\": "src/" },
+      "files": ["src/helpers.php"]
+    },
+    "autoload-dev": {
+      "psr-4": { "Tests\\": "tests/" }
+    }
+  }
+  ```
+edge-cases:
+  - title: Legacy directory without namespace convention
+    when: Old code whose file layout does not follow PSR-4
+    code: |
+      ```json version=2
+      {
+        "autoload": {
+          "classmap": ["legacy/"]
+        }
+      }
+      ```
+wrong: |
+  ```json version=2
+  {
+    "autoload": {
+      "psr-4": { "App": "src" }
+    }
+  }
+  ```
+why: |
+  The good mapping ends the prefix with `App\\` and puts tests under `autoload-dev`
+  so they are excluded from a `--no-dev` production install; `helpers.php` loads via
+  `files`. The wrong mapping omits the trailing backslash on the prefix (and the
+  directory), which Composer treats as a malformed PSR-4 entry that can shadow
+  sibling namespaces.
+versions:
+  php: ">=7.4"
+tags: [composer, autoload, psr4, example, canonical]
+confidence: high
+human-reviewed: true
+compile-target: references/examples.md

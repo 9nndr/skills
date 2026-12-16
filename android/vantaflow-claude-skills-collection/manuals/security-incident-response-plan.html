@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>security-incident-response-plan — Manuel d'utilisation | Claude Skills Collection</title>
+<meta name="description" content="Plan de réponse aux incidents de sécurité — préparation, détection, containment, éradication, recovery et lessons learned.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0a0a0f;--bg-card:#12121a;--border:#1e1e30;--text:#e4e4ed;--text-muted:#8888a0;--text-dim:#555570;--accent:#7c5cfc;--accent-light:#9b7fff;--green:#34d399;--cyan:#22d3ee}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Inter',-apple-system,sans-serif;background:var(--bg);color:var(--text);line-height:1.7}
+a{color:var(--accent-light)}
+nav{position:sticky;top:0;z-index:50;padding:1rem 2rem;background:rgba(10,10,15,.85);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:1rem}
+.nav-brand{font-weight:800;color:var(--text);text-decoration:none}.nav-brand span{color:var(--accent-light)}
+.nav-links{display:flex;gap:1.5rem;list-style:none;flex-wrap:wrap}
+.nav-links a{color:var(--text-muted);text-decoration:none;font-size:.875rem;font-weight:500}.nav-links a:hover{color:var(--text)}
+main{max-width:880px;margin:0 auto;padding:2.5rem 1.5rem 5rem}
+.badge{display:inline-flex;align-items:center;gap:.4rem;font-size:.78rem;font-weight:600;padding:.25rem .7rem;border-radius:999px;border:1px solid var(--border);background:var(--bg-card);color:var(--text-muted)}
+h1.skill-title{font-size:2.2rem;font-weight:800;margin:.8rem 0 .4rem;font-family:'JetBrains Mono',monospace}
+.lead{color:var(--text-muted);font-size:1.05rem;margin-bottom:1.5rem}
+.panel{background:var(--bg-card);border:1px solid var(--border);border-radius:14px;padding:1.4rem 1.6rem;margin:1.2rem 0}
+.panel h2{font-size:1.05rem;margin-bottom:.8rem;color:var(--accent-light)}
+.triggers{display:flex;flex-wrap:wrap;gap:.5rem}
+.trigger{font-family:'JetBrains Mono',monospace;font-size:.78rem;padding:.3rem .65rem;border-radius:8px;background:rgba(124,92,252,.12);border:1px solid rgba(124,92,252,.3);color:var(--accent-light)}
+.invoke{font-family:'JetBrains Mono',monospace;background:#0d0d14;border:1px solid var(--border);border-radius:10px;padding:.8rem 1rem;color:var(--green);font-size:.9rem;overflow-x:auto}
+article.manual{margin-top:2.5rem}
+article.manual h1{font-size:1.7rem;margin:2rem 0 1rem;padding-bottom:.5rem;border-bottom:1px solid var(--border)}
+article.manual h2{font-size:1.35rem;margin:2rem 0 .8rem;color:var(--accent-light)}
+article.manual h3{font-size:1.1rem;margin:1.5rem 0 .6rem}
+article.manual p{margin:.8rem 0;color:var(--text)}
+article.manual ul,article.manual ol{margin:.8rem 0 .8rem 1.5rem}
+article.manual li{margin:.3rem 0}
+article.manual code{font-family:'JetBrains Mono',monospace;font-size:.85em;background:rgba(124,92,252,.12);padding:.15em .4em;border-radius:5px;color:var(--accent-light)}
+article.manual pre{background:#0d0d14;border:1px solid var(--border);border-radius:12px;padding:1.1rem 1.3rem;overflow-x:auto;margin:1rem 0}
+article.manual pre code{background:none;padding:0;color:#c8c8d8;font-size:.83rem;line-height:1.6}
+article.manual table{width:100%;border-collapse:collapse;margin:1rem 0;font-size:.9rem}
+article.manual th,article.manual td{border:1px solid var(--border);padding:.5rem .8rem;text-align:left}
+article.manual th{background:var(--bg-card);color:var(--accent-light)}
+article.manual blockquote{border-left:3px solid var(--accent);padding:.4rem 1rem;margin:1rem 0;color:var(--text-muted);background:var(--bg-card);border-radius:0 10px 10px 0}
+article.manual hr{border:none;border-top:1px solid var(--border);margin:2rem 0}
+footer{border-top:1px solid var(--border);padding:2rem;text-align:center;color:var(--text-dim);font-size:.85rem}
+/* catalogue */
+.search{width:100%;padding:.9rem 1.2rem;border-radius:12px;border:1px solid var(--border);background:var(--bg-card);color:var(--text);font-size:1rem;margin:1.5rem 0;outline:none}
+.search:focus{border-color:var(--accent)}
+.cat-section{margin:2.2rem 0}
+.cat-title{font-size:1.2rem;font-weight:700;margin-bottom:1rem;display:flex;align-items:center;gap:.5rem}
+.cat-count{font-size:.78rem;color:var(--text-dim);font-weight:500}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:.8rem}
+.card{display:block;background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:1rem 1.1rem;text-decoration:none;transition:all .15s}
+.card:hover{border-color:var(--accent);transform:translateY(-2px)}
+.card .name{font-family:'JetBrains Mono',monospace;font-size:.88rem;font-weight:600;color:var(--text);margin-bottom:.3rem}
+.card .desc{font-size:.8rem;color:var(--text-muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.hidden{display:none}
+/* copy blocks */
+.cmd-block{position:relative;margin:.6rem 0}
+.cmd-block .invoke{padding-right:5.2rem;white-space:pre-wrap;word-break:break-all}
+.cmd-label{font-size:.72rem;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--text-dim);margin-bottom:.3rem}
+.copy-btn{position:absolute;top:.5rem;right:.5rem;background:var(--bg-card);border:1px solid var(--border);color:var(--text-muted);font-size:.72rem;font-weight:600;padding:.3rem .7rem;border-radius:7px;cursor:pointer;font-family:'Inter',sans-serif;transition:all .15s}
+.copy-btn:hover{border-color:var(--accent);color:var(--text)}
+.copy-btn.ok{border-color:var(--green);color:var(--green)}
+</style>
+</head>
+<body>
+<nav><a class="nav-brand" href="../index.html">Claude <span>Skills</span></a><ul class="nav-links"><li><a href="./index.html">Manuels</a></li><li><a href="./usecases.html">Cas d'usage</a></li><li><a href="../index.html">Accueil</a></li><li><a href="https://github.com/vantaflow/claude-skills-collection" target="_blank">GitHub</a></li></ul></nav>
+<main>
+<span class="badge">🔒 Sécurité</span>
+<h1 class="skill-title">security-incident-response-plan</h1>
+<p class="lead">Plan de réponse aux incidents de sécurité — préparation, détection, containment, éradication, recovery et lessons learned.</p>
+
+
+
+<div class="panel">
+<h2>⚡ Installation &amp; lancement en 1 commande</h2>
+<p style="color:var(--text-muted);font-size:.9rem;margin-bottom:.8rem">Copiez-collez dans votre terminal : le skill s'installe dans <code style="font-family:'JetBrains Mono',monospace;font-size:.82em">~/.claude/skills</code> et Claude Code se lance directement dessus.</p>
+<div class="cmd-label">macOS / Linux</div>
+<div class="cmd-block"><div class="invoke">curl -fsSL https://raw.githubusercontent.com/vantaflow/claude-skills-collection/main/install.sh | sh -s -- security-incident-response-plan --launch</div><button class="copy-btn">Copier</button></div>
+<div class="cmd-label" style="margin-top:.8rem">Windows (PowerShell)</div>
+<div class="cmd-block"><div class="invoke">iex &quot;&amp; { $(iwr -useb https://raw.githubusercontent.com/vantaflow/claude-skills-collection/main/install.ps1) } security-incident-response-plan -Launch&quot;</div><button class="copy-btn">Copier</button></div>
+</div>
+
+<div class="panel">
+<h2>🚀 Déjà installé ?</h2>
+<div class="cmd-block"><div class="invoke">claude &quot;/security-incident-response-plan&quot;</div><button class="copy-btn">Copier</button></div>
+<p style="margin-top:.8rem;color:var(--text-muted);font-size:.9rem">Ou tapez <code style="font-family:'JetBrains Mono',monospace;font-size:.82em">/security-incident-response-plan</code> dans une session Claude Code, ou décrivez simplement votre besoin — le skill se déclenche automatiquement via le <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/agent-skills/skill-router">skill-router</a>.</p>
+</div>
+
+<div class="panel"><h2>🔑 Déclencheurs automatiques</h2><p style="color:var(--text-muted);font-size:.9rem;margin-bottom:.8rem">Le skill s'active automatiquement quand votre demande contient :</p><div class="triggers"><span class="trigger">incident response</span><span class="trigger">plan de réponse</span><span class="trigger">breach</span><span class="trigger">compromission</span><span class="trigger">réponse à incident</span><span class="trigger">CSIRT</span><span class="trigger">incident response plan</span><span class="trigger">we got breached</span><span class="trigger">containment and recovery</span></div></div>
+
+<div class="panel">
+<h2>📦 Installation manuelle</h2>
+<div class="cmd-block"><div class="invoke">git clone https://github.com/vantaflow/claude-skills-collection.git
+cp -r claude-skills-collection/skills/security-incident-response-plan ~/.claude/skills/</div><button class="copy-btn">Copier</button></div>
+<p style="margin-top:.8rem;color:var(--text-muted);font-size:.9rem">Payload du plugin : <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/skills/security-incident-response-plan" target="_blank">skills/security-incident-response-plan</a> · source éditable : <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/security-skills/incident-response-plan" target="_blank">security-skills/incident-response-plan</a></p>
+</div>
+
+<article class="manual">
+<h1 style="margin-top:2.5rem">📖 Manuel</h1>
+<h1>Plan de Réponse aux Incidents</h1>
+<h2>Matrice de sévérité (déclencher dès la détection)</h2>
+<table><thead><tr><th>Niveau</th><th>Critères</th><th>Délai de réponse</th><th>Escalade</th></tr></thead><tbody><tr><td>P1 — Critique</td><td>Ransomware actif, exfiltration en cours, infrastructure core compromise</td><td>&lt; 15 min</td><td>CSIRT complet + direction</td></tr><tr><td>P2 — Majeur</td><td>Accès non autorisé confirmé, backdoor détectée, compromission compte privilégié</td><td>&lt; 1 h</td><td>CSIRT + responsable sécurité</td></tr><tr><td>P3 — Modéré</td><td>Tentative d'intrusion détectée, malware isolé sur poste</td><td>&lt; 4 h</td><td>Analyste sécurité</td></tr><tr><td>P4 — Mineur</td><td>Anomalie de log, faux positif probable</td><td>&lt; 24 h</td><td>Surveillance renforcée</td></tr></tbody></table>
+<hr>
+<h2>Workflow — 6 phases PICERL</h2>
+<h3>1. Préparation (avant tout incident)</h3>
+<p><strong>Équipe CSIRT minimale :</strong></p>
+<ul>
+<li>Incident Manager — coordonne et décide</li>
+<li>Analyste forensique — collecte preuves, analyse technique</li>
+<li>Responsable communication — messages internes/externes</li>
+<li>Référent juridique/conformité — obligations légales, RGPD</li>
+</ul>
+<p><strong>Kit forensique prêt à l'emploi :</strong></p>
+<pre><code class="lang-bash"># Image disque à chaud (Linux)
+dd if=/dev/sda bs=4M conv=sync,noerror | gzip &gt; /secure/evidence/$(hostname)_$(date +%Y%m%d_%H%M%S).img.gz
+
+# Capture mémoire RAM (Linux — LiME)
+sudo insmod lime.ko &quot;path=/secure/evidence/ram_$(date +%Y%m%d_%H%M%S).lime format=lime&quot;
+
+# Export logs Windows Event Log
+wevtutil epl Security C:\Evidence\Security_%DATE%.evtx
+wevtutil epl System   C:\Evidence\System_%DATE%.evtx
+wevtutil epl Application C:\Evidence\App_%DATE%.evtx</code></pre>
+<p><strong>Contacts d'urgence (à maintenir à jour) :</strong></p>
+<pre><code>CSIRT interne : [email] + [téléphone astreinte]
+ANSSI / CERT national : cert@ssi.gouv.fr / +33 1 71 75 84 68
+Assureur cyber : [référence police + n° sinistres]
+Prestataire forensique externe : [NDA signé en place]
+Autorité de contrôle RGPD (CNIL FR) : notifications@cnil.fr</code></pre>
+<hr>
+<h3>2. Identification &amp; Analyse</h3>
+<p><strong>Sources de détection à corréler :</strong></p>
+<ul>
+<li>SIEM (règles Sigma corrélées), EDR/XDR, IDS/IPS</li>
+<li>Threat intelligence feeds (MISP, OpenCTI, VirusTotal)</li>
+<li>Signalement utilisateur, honeypots, canary tokens</li>
+</ul>
+<p><strong>Triage initial — questions clés :</strong></p>
+<pre><code>1. Quel est le vecteur d'entrée probable ? (phishing, CVE exploitée, credential stuffing)
+2. Quels systèmes/données sont dans le périmètre impacté ?
+3. L'attaquant a-t-il encore accès actif ?
+4. Y a-t-il exfiltration de données (PII, secrets, données métier) ?
+5. L'incident est-il encore en cours ou contenu ?</code></pre>
+<p><strong>Préserver les preuves AVANT toute action corrective :</strong></p>
+<pre><code class="lang-bash"># Capture réseau en cours (tcpdump)
+tcpdump -i eth0 -w /secure/evidence/capture_$(date +%Y%m%d_%H%M%S).pcap
+
+# Snapshot VM avant isolation (AWS)
+aws ec2 create-snapshot --volume-id vol-XXXXXX --description &quot;IR-$(date +%Y%m%d)-pre-containment&quot;
+
+# Export logs CloudTrail (AWS) sur période suspecte
+aws cloudtrail lookup-events \
+  --start-time 2026-06-01T00:00:00Z \
+  --end-time 2026-06-24T23:59:59Z \
+  --output json &gt; /secure/evidence/cloudtrail_export.json</code></pre>
+<hr>
+<h3>3. Containment</h3>
+<p><strong>Containment réseau immédiat :</strong></p>
+<pre><code class="lang-bash"># Isoler un hôte Linux du réseau (firewall local)
+iptables -I INPUT  1 -j DROP
+iptables -I OUTPUT 1 -j DROP
+iptables -I INPUT  2 -s &lt;IP_CSIRT&gt; -j ACCEPT   # Garder accès forensique
+
+# Bloquer une IP suspecte sur pfSense/iptables
+iptables -A INPUT  -s &lt;IP_ATTAQUANT&gt; -j DROP
+iptables -A OUTPUT -d &lt;IP_ATTAQUANT&gt; -j DROP
+
+# Révoquer une session active (Entra ID / Azure AD)
+az ad user revoke-signin-sessions --id user@domain.com
+
+# Désactiver un compte AD compromis
+Disable-ADAccount -Identity &quot;compromised_user&quot;
+Set-ADUser -Identity &quot;compromised_user&quot; -PasswordNeverExpires $false</code></pre>
+<p><strong>Critère de décision — isolement total vs partiel :</strong></p>
+<ul>
+<li>Isolement total (coupure réseau) → attaque active, ransomware en propagation</li>
+<li>Isolement partiel (VLAN de quarantaine) → investigation en cours, impact métier fort</li>
+</ul>
+<hr>
+<h3>4. Éradication</h3>
+<p><strong>Checklist éradication :</strong></p>
+<pre><code>[ ] Tous les malwares/outils attaquant supprimés et vérifiés (hash VirusTotal)
+[ ] Backdoors fermées : ports inattendus fermés, tâches planifiées suspectes supprimées
+[ ] Credentials compromis révoqués : mots de passe, tokens, clés API, certificats
+[ ] CVE exploitée patchée sur TOUS les systèmes du parc (pas seulement le compromis)
+[ ] Règles de détection SIEM mises à jour pour détecter les IOC de cet incident
+[ ] Scan complet post-éradication (Nessus, OpenVAS) avant réintégration</code></pre>
+<pre><code class="lang-bash"># Rechercher des tâches planifiées suspectes (Linux)
+crontab -l -u root
+ls -la /etc/cron* /var/spool/cron/
+
+# Rechercher des services persistants inhabituels (Windows)
+Get-ScheduledTask | Where-Object { $_.TaskPath -notlike &quot;\Microsoft\*&quot; } | Select-Object TaskName, TaskPath, State
+
+# Chercher des clés de registre Run suspectes
+Get-ItemProperty &quot;HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Run&quot;
+Get-ItemProperty &quot;HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Run&quot;</code></pre>
+<hr>
+<h3>5. Recovery</h3>
+<p><strong>Restauration contrôlée :</strong></p>
+<pre><code class="lang-bash"># Vérifier l'intégrité du backup avant restauration
+sha256sum backup_2026-06-20.tar.gz  # Comparer avec le hash stocké offline
+
+# Restaurer depuis snapshot validé (AWS)
+aws ec2 create-volume --snapshot-id snap-XXXXXX --availability-zone eu-west-1a
+
+# Monitoring renforcé post-restauration (Wazuh/OSSEC)
+# Augmenter la fréquence des scans pendant 30 jours</code></pre>
+<p><strong>Critères de retour en production :</strong></p>
+<ul>
+<li>Scan de vulnérabilités validé (0 critique, 0 haute non mitigée)</li>
+<li>Logs centralisés et règles de détection actives</li>
+<li>Confirmation métier du fonctionnement nominal</li>
+<li>Revue de sécurité signée par l'Incident Manager</li>
+</ul>
+<hr>
+<h3>6. Lessons Learned (post-mortem J+5 max)</h3>
+<p><strong>Template timeline post-mortem :</strong></p>
+<pre><code>Date/Heure | Action | Acteur | Résultat
+-----------|--------|--------|--------
+J0 08:42   | Alerte SIEM déclenchée | Système | IOC détecté
+J0 09:00   | Analyse triage initial | Analyste | Confirmation P2
+...</code></pre>
+<p><strong>Questions structurantes :</strong></p>
+<ul>
+<li>Comment l'attaquant est-il entré ? (vecteur initial)</li>
+<li>Qu'est-ce qui a permis la détection ? Aurait-on pu détecter plus tôt ?</li>
+<li>Quels contrôles ont fonctionné / ont failli ?</li>
+<li>Quelles actions correctives avec responsable + deadline ?</li>
+</ul>
+<hr>
+<h2>Obligations légales de notification</h2>
+<table><thead><tr><th>Réglementation</th><th>Délai</th><th>Destinataire</th></tr></thead><tbody><tr><td>RGPD (données personnelles)</td><td>72 h</td><td>CNIL (FR) / autorité nationale</td></tr><tr><td>NIS2 (infrastructure critique)</td><td>24 h (early warning) + 72 h</td><td>ANSSI / autorité nationale</td></tr><tr><td>DORA (finance UE)</td><td>4 h (P1)</td><td>Autorité compétente (ACPR, AMF)</td></tr><tr><td>Secteur santé (HDS)</td><td>Immédiat</td><td>ANS + CNIL</td></tr></tbody></table>
+<hr>
+<h2>Anti-patterns / Pièges</h2>
+<ul>
+<li><strong>Ne pas restaurer avant de forensiquer</strong> — toujours snapshotter avant toute action corrective, sinon les preuves disparaissent.</li>
+<li><strong>Containment précipité sans capture mémoire</strong> — un processus malveillant en RAM tue les IOC dès l'extinction.</li>
+<li><strong>Patcher uniquement le système compromis</strong> — si une CVE est exploitée, tout le parc est vulnérable.</li>
+<li><strong>Communication non contrôlée</strong> — un employé qui tweete l'incident avant la communication officielle aggrave la crise.</li>
+<li><strong>Ne pas changer TOUS les secrets</strong> — après compromission d'un compte, auditer et révoquer tous les secrets qu'il avait accès (clés SSH, tokens CI/CD, vaults).</li>
+<li><strong>Réutiliser les mêmes playbooks sans les mettre à jour</strong> — chaque incident apporte des IOC et des techniques nouvelles à intégrer.</li>
+<li><strong>Oublier les systèmes legacy hors supervision SIEM</strong> — les angles morts sont les premiers exploités.</li>
+</ul>
+</article>
+</main>
+<footer>Fait par <a href="https://github.com/vantaflow" target="_blank">@vantaflow</a> — MIT License</footer>
+<script>
+document.querySelectorAll('.copy-btn').forEach(b=>b.addEventListener('click',()=>{
+  navigator.clipboard.writeText(b.previousElementSibling.textContent).then(()=>{
+    b.textContent='Copié ✓';b.classList.add('ok');
+    setTimeout(()=>{b.textContent='Copier';b.classList.remove('ok')},1800);
+  });
+}));
+</script>
+</body>
+</html>

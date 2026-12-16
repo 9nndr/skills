@@ -1,0 +1,140 @@
+"use strict";
+
+const test = require("node:test");
+const assert = require("node:assert");
+const path = require("path");
+const fs = require("fs");
+const os = require("os");
+const { spawnSync } = require("child_process");
+const { extract } = require("../skills/unslop-anything/scripts/record.js");
+
+const recordPath = path.join(__dirname, "..", "skills", "unslop-anything", "scripts", "record.js");
+const cliPath = path.join(__dirname, "..", "cli", "install.js");
+const values = (src, file) => extract(src, file).map((i) => `${i.kind} ${i.value}`).sort();
+
+function withProject(files, fn) {
+  const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "unslop-record-")));
+  try {
+    for (const [rel, text] of Object.entries(files)) {
+      fs.mkdirSync(path.dirname(path.join(root, rel)), { recursive: true });
+      fs.writeFileSync(path.join(root, rel), text);
+    }
+    return fn(root);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+}
+
+const run = (root, args, script = recordPath) => spawnSync(process.execPath, [script, ...args], { cwd: root, encoding: "utf8" });
+
+test("record reads links, fields, handlers, test ids, ids and routes in web markup and components", () => {
+  assert.deepStrictEqual(
+    values('<button onclick="toggle()">x</button>\n<a href="/x" data-testid="nav-x" @click.prevent="go(1)">y</a>\n<input name="email" id="e">\n', "a.html"),
+    ["field email", "handler @click.prevent go", "handler onclick toggle", "id e", "link /x", "testid nav-x"],
+  );
+  assert.deepStrictEqual(
+    values('<Button onClick={() => save(id)} testID="save">Save</Button>\n<Route path="/orders" element={<Orders />} />\nrouter.push("/home");\n<input {...register("city")} />\n', "a.tsx"),
+    ["field city", "handler onClick save", "link /home", "route /orders", "testid save"],
+  );
+  assert.deepStrictEqual(values("<button (click)=\"palette.toggle()\" [routerLink]=\"'/docs'\">x</button>\n", "a.component.html"), ["handler (click) palette.toggle"]);
+});
+
+test("record reads router calls without picking up ordinary push and replace calls (issue #1279)", () => {
+  const source = [
+    'name.replace("-", "_");',
+    'text.replace("a", "b");',
+    'list.push("featured");',
+    'router.push("/home");',
+    'router.replace("/login");',
+    'navigate("/orders");',
+    'this.router.navigateByUrl("/x");',
+    'this.router.navigate(["/y"]);',
+    'navigation.navigate("Profile");',
+    'history.push("/settings");',
+    'Router.push("/a");',
+    'router?.push("/b");',
+  ].join("\n");
+  assert.deepStrictEqual(values(source, "a.tsx"), [
+    "link /a", "link /b", "link /home", "link /login", "link /orders", "link /settings", "link /x", "link /y", "link Profile",
+  ]);
+});
+
+test("record reads native handlers, test tags and routes", () => {
+  assert.deepStrictEqual(values('Button(action: save) { Text("Save") }\n.accessibilityIdentifier("saveButton")\n.onTapGesture { viewModel.open() }\n', "a.swift"), ["handler action save", "handler onTapGesture viewModel.open", "testid saveButton"]);
+  assert.deepStrictEqual(values('ElevatedButton(onPressed: _submit, key: Key("submit"), child: Text("Go"))\nGoRoute(path: "/home")\n', "a.dart"), ["handler onPressed _submit", "route /home", "testid submit"]);
+  assert.deepStrictEqual(values('composable("orders") { }\nButton(onClick = { viewModel.pay() }, modifier = Modifier.testTag("pay"))\n', "a.kt"), ["handler onClick viewModel.pay", "route orders", "testid pay"]);
+});
+
+test("record skips comments and interpolated values", () => {
+  assert.deepStrictEqual(values('// <a href="/old">x</a>\n<a href={`/u/${id}`}>u</a>\n', "a.tsx"), []);
+});
+
+test("record --check passes when the wiring is kept, even moved to another file, and fails when it is gone", () => {
+  const page = '<a href="/orders" data-testid="orders-link">Orders</a>\n<button onClick={() => refresh()}>Refresh</button>\n';
+  withProject({ "src/Home.tsx": page }, (root) => {
+    const recorded = run(root, ["src"]);
+    assert.strictEqual(recorded.status, 0, recorded.stderr);
+    assert.match(recorded.stdout, /Wiring recorded: 1 links, 0 fields, 1 handlers, 1 test ids/);
+    assert.ok(fs.existsSync(path.join(root, ".unslop-anything", "wiring.json")));
+
+    fs.writeFileSync(path.join(root, "src", "Home.tsx"), '<a href="/orders" data-testid="orders-link">Your orders</a>\n');
+    fs.writeFileSync(path.join(root, "src", "Toolbar.tsx"), '<button onClick={refresh}>Refresh</button>\n');
+    const kept = run(root, ["--check"]);
+    assert.strictEqual(kept.status, 0, kept.stdout);
+    assert.match(kept.stdout, /Wiring kept: 1\/1 links/);
+
+    fs.writeFileSync(path.join(root, "src", "Toolbar.tsx"), "<p>Refresh</p>\n");
+    const lost = run(root, ["--check"]);
+    assert.strictEqual(lost.status, 2);
+    assert.match(lost.stdout, /handler\s+onClick refresh\s+was at src\/Home\.tsx:2/);
+    assert.match(lost.stdout, /Ask first/);
+
+    const json = JSON.parse(run(root, ["--check", "--json"]).stdout);
+    assert.deepStrictEqual(json.missing.map((m) => `${m.kind} ${m.value}`), ["handler onClick refresh"]);
+  });
+});
+
+test("record --check counts a deleted file and a duplicate that lost one copy", () => {
+  withProject({ "a.html": '<a href="/x">1</a>\n<a href="/x">2</a>\n', "b.html": "<p>b</p>\n" }, (root) => {
+    assert.strictEqual(run(root, []).status, 0);
+    fs.writeFileSync(path.join(root, "a.html"), '<a href="/x">1</a>\n');
+    fs.rmSync(path.join(root, "b.html"));
+    const lost = run(root, ["--check"]);
+    assert.strictEqual(lost.status, 2);
+    assert.match(lost.stdout, /link\s+\/x \(1 of 2\)/);
+    assert.match(lost.stdout, /file\s+b\.html/);
+  });
+});
+
+test("record --check without a record, an unknown option, and a missing target are errors", () => {
+  withProject({ "a.html": "<p>a</p>\n" }, (root) => {
+    const none = run(root, ["--check"]);
+    assert.strictEqual(none.status, 1);
+    assert.match(none.stderr, /No wiring record/);
+    assert.strictEqual(run(root, ["--nope"]).status, 1);
+    assert.strictEqual(run(root, ["missing-folder"]).status, 1);
+    assert.strictEqual(run(root, ["--file"]).status, 1);
+  });
+});
+
+test("record --check reports invalid JSON without replacing it (issue #1278)", () => {
+  const file = ".unslop-anything/wiring.json";
+  const invalid = '{"version": 1, "items": [';
+  withProject({ [file]: invalid }, (root) => {
+    const result = run(root, ["--check"]);
+    assert.strictEqual(result.status, 1);
+    assert.strictEqual(result.stdout, "");
+    assert.match(result.stderr, /wiring\.json is not valid JSON/);
+    assert.match(result.stderr, /Fix it or restore it/);
+    assert.strictEqual(fs.readFileSync(path.join(root, file), "utf8"), invalid);
+  });
+});
+
+test("record runs from the CLI and honours --file", () => {
+  withProject({ "a.html": '<a href="/x">x</a>\n' }, (root) => {
+    const out = run(root, ["record", "--file", "w.json", "."], cliPath);
+    assert.strictEqual(out.status, 0, out.stderr);
+    assert.ok(fs.existsSync(path.join(root, "w.json")));
+    assert.strictEqual(run(root, ["record", "--check", "--file", "w.json"], cliPath).status, 0);
+  });
+});

@@ -1,0 +1,424 @@
+{
+  "schema_version": "eda-skill-registry/v1",
+  "skills": [
+    {
+      "name": "comprehensive-data-analysis",
+      "description": "Main orchestrator harness for end-to-end exploratory data analysis of tabular datasets with framework-grounded reporting.",
+      "kind": "orchestrator",
+      "path": "skills/main.md",
+      "role": "Coordinate intake, routing, sub-agent execution, synthesis, quality gates, and artifact emission.",
+      "inputs_schema": {
+        "type": "object",
+        "required": [
+          "dataset"
+        ],
+        "properties": {
+          "dataset": {
+            "description": "Tabular dataset (DataFrame path, inline rows, or uploaded CSV/XLSX)."
+          },
+          "name": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          },
+          "focus": {
+            "type": "string",
+            "description": "Optional user focus (e.g., outliers, missingness)."
+          }
+        }
+      },
+      "outputs_schema": {
+        "$ref": "https://agent-skills/eda-report-artifact/v1"
+      },
+      "depends_on": [
+        "eda-router",
+        "sub-descriptive-statistics",
+        "sub-missing-data-diagnostics",
+        "sub-outlier-detection",
+        "sub-relationship-discovery",
+        "sub-visualization-selector",
+        "sub-data-quality-flagging",
+        "sub-report-synthesis"
+      ],
+      "quality_gates": [
+        {
+          "description": "Every data-quality flag has id, severity, message.",
+          "mandatory": true
+        },
+        {
+          "description": "At least one named, citable framework is referenced.",
+          "mandatory": true
+        },
+        {
+          "description": "Artifact passes schema + semantic validation (eda-report-artifact/v1).",
+          "mandatory": true
+        },
+        {
+          "description": "No silent assumptions; unknowns and limitations surfaced.",
+          "mandatory": true
+        },
+        {
+          "description": "Devil's-advocate review of top findings before output.",
+          "mandatory": false
+        }
+      ]
+    },
+    {
+      "name": "eda-router",
+      "description": "Chain-of-thought router that classifies the dataset shape and selects which sub-agents to activate and in what order.",
+      "kind": "router",
+      "path": "skills/router.md",
+      "role": "Infer dataset structure, detect focus intent, and emit an execution plan mapping sub-agents to deterministic tool handlers.",
+      "inputs_schema": {
+        "type": "object",
+        "required": [
+          "dataset"
+        ],
+        "properties": {
+          "dataset": {
+            "type": "object"
+          },
+          "focus": {
+            "type": "string"
+          },
+          "flags": {
+            "type": "object"
+          }
+        }
+      },
+      "outputs_schema": {
+        "type": "object",
+        "required": [
+          "plan"
+        ],
+        "properties": {
+          "plan": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "column_profiles": {
+            "type": "object"
+          },
+          "reasoning": {
+            "type": "string"
+          }
+        }
+      },
+      "depends_on": [],
+      "quality_gates": [
+        {
+          "description": "Router names the framework/rationale behind each activation decision.",
+          "mandatory": true
+        },
+        {
+          "description": "Plan respects sub-agent dependencies from the registry.",
+          "mandatory": true
+        }
+      ]
+    },
+    {
+      "name": "sub-descriptive-statistics",
+      "description": "Compute full descriptive statistics (central tendency, dispersion, shape) per column and infer refined semantic column kinds.",
+      "kind": "sub-agent",
+      "path": "skills/sub-descriptive-statistics.md",
+      "role": "Run the deterministic statistical engine and return per-column profiles and statistics.",
+      "inputs_schema": {
+        "type": "object",
+        "required": [
+          "dataset"
+        ],
+        "properties": {
+          "dataset": {
+            "type": "object"
+          }
+        }
+      },
+      "outputs_schema": {
+        "type": "object",
+        "required": [
+          "summary",
+          "columns"
+        ],
+        "properties": {
+          "summary": {
+            "type": "object"
+          },
+          "columns": {
+            "type": "object"
+          }
+        }
+      },
+      "depends_on": [],
+      "quality_gates": [
+        {
+          "description": "Every numeric column reports mean, median, std, IQR, skewness, kurtosis (or a note when not computable).",
+          "mandatory": true
+        }
+      ]
+    },
+    {
+      "name": "sub-missing-data-diagnostics",
+      "description": "Detect and characterize missing-data patterns (MCAR/MAR/MNAR) per Rubin, including Little's MCAR test and co-missingness.",
+      "kind": "sub-agent",
+      "path": "skills/sub-missing-data-diagnostics.md",
+      "role": "Run missing-data diagnostics and classify each column's missingness mechanism.",
+      "inputs_schema": {
+        "type": "object",
+        "required": [
+          "dataset"
+        ],
+        "properties": {
+          "dataset": {
+            "type": "object"
+          }
+        }
+      },
+      "outputs_schema": {
+        "type": "object",
+        "properties": {
+          "summary": {
+            "type": "object"
+          },
+          "little_mcar_test": {
+            "type": "object"
+          },
+          "mechanism_classification": {
+            "type": "object"
+          }
+        }
+      },
+      "depends_on": [
+        "sub-descriptive-statistics"
+      ],
+      "quality_gates": [
+        {
+          "description": "MNAR is never confirmed from data; flagged as non-excludable caveat requiring domain knowledge.",
+          "mandatory": true
+        }
+      ]
+    },
+    {
+      "name": "sub-outlier-detection",
+      "description": "Identify outliers using IQR (Tukey), modified Z-score (MAD), Z-score, and Isolation Forest, reconciled per column.",
+      "kind": "sub-agent",
+      "path": "skills/sub-outlier-detection.md",
+      "role": "Run multi-method outlier detection and report per-column agreement.",
+      "inputs_schema": {
+        "type": "object",
+        "required": [
+          "dataset"
+        ],
+        "properties": {
+          "dataset": {
+            "type": "object"
+          }
+        }
+      },
+      "outputs_schema": {
+        "type": "object",
+        "properties": {
+          "per_column": {
+            "type": "object"
+          },
+          "isolation_forest": {
+            "type": "object"
+          }
+        }
+      },
+      "depends_on": [
+        "sub-descriptive-statistics"
+      ],
+      "quality_gates": [
+        {
+          "description": "Isolation Forest is feature-flagged and degrades gracefully when disabled or with too few numeric columns.",
+          "mandatory": true
+        }
+      ]
+    },
+    {
+      "name": "sub-relationship-discovery",
+      "description": "Run correlation and association tests (Pearson, Spearman, Cramer's V, ANOVA, point-biserial) with effect sizes and significance.",
+      "kind": "sub-agent",
+      "path": "skills/sub-relationship-discovery.md",
+      "role": "Select the correct test per variable-pair kind and rank relationships by effect size.",
+      "inputs_schema": {
+        "type": "object",
+        "required": [
+          "dataset"
+        ],
+        "properties": {
+          "dataset": {
+            "type": "object"
+          }
+        }
+      },
+      "outputs_schema": {
+        "type": "object",
+        "properties": {
+          "strongest_relationships": {
+            "type": "array"
+          },
+          "multicollinearity_flags": {
+            "type": "array"
+          }
+        }
+      },
+      "depends_on": [
+        "sub-descriptive-statistics"
+      ],
+      "quality_gates": [
+        {
+          "description": "Each reported relationship includes effect size, significance, and strength band.",
+          "mandatory": true
+        },
+        {
+          "description": "Test selection follows the kind-based decision table (numeric-numeric -> Pearson, etc.).",
+          "mandatory": true
+        }
+      ]
+    },
+    {
+      "name": "sub-visualization-selector",
+      "description": "Auto-select appropriate chart types per variable kind and relationship (Tukey/Grammar of Graphics) and optionally render publication-quality figures.",
+      "kind": "sub-agent",
+      "path": "skills/sub-visualization-selector.md",
+      "role": "Produce a chart catalog and render PNGs when enabled.",
+      "inputs_schema": {
+        "type": "object",
+        "required": [
+          "dataset"
+        ],
+        "properties": {
+          "dataset": {
+            "type": "object"
+          },
+          "relationships": {
+            "type": "object"
+          }
+        }
+      },
+      "outputs_schema": {
+        "type": "object",
+        "properties": {
+          "univariate": {
+            "type": "object"
+          },
+          "bivariate": {
+            "type": "object"
+          },
+          "multivariate": {
+            "type": "object"
+          }
+        }
+      },
+      "depends_on": [
+        "sub-descriptive-statistics",
+        "sub-relationship-discovery"
+      ],
+      "quality_gates": [
+        {
+          "description": "Every chart choice carries a rationale citing the chart-selection rules.",
+          "mandatory": true
+        }
+      ]
+    },
+    {
+      "name": "sub-data-quality-flagging",
+      "description": "Flag data-quality issues: duplicates, missingness, constant/high-cardinality columns, identifier leakage, class imbalance, multicollinearity.",
+      "kind": "sub-agent",
+      "path": "skills/sub-data-quality-flagging.md",
+      "role": "Convert deterministic outputs into prioritized info/warning/critical flags.",
+      "inputs_schema": {
+        "type": "object",
+        "required": [
+          "dataset"
+        ],
+        "properties": {
+          "dataset": {
+            "type": "object"
+          },
+          "descriptive": {
+            "type": "object"
+          },
+          "missing": {
+            "type": "object"
+          },
+          "relationships": {
+            "type": "object"
+          }
+        }
+      },
+      "outputs_schema": {
+        "type": "array",
+        "items": {
+          "type": "object"
+        }
+      },
+      "depends_on": [
+        "sub-descriptive-statistics",
+        "sub-missing-data-diagnostics",
+        "sub-relationship-discovery"
+      ],
+      "quality_gates": [
+        {
+          "description": "Every flag has id, severity, message, and affected columns.",
+          "mandatory": true
+        }
+      ]
+    },
+    {
+      "name": "sub-report-synthesis",
+      "description": "Assemble the structured EDA report: executive summary, key findings, modeling suggestions, frameworks cited, and the machine-readable artifact.",
+      "kind": "sub-agent",
+      "path": "skills/sub-report-synthesis.md",
+      "role": "Synthesize deterministic outputs into the final report and validate the artifact.",
+      "inputs_schema": {
+        "type": "object",
+        "properties": {
+          "descriptive": {
+            "type": "object"
+          },
+          "missing": {
+            "type": "object"
+          },
+          "outliers": {
+            "type": "object"
+          },
+          "relationships": {
+            "type": "object"
+          },
+          "visualization": {
+            "type": "object"
+          },
+          "flags": {
+            "type": "array"
+          }
+        }
+      },
+      "outputs_schema": {
+        "$ref": "https://agent-skills/eda-report-artifact/v1"
+      },
+      "depends_on": [
+        "sub-descriptive-statistics",
+        "sub-missing-data-diagnostics",
+        "sub-outlier-detection",
+        "sub-relationship-discovery",
+        "sub-visualization-selector",
+        "sub-data-quality-flagging"
+      ],
+      "quality_gates": [
+        {
+          "description": "Artifact passes schema + semantic validation before delivery.",
+          "mandatory": true
+        },
+        {
+          "description": "Every modeling suggestion has a rationale and priority.",
+          "mandatory": true
+        }
+      ]
+    }
+  ]
+}

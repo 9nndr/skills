@@ -1,0 +1,100 @@
+# TEMPLATE: copy this workflow into a target project and adapt all paths before use.
+# This file is intentionally not the CI workflow for this repository.
+# The runnable workflow for this repository lives in .github/workflows/demo-project-ci.yml.
+
+name: Safe CI — Agent Guardrails
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Restore
+        # ADAPT REQUIRED: replace <YOUR_SOLUTION> with your solution or project path, for example:
+        # dotnet restore MyProject.sln /p:NuGetAuditMode=all /p:NuGetAuditLevel=low
+        # (bare `dotnet restore` fails in multi-project repos — there is nothing to default to)
+        # GUARDRAIL: vulnerable/deprecated NuGet packages (incl. transitive) produce
+        # NU1901-NU1904 warnings (low..critical), and the build below treats warnings as errors.
+        # See docs/solutions/nuget-audit-as-error.md
+        run: dotnet restore <YOUR_SOLUTION> /p:NuGetAuditMode=all /p:NuGetAuditLevel=low
+
+      # GUARDRAIL: The build must pass with no warnings
+      - name: Build
+        # ADAPT REQUIRED: replace <YOUR_SOLUTION> with your solution or project path, for example:
+        # dotnet build MyProject.sln --no-restore --configuration Release /p:TreatWarningsAsErrors=true
+        run: dotnet build <YOUR_SOLUTION> --no-restore --configuration Release /p:TreatWarningsAsErrors=true
+
+  tests:
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '10.0.x'
+
+      # GUARDRAIL: dotnet test is dangerous — we use dotnet run --project
+      # GUARDRAIL: Verify that the tests actually ran (not 0 ran)
+      # The script automatically discovers test projects in tests/ and src/
+      # and verifies that tests actually ran. Single source of test-running logic.
+      # Adapt TEST_DIRS in ci/scripts/run-and-verify-tests.sh to your project structure.
+      - name: Run Tests + Verify
+        run: |
+          chmod +x ci/scripts/run-and-verify-tests.sh
+          ci/scripts/run-and-verify-tests.sh
+
+  load-tests:
+    runs-on: ubuntu-latest
+    needs: build
+    if: github.event_name == 'pull_request'
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '10.0.x'
+
+      # GUARDRAIL: NBomber on PRs — verify there is no degradation
+      # ADAPT REQUIRED: replace tests/LoadTests/LoadTests.csproj with your load-test project.
+      # Or remove this job if the target project has no load tests yet.
+      - name: Run Load Tests
+        run: dotnet run --project tests/LoadTests/LoadTests.csproj --configuration Release
+
+  snapshot-check:
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '10.0.x'
+
+      # GUARDRAIL: The OpenAPI snapshot must not drift
+      # ADAPT REQUIRED: replace the project path, filter and snapshots directory.
+      # Or remove this job if the target project has no OpenAPI snapshot yet.
+      # NOTE: filter syntax is runner-specific — TUnit/Microsoft Testing Platform
+      # takes a 4-segment tree path /Assembly/Namespace/Class/Test with `*` wildcards
+      # (no `--filter`/`--filter-class`; verified on TUnit 1.66.27 / MTP 2.4.0);
+      # VSTest runners via `dotnet test` use --filter "FullyQualifiedName~OpenApi".
+      # A filter matching no tests fails the run ("Zero tests ran") — keep it that way.
+      - name: Verify OpenAPI Snapshot
+        run: |
+          dotnet run --project tests/IntegrationTests/IntegrationTests.csproj -- --treenode-filter '/*/*/*OpenApi*/*'
+          git diff --exit-code tests/IntegrationTests/Snapshots/ || (echo "OpenAPI snapshot changed! Update it intentionally." && exit 1)

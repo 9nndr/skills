@@ -1,0 +1,19 @@
+atomVersion: 3
+id: redis.rule-eviction-policy
+title: Match the maxmemory-policy to the workload
+type: decision-rule
+layer: 2
+skill: databases/redis
+rule: |
+  For a pure cache, set `maxmemory` and `maxmemory-policy allkeys-lru` (or
+  `allkeys-lfu`); for a store mixing cache and durable keys, use `volatile-lru`
+  so only keys with a TTL are eligible for eviction.
+why: |
+  The default `noeviction` returns errors on writes once memory is full; an
+  LRU/LFU policy keeps the cache serving under pressure without dropping keyless data.
+versions:
+  php: ">=7.4"
+tags: [redis, eviction, memory, cache, performance]
+confidence: high
+human-reviewed: true
+compile-target: references/core.md

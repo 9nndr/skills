@@ -1,0 +1,21 @@
+atomVersion: 3
+id: nonces.pitfall-verify-truthy
+title: Treating wp_verify_nonce as a simple boolean
+type: pitfall
+layer: 2
+skill: wordpress/nonces
+rule: |
+  Code that checks `if (wp_verify_nonce($n, $a))` treats the 1-versus-2 return
+  the same, losing the information that a nonce is in its second, about-to-expire
+  tick.
+why: |
+  wp_verify_nonce returns 1 for a fresh nonce, 2 for one in the last 12 hours of
+  its life, and false when invalid; both 1 and 2 are valid but callers sometimes
+  assume only true or false.
+remediation: |
+  Treat any non-false return as valid, and use the 2 result if you want to warn
+  the user or refresh the nonce proactively.
+tags: [wordpress, nonces, wp-verify-nonce, return-value]
+confidence: high
+human-reviewed: true
+compile-target: references/pitfalls.md

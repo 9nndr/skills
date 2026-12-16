@@ -1,0 +1,68 @@
+# Default configuration of {{BINARY}}.
+# Every key can be overridden with an environment variable {{PREFIX}}_<KEY>
+# (dots replaced by underscores): log.level → {{PREFIX}}_LOG_LEVEL.
+# Keep defaults here safe for local development; production values come from the environment.
+
+log:
+  level: info        # trace, debug, info, warn, error
+  format: text       # text (local), json (servers / log collectors)
+{{#if http}}
+
+http:
+  addr: ":8080"
+  read_timeout: 10s
+  write_timeout: 30s
+  shutdown_timeout: 10s
+{{/if}}
+{{#if grpc}}
+
+grpc:
+  addr: ":9090"
+{{/if}}
+{{#if db}}
+
+db:
+  host: 127.0.0.1
+  port: 5432
+  name: {{BINARY}}
+  user: {{BINARY}}
+  password: ""
+  max_connections: 10
+  max_lifetime: 30m
+  ssl:
+    mode: disable    # disable, require, verify-ca, verify-full
+    root_ca: ""      # path to CA certificate (verify-ca, verify-full)
+    client_crt: ""   # path to client certificate (mutual TLS)
+    client_key: ""   # path to client key (mutual TLS)
+
+migrate:
+  dir: ./migrations
+  max_attempts: 10   # connection attempts before giving up
+  delay: 1s          # pause between attempts
+{{/if}}
+{{#if cache}}
+
+cache:
+  type: inmemory     # inmemory, redis
+  redis:
+    addr: 127.0.0.1:6379
+    password: ""
+    db: 0
+  inmemory:
+    default_expiration: 5m
+    cleanup_interval: 10m
+{{/if}}
+{{#if kafka}}
+
+kafka:
+  brokers: 127.0.0.1:9092   # comma-separated list
+  group_id: {{BINARY}}
+  topics: ""                # comma-separated list of topics to consume
+{{/if}}
+{{#if workercmd}}
+{{#unless kafka}}
+
+worker:
+  interval: 10s      # period of the worker loop
+{{/if}}
+{{/if}}

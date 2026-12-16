@@ -1,0 +1,202 @@
+# Dependency update policy.
+#
+# Fixture and eval-module updates are grouped into 1 PR per ecosystem on a
+# monthly schedule to bound maintenance load (plan requirement R9). Dependabot
+# PRs run only the deterministic CI layers (example validation, fixture
+# builds) per R14; agent-scenario breakage from a dependency bump is caught by
+# the nightly full-matrix run.
+#
+# The fixture entries use the glob "/evals/custom/fixtures/*" so fixtures added
+# later (U4) are picked up without config changes. Globs that currently match
+# no directory containing a manifest for the ecosystem are a no-op; GitHub
+# does not document this behavior explicitly, so check the Dependabot job
+# logs after adding a new fixture ecosystem.
+#
+# Every entry sets commit-message so Dependabot commits read "chore(deps): ...";
+# the "Validate commit messages" check in pr.yml rejects any commit without a
+# conventional-commit type, and Dependabot's own style detection is unreliable.
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "monthly"
+    commit-message:
+      prefix: "chore"
+      include: "scope"
+    cooldown:
+      default-days: 7
+
+  # Eval harness module plus the Go fixture.
+  - package-ecosystem: "gomod"
+    directories:
+      - "/evals/custom"
+      - "/evals/custom/fixtures/*"
+    schedule:
+      interval: "monthly"
+    commit-message:
+      prefix: "chore"
+      include: "scope"
+    labels:
+      - "dependencies"
+      - "fixtures"
+    groups:
+      fixtures:
+        patterns:
+          - "*"
+
+  # Node.js fixture today; the nextjs and browser fixtures when U4 lands. The
+  # examples/containers/* entry is the package set the JavaScript and
+  # TypeScript examples in skills/ are type-checked against.
+  - package-ecosystem: "npm"
+    directories:
+      - "/evals/custom/fixtures/*"
+      - "/evals/custom/examples/containers/*"
+    schedule:
+      interval: "monthly"
+    commit-message:
+      prefix: "chore"
+      include: "scope"
+    labels:
+      - "dependencies"
+      - "fixtures"
+    groups:
+      fixtures:
+        patterns:
+          - "*"
+
+  # The entries below activate when the matching U4 fixture directory lands.
+  - package-ecosystem: "pip"
+    directories:
+      - "/evals/custom/fixtures/*"
+    schedule:
+      interval: "monthly"
+    commit-message:
+      prefix: "chore"
+      include: "scope"
+    labels:
+      - "dependencies"
+      - "fixtures"
+    groups:
+      fixtures:
+        patterns:
+          - "*"
+    ignore:
+      # python-elasticsearch-service is the upgrade-scenario fixture: it
+      # deliberately pins an old OpenTelemetry release line whose
+      # elasticsearch instrumentation upstream retired, and upgrading past it
+      # is the task under eval. Bumping these pins is doing the scenario's
+      # job for the agent; change them only together with a review of the
+      # scenario's premise (see evals/custom/scenarios/verify_dependencies.go).
+      - dependency-name: "elasticsearch"
+      - dependency-name: "opentelemetry-*"
+
+  # The package set the Python examples in skills/ are type-checked against;
+  # a separate entry because the fixture entry above ignores opentelemetry-*.
+  - package-ecosystem: "pip"
+    directories:
+      - "/evals/custom/examples/containers/python"
+    schedule:
+      interval: "monthly"
+    commit-message:
+      prefix: "chore"
+      include: "scope"
+    labels:
+      - "dependencies"
+      - "fixtures"
+    groups:
+      python-examples:
+        patterns:
+          - "*"
+
+  # The examples/containers/java entry is the dependency set the Java
+  # examples in skills/ are compiled against.
+  - package-ecosystem: "maven"
+    directories:
+      - "/evals/custom/fixtures/*"
+      - "/evals/custom/examples/containers/java"
+    schedule:
+      interval: "monthly"
+    commit-message:
+      prefix: "chore"
+      include: "scope"
+    labels:
+      - "dependencies"
+      - "fixtures"
+    groups:
+      fixtures:
+        patterns:
+          - "*"
+
+  # The examples/containers/ruby entry is the gem set the Ruby examples in
+  # skills/ are checked against.
+  - package-ecosystem: "bundler"
+    directories:
+      - "/evals/custom/fixtures/*"
+      - "/evals/custom/examples/containers/ruby"
+    schedule:
+      interval: "monthly"
+    commit-message:
+      prefix: "chore"
+      include: "scope"
+    labels:
+      - "dependencies"
+      - "fixtures"
+    groups:
+      fixtures:
+        patterns:
+          - "*"
+
+  - package-ecosystem: "composer"
+    directories:
+      - "/evals/custom/fixtures/*"
+      - "/evals/custom/examples/containers/php"
+    schedule:
+      interval: "monthly"
+    commit-message:
+      prefix: "chore"
+      include: "scope"
+    labels:
+      - "dependencies"
+      - "fixtures"
+    groups:
+      fixtures:
+        patterns:
+          - "*"
+
+  # The examples/containers/csharp entry is the package set the C# examples
+  # in skills/ are compiled against.
+  - package-ecosystem: "nuget"
+    directories:
+      - "/evals/custom/fixtures/*"
+      - "/evals/custom/examples/containers/csharp"
+    schedule:
+      interval: "monthly"
+    commit-message:
+      prefix: "chore"
+      include: "scope"
+    labels:
+      - "dependencies"
+      - "fixtures"
+    groups:
+      fixtures:
+        patterns:
+          - "*"
+
+  # sbt supports version updates only (no security updates); see the GitHub
+  # changelog entry of 2026-05-26 announcing sbt support.
+  - package-ecosystem: "sbt"
+    directories:
+      - "/evals/custom/fixtures/*"
+    schedule:
+      interval: "monthly"
+    commit-message:
+      prefix: "chore"
+      include: "scope"
+    labels:
+      - "dependencies"
+      - "fixtures"
+    groups:
+      fixtures:
+        patterns:
+          - "*"

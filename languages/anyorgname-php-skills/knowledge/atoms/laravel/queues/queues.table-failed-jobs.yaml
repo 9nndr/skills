@@ -1,0 +1,19 @@
+atomVersion: 3
+id: laravel-queues.table-failed-jobs
+title: Jobs exhaust retries and land in failed_jobs
+type: decision-table-row
+layer: 1
+skill: laravel/queues
+engine-id: laravel-queues-engine
+condition: |
+  Jobs exhaust their tries and pile up in the failed_jobs table, and the team is
+  not notified or has no recovery path.
+action: |
+  Implement the job's `failed(Throwable $e)` hook to alert and compensate, then
+  triage with `queue:failed` and requeue fixed ones via `queue:retry`.
+verify: A forced failure records a row, fires the alert, and `queue:retry` reprocesses it successfully.
+rule: Handle exhausted jobs via the failed() hook plus queue:failed and queue:retry.
+tags: [queue, failed-jobs, retries, recovery]
+confidence: high
+human-reviewed: true
+compile-target: references/decision-engine.md

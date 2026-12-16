@@ -1,0 +1,22 @@
+atomVersion: 3
+id: eloquent-relationships.antipattern-fat-accessor-query
+title: Querying relationships inside an accessor
+type: anti-pattern
+layer: 1
+skill: laravel/eloquent-relationships
+rule: |
+  Do not run relationship queries inside a model accessor (e.g. a `getTotalAttribute`
+  that calls `$this->items()->sum(...)`).
+why: |
+  Every serialization or Blade render of the model fires the accessor's query,
+  reintroducing N+1 through the back door.
+remediation: |
+  Eager load with withSum()/withCount() or compute the value from an already-loaded
+  relation instead of querying inside the accessor.
+versions:
+  framework:
+    laravel: ">=10.0"
+tags: [eloquent, relationships, accessor, n+1, performance, anti-pattern]
+confidence: medium
+human-reviewed: true
+compile-target: references/anti-patterns.md

@@ -1,0 +1,17 @@
+atomVersion: 3
+id: devops-deployment-strategies.pitfall-opcache-not-cleared
+title: New code deployed but opcache still serves the old bytecode
+type: pitfall
+layer: 1
+skill: devops/deployment-strategies
+rule: After swapping the symlink, opcache with `validate_timestamps=0` keeps serving the previous release until FPM reloads.
+why: The deploy looks successful but users get a mix of old and new behavior, which is maddening to debug.
+remediation: |
+  Reload PHP-FPM (`kill -USR2`) or reset opcache as the final deploy step, or roll
+  the container so a fresh process loads the new code.
+versions:
+  php: ">=7.4"
+tags: [deployment, opcache, php-fpm, stale]
+confidence: high
+human-reviewed: true
+compile-target: references/pitfalls.md

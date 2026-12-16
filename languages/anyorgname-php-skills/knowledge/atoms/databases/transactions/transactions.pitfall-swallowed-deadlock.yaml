@@ -1,0 +1,22 @@
+atomVersion: 3
+id: transactions.pitfall-swallowed-deadlock
+title: Catching a deadlock and continuing corrupts state
+type: pitfall
+layer: 1
+skill: databases/transactions
+rule: |
+  Catching a deadlock exception and proceeding as if the write succeeded leaves
+  the transaction already rolled back by the engine, so later statements run
+  outside any transaction.
+why: |
+  InnoDB rolls back the victim transaction entirely on deadlock; ignoring the
+  error means half the intended work never happened.
+remediation: |
+  On a deadlock, roll back explicitly, then retry the whole unit of work from the
+  start with backoff, or fail loudly after the retry budget.
+versions:
+  php: ">=7.4"
+tags: [transactions, deadlock, retry, error-handling]
+confidence: high
+human-reviewed: true
+compile-target: references/pitfalls.md

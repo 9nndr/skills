@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>linux-systemd-manager — Manuel d'utilisation | Claude Skills Collection</title>
+<meta name="description" content="Gestion de services avec systemd — units, timers, journalctl, boot et dépendances entre services.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0a0a0f;--bg-card:#12121a;--border:#1e1e30;--text:#e4e4ed;--text-muted:#8888a0;--text-dim:#555570;--accent:#7c5cfc;--accent-light:#9b7fff;--green:#34d399;--cyan:#22d3ee}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Inter',-apple-system,sans-serif;background:var(--bg);color:var(--text);line-height:1.7}
+a{color:var(--accent-light)}
+nav{position:sticky;top:0;z-index:50;padding:1rem 2rem;background:rgba(10,10,15,.85);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:1rem}
+.nav-brand{font-weight:800;color:var(--text);text-decoration:none}.nav-brand span{color:var(--accent-light)}
+.nav-links{display:flex;gap:1.5rem;list-style:none;flex-wrap:wrap}
+.nav-links a{color:var(--text-muted);text-decoration:none;font-size:.875rem;font-weight:500}.nav-links a:hover{color:var(--text)}
+main{max-width:880px;margin:0 auto;padding:2.5rem 1.5rem 5rem}
+.badge{display:inline-flex;align-items:center;gap:.4rem;font-size:.78rem;font-weight:600;padding:.25rem .7rem;border-radius:999px;border:1px solid var(--border);background:var(--bg-card);color:var(--text-muted)}
+h1.skill-title{font-size:2.2rem;font-weight:800;margin:.8rem 0 .4rem;font-family:'JetBrains Mono',monospace}
+.lead{color:var(--text-muted);font-size:1.05rem;margin-bottom:1.5rem}
+.panel{background:var(--bg-card);border:1px solid var(--border);border-radius:14px;padding:1.4rem 1.6rem;margin:1.2rem 0}
+.panel h2{font-size:1.05rem;margin-bottom:.8rem;color:var(--accent-light)}
+.triggers{display:flex;flex-wrap:wrap;gap:.5rem}
+.trigger{font-family:'JetBrains Mono',monospace;font-size:.78rem;padding:.3rem .65rem;border-radius:8px;background:rgba(124,92,252,.12);border:1px solid rgba(124,92,252,.3);color:var(--accent-light)}
+.invoke{font-family:'JetBrains Mono',monospace;background:#0d0d14;border:1px solid var(--border);border-radius:10px;padding:.8rem 1rem;color:var(--green);font-size:.9rem;overflow-x:auto}
+article.manual{margin-top:2.5rem}
+article.manual h1{font-size:1.7rem;margin:2rem 0 1rem;padding-bottom:.5rem;border-bottom:1px solid var(--border)}
+article.manual h2{font-size:1.35rem;margin:2rem 0 .8rem;color:var(--accent-light)}
+article.manual h3{font-size:1.1rem;margin:1.5rem 0 .6rem}
+article.manual p{margin:.8rem 0;color:var(--text)}
+article.manual ul,article.manual ol{margin:.8rem 0 .8rem 1.5rem}
+article.manual li{margin:.3rem 0}
+article.manual code{font-family:'JetBrains Mono',monospace;font-size:.85em;background:rgba(124,92,252,.12);padding:.15em .4em;border-radius:5px;color:var(--accent-light)}
+article.manual pre{background:#0d0d14;border:1px solid var(--border);border-radius:12px;padding:1.1rem 1.3rem;overflow-x:auto;margin:1rem 0}
+article.manual pre code{background:none;padding:0;color:#c8c8d8;font-size:.83rem;line-height:1.6}
+article.manual table{width:100%;border-collapse:collapse;margin:1rem 0;font-size:.9rem}
+article.manual th,article.manual td{border:1px solid var(--border);padding:.5rem .8rem;text-align:left}
+article.manual th{background:var(--bg-card);color:var(--accent-light)}
+article.manual blockquote{border-left:3px solid var(--accent);padding:.4rem 1rem;margin:1rem 0;color:var(--text-muted);background:var(--bg-card);border-radius:0 10px 10px 0}
+article.manual hr{border:none;border-top:1px solid var(--border);margin:2rem 0}
+footer{border-top:1px solid var(--border);padding:2rem;text-align:center;color:var(--text-dim);font-size:.85rem}
+/* catalogue */
+.search{width:100%;padding:.9rem 1.2rem;border-radius:12px;border:1px solid var(--border);background:var(--bg-card);color:var(--text);font-size:1rem;margin:1.5rem 0;outline:none}
+.search:focus{border-color:var(--accent)}
+.cat-section{margin:2.2rem 0}
+.cat-title{font-size:1.2rem;font-weight:700;margin-bottom:1rem;display:flex;align-items:center;gap:.5rem}
+.cat-count{font-size:.78rem;color:var(--text-dim);font-weight:500}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:.8rem}
+.card{display:block;background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:1rem 1.1rem;text-decoration:none;transition:all .15s}
+.card:hover{border-color:var(--accent);transform:translateY(-2px)}
+.card .name{font-family:'JetBrains Mono',monospace;font-size:.88rem;font-weight:600;color:var(--text);margin-bottom:.3rem}
+.card .desc{font-size:.8rem;color:var(--text-muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.hidden{display:none}
+/* copy blocks */
+.cmd-block{position:relative;margin:.6rem 0}
+.cmd-block .invoke{padding-right:5.2rem;white-space:pre-wrap;word-break:break-all}
+.cmd-label{font-size:.72rem;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--text-dim);margin-bottom:.3rem}
+.copy-btn{position:absolute;top:.5rem;right:.5rem;background:var(--bg-card);border:1px solid var(--border);color:var(--text-muted);font-size:.72rem;font-weight:600;padding:.3rem .7rem;border-radius:7px;cursor:pointer;font-family:'Inter',sans-serif;transition:all .15s}
+.copy-btn:hover{border-color:var(--accent);color:var(--text)}
+.copy-btn.ok{border-color:var(--green);color:var(--green)}
+</style>
+</head>
+<body>
+<nav><a class="nav-brand" href="../index.html">Claude <span>Skills</span></a><ul class="nav-links"><li><a href="./index.html">Manuels</a></li><li><a href="./usecases.html">Cas d'usage</a></li><li><a href="../index.html">Accueil</a></li><li><a href="https://github.com/vantaflow/claude-skills-collection" target="_blank">GitHub</a></li></ul></nav>
+<main>
+<span class="badge">🐧 Linux</span>
+<h1 class="skill-title">linux-systemd-manager</h1>
+<p class="lead">Gestion de services avec systemd — units, timers, journalctl, boot et dépendances entre services.</p>
+
+
+
+<div class="panel">
+<h2>⚡ Installation &amp; lancement en 1 commande</h2>
+<p style="color:var(--text-muted);font-size:.9rem;margin-bottom:.8rem">Copiez-collez dans votre terminal : le skill s'installe dans <code style="font-family:'JetBrains Mono',monospace;font-size:.82em">~/.claude/skills</code> et Claude Code se lance directement dessus.</p>
+<div class="cmd-label">macOS / Linux</div>
+<div class="cmd-block"><div class="invoke">curl -fsSL https://raw.githubusercontent.com/vantaflow/claude-skills-collection/main/install.sh | sh -s -- linux-systemd-manager --launch</div><button class="copy-btn">Copier</button></div>
+<div class="cmd-label" style="margin-top:.8rem">Windows (PowerShell)</div>
+<div class="cmd-block"><div class="invoke">iex &quot;&amp; { $(iwr -useb https://raw.githubusercontent.com/vantaflow/claude-skills-collection/main/install.ps1) } linux-systemd-manager -Launch&quot;</div><button class="copy-btn">Copier</button></div>
+</div>
+
+<div class="panel">
+<h2>🚀 Déjà installé ?</h2>
+<div class="cmd-block"><div class="invoke">claude &quot;/linux-systemd-manager&quot;</div><button class="copy-btn">Copier</button></div>
+<p style="margin-top:.8rem;color:var(--text-muted);font-size:.9rem">Ou tapez <code style="font-family:'JetBrains Mono',monospace;font-size:.82em">/linux-systemd-manager</code> dans une session Claude Code, ou décrivez simplement votre besoin — le skill se déclenche automatiquement via le <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/agent-skills/skill-router">skill-router</a>.</p>
+</div>
+
+<div class="panel"><h2>🔑 Déclencheurs automatiques</h2><p style="color:var(--text-muted);font-size:.9rem;margin-bottom:.8rem">Le skill s'active automatiquement quand votre demande contient :</p><div class="triggers"><span class="trigger">systemd</span><span class="trigger">systemctl</span><span class="trigger">service Linux</span><span class="trigger">journalctl</span><span class="trigger">unit file</span><span class="trigger">timer systemd</span><span class="trigger">systemd unit</span><span class="trigger">systemd timer</span><span class="trigger">journalctl logs</span></div></div>
+
+<div class="panel">
+<h2>📦 Installation manuelle</h2>
+<div class="cmd-block"><div class="invoke">git clone https://github.com/vantaflow/claude-skills-collection.git
+cp -r claude-skills-collection/skills/linux-systemd-manager ~/.claude/skills/</div><button class="copy-btn">Copier</button></div>
+<p style="margin-top:.8rem;color:var(--text-muted);font-size:.9rem">Payload du plugin : <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/skills/linux-systemd-manager" target="_blank">skills/linux-systemd-manager</a> · source éditable : <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/linux-skills/systemd-manager" target="_blank">linux-skills/systemd-manager</a></p>
+</div>
+
+<article class="manual">
+<h1 style="margin-top:2.5rem">📖 Manuel</h1>
+<h1>Systemd Manager</h1>
+<h2>Workflow</h2>
+<h3>1. Identifier le besoin et le type d'unité</h3>
+<table><thead><tr><th>Besoin</th><th>Type d'unité</th></tr></thead><tbody><tr><td>Démon applicatif</td><td><code>.service</code></td></tr><tr><td>Tâche planifiée</td><td><code>.timer</code> + <code>.service</code></td></tr><tr><td>Démarrage sur connexion réseau</td><td><code>.socket</code></td></tr><tr><td>Montage de système de fichiers</td><td><code>.mount</code> / <code>.automount</code></td></tr><tr><td>Regrouper des services</td><td><code>.target</code></td></tr><tr><td>Surveiller un fichier/dossier</td><td><code>.path</code></td></tr></tbody></table>
+<p>Vérifier si une unité existe déjà :</p>
+<pre><code class="lang-bash">systemctl list-unit-files | grep monapp
+systemctl cat monapp.service        # lire le fichier actuel</code></pre>
+<hr>
+<h3>2. Créer un fichier <code>.service</code></h3>
+<p>Emplacement : <code>/etc/systemd/system/monapp.service</code></p>
+<pre><code class="lang-ini">[Unit]
+Description=Mon application Go
+Documentation=https://example.com/docs
+After=network-online.target postgresql.service
+Wants=network-online.target
+Requires=postgresql.service
+
+[Service]
+Type=simple                   # simple | forking | oneshot | notify | idle
+User=monapp
+Group=monapp
+WorkingDirectory=/opt/monapp
+ExecStart=/opt/monapp/bin/monapp --config /etc/monapp/config.yaml
+ExecReload=/bin/kill -HUP $MAINPID
+Restart=on-failure
+RestartSec=5s
+StartLimitIntervalSec=60s
+StartLimitBurst=3
+
+# Sécurité minimale recommandée
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ReadWritePaths=/var/lib/monapp /var/log/monapp
+
+# Variables d'environnement
+EnvironmentFile=-/etc/monapp/env       # le &quot;-&quot; rend le fichier optionnel
+Environment=&quot;LOG_LEVEL=info&quot;
+
+[Install]
+WantedBy=multi-user.target</code></pre>
+<p>Activer et démarrer :</p>
+<pre><code class="lang-bash">systemctl daemon-reload
+systemctl enable --now monapp.service
+systemctl status monapp.service</code></pre>
+<hr>
+<h3>3. Créer un timer (remplacement cron)</h3>
+<p>Deux fichiers du même nom (<code>backup.timer</code> + <code>backup.service</code>) :</p>
+<pre><code class="lang-ini"># /etc/systemd/system/backup.timer
+[Unit]
+Description=Sauvegarde quotidienne à 2h
+
+[Timer]
+OnCalendar=*-*-* 02:00:00      # syntaxe calendaire
+RandomizedDelaySec=300          # étalement aléatoire jusqu'à 5 min
+Persistent=true                 # rattraper si machine éteinte à l'heure prévue
+
+[Install]
+WantedBy=timers.target</code></pre>
+<pre><code class="lang-ini"># /etc/systemd/system/backup.service
+[Unit]
+Description=Script de sauvegarde
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/backup.sh
+User=backup</code></pre>
+<pre><code class="lang-bash">systemctl enable --now backup.timer
+systemctl list-timers --all          # voir prochaine activation</code></pre>
+<p>Syntaxes <code>OnCalendar=</code> utiles :</p>
+<pre><code>daily                    # 00:00:00 chaque jour
+weekly                   # lundi 00:00
+Mon-Fri 09:00            # jours ouvrés à 9h
+*:0/15                   # toutes les 15 minutes
+2026-*-1 00:00           # 1er de chaque mois</code></pre>
+<hr>
+<h3>4. Cycle de vie et commandes essentielles</h3>
+<pre><code class="lang-bash"># Contrôle
+systemctl start|stop|restart|reload monapp
+systemctl enable|disable monapp        # activation au boot
+systemctl mask|unmask monapp           # empêche tout démarrage
+systemctl status monapp                # état + dernières lignes de log
+
+# Introspection
+systemctl show monapp                  # toutes les propriétés
+systemctl list-dependencies monapp     # arbre de dépendances
+systemctl list-units --state=failed    # services en erreur
+
+# Modifier sans casser
+systemctl edit monapp                  # drop-in dans /etc/systemd/system/monapp.d/override.conf
+systemctl edit --full monapp           # copie complète éditable
+systemctl revert monapp                # supprimer les drop-ins</code></pre>
+<p>Après toute modification de fichier unit :</p>
+<pre><code class="lang-bash">systemctl daemon-reload</code></pre>
+<hr>
+<h3>5. Analyser les logs avec journalctl</h3>
+<pre><code class="lang-bash"># Basique
+journalctl -u monapp                   # tous les logs de l'unité
+journalctl -u monapp -n 100 --no-pager # 100 dernières lignes
+journalctl -u monapp -f                # suivi temps réel
+
+# Filtres temporels
+journalctl -u monapp --since &quot;1 hour ago&quot;
+journalctl -u monapp --since &quot;2026-06-24 08:00&quot; --until &quot;2026-06-24 09:00&quot;
+
+# Filtres par priorité (0=emerg à 7=debug)
+journalctl -u monapp -p err            # erreurs et au-dessus
+journalctl -u monapp -p warning..err  # plage de priorités
+
+# Boots précédents
+journalctl --list-boots                # liste des boots enregistrés
+journalctl -u monapp -b -1             # boot précédent
+
+# Export
+journalctl -u monapp -o json-pretty    # JSON structuré
+journalctl -u monapp --output=cat      # lignes brutes sans métadonnées
+
+# Purge (libérer de l'espace)
+journalctl --vacuum-size=500M
+journalctl --vacuum-time=30d</code></pre>
+<hr>
+<h3>6. Diagnostiquer les problèmes de boot</h3>
+<pre><code class="lang-bash">systemd-analyze                        # temps total de boot
+systemd-analyze blame                  # services triés par durée de démarrage
+systemd-analyze critical-chain         # chemin critique (goulot d'étranglement)
+systemd-analyze plot &gt; boot.svg        # graphe SVG du boot
+systemd-analyze verify monapp.service  # valider la syntaxe d'un unit file</code></pre>
+<hr>
+<h3>7. Sécuriser un service</h3>
+<p>Évaluer le score de sécurité actuel :</p>
+<pre><code class="lang-bash">systemd-analyze security monapp.service</code></pre>
+<p>Options de sandboxing par ordre d'impact :</p>
+<pre><code class="lang-ini">[Service]
+NoNewPrivileges=yes            # interdit l'escalade de privilèges
+ProtectSystem=strict           # / en lecture seule (sauf /dev, /proc, /sys)
+ProtectHome=yes                # /home, /root, /run/user inaccessibles
+PrivateTmp=yes                 # /tmp isolé pour ce service
+PrivateDevices=yes             # pas d'accès aux devices raw
+ProtectKernelTunables=yes      # /proc/sys en lecture seule
+ProtectControlGroups=yes       # cgroups en lecture seule
+RestrictSUIDSGID=yes           # interdit création de fichiers SUID/SGID
+SystemCallFilter=@system-service  # whitelist d'appels système
+CapabilityBoundingSet=         # vide = aucune capability
+AmbientCapabilities=           # vide = aucune capability ambiante</code></pre>
+<hr>
+<h2>Garde-fous / Anti-patterns</h2>
+<p><strong>Ne jamais modifier <code>/lib/systemd/system/</code></strong> — écrasé à chaque mise à jour du paquet. Toujours utiliser <code>/etc/systemd/system/</code> ou <code>systemctl edit</code>.</p>
+<p><strong>Oublier <code>daemon-reload</code></strong> après modification d'un fichier unit : systemd continue d'utiliser la version en mémoire. Le service peut sembler &quot;fonctionner&quot; avec la vieille config.</p>
+<p><strong><code>Type=forking</code> mal configuré</strong> sans <code>PIDFile=</code> : systemd ne peut pas suivre le PID du processus fils et le considère mort immédiatement.</p>
+<p><strong>Boucle de redémarrage infinie</strong> avec <code>Restart=always</code> sans <code>StartLimitBurst</code> : un service qui plante immédiatement monopolise les ressources. Toujours coupler :</p>
+<pre><code class="lang-ini">Restart=on-failure
+RestartSec=10s
+StartLimitIntervalSec=120s
+StartLimitBurst=5</code></pre>
+<p><strong><code>After=network.target</code> insuffisant</strong> pour les services qui ont besoin d'une IP assignée : utiliser <code>After=network-online.target</code> + <code>Wants=network-online.target</code>.</p>
+<p><strong>Variables d'env dans ExecStart</strong> via <code>$VAR</code> sans les déclarer dans <code>Environment=</code> ou <code>EnvironmentFile=</code> : elles ne sont PAS héritées du shell courant.</p>
+<p><strong>Timer sans <code>Persistent=true</code></strong> pour les tâches critiques : si la machine est éteinte à l'heure prévue, la tâche ne sera jamais rattrapée.</p>
+<hr>
+<h2>Bonnes pratiques 2026</h2>
+<ul>
+<li><strong>Prefer <code>Type=notify</code></strong> pour les services modernes qui supportent <code>sd_notify()</code> — systemd sait exactement quand le service est prêt.</li>
+<li><strong>Utiliser <code>RuntimeDirectory=</code> / <code>StateDirectory=</code> / <code>LogsDirectory=</code></strong> plutôt que de créer les dossiers manuellement dans les scripts d'init.</li>
+<li><strong>Isoler les credentials</strong> avec <code>LoadCredential=</code> (systemd 247+) : stocker les secrets hors de l'EnvironmentFile, accessibles via <code>$CREDENTIALS_DIRECTORY</code>.</li>
+<li><strong>Activer le rate-limiting des logs</strong> via <code>LogRateLimitIntervalSec=</code> et <code>LogRateLimitBurst=</code> pour éviter la saturation du journal sur un service verbeux.</li>
+<li><strong>Versionner les unit files</strong> dans un dépôt Git et les déployer via Ansible/Salt — pas de modification manuelle en production.</li>
+<li><strong>Tester la syntaxe</strong> avant de déployer : <code>systemd-analyze verify /etc/systemd/system/monapp.service</code>.</li>
+</ul>
+</article>
+</main>
+<footer>Fait par <a href="https://github.com/vantaflow" target="_blank">@vantaflow</a> — MIT License</footer>
+<script>
+document.querySelectorAll('.copy-btn').forEach(b=>b.addEventListener('click',()=>{
+  navigator.clipboard.writeText(b.previousElementSibling.textContent).then(()=>{
+    b.textContent='Copié ✓';b.classList.add('ok');
+    setTimeout(()=>{b.textContent='Copier';b.classList.remove('ok')},1800);
+  });
+}));
+</script>
+</body>
+</html>

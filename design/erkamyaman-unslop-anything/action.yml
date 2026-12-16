@@ -1,0 +1,59 @@
+name: unslop-anything
+description: Run the AI-slop detector on a pull request
+author: Erkam Yaman
+branding:
+  icon: eye
+  color: purple
+inputs:
+  path:
+    description: Files or folders to scan, space separated
+    required: false
+    default: .
+  fail-on:
+    description: Lowest severity that fails the job (critical, noticeable or minor)
+    required: false
+    default: minor
+  platform:
+    description: mobile, web or universal; empty detects it from package.json
+    required: false
+    default: ""
+  sarif:
+    description: Write a SARIF 2.1.0 file to this path for upload-sarif
+    required: false
+    default: ""
+outputs:
+  exit-code:
+    description: The detector's exit code (2 when findings reach fail-on)
+    value: ${{ steps.detect.outputs.exit-code }}
+runs:
+  using: composite
+  steps:
+    - id: detect
+      shell: bash
+      env:
+        INPUT_PATH: ${{ inputs.path }}
+        INPUT_FAIL_ON: ${{ inputs.fail-on }}
+        INPUT_PLATFORM: ${{ inputs.platform }}
+        INPUT_SARIF: ${{ inputs.sarif }}
+      run: |
+        set +e
+        read -ra args <<< "$INPUT_PATH"
+        args+=(--fail-on "$INPUT_FAIL_ON")
+        if [ -n "$INPUT_PLATFORM" ]; then
+          args+=(--platform "$INPUT_PLATFORM")
+        fi
+        if [ -n "$INPUT_SARIF" ]; then
+          args+=(--sarif "$INPUT_SARIF")
+        fi
+        report=$(mktemp)
+        node "$GITHUB_ACTION_PATH/skills/unslop-anything/scripts/detect.js" "${args[@]}" 2>&1 | tee "$report"
+        code=${PIPESTATUS[0]}
+        {
+          echo "## unslop-anything"
+          echo
+          echo '```'
+          cat "$report"
+          echo '```'
+        } >> "$GITHUB_STEP_SUMMARY"
+        echo "exit-code=$code" >> "$GITHUB_OUTPUT"
+        exit "$code"

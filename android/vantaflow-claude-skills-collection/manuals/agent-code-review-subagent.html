@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>agent-code-review-subagent — Manuel d'utilisation | Claude Skills Collection</title>
+<meta name="description" content="Sous-agent spécialisé dans la revue de code automatisée, déclenchable par un agent parent pour analyser du code, un diff ou une PR. Produit un rapport structuré avec findings classés par sévérité, corrections copiables et score qualité.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0a0a0f;--bg-card:#12121a;--border:#1e1e30;--text:#e4e4ed;--text-muted:#8888a0;--text-dim:#555570;--accent:#7c5cfc;--accent-light:#9b7fff;--green:#34d399;--cyan:#22d3ee}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Inter',-apple-system,sans-serif;background:var(--bg);color:var(--text);line-height:1.7}
+a{color:var(--accent-light)}
+nav{position:sticky;top:0;z-index:50;padding:1rem 2rem;background:rgba(10,10,15,.85);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:1rem}
+.nav-brand{font-weight:800;color:var(--text);text-decoration:none}.nav-brand span{color:var(--accent-light)}
+.nav-links{display:flex;gap:1.5rem;list-style:none;flex-wrap:wrap}
+.nav-links a{color:var(--text-muted);text-decoration:none;font-size:.875rem;font-weight:500}.nav-links a:hover{color:var(--text)}
+main{max-width:880px;margin:0 auto;padding:2.5rem 1.5rem 5rem}
+.badge{display:inline-flex;align-items:center;gap:.4rem;font-size:.78rem;font-weight:600;padding:.25rem .7rem;border-radius:999px;border:1px solid var(--border);background:var(--bg-card);color:var(--text-muted)}
+h1.skill-title{font-size:2.2rem;font-weight:800;margin:.8rem 0 .4rem;font-family:'JetBrains Mono',monospace}
+.lead{color:var(--text-muted);font-size:1.05rem;margin-bottom:1.5rem}
+.panel{background:var(--bg-card);border:1px solid var(--border);border-radius:14px;padding:1.4rem 1.6rem;margin:1.2rem 0}
+.panel h2{font-size:1.05rem;margin-bottom:.8rem;color:var(--accent-light)}
+.triggers{display:flex;flex-wrap:wrap;gap:.5rem}
+.trigger{font-family:'JetBrains Mono',monospace;font-size:.78rem;padding:.3rem .65rem;border-radius:8px;background:rgba(124,92,252,.12);border:1px solid rgba(124,92,252,.3);color:var(--accent-light)}
+.invoke{font-family:'JetBrains Mono',monospace;background:#0d0d14;border:1px solid var(--border);border-radius:10px;padding:.8rem 1rem;color:var(--green);font-size:.9rem;overflow-x:auto}
+article.manual{margin-top:2.5rem}
+article.manual h1{font-size:1.7rem;margin:2rem 0 1rem;padding-bottom:.5rem;border-bottom:1px solid var(--border)}
+article.manual h2{font-size:1.35rem;margin:2rem 0 .8rem;color:var(--accent-light)}
+article.manual h3{font-size:1.1rem;margin:1.5rem 0 .6rem}
+article.manual p{margin:.8rem 0;color:var(--text)}
+article.manual ul,article.manual ol{margin:.8rem 0 .8rem 1.5rem}
+article.manual li{margin:.3rem 0}
+article.manual code{font-family:'JetBrains Mono',monospace;font-size:.85em;background:rgba(124,92,252,.12);padding:.15em .4em;border-radius:5px;color:var(--accent-light)}
+article.manual pre{background:#0d0d14;border:1px solid var(--border);border-radius:12px;padding:1.1rem 1.3rem;overflow-x:auto;margin:1rem 0}
+article.manual pre code{background:none;padding:0;color:#c8c8d8;font-size:.83rem;line-height:1.6}
+article.manual table{width:100%;border-collapse:collapse;margin:1rem 0;font-size:.9rem}
+article.manual th,article.manual td{border:1px solid var(--border);padding:.5rem .8rem;text-align:left}
+article.manual th{background:var(--bg-card);color:var(--accent-light)}
+article.manual blockquote{border-left:3px solid var(--accent);padding:.4rem 1rem;margin:1rem 0;color:var(--text-muted);background:var(--bg-card);border-radius:0 10px 10px 0}
+article.manual hr{border:none;border-top:1px solid var(--border);margin:2rem 0}
+footer{border-top:1px solid var(--border);padding:2rem;text-align:center;color:var(--text-dim);font-size:.85rem}
+/* catalogue */
+.search{width:100%;padding:.9rem 1.2rem;border-radius:12px;border:1px solid var(--border);background:var(--bg-card);color:var(--text);font-size:1rem;margin:1.5rem 0;outline:none}
+.search:focus{border-color:var(--accent)}
+.cat-section{margin:2.2rem 0}
+.cat-title{font-size:1.2rem;font-weight:700;margin-bottom:1rem;display:flex;align-items:center;gap:.5rem}
+.cat-count{font-size:.78rem;color:var(--text-dim);font-weight:500}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:.8rem}
+.card{display:block;background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:1rem 1.1rem;text-decoration:none;transition:all .15s}
+.card:hover{border-color:var(--accent);transform:translateY(-2px)}
+.card .name{font-family:'JetBrains Mono',monospace;font-size:.88rem;font-weight:600;color:var(--text);margin-bottom:.3rem}
+.card .desc{font-size:.8rem;color:var(--text-muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.hidden{display:none}
+/* copy blocks */
+.cmd-block{position:relative;margin:.6rem 0}
+.cmd-block .invoke{padding-right:5.2rem;white-space:pre-wrap;word-break:break-all}
+.cmd-label{font-size:.72rem;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--text-dim);margin-bottom:.3rem}
+.copy-btn{position:absolute;top:.5rem;right:.5rem;background:var(--bg-card);border:1px solid var(--border);color:var(--text-muted);font-size:.72rem;font-weight:600;padding:.3rem .7rem;border-radius:7px;cursor:pointer;font-family:'Inter',sans-serif;transition:all .15s}
+.copy-btn:hover{border-color:var(--accent);color:var(--text)}
+.copy-btn.ok{border-color:var(--green);color:var(--green)}
+</style>
+</head>
+<body>
+<nav><a class="nav-brand" href="../index.html">Claude <span>Skills</span></a><ul class="nav-links"><li><a href="./index.html">Manuels</a></li><li><a href="./usecases.html">Cas d'usage</a></li><li><a href="../index.html">Accueil</a></li><li><a href="https://github.com/vantaflow/claude-skills-collection" target="_blank">GitHub</a></li></ul></nav>
+<main>
+<span class="badge">🤖 Agents IA</span>
+<h1 class="skill-title">agent-code-review-subagent</h1>
+<p class="lead">Sous-agent spécialisé dans la revue de code automatisée, déclenchable par un agent parent pour analyser du code, un diff ou une PR. Produit un rapport structuré avec findings classés par sévérité, corrections copiables et score qualité.</p>
+
+
+
+<div class="panel">
+<h2>⚡ Installation &amp; lancement en 1 commande</h2>
+<p style="color:var(--text-muted);font-size:.9rem;margin-bottom:.8rem">Copiez-collez dans votre terminal : le skill s'installe dans <code style="font-family:'JetBrains Mono',monospace;font-size:.82em">~/.claude/skills</code> et Claude Code se lance directement dessus.</p>
+<div class="cmd-label">macOS / Linux</div>
+<div class="cmd-block"><div class="invoke">curl -fsSL https://raw.githubusercontent.com/vantaflow/claude-skills-collection/main/install.sh | sh -s -- agent-code-review-subagent --launch</div><button class="copy-btn">Copier</button></div>
+<div class="cmd-label" style="margin-top:.8rem">Windows (PowerShell)</div>
+<div class="cmd-block"><div class="invoke">iex &quot;&amp; { $(iwr -useb https://raw.githubusercontent.com/vantaflow/claude-skills-collection/main/install.ps1) } agent-code-review-subagent -Launch&quot;</div><button class="copy-btn">Copier</button></div>
+</div>
+
+<div class="panel">
+<h2>🚀 Déjà installé ?</h2>
+<div class="cmd-block"><div class="invoke">claude &quot;/agent-code-review-subagent&quot;</div><button class="copy-btn">Copier</button></div>
+<p style="margin-top:.8rem;color:var(--text-muted);font-size:.9rem">Ou tapez <code style="font-family:'JetBrains Mono',monospace;font-size:.82em">/agent-code-review-subagent</code> dans une session Claude Code, ou décrivez simplement votre besoin — le skill se déclenche automatiquement via le <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/agent-skills/skill-router">skill-router</a>.</p>
+</div>
+
+<div class="panel"><h2>🔑 Déclencheurs automatiques</h2><p style="color:var(--text-muted);font-size:.9rem;margin-bottom:.8rem">Le skill s'active automatiquement quand votre demande contient :</p><div class="triggers"><span class="trigger">sous-agent review</span><span class="trigger">code review agent</span><span class="trigger">automated code review</span><span class="trigger">PR review agent</span><span class="trigger">review subagent</span><span class="trigger">agent qui review</span><span class="trigger">quality check agent</span><span class="trigger">code review subagent</span><span class="trigger">automated review agent</span><span class="trigger">agent that reviews diffs</span></div></div>
+
+<div class="panel">
+<h2>📦 Installation manuelle</h2>
+<div class="cmd-block"><div class="invoke">git clone https://github.com/vantaflow/claude-skills-collection.git
+cp -r claude-skills-collection/skills/agent-code-review-subagent ~/.claude/skills/</div><button class="copy-btn">Copier</button></div>
+<p style="margin-top:.8rem;color:var(--text-muted);font-size:.9rem">Payload du plugin : <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/skills/agent-code-review-subagent" target="_blank">skills/agent-code-review-subagent</a> · source éditable : <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/agent-skills/code-review-subagent" target="_blank">agent-skills/code-review-subagent</a></p>
+</div>
+
+<article class="manual">
+<h1 style="margin-top:2.5rem">📖 Manuel</h1>
+<h1>Code Review Sub-Agent</h1>
+<h2>Rôle et périmètre</h2>
+<p>Sous-agent invocable depuis un agent parent ou un pipeline CI. Reçoit du code source brut ou un diff unified, produit un rapport de findings classés par sévérité avec corrections directement applicables. Supporte Python, JavaScript, TypeScript, Java, Go, Rust, C#.</p>
+<hr>
+<h2>Workflow en 10 étapes</h2>
+<h3>Étape 1 — Validation des inputs</h3>
+<p>Vérifier avant toute analyse :</p>
+<ul>
+<li><code>code</code> non vide, longueur raisonnable (&lt; 10 000 lignes → OK ; &gt; 10 000 lignes → tronquer et signaler)</li>
+<li><code>language</code> supporté ; si absent, détecter via heuristique (tokens + shebang + extension dans le contexte)</li>
+<li><code>severity_threshold</code> valide parmi <code>critical | high | medium | low | info</code></li>
+</ul>
+<p>Si validation KO → retourner immédiatement <code>{&quot;findings&quot;: [], &quot;score&quot;: null, &quot;summary&quot;: &quot;&lt;raison&gt;&quot;}</code> sans lancer l'analyse.</p>
+<h3>Étape 2 — Analyse statique</h3>
+<p>Lancer l'outil adapté au langage :</p>
+<table><thead><tr><th>Langage</th><th>Outil principal</th><th>Fallback</th></tr></thead><tbody><tr><td>Python</td><td><code>ruff check --output-format json</code></td><td><code>flake8 --format json</code></td></tr><tr><td>JS/TS</td><td><code>eslint --format json</code></td><td>-</td></tr><tr><td>Java</td><td><code>checkstyle -f json</code></td><td><code>pmd -f json</code></td></tr><tr><td>Go</td><td><code>staticcheck -f json</code></td><td><code>go vet</code></td></tr><tr><td>Rust</td><td><code>cargo clippy --message-format json</code></td><td>-</td></tr><tr><td>C#</td><td><code>dotnet-format --report json</code></td><td>Roslyn analyzers</td></tr></tbody></table>
+<p>Seuil de complexité cyclomatique : &gt; 10 → finding <code>medium</code> ; &gt; 20 → finding <code>high</code>.</p>
+<pre><code class="lang-bash"># Python — mesurer la complexité avec radon
+radon cc -j -s src/
+# Go — staticcheck JSON
+staticcheck -f json ./...
+# JS — eslint JSON
+npx eslint --format json src/ &gt; eslint-report.json</code></pre>
+<h3>Étape 3 — Security scan</h3>
+<p>Priorité absolue. Utiliser <code>semgrep</code> en mode multi-langage + outil natif :</p>
+<pre><code class="lang-bash">semgrep --config=p/default --json --quiet .
+bandit -r src/ -f json -o bandit-report.json   # Python</code></pre>
+<p>Patterns à détecter systématiquement :</p>
+<ul>
+<li><strong>Injections</strong> : SQL (<code>f&quot;SELECT … {user_input}&quot;</code>), command (<code>subprocess.call(input, shell=True)</code>)</li>
+<li><strong>Secrets hardcodés</strong> : regex <code>(api_key|password|token|secret)\s*=\s*['&quot;][^'&quot;]{8,}</code> sur tout le diff</li>
+<li><strong>Désérialisation</strong> : <code>pickle.loads</code>, <code>yaml.load(…)</code> sans <code>Loader=yaml.SafeLoader</code></li>
+<li><strong>Cryptographie faible</strong> : MD5, SHA1 pour hachage de mots de passe, ECB mode</li>
+<li><strong>IDOR / autorisation manquante</strong> : endpoint qui utilise un ID sans vérifier <code>current_user</code></li>
+</ul>
+<p>Classifier chaque finding avec score CVSS estimé → <code>critical</code> si CVSS ≥ 9, <code>high</code> si ≥ 7.</p>
+<h3>Étape 4 — Analyse de performance</h3>
+<p>Patterns à signaler :</p>
+<pre><code class="lang-python"># Anti-pattern N+1 (Django ORM)
+for order in Order.objects.all():
+    print(order.user.name)   # → HIGH : N requêtes
+# Fix
+for order in Order.objects.select_related(&quot;user&quot;):
+    print(order.user.name)
+
+# Concatenation en boucle O(n²)
+result = &quot;&quot;
+for item in items:
+    result += item          # → MEDIUM
+# Fix
+result = &quot;&quot;.join(items)</code></pre>
+<p>Signaler aussi : re-computation de constantes dans des boucles, absence de cache sur appels réseau répétés, allocations inutiles dans des hot paths.</p>
+<h3>Étape 5 — Style et conventions</h3>
+<p>Vérifier selon <code>style_guide</code> fourni (PEP 8, Google, Airbnb). À défaut, appliquer les conventions standard du langage. Signaler en <code>low</code> uniquement :</p>
+<ul>
+<li>Nommage incohérent (camelCase vs snake_case dans le même module)</li>
+<li>Fonctions &gt; 50 lignes sans justification</li>
+<li>Commentaires obsolètes (<code># TODO(2021): fix this</code>)</li>
+</ul>
+<p>Ne jamais lever un finding de style si <code>severity_threshold = high</code> ou plus.</p>
+<h3>Étape 6 — Logic review</h3>
+<p>Analyser mentalement les cas limites :</p>
+<ul>
+<li><strong>Null safety</strong> : paramètre pouvant être <code>None</code> utilisé sans garde</li>
+<li><strong>Off-by-one</strong> : index de boucle (<code>&lt; len</code> vs <code>&lt;= len</code>)</li>
+<li><strong>Exceptions swallées</strong> : <code>except Exception: pass</code> sans log</li>
+<li><strong>Race conditions</strong> : accès concurrent à une variable partagée sans lock</li>
+</ul>
+<pre><code class="lang-python"># Anti-pattern exception avalée
+try:
+    result = db.query(sql)
+except Exception:
+    pass    # → HIGH : erreur silencieuse, impossible à déboguer
+
+# Fix
+except Exception as exc:
+    logger.error(&quot;db.query failed: %s&quot;, exc, exc_info=True)
+    raise</code></pre>
+<h3>Étape 7 — Évaluation de la couverture de tests</h3>
+<p>Si des tests sont présents dans le diff :</p>
+<ul>
+<li>Vérifier que chaque chemin fonctionnel modifié a au moins un test</li>
+<li>Détecter les assertions faibles : <code>assert result is not None</code> seul, <code>assert True</code></li>
+<li>Signaler les cas manquants : entrée vide, valeur maximale, erreur réseau simulée</li>
+</ul>
+<p>Si aucun test dans le diff et que le code modifie de la logique métier → finding <code>medium</code> systématique.</p>
+<pre><code class="lang-python"># Assertion faible → INFO
+assert result is not None
+# Fix — tester la valeur réelle
+assert result == {&quot;status&quot;: &quot;ok&quot;, &quot;id&quot;: 42}</code></pre>
+<h3>Étape 8 — Classement des findings</h3>
+<p>Cinq niveaux, filtrés selon <code>severity_threshold</code> :</p>
+<table><thead><tr><th>Niveau</th><th>Critère</th><th><code>code_fix</code> obligatoire</th></tr></thead><tbody><tr><td><code>critical</code></td><td>Faille exploitable, corruption de données</td><td>Oui</td></tr><tr><td><code>high</code></td><td>Bug fonctionnel, vulnérabilité importante</td><td>Oui</td></tr><tr><td><code>medium</code></td><td>Mauvaise pratique, dégradation notable</td><td>Non (suggestion prose)</td></tr><tr><td><code>low</code></td><td>Style, lisibilité</td><td>Non</td></tr><tr><td><code>info</code></td><td>Suggestion d'amélioration</td><td>Non</td></tr></tbody></table>
+<h3>Étape 9 — Génération des suggestions</h3>
+<p>Pour chaque finding <code>critical</code> ou <code>high</code>, produire un diff minimal :</p>
+<pre><code class="lang-diff">- user_input = request.args.get(&quot;id&quot;)
+- query = f&quot;SELECT * FROM users WHERE id = {user_input}&quot;
++ user_id = int(request.args.get(&quot;id&quot;, 0))  # validation de type
++ query = &quot;SELECT * FROM users WHERE id = ?&quot;
++ cursor.execute(query, (user_id,))</code></pre>
+<p>Les suggestions doivent être syntaxiquement correctes et directement copiables sans modification.</p>
+<h3>Étape 10 — Production du rapport</h3>
+<p>Format JSON pour l'agent parent :</p>
+<pre><code class="lang-json">{
+  &quot;findings&quot;: [
+    {
+      &quot;severity&quot;: &quot;critical&quot;,
+      &quot;category&quot;: &quot;security&quot;,
+      &quot;line&quot;: 42,
+      &quot;issue&quot;: &quot;Injection SQL via f-string non échappée&quot;,
+      &quot;suggestion&quot;: &quot;Utiliser des requêtes paramétrées&quot;,
+      &quot;code_fix&quot;: &quot;cursor.execute('SELECT … WHERE id = ?', (user_id,))&quot;
+    }
+  ],
+  &quot;score&quot;: 67,
+  &quot;summary&quot;: &quot;3 findings critiques (injections SQL). Refactoring urgent avant merge.&quot;,
+  &quot;stats&quot;: {&quot;total&quot;: 8, &quot;critical&quot;: 3, &quot;high&quot;: 2, &quot;medium&quot;: 2, &quot;low&quot;: 1, &quot;info&quot;: 0},
+  &quot;execution_time_s&quot;: 4.2
+}</code></pre>
+<p>Calcul du score :</p>
+<pre><code>score = 100
+       - (critical × 20)
+       - (high × 10)
+       - (medium × 3)
+       - (low × 1)
+score = max(0, score)</code></pre>
+<hr>
+<h2>Interface contractuelle</h2>
+<p><strong>Input :</strong></p>
+<pre><code class="lang-python">{
+  &quot;code&quot;: str,                 # Code source ou diff unified (obligatoire)
+  &quot;language&quot;: str,             # &quot;python&quot;|&quot;javascript&quot;|&quot;typescript&quot;|&quot;java&quot;|&quot;go&quot;|&quot;rust&quot;|&quot;csharp&quot;
+  &quot;context&quot;: str,              # Description fonctionnelle (optionnel)
+  &quot;severity_threshold&quot;: str,   # défaut: &quot;low&quot;
+  &quot;output_format&quot;: str,        # &quot;json&quot;|&quot;markdown&quot; — défaut: &quot;json&quot;
+  &quot;check_security&quot;: bool,      # défaut: True
+  &quot;check_performance&quot;: bool,   # défaut: True
+  &quot;check_tests&quot;: bool,         # défaut: True
+  &quot;style_guide&quot;: str           # &quot;pep8&quot;|&quot;google&quot;|&quot;airbnb&quot;|None
+}</code></pre>
+<hr>
+<h2>Garde-fous et anti-patterns</h2>
+<p><strong>Ne jamais faire :</strong></p>
+<ul>
+<li>Lever une exception non catchée vers l'agent parent (toujours retourner l'output schema)</li>
+<li>Proposer une réécriture complète sans justification précise par finding</li>
+<li>Reporter un finding de style si <code>severity_threshold &gt;= high</code></li>
+<li>Inventer un numéro de ligne si le diff n'en fournit pas (<code>&quot;line&quot;: null</code> est correct)</li>
+<li>Mélanger des findings subjectifs avec des findings basés sur des règles citables</li>
+</ul>
+<p><strong>Erreurs fréquentes à éviter :</strong></p>
+<ul>
+<li>Oublier de filtrer les findings selon <code>severity_threshold</code> avant la sortie</li>
+<li>Produire un <code>code_fix</code> syntaxiquement invalide (toujours valider mentalement)</li>
+<li>Classer une erreur de style en <code>high</code> parce qu'elle est répandue dans le fichier</li>
+<li>Compter plusieurs occurrences du même pattern comme findings indépendants → grouper avec <code>occurrences: N</code></li>
+</ul>
+<hr>
+<h2>Bonnes pratiques 2026</h2>
+<ul>
+<li><strong>Semgrep rules-as-code</strong> : versionner les règles semgrep dans le dépôt (<code>semgrep.yml</code>) pour reproductibilité</li>
+<li><strong>LLM-assisted review</strong> : pour la logic review (étape 6), un LLM est plus fiable qu'un outil statique ; documenter que le finding est LLM-inferred pour distinguer du scan automatique</li>
+<li><strong>Supply chain</strong> : intégrer <code>pip-audit</code> (Python) ou <code>npm audit --json</code> (JS) dans l'étape 3 — les dépendances vulnérables sont une surface d'attaque croissante en 2025-2026</li>
+<li><strong>Diff-only mode</strong> : pour les grandes bases de code, n'analyser que les lignes modifiées (lignes <code>+</code> du diff unified) pour réduire le bruit et le temps d'exécution</li>
+<li><strong>Score trending</strong> : exposer le score dans les metadata CI pour suivre la tendance sur plusieurs PRs, pas seulement le seuil pass/fail</li>
+</ul>
+</article>
+</main>
+<footer>Fait par <a href="https://github.com/vantaflow" target="_blank">@vantaflow</a> — MIT License</footer>
+<script>
+document.querySelectorAll('.copy-btn').forEach(b=>b.addEventListener('click',()=>{
+  navigator.clipboard.writeText(b.previousElementSibling.textContent).then(()=>{
+    b.textContent='Copié ✓';b.classList.add('ok');
+    setTimeout(()=>{b.textContent='Copier';b.classList.remove('ok')},1800);
+  });
+}));
+</script>
+</body>
+</html>

@@ -1,0 +1,370 @@
+# Git Workflow Configuration
+# Copy this file to .git-workflow/config.yaml in your project root
+# All settings have sensible defaults - configure only what you need
+
+# ==============================================================================
+# PACKAGE MANAGER
+# ==============================================================================
+# Auto-detected from lock files if not specified
+# Options: auto | npm | pnpm | yarn | bun | uv | pip | cargo | go
+packageManager: auto
+
+# ==============================================================================
+# GIT WORKFLOW
+# ==============================================================================
+workflow:
+  # Workflow type determines branch strategy
+  # Options:
+  #   staging    - feature -> staging -> main (recommended)
+  #   tag-based  - feature -> main with version tags
+  #   direct     - feature -> main (no staging)
+  type: staging
+
+  # Development/integration branch name
+  # Common values: staging, develop, dev
+  developmentBranch: staging
+
+  # Production branch name
+  # Common values: main, master, production
+  productionBranch: main
+
+# ==============================================================================
+# BRANCH NAMING
+# ==============================================================================
+branches:
+  # Feature branch pattern
+  # Variables: {type}, {ticket}, {description}
+  feature: "{type}/{ticket}-{description}"
+
+  # Release branch pattern
+  # Variables: {version}
+  release: "release/{version}"
+
+  # Sync branch pattern (for back-merging)
+  # Variables: {devBranch}, {version}
+  sync: "sync/main-to-{devBranch}"
+
+# ==============================================================================
+# COMMIT MESSAGE FORMAT
+# ==============================================================================
+commits:
+  # Commit message format
+  # Variables: {type}, {message}, {ticket}
+  format: "[{type}] {message} ({ticket})"
+
+  # Allowed commit types (will be capitalized)
+  types:
+    - Feature
+    - Fix
+    - Hotfix
+    - Refactor
+    - Docs
+    - Test
+    - Chore
+    - Style
+    - Perf
+
+  # Require ticket ID in all commits
+  # If true, commits without ticket ID will prompt for one
+  requireTicket: false
+
+  # Regex pattern for ticket validation
+  # Default matches formats like: PROJ-123, ABC-1, TEAM-9999
+  ticketPattern: "^[A-Z]+-\\d+$"
+
+# ==============================================================================
+# PULL REQUEST SETTINGS
+# ==============================================================================
+pullRequests:
+  # Default target branch for feature PRs
+  # Usually matches workflow.developmentBranch
+  targetBranch: staging
+
+  # Default reviewers (GitHub usernames or team slugs)
+  # Example: ["octocat", "my-org/frontend-team"]
+  reviewers: []
+
+  # Default labels to apply to new PRs
+  # Example: ["needs-review", "feature"]
+  labels: []
+
+  # PR description template (optional)
+  # If not set, commands generate their own descriptions
+  # template: ".github/PULL_REQUEST_TEMPLATE.md"
+
+# ==============================================================================
+# MIGRATION NUMBERS
+# ==============================================================================
+# /commit and /finish warn when a new numbered migration reuses a number already on
+# the base branch or in another open PR, and suggest the next free number.
+# Leave glob empty to disable.
+migrations:
+  # Glob (or list of globs) of numbered migration files, relative to the repo root
+  # Examples: "db/migrations/*.sql", ["supabase/migrations/*.sql", "src/migrations/*.ts"]
+  glob: ""
+  # Regex applied to the file name; capture group 1 is the number
+  numberPattern: '^(\d+)_'
+
+# ==============================================================================
+# ISSUE TRACKER INTEGRATION
+# ==============================================================================
+# Authentication is handled by MCP servers (recommended) which manage OAuth/tokens
+# automatically. Claude Code uses JSON in ~/.claude/settings.json:
+#
+# {
+#   "mcpServers": {
+#     "linear": {
+#       "command": "npx",
+#       "args": ["-y", "mcp-remote", "https://mcp.linear.app/mcp"]
+#     },
+#     "jira": {
+#       "command": "npx",
+#       "args": ["-y", "mcp-remote", "https://mcp.atlassian.com/v1/mcp/authv2"]
+#     }
+#   }
+# }
+#
+# Codex uses TOML in ~/.codex/config.toml (or trusted project .codex/config.toml):
+#
+# [mcp_servers.linear]
+# command = "npx"
+# args = ["-y", "mcp-remote", "https://mcp.linear.app/mcp"]
+#
+# [mcp_servers.jira]
+# command = "npx"
+# args = ["-y", "mcp-remote", "https://mcp.atlassian.com/v1/mcp/authv2"]
+#
+# See INSTALLATION.md for detailed MCP setup instructions.
+# ==============================================================================
+issueTracker:
+  # Tracker type for automatic detection and linking
+  # Options:
+  #   auto   - Detect from ticket format (recommended)
+  #   linear - Linear.app integration (via MCP server)
+  #   jira   - Atlassian Jira integration (via MCP server)
+  #   github - GitHub Issues integration (via gh CLI)
+  #   none   - Disable issue tracking features
+  type: auto
+
+  # Jira-specific settings (only baseUrl needed - auth handled by MCP)
+  jira:
+    # Your Jira instance URL (used to build issue links; auth is handled by the MCP server via OAuth)
+    baseUrl: https://your-org.atlassian.net
+
+    # Project key for ticket prefixes (e.g., "PROJ" for PROJ-123)
+    # Leave empty for auto-detection
+    # projectKey: ""
+
+  # GitHub-specific settings
+  github:
+    # Repository in format "owner/repo"
+    # Leave empty to use current repository
+    # repository: ""
+
+# ==============================================================================
+# VERSION MANAGEMENT
+# ==============================================================================
+versioning:
+  # Version file location
+  # Options:
+  #   auto           - Auto-detect from project type
+  #   package.json   - Node.js projects
+  #   pyproject.toml - Python projects (PEP 621)
+  #   setup.py       - Python projects (legacy)
+  #   VERSION        - Plain text file
+  #   Cargo.toml     - Rust projects
+  #   build.gradle   - Java/Kotlin projects
+  file: auto
+
+  # Version bump command (auto-detected if not specified)
+  # Examples:
+  #   npm version {type} --no-git-tag-version
+  #   poetry version {type}
+  #   cargo set-version --bump {type}
+  # command: auto
+
+  # Changelog file location (optional)
+  # Set to generate/update changelog during releases
+  # changelog: CHANGELOG.md
+
+# ==============================================================================
+# AI ATTRIBUTION
+# ==============================================================================
+attribution:
+  # Add an AI assistance note to the commit body
+  # Default: false (opt-in)
+  enabled: false
+
+  # Optional prose note, subject to repository commit rules. Example:
+  # format: "This commit was created with assistance from an AI coding agent."
+  format: ""
+
+# ==============================================================================
+# TESTING COMMANDS
+# ==============================================================================
+testing:
+  # Unit test command
+  unit: auto  # Auto-detected from package manager
+
+  # End-to-end test command
+  e2e: auto
+
+  # Lint command
+  lint: auto
+
+  # Type check command
+  typeCheck: auto
+
+  # Build command
+  build: auto
+
+# ==============================================================================
+# QA TEST SETTINGS
+# ==============================================================================
+qa:
+  # Base URL for API tests (can use env var)
+  apiBaseUrl: ${API_BASE_URL}
+
+  # Directory for test plan files
+  testPlansDir: tests/qa
+
+  # Directory for test results
+  resultsDir: tests/qa/results
+
+  # Default timeout for API calls (seconds)
+  timeout: 10
+
+  # SQS queue URL for event verification (optional)
+  sqsQueueUrl: ${SQS_QUEUE_URL}
+
+  # TDD (Test-Driven Development) settings
+  tdd:
+    # Pause for confirmation before GREEN phase (implementing code)
+    # Set to false for faster workflow without prompts
+    confirmBeforeGreen: true
+
+    # Pause for confirmation before REFACTOR phase
+    # Set to false to automatically proceed to refactoring
+    confirmBeforeRefactor: true
+
+    # Maximum attempts to reach RED (failing tests)
+    # Prevents infinite loops if tests unexpectedly pass
+    maxRedAttempts: 3
+
+    # Run full test suite after each phase (RED, GREEN, REFACTOR)
+    # Ensures no regressions, but slower
+    runFullSuiteEachPhase: false
+
+    # Auto-start dev server for bug reproduction
+    # Only applies to bug tickets
+    autoStartServer: false
+
+# ==============================================================================
+# CODE REVIEW SETTINGS
+# ==============================================================================
+review:
+  # Save review document locally
+  saveLocally: true
+
+  # Directory for review documents
+  reviewsDir: docs
+
+  # Auto-post review to GitHub PR
+  # Options: ask | always | never
+  postToGitHub: ask
+
+  # Maximum diff lines before switching to file-by-file reading
+  maxDiffLines: 3000
+
+  # How to choose the posted review event
+  # auto = derive REQUEST_CHANGES/APPROVE from findings; comment = always COMMENT
+  postEvent: auto
+
+# ==============================================================================
+# NOTIFICATION SETTINGS
+# ==============================================================================
+# Opt-in local desktop notifications (see /notifications in Claude or
+# $notifications in Codex). GitHub activity also requires the shared daemon.
+notifications:
+  # Notify when the main Claude Code or Codex turn finishes
+  agentComplete: false
+
+  # Notify for APPROVED, CHANGES_REQUESTED, and COMMENTED reviews on your PRs
+  prActivity: false
+
+  # macOS notification sound name; Linux uses the desktop's native sound
+  sound: Glass
+
+# ==============================================================================
+# REVIEW-WATCH SETTINGS
+# ==============================================================================
+# Review-watch auto-reviewer (see /review-watch in Claude or $review-watch in Codex)
+reviewWatch:
+  # Opt-in; the daemon + skill only act when true
+  enabled: false
+
+  # Daemon poll interval (seconds)
+  intervalSeconds: 60
+
+  # Auto-detect project linters, or an explicit command
+  linters: auto
+
+  # Path to a known-issues reference file
+  knownIssues: references/known-issues.md
+
+# ==============================================================================
+# CHANGE-BRIEF SETTINGS
+# ==============================================================================
+changeBrief:
+  # Base directory for generated self-contained HTML explainers
+  outputDir: .git-workflow/change-brief
+
+# ==============================================================================
+# RELEASE SETTINGS
+# ==============================================================================
+release:
+  # Files to check for changes during release
+  # Used to provide warnings/checklists in release notes
+  watchFiles:
+    # OpenAPI/Swagger spec changes
+    openapi: docs/openapi.json
+
+    # Database migrations (glob pattern)
+    migrations: prisma/migrations/**/migration.sql
+
+    # Schema file
+    schema: prisma/schema.prisma
+
+  # Generate changelog from commits
+  generateChangelog: true
+
+  # Changelog categories (matched against commit prefixes)
+  changelogCategories:
+    - name: "Bug Fixes"
+      prefixes: ["[Fix]", "[FIX]", "fix:", "fix("]
+      emoji: "bug"
+    - name: "Features"
+      prefixes: ["[Feature]", "feat:", "feat("]
+      emoji: "sparkles"
+    - name: "Improvements"
+      prefixes: ["[Refactor]", "[Perf]", "refactor:", "perf:"]
+      emoji: "zap"
+    - name: "Documentation"
+      prefixes: ["[Docs]", "docs:"]
+      emoji: "memo"
+    - name: "Other"
+      prefixes: []
+      emoji: "package"
+
+# ==============================================================================
+# CUSTOM SCRIPTS (Optional)
+# ==============================================================================
+# scripts:
+#   # Run before creating a PR
+#   prePR: "npm run lint && npm test"
+#
+#   # Run before creating a release
+#   preRelease: "npm run build"
+#
+#   # Run after successful release
+#   postRelease: "npm run deploy:docs"

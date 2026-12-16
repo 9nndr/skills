@@ -1,0 +1,20 @@
+atomVersion: 3
+id: query-optimization.pitfall-cache-masks-slow
+title: Caching masks a slow query until the cache misses
+type: pitfall
+layer: 1
+skill: performance/query-optimization
+rule: |
+  Wrapping a slow, unindexed query in a cache makes warm requests fast but leaves
+  every cold start, deploy, or invalidation exposed to the full slow query — often
+  a thundering herd.
+why: Caching hides the symptom without fixing the query, so load spikes on every cache miss.
+remediation: |
+  Fix the query (index, rewrite) first, then cache; on top, add TTL jitter and a
+  single-flight lock so a miss cannot stampede the database.
+versions:
+  php: ">=7.4"
+tags: [query-optimization, caching, stampede, performance]
+confidence: high
+human-reviewed: true
+compile-target: references/pitfalls.md

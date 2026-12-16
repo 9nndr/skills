@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ai-ml-dataset-builder — Manuel d'utilisation | Claude Skills Collection</title>
+<meta name="description" content="Construction et curation de datasets pour l'entraînement ML (nettoyage, augmentation, annotation, split, versioning, qualité, datacard).">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0a0a0f;--bg-card:#12121a;--border:#1e1e30;--text:#e4e4ed;--text-muted:#8888a0;--text-dim:#555570;--accent:#7c5cfc;--accent-light:#9b7fff;--green:#34d399;--cyan:#22d3ee}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Inter',-apple-system,sans-serif;background:var(--bg);color:var(--text);line-height:1.7}
+a{color:var(--accent-light)}
+nav{position:sticky;top:0;z-index:50;padding:1rem 2rem;background:rgba(10,10,15,.85);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:1rem}
+.nav-brand{font-weight:800;color:var(--text);text-decoration:none}.nav-brand span{color:var(--accent-light)}
+.nav-links{display:flex;gap:1.5rem;list-style:none;flex-wrap:wrap}
+.nav-links a{color:var(--text-muted);text-decoration:none;font-size:.875rem;font-weight:500}.nav-links a:hover{color:var(--text)}
+main{max-width:880px;margin:0 auto;padding:2.5rem 1.5rem 5rem}
+.badge{display:inline-flex;align-items:center;gap:.4rem;font-size:.78rem;font-weight:600;padding:.25rem .7rem;border-radius:999px;border:1px solid var(--border);background:var(--bg-card);color:var(--text-muted)}
+h1.skill-title{font-size:2.2rem;font-weight:800;margin:.8rem 0 .4rem;font-family:'JetBrains Mono',monospace}
+.lead{color:var(--text-muted);font-size:1.05rem;margin-bottom:1.5rem}
+.panel{background:var(--bg-card);border:1px solid var(--border);border-radius:14px;padding:1.4rem 1.6rem;margin:1.2rem 0}
+.panel h2{font-size:1.05rem;margin-bottom:.8rem;color:var(--accent-light)}
+.triggers{display:flex;flex-wrap:wrap;gap:.5rem}
+.trigger{font-family:'JetBrains Mono',monospace;font-size:.78rem;padding:.3rem .65rem;border-radius:8px;background:rgba(124,92,252,.12);border:1px solid rgba(124,92,252,.3);color:var(--accent-light)}
+.invoke{font-family:'JetBrains Mono',monospace;background:#0d0d14;border:1px solid var(--border);border-radius:10px;padding:.8rem 1rem;color:var(--green);font-size:.9rem;overflow-x:auto}
+article.manual{margin-top:2.5rem}
+article.manual h1{font-size:1.7rem;margin:2rem 0 1rem;padding-bottom:.5rem;border-bottom:1px solid var(--border)}
+article.manual h2{font-size:1.35rem;margin:2rem 0 .8rem;color:var(--accent-light)}
+article.manual h3{font-size:1.1rem;margin:1.5rem 0 .6rem}
+article.manual p{margin:.8rem 0;color:var(--text)}
+article.manual ul,article.manual ol{margin:.8rem 0 .8rem 1.5rem}
+article.manual li{margin:.3rem 0}
+article.manual code{font-family:'JetBrains Mono',monospace;font-size:.85em;background:rgba(124,92,252,.12);padding:.15em .4em;border-radius:5px;color:var(--accent-light)}
+article.manual pre{background:#0d0d14;border:1px solid var(--border);border-radius:12px;padding:1.1rem 1.3rem;overflow-x:auto;margin:1rem 0}
+article.manual pre code{background:none;padding:0;color:#c8c8d8;font-size:.83rem;line-height:1.6}
+article.manual table{width:100%;border-collapse:collapse;margin:1rem 0;font-size:.9rem}
+article.manual th,article.manual td{border:1px solid var(--border);padding:.5rem .8rem;text-align:left}
+article.manual th{background:var(--bg-card);color:var(--accent-light)}
+article.manual blockquote{border-left:3px solid var(--accent);padding:.4rem 1rem;margin:1rem 0;color:var(--text-muted);background:var(--bg-card);border-radius:0 10px 10px 0}
+article.manual hr{border:none;border-top:1px solid var(--border);margin:2rem 0}
+footer{border-top:1px solid var(--border);padding:2rem;text-align:center;color:var(--text-dim);font-size:.85rem}
+/* catalogue */
+.search{width:100%;padding:.9rem 1.2rem;border-radius:12px;border:1px solid var(--border);background:var(--bg-card);color:var(--text);font-size:1rem;margin:1.5rem 0;outline:none}
+.search:focus{border-color:var(--accent)}
+.cat-section{margin:2.2rem 0}
+.cat-title{font-size:1.2rem;font-weight:700;margin-bottom:1rem;display:flex;align-items:center;gap:.5rem}
+.cat-count{font-size:.78rem;color:var(--text-dim);font-weight:500}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:.8rem}
+.card{display:block;background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:1rem 1.1rem;text-decoration:none;transition:all .15s}
+.card:hover{border-color:var(--accent);transform:translateY(-2px)}
+.card .name{font-family:'JetBrains Mono',monospace;font-size:.88rem;font-weight:600;color:var(--text);margin-bottom:.3rem}
+.card .desc{font-size:.8rem;color:var(--text-muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.hidden{display:none}
+/* copy blocks */
+.cmd-block{position:relative;margin:.6rem 0}
+.cmd-block .invoke{padding-right:5.2rem;white-space:pre-wrap;word-break:break-all}
+.cmd-label{font-size:.72rem;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--text-dim);margin-bottom:.3rem}
+.copy-btn{position:absolute;top:.5rem;right:.5rem;background:var(--bg-card);border:1px solid var(--border);color:var(--text-muted);font-size:.72rem;font-weight:600;padding:.3rem .7rem;border-radius:7px;cursor:pointer;font-family:'Inter',sans-serif;transition:all .15s}
+.copy-btn:hover{border-color:var(--accent);color:var(--text)}
+.copy-btn.ok{border-color:var(--green);color:var(--green)}
+</style>
+</head>
+<body>
+<nav><a class="nav-brand" href="../index.html">Claude <span>Skills</span></a><ul class="nav-links"><li><a href="./index.html">Manuels</a></li><li><a href="./usecases.html">Cas d'usage</a></li><li><a href="../index.html">Accueil</a></li><li><a href="https://github.com/vantaflow/claude-skills-collection" target="_blank">GitHub</a></li></ul></nav>
+<main>
+<span class="badge">🧠 AI / ML</span>
+<h1 class="skill-title">ai-ml-dataset-builder</h1>
+<p class="lead">Construction et curation de datasets pour l'entraînement ML (nettoyage, augmentation, annotation, split, versioning, qualité, datacard).</p>
+
+
+
+<div class="panel">
+<h2>⚡ Installation &amp; lancement en 1 commande</h2>
+<p style="color:var(--text-muted);font-size:.9rem;margin-bottom:.8rem">Copiez-collez dans votre terminal : le skill s'installe dans <code style="font-family:'JetBrains Mono',monospace;font-size:.82em">~/.claude/skills</code> et Claude Code se lance directement dessus.</p>
+<div class="cmd-label">macOS / Linux</div>
+<div class="cmd-block"><div class="invoke">curl -fsSL https://raw.githubusercontent.com/vantaflow/claude-skills-collection/main/install.sh | sh -s -- ai-ml-dataset-builder --launch</div><button class="copy-btn">Copier</button></div>
+<div class="cmd-label" style="margin-top:.8rem">Windows (PowerShell)</div>
+<div class="cmd-block"><div class="invoke">iex &quot;&amp; { $(iwr -useb https://raw.githubusercontent.com/vantaflow/claude-skills-collection/main/install.ps1) } ai-ml-dataset-builder -Launch&quot;</div><button class="copy-btn">Copier</button></div>
+</div>
+
+<div class="panel">
+<h2>🚀 Déjà installé ?</h2>
+<div class="cmd-block"><div class="invoke">claude &quot;/ai-ml-dataset-builder&quot;</div><button class="copy-btn">Copier</button></div>
+<p style="margin-top:.8rem;color:var(--text-muted);font-size:.9rem">Ou tapez <code style="font-family:'JetBrains Mono',monospace;font-size:.82em">/ai-ml-dataset-builder</code> dans une session Claude Code, ou décrivez simplement votre besoin — le skill se déclenche automatiquement via le <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/agent-skills/skill-router">skill-router</a>.</p>
+</div>
+
+<div class="panel"><h2>🔑 Déclencheurs automatiques</h2><p style="color:var(--text-muted);font-size:.9rem;margin-bottom:.8rem">Le skill s'active automatiquement quand votre demande contient :</p><div class="triggers"><span class="trigger">dataset</span><span class="trigger">données d'entraînement</span><span class="trigger">annotation</span><span class="trigger">data augmentation</span><span class="trigger">train/test split</span><span class="trigger">build a dataset</span><span class="trigger">data labeling</span></div></div>
+
+<div class="panel">
+<h2>📦 Installation manuelle</h2>
+<div class="cmd-block"><div class="invoke">git clone https://github.com/vantaflow/claude-skills-collection.git
+cp -r claude-skills-collection/skills/ai-ml-dataset-builder ~/.claude/skills/</div><button class="copy-btn">Copier</button></div>
+<p style="margin-top:.8rem;color:var(--text-muted);font-size:.9rem">Payload du plugin : <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/skills/ai-ml-dataset-builder" target="_blank">skills/ai-ml-dataset-builder</a> · source éditable : <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/ai-ml-skills/dataset-builder" target="_blank">ai-ml-skills/dataset-builder</a></p>
+</div>
+
+<article class="manual">
+<h1 style="margin-top:2.5rem">📖 Manuel</h1>
+<h1>Dataset Builder</h1>
+<p>Guide opérationnel pour construire, curate et maintenir des datasets ML de production.</p>
+<hr>
+<h2>Étape 1 — Cadrer les besoins</h2>
+<table><thead><tr><th>Question</th><th>Décision</th></tr></thead><tbody><tr><td>Tâche ML ?</td><td>Classif / régression / détection / génération</td></tr><tr><td>Volume minimum viable ?</td><td>Règle empirique : ≥ 1 000 exemples/classe pour classif tabulaire, ≥ 10 k images pour CNN</td></tr><tr><td>Déséquilibre acceptable ?</td><td>Ratio max 1:10 sans traitement ; au-delà → SMOTE/oversampling</td></tr><tr><td>Contraintes légales ?</td><td>RGPD / consentement / droit à l'oubli à vérifier avant collecte</td></tr></tbody></table>
+<p>Fixer un <strong>schéma de données</strong> dès le départ :</p>
+<pre><code class="lang-python"># Exemple de schéma avec Pydantic
+from pydantic import BaseModel, Field
+from typing import Literal
+
+class Sample(BaseModel):
+    text: str = Field(min_length=10)
+    label: Literal[&quot;positive&quot;, &quot;negative&quot;, &quot;neutral&quot;]
+    source: str
+    collected_at: str  # ISO 8601</code></pre>
+<hr>
+<h2>Étape 2 — Collecter les données brutes</h2>
+<p>Choisir le format de stockage selon le cas d'usage :</p>
+<table><thead><tr><th>Format</th><th>Quand l'utiliser</th></tr></thead><tbody><tr><td><strong>Parquet</strong></td><td>Données tabulaires, requêtes analytiques, &gt; 100 k lignes</td></tr><tr><td><strong>JSONL</strong></td><td>Texte, NLP, LLM fine-tuning</td></tr><tr><td><strong>TFRecord / WebDataset</strong></td><td>Images/audio à grande échelle, streaming</td></tr><tr><td><strong>CSV</strong></td><td>Prototypage, petits datasets (&lt; 50 k lignes)</td></tr></tbody></table>
+<p>Collecter avec provenance :</p>
+<pre><code class="lang-bash"># Exemple : snapshot DVC d'une source API
+dvc run -n collect_api \
+  -d scripts/collect.py \
+  -o data/raw/samples.jsonl \
+  python scripts/collect.py --source api --date 2026-06-24</code></pre>
+<p>Déduplication à la collecte (texte) :</p>
+<pre><code class="lang-python">import hashlib, json
+
+seen = set()
+with open(&quot;data/raw/samples.jsonl&quot;, &quot;w&quot;) as out:
+    for record in raw_records:
+        h = hashlib.md5(record[&quot;text&quot;].encode()).hexdigest()
+        if h not in seen:
+            seen.add(h)
+            out.write(json.dumps(record, ensure_ascii=False) + &quot;\n&quot;)</code></pre>
+<hr>
+<h2>Étape 3 — Nettoyer et prétraiter</h2>
+<p>Pipeline type avec <strong>Pandas + Pandera</strong> :</p>
+<pre><code class="lang-python">import pandas as pd
+import pandera as pa
+
+schema = pa.DataFrameSchema({
+    &quot;text&quot;: pa.Column(str, pa.Check(lambda s: s.str.len() &gt; 10)),
+    &quot;label&quot;: pa.Column(str, pa.Check.isin([&quot;positive&quot;, &quot;negative&quot;, &quot;neutral&quot;])),
+})
+
+df = pd.read_parquet(&quot;data/raw/samples.parquet&quot;)
+df = df.drop_duplicates(subset=[&quot;text&quot;])
+df = df.dropna(subset=[&quot;label&quot;])
+df = schema.validate(df)  # lève une exception si non-conforme
+df.to_parquet(&quot;data/clean/samples.parquet&quot;, index=False)</code></pre>
+<p>Quasi-doublons (fuzzy) :</p>
+<pre><code class="lang-bash">pip install datasketch
+# MinHash LSH pour détection de duplicats near-exact à grande échelle</code></pre>
+<hr>
+<h2>Étape 4 — Annoter et labelliser</h2>
+<p><strong>Critères de choix de l'outil d'annotation :</strong></p>
+<table><thead><tr><th>Outil</th><th>Type de données</th><th>Points forts</th></tr></thead><tbody><tr><td>Label Studio</td><td>Texte, images, audio, vidéo</td><td>Open-source, tout-en-un</td></tr><tr><td>Prodigy</td><td>NLP/texte</td><td>Annotation active learning intégrée</td></tr><tr><td>CVAT</td><td>Images / vidéo</td><td>Bounding box, segmentation</td></tr><tr><td>Argilla</td><td>LLM feedback, RLHF</td><td>Interface moderne, intégration HuggingFace</td></tr></tbody></table>
+<p>Mesurer l'accord inter-annotateurs <strong>avant</strong> de valider le guide :</p>
+<pre><code class="lang-python">from sklearn.metrics import cohen_kappa_score
+
+kappa = cohen_kappa_score(annotator_1_labels, annotator_2_labels)
+# Seuil acceptable : kappa &gt; 0.7
+# &lt; 0.6 → guide d'annotation à retravailler
+print(f&quot;Cohen's Kappa: {kappa:.3f}&quot;)</code></pre>
+<hr>
+<h2>Étape 5 — Augmenter les données</h2>
+<h3>Texte</h3>
+<pre><code class="lang-python"># back-translation légère avec deep-translator
+from deep_translator import GoogleTranslator
+
+def back_translate(text, lang=&quot;es&quot;):
+    translated = GoogleTranslator(source=&quot;fr&quot;, target=lang).translate(text)
+    return GoogleTranslator(source=lang, target=&quot;fr&quot;).translate(translated)</code></pre>
+<h3>Images (Albumentations)</h3>
+<pre><code class="lang-python">import albumentations as A
+
+transform = A.Compose([
+    A.HorizontalFlip(p=0.5),
+    A.RandomBrightnessContrast(p=0.3),
+    A.Rotate(limit=15, p=0.4),
+    A.GaussNoise(p=0.2),
+])
+augmented = transform(image=img)[&quot;image&quot;]</code></pre>
+<h3>Tabulaire (déséquilibre de classes)</h3>
+<pre><code class="lang-python">from imblearn.over_sampling import SMOTE
+
+sm = SMOTE(sampling_strategy=&quot;minority&quot;, random_state=42)
+X_res, y_res = sm.fit_resample(X_train, y_train)</code></pre>
+<p>Règle : <strong>n'augmenter que le train set</strong>, jamais validation ni test.</p>
+<hr>
+<h2>Étape 6 — Splits train / validation / test</h2>
+<pre><code class="lang-python">from sklearn.model_selection import train_test_split
+
+# Stratifié (classification)
+X_train, X_tmp, y_train, y_tmp = train_test_split(
+    X, y, test_size=0.2, stratify=y, random_state=42
+)
+X_val, X_test, y_val, y_test = train_test_split(
+    X_tmp, y_tmp, test_size=0.5, stratify=y_tmp, random_state=42
+)
+# Résultat : 80% / 10% / 10%</code></pre>
+<p>Cas spéciaux :</p>
+<table><thead><tr><th>Cas</th><th>Stratégie</th></tr></thead><tbody><tr><td>Données temporelles</td><td>Split chronologique strict — pas de shuffle</td></tr><tr><td>Données groupées (patient, user)</td><td><code>GroupShuffleSplit</code> — un groupe = un seul split</td></tr><tr><td>Très petit dataset (&lt; 5 k)</td><td>Cross-validation k-fold stratifiée</td></tr></tbody></table>
+<pre><code class="lang-python"># Split temporel
+df_sorted = df.sort_values(&quot;date&quot;)
+n = len(df_sorted)
+train = df_sorted.iloc[:int(n*0.8)]
+val   = df_sorted.iloc[int(n*0.8):int(n*0.9)]
+test  = df_sorted.iloc[int(n*0.9):]</code></pre>
+<hr>
+<h2>Étape 7 — Valider et documenter</h2>
+<h3>Rapport de qualité automatique</h3>
+<pre><code class="lang-bash">pip install great_expectations
+great_expectations init
+great_expectations suite new  # définir les expectations
+great_expectations checkpoint run my_checkpoint  # générer le rapport HTML</code></pre>
+<h3>Dataset card (HuggingFace standard)</h3>
+<pre><code class="lang-yaml"># README.md du dataset (format HF)
+---
+dataset_info:
+  features:
+    - name: text
+      dtype: string
+    - name: label
+      dtype: class_label
+  splits:
+    - name: train
+      num_examples: 8000
+    - name: validation
+      num_examples: 1000
+    - name: test
+      num_examples: 1000
+license: cc-by-4.0
+---</code></pre>
+<h3>Versioning avec DVC</h3>
+<pre><code class="lang-bash">dvc add data/clean/samples.parquet
+git add data/clean/samples.parquet.dvc .gitignore
+git commit -m &quot;feat(data): v1.2 — +2k samples, dedup applied&quot;
+git tag dataset-v1.2
+dvc push  # stockage distant (S3, GCS, Azure…)</code></pre>
+<hr>
+<h2>Étape 8 — Maintenir et itérer</h2>
+<ul>
+<li><strong>Data drift</strong> : surveiller avec <code>evidently</code> ou <code>whylogs</code> en production</li>
+<li><strong>Active learning</strong> : remonter les exemples incertains du modèle pour re-annotation prioritaire</li>
+<li><strong>Changelog</strong> : <code>CHANGELOG.md</code> daté sur chaque version du dataset</li>
+</ul>
+<pre><code class="lang-python"># Détecter un drift de distribution (evidently)
+from evidently.report import Report
+from evidently.metric_preset import DataDriftPreset
+
+report = Report(metrics=[DataDriftPreset()])
+report.run(reference_data=df_train, current_data=df_new)
+report.save_html(&quot;drift_report.html&quot;)</code></pre>
+<hr>
+<h2>Anti-patterns et pièges</h2>
+<table><thead><tr><th>Piège</th><th>Conséquence</th><th>Remède</th></tr></thead><tbody><tr><td><strong>Data leakage</strong> : normalisation fit sur tout le dataset</td><td>Résultats gonflés, modèle inutilisable en prod</td><td>Fit scaler/encodeur uniquement sur train</td></tr><tr><td><strong>Test set contaminé</strong> : augmentation avant split</td><td>Métriques non représentatives</td><td>Toujours splitter avant d'augmenter</td></tr><tr><td><strong>Label imbalance ignoré</strong></td><td>Accuracy trompeuse, mauvaise généralisation</td><td>F1-macro, stratification, SMOTE</td></tr><tr><td><strong>Doublons cross-split</strong></td><td>Surestimation des performances</td><td>Dédupliquer avant de splitter</td></tr><tr><td><strong>Guide d'annotation vague</strong></td><td>Kappa &lt; 0.6, labels incohérents</td><td>Exemples concrets pour chaque cas-limite</td></tr><tr><td><strong>Dataset sans version</strong></td><td>Expériences non reproductibles</td><td>DVC ou LakeFS obligatoire dès le début</td></tr><tr><td><strong>Collecte sans consentement</strong></td><td>Violation RGPD, dette légale</td><td>Vérifier licences et consentements avant toute collecte</td></tr></tbody></table>
+<hr>
+<h2>Bonnes pratiques 2026</h2>
+<ul>
+<li><strong>Format Parquet + Delta Lake</strong> pour les datasets &gt; 1 M lignes (ACID, time-travel)</li>
+<li><strong>Synthetic data (LLM-generated)</strong> : valider avec un modèle discriminateur avant d'inclure en train</li>
+<li><strong>Modèles d'embedding pour déduplication</strong> sémantique (ex. <code>sentence-transformers</code> + FAISS)</li>
+<li><strong>Datacard obligatoire</strong> sur tout dataset partagé ou utilisé pour fine-tuning LLM</li>
+<li><strong>Privacy-preserving</strong> : PII scrubbing automatisé (<code>presidio</code>, <code>spacy</code> NER) avant stockage</li>
+</ul>
+</article>
+</main>
+<footer>Fait par <a href="https://github.com/vantaflow" target="_blank">@vantaflow</a> — MIT License</footer>
+<script>
+document.querySelectorAll('.copy-btn').forEach(b=>b.addEventListener('click',()=>{
+  navigator.clipboard.writeText(b.previousElementSibling.textContent).then(()=>{
+    b.textContent='Copié ✓';b.classList.add('ok');
+    setTimeout(()=>{b.textContent='Copier';b.classList.remove('ok')},1800);
+  });
+}));
+</script>
+</body>
+</html>

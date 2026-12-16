@@ -1,0 +1,19 @@
+atomVersion: 3
+id: wordpress-plugin-structure.table-translation-missing
+title: Translations or current user not available at boot
+type: decision-table-row
+layer: 1
+skill: wordpress/plugin-structure
+engine-id: wordpress-plugin-structure-engine
+condition: |
+  Strings are not translated, or `wp_get_current_user()` returns nothing, because
+  the plugin runs work at file scope before WordPress finishes loading.
+action: |
+  Move boot logic out of file scope into a callback on `plugins_loaded` or `init`,
+  and load the text domain on `init` before translating strings.
+verify: Translations resolve and the current user is populated when the plugin runs.
+rule: Defer plugin boot to plugins_loaded/init so WordPress services are ready.
+tags: [wordpress, plugin, init, i18n, troubleshooting]
+confidence: high
+human-reviewed: true
+compile-target: references/decision-engine.md

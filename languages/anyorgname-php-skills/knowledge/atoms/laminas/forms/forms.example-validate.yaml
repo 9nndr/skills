@@ -1,0 +1,40 @@
+atomVersion: 3
+id: laminas-forms.example-validate
+title: Validate submitted input through the form vs trusting raw POST
+type: example
+canonical: true
+layer: 1
+skill: laminas/forms
+context: A controller processes a submitted contact form with an email field.
+good: |
+  ```php version=8.1
+  $form = $this->formElementManager->get(ContactForm::class);
+  $form->setData($request->getPost());
+
+  if ($form->isValid()) {
+      $data = $form->getData();          // filtered + validated
+      $this->mailer->send($data['email'], $data['message']);
+      return $this->redirect()->toRoute('contact/thanks');
+  }
+
+  // invalid: re-render with messages (view helpers escape output)
+  return new ViewModel(['form' => $form]);
+  ```
+wrong: |
+  ```php version=8.1
+  // Trusts raw request data: no filtering, no validation, no CSRF check.
+  $email = $request->getPost('email');
+  $this->mailer->send($email, $request->getPost('message'));
+  ```
+why: |
+  The good path runs the input filter through `isValid()` and reads only `getData()`,
+  so values are filtered, validated, and CSRF-checked before use. The wrong path pulls
+  raw POST values straight through, leaving the endpoint open to malformed input,
+  header injection, and forged cross-site submissions.
+versions:
+  framework:
+    laminas: ">=3.0"
+tags: [laminas, forms, example, canonical, validation, input]
+confidence: high
+human-reviewed: true
+compile-target: references/examples.md

@@ -1,0 +1,19 @@
+atomVersion: 3
+id: rate-limiting.rule-atomic-redis-counter
+title: Update Redis counters atomically to stay correct and fast
+type: decision-rule
+layer: 2
+skill: security/rate-limiting
+rule: |
+  Increment and expire the counter in one atomic operation — `INCR` plus `EXPIRE`
+  in a pipeline/MULTI, or a single Lua script — so concurrent requests cannot
+  read-modify-write past the limit, and keep the check to one round trip.
+why: |
+  A non-atomic get-then-set races under load and lets clients exceed the cap, while
+  multiple round trips per request add latency to every call on the hot path.
+versions:
+  php: ">=7.4"
+tags: [rate-limiting, redis, cache, performance, concurrency]
+confidence: high
+human-reviewed: true
+compile-target: skill-md

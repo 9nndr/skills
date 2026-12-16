@@ -1,0 +1,21 @@
+atomVersion: 3
+id: rate-limiter.rule-redis-storage
+title: Store limiter state in shared Redis, not local memory
+type: decision-rule
+layer: 2
+skill: symfony/rate-limiter
+rule: |
+  Back the limiter with a shared store such as Redis (via a cache pool) so every
+  worker and server counts against the same budget; never use an in-process or
+  per-node store for a limit that must hold cluster-wide.
+why: |
+  A per-process store lets each PHP-FPM worker enforce the limit independently, so the
+  effective cap is multiplied by the worker count and abuse slips through.
+versions:
+  php: ">=8.1"
+  framework:
+    symfony: ">=6.4"
+tags: [rate-limiter, redis, storage, cache]
+confidence: high
+human-reviewed: true
+compile-target: references/core.md

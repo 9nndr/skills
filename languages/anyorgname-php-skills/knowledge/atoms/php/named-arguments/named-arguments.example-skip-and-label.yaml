@@ -1,0 +1,45 @@
+atomVersion: 3
+id: php-named-arguments.example-skip-and-label
+title: Skip optionals and label flags with named arguments
+type: example
+canonical: true
+layer: 1
+skill: php/named-arguments
+context: A wide call that sets only a late optional and passes boolean flags.
+good: |
+  ```php version=8.1
+  $slice = array_slice($items, offset: 2, preserve_keys: true);
+
+  $json = json_encode($payload, flags: JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR);
+  ```
+edge-cases:
+  - title: Named arguments on a value-object constructor
+    when: Same-typed parameters are easy to transpose positionally
+    code: |
+      ```php version=8.1
+      $money = new Money(amount: 500, currency: 'USD');
+      ```
+  - title: PHP 7.4 fallback with positional args
+    when: Target runtime is PHP 7.4
+    code: |
+      ```php version=7.4
+      // Must pass the skipped length argument explicitly
+      $slice = array_slice($items, 2, null, true);
+      ```
+wrong: |
+  ```php version=8.1
+  // Padding with null just to reach preserve_keys, and a bare true flag
+  $slice = array_slice($items, 2, null, true);
+  $json = json_encode($payload, JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR);
+  ```
+why: |
+  Named arguments let the call set only `offset` and `preserve_keys`, skipping `length`,
+  and label the `flags` argument so intent is visible. The positional form forces a `null`
+  placeholder and leaves the reader guessing what the trailing `true` controls. On PHP 7.4
+  positional arguments are the only option.
+versions:
+  php: ">=7.4"
+tags: [named-arguments, example, canonical, readability]
+confidence: high
+human-reviewed: true
+compile-target: references/examples.md

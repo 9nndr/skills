@@ -1,0 +1,17 @@
+atomVersion: 3
+id: devops-docker-php.pitfall-apt-cache-bloat
+title: Package manager cache bloats the image
+type: pitfall
+layer: 1
+skill: devops/docker-php
+rule: Leaving `apt`/`apk` caches and build-only `-dev` packages in the final layer inflates the image by hundreds of MB.
+why: Each cached index and header library is committed into the layer and ships to every host that pulls the image.
+remediation: |
+  Use `apk add --no-cache`, or for apt run `rm -rf /var/lib/apt/lists/*` in the
+  same `RUN`, and remove build-only packages after compiling extensions.
+versions:
+  php: ">=7.4"
+tags: [docker, image-size, apt, apk]
+confidence: high
+human-reviewed: true
+compile-target: references/pitfalls.md

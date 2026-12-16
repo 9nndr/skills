@@ -1,0 +1,47 @@
+name: Validate
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+jobs:
+  skill-registry:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11"
+
+      - name: Install validation dependencies
+        run: python3 -m pip install PyYAML pytest -r skills/github-trending/requirements.txt
+
+      - name: Validate skill registry
+        run: python3 scripts/validate_skills.py --check
+
+      - name: Run test suite
+        run: PYTHONDONTWRITEBYTECODE=1 python3 -m pytest -q
+
+      - name: Smoke-test registry search
+        run: |
+          python3 scripts/validate_skills.py search rust >/tmp/claude-arsenal-search-rust.txt
+          grep -q rust-project /tmp/claude-arsenal-search-rust.txt
+          python3 scripts/validate_skills.py search --tag agent --json >/tmp/claude-arsenal-search-agent.json
+          python3 -c "import json; data=json.load(open('/tmp/claude-arsenal-search-agent.json')); assert data, 'expected at least one agent skill'; assert all('agent' in s['tags'] for s in data), 'tag filter regression'"
+
+      - name: Validate tags index shape
+        run: |
+          python3 -c "import json; data=json.load(open('registry/tags.json')); assert data['total_skills'] > 0; assert data['total_tags'] > 0; assert isinstance(data['index'], dict)"
+
+      - name: Validate installer syntax
+        run: |
+          bash -n install.sh
+          bash install.sh --help >/tmp/claude-arsenal-install-help.txt
+
+      - name: Validate optimize-network assets
+        run: |
+          bash -n skills/optimize-network/scripts/macos_network_snapshot.sh
+          python3 -m json.tool skills/optimize-network/evals/evals.json >/tmp/claude-arsenal-optimize-network-evals.json

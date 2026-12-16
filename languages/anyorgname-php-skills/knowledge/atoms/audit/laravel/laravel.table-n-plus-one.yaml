@@ -1,0 +1,21 @@
+atomVersion: 3
+id: audit-laravel.table-n-plus-one
+title: Detecting an N+1 query
+type: decision-table-row
+layer: 1
+skill: audit/laravel
+engine-id: audit-laravel-engine
+condition: |
+  A loop iterates an Eloquent collection and accesses a relation per row without eager
+  loading, so the query log shows one query per record on a hot endpoint.
+action: |
+  Emit an AUD-LARAVEL finding citing the loop and relation as evidence; remediation is to
+  eager-load with `with()` / `load()` or enable `Model::preventLazyLoading()` in non-prod.
+verify: |
+  The query count for the endpoint drops from N+1 to a small constant and the debugbar or
+  query log confirms the relation is eager-loaded.
+rule: N+1 queries become a performance finding remediated by eager loading the accessed relation.
+tags: [audit, laravel, n+1, eloquent, performance, findings, decision-engine]
+confidence: high
+human-reviewed: true
+compile-target: references/decision-engine.md

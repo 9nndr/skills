@@ -1,0 +1,18 @@
+atomVersion: 3
+id: devops-deployment-strategies.rule-reload-fpm
+title: Reload PHP-FPM and opcache after the symlink flip
+type: decision-rule
+layer: 1
+skill: devops/deployment-strategies
+rule: |
+  After swapping the release, gracefully reload PHP-FPM (or reset opcache) so
+  workers pick up the new code path instead of serving cached bytecode.
+why: |
+  Long-lived FPM workers and opcache (especially `validate_timestamps=0`) keep the
+  old code resolved until the pool reloads, so the swap alone is not enough.
+versions:
+  php: ">=7.4"
+tags: [deployment, php-fpm, opcache, reload]
+confidence: high
+human-reviewed: true
+compile-target: references/core.md

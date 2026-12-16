@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Recent updates, improvements, and published versions of .NET Production Agent Skills.">
+  <title>Release notes — .NET Production Agent Skills</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to content</a>
+  <header class="navbar">
+    <div class="container nav-container">
+      <a href="index.html" class="nav-brand"><div class="brand-icon">.NET</div><span>.NET Agent Skills</span></a>
+      <nav class="nav-links" aria-label="Main navigation">
+        <a href="index.html#skills" class="nav-link">Skills</a>
+        <a href="index.html#install" class="nav-link">Installer</a>
+        <a href="hooks.html" class="nav-link">Hooks</a>
+        <a href="release-notes.html" class="nav-link" aria-current="page">Releases</a>
+      </nav>
+      <div class="nav-actions">
+        <button id="theme-toggle-btn" class="theme-toggle-btn" type="button" aria-label="Switch to dark theme" aria-pressed="false">
+          <span class="theme-toggle-icon" aria-hidden="true">◐</span><span class="theme-toggle-label">Dark</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content" class="release-main">
+    <div class="container">
+      <section class="release-hero" aria-labelledby="release-title">
+        <div class="release-hero-copy">
+          <p class="section-kicker">The project changelog</p>
+          <h1 id="release-title">Built, refined, <span>released.</span></h1>
+          <p>Track what’s new across the installer and skill library. Each update shows whether it’s published or still in progress.</p>
+          <a class="release-source-link" href="https://github.com/dprakash2101/dotnet-production-agent-skills/blob/main/RELEASE_NOTES.md">View full release notes <span aria-hidden="true">→</span></a>
+        </div>
+        <div class="release-hero-mark" aria-hidden="true"><span>✳</span><small>CHANGELOG</small></div>
+      </section>
+
+      <div class="release-list-heading"><span>Recent updates</span><span>Newest first</span></div>
+
+      <article class="release-entry release-entry-featured" aria-labelledby="v042-title">
+        <div class="release-entry-topline"><p class="release-status status-prepared">v0.4.2 · Ready for release</p><span class="release-type">Installer &amp; guardrails</span></div>
+        <h2 id="v042-title">Interactive installer and guard hardening</h2>
+        <p class="release-summary">Adds a guided installer, a parsing-based command guard, and two new skills, with clearer attribution controls.</p>
+        <h3>New</h3>
+        <ul>
+          <li>Interactive installer: running <code>install</code> in a terminal without <code>--target</code> or <code>--scope</code> asks which agents to install for and whether to install globally or into the current project, then shows exactly what will change. Scripted and CI use is unchanged.</li>
+          <li><code>--keep-claude-attribution</code> leaves Claude Code's commit and PR attribution settings untouched. They remain disabled by default.</li>
+          <li>New <code>fault-tolerance</code> skill covers how a system degrades or fails when Redis, databases, APIs, or brokers time out: fallbacks, bounded timeouts, circuit breakers, bulkheads, and fail-open vs fail-closed. It includes a worked Redis example and failure-injection tests. Retries stay with <code>retry-resilience</code>.</li>
+          <li>On-demand reference guides for deployment readiness, performance diagnostics, observability, background services, HTTP client integrations, integration testing, and API contract safety.</li>
+          <li>Optional <code>.agent-guardrails/policy.json</code> lets a human declare <code>protectedBranches</code> and <code>allowForcePush</code> globs.</li>
+        </ul>
+        <h3>Improved</h3>
+        <ul>
+          <li>The command guard parses commands (quotes, chains, heredocs, <code>$(...)</code>, <code>sudo</code>/<code>env</code>, <code>sh -c</code>, <code>eval</code>) instead of matching raw text. This closes bypasses such as <code>git push origin +main</code> and <code>sudo git push -f</code>, and stops false positives on commit messages that only mention a dangerous command.</li>
+          <li>Force push: protected branches are denied, <code>--force-with-lease</code> is allowed on other branches, and plain <code>--force</code> asks for approval on hosts that can prompt. <code>git reset --hard</code>, <code>git clean -f</code>, and <code>git branch -D</code> ask instead of hard-blocking where supported.</li>
+          <li>The guard fails closed on internal errors, and the Claude Code hook resolves the script through <code>$CLAUDE_PROJECT_DIR</code>, so it keeps working after the agent changes directory. Existing installs migrate on <code>update</code>.</li>
+          <li>Generated-by and assisted-by footers, and the robot-emoji signature, are rejected in commits and pull requests by both the guard and the Git <code>commit-msg</code> hook, alongside <code>Co-authored-by:</code>.</li>
+          <li>The release workflow opens a pull request that syncs <code>package.json</code> and <code>package-lock.json</code> to the published version.</li>
+          <li>CI runs on Ubuntu and macOS (Windows non-blocking). A new test fails when <code>skills/</code>, <code>docs/skills-data.js</code>, and the README catalog disagree.</li>
+          <li>The detailed Git hook guide moved from the README to <code>docs/git-hook.md</code>.</li>
+        </ul>
+        <h3>Fixed</h3>
+        <ul>
+          <li>Three skills in the documentation catalog linked to reference files that did not exist.</li>
+        </ul>
+        <h3>Upgrade</h3>
+        <ul>
+          <li>Run <code>npx dotnet-production-agent-skills@0.4.2 update --target all</code>; add <code>--scope project</code> for a project installation. Review local changes first.</li>
+          <li>Existing targets, scopes, modes, and CLI flags remain supported.</li>
+        </ul>
+      </article>
+
+      <article class="release-entry" aria-labelledby="v041-title">
+        <div class="release-entry-topline"><p class="release-status status-published"><a href="https://www.npmjs.com/package/dotnet-production-agent-skills/v/0.4.1">Released in v0.4.1</a></p><span class="release-type">Attribution</span></div>
+        <h2 id="v041-title">Claude attribution fix</h2>
+        <p class="release-summary">Disables Claude Code's built-in commit trailers, PR credits, and session links during installs and updates, and blocks co-author tags in commands.</p>
+        <h3>Improved</h3>
+        <ul>
+          <li>Disable Claude Code's built-in commit trailers, PR credits, and session links during user and project installs and updates. Legacy <code>includeCoAuthoredBy: false</code> is still honored, and unrelated settings are preserved.</li>
+          <li>Report missing or re-enabled attribution preferences in <code>doctor</code>, and repair them with <code>update</code>.</li>
+          <li>Reject common commit and PR commands containing co-author tags at the project tool hook, with corrective feedback. The optional Git <code>commit-msg</code> hook still validates final messages.</li>
+        </ul>
+        <h3>Validation</h3>
+        <p class="release-verification">Regression tests cover both installation scopes, dry runs, upgrades, idempotency, settings preservation, doctor checks, and multiline command attribution.</p>
+      </article>
+
+      <article class="release-entry" aria-labelledby="v040-title">
+        <div class="release-entry-topline"><p class="release-status status-prepared">v0.4.0 · Prepared for release</p><span class="release-type">Skills &amp; hooks</span></div>
+        <h2 id="v040-title">Safer hook management and expanded .NET skills</h2>
+        <p class="release-summary">Prepared with <a href="https://github.com/dprakash2101/dotnet-production-agent-skills/pull/15">PR #15</a>; not yet published to npm.</p>
+        <h3>New and improved</h3>
+        <ul>
+          <li>Six new skills cover integration testing, HTTP clients, observability, performance diagnostics, background services, and deployment readiness. Existing skill guidance is expanded.</li>
+          <li>Hook updates preserve unrelated handlers and detect customized guard scripts; uninstall removes only owned files. The command guard recognizes additional destructive variants.</li>
+          <li>CLI and standalone skill validation share YAML-based checks. Jira naming and coverage expectations follow repository policies.</li>
+        </ul>
+        <h3>Compatibility and upgrade</h3>
+        <ul>
+          <li>After publication, run <code>npx dotnet-production-agent-skills@0.4.0 update --target all</code>; add <code>--scope project</code> for a project installation. Review local changes first.</li>
+          <li>Unmodified previous-release guards migrate automatically. Customized or unrecognized guards without ownership metadata require manual review. Hooks are best-effort and depend on host activation; they are not a sandbox.</li>
+        </ul>
+        <p class="release-verification">Validation: 37 skills and 32 tests passed. Live agent-host activation was not tested.</p>
+      </article>
+
+      <article class="release-entry" aria-labelledby="v033-title">
+        <div class="release-entry-topline"><p class="release-status status-prepared">v0.3.3 · Prepared for release</p><span class="release-type">Agent guidance</span></div>
+        <h2 id="v033-title">Strict coding-agent authorship rules</h2>
+        <p class="release-summary">Prohibits co-author trailers and AI attribution in commits and pull requests. Prepared for release after <a href="https://github.com/dprakash2101/dotnet-production-agent-skills/pull/13">PR #13</a> is merged; not yet published to npm.</p>
+        <h3>Improved</h3>
+        <ul>
+          <li>New opt-in <code>git-hook</code> command installs a Git <code>commit-msg</code> hook rejecting co-author trailers in final commit messages. Supports dry-run, respects configured hook paths, and preserves existing hooks. See the <a href="hooks.html">hook setup guide</a> for installation, testing, existing-hook integration, troubleshooting, and removal.</li>
+          <li>Strengthen the Git workflow skill, managed Copilot instructions, and global guardrails to prohibit <code>Co-authored-by:</code> trailers, equivalent metadata, AI/agent signatures, and generated-by footers.</li>
+          <li>Cover indirect attribution through trailers, templates, API fields, and Git identity overrides.</li>
+          <li>Inspect complete proposed commit/PR messages before creation and new commits before pushing. Stop and report if tooling inserts attribution; do not bypass hooks or rewrite existing commits.</li>
+        </ul>
+        <h3>Compatibility and upgrade</h3>
+        <ul>
+          <li>Existing CLI behavior remains compatible. After publication, opt in per repository with <code>npx dotnet-production-agent-skills@0.3.3 git-hook</code>. Node.js is required when Git runs; existing hook managers require manual integration.</li>
+          <li>The Git hook blocks local co-author trailers. AI footers and PR text rely on agent instructions; API-created commits and hook bypasses need a required server-side check.</li>
+          <li>After publication, run <code>npx dotnet-production-agent-skills@0.3.3 update --target all</code>; add <code>--scope project</code> to refresh project skills and managed Copilot instructions. Review local edits first.</li>
+        </ul>
+        <p class="release-verification">Validation: all 31 skills, the TypeScript build, 23 tests, and whitespace checks passed. Tests include real Git commit and installer scenarios.</p>
+      </article>
+
+      <article class="release-entry" aria-labelledby="v032-title">
+        <div class="release-entry-topline"><p class="release-status status-published"><a href="https://www.npmjs.com/package/dotnet-production-agent-skills/v/0.3.2">Released in v0.3.2</a></p><span class="release-type">Workflow &amp; documentation</span></div>
+        <h2 id="v032-title">Repository-safe terminal recovery</h2>
+        <p class="release-summary">Keeps failed-command recovery in the intended project and separates executable lookup from repository selection.</p>
+        <h3>Improved</h3>
+        <ul>
+          <li>Never move project commands into Git or another tool's installation folder. Verify the intended repository before Git mutations, including linked worktrees and unexpected Git overrides.</li>
+          <li>Inspect the submitted/executed command and actual error before an evidence-based retry. Preserve arguments and avoid control sequences or speculative environment changes.</li>
+          <li>Managed Copilot project instructions, global guidance, and Git workflows carry the core recovery rules.</li>
+        </ul>
+        <h3>Documentation and upgrade</h3>
+        <ul>
+          <li>New <a href="https://github.com/dprakash2101/dotnet-production-agent-skills/blob/main/skills/safe-terminal/references/shell-recovery.md">shell recovery examples</a> cover PowerShell, Command Prompt, and Bash; both skill catalogs advertise the reference.</li>
+          <li>The release-notes page has a refreshed layout and clearer publication status.</li>
+          <li>Run <code>npx dotnet-production-agent-skills@0.3.2 update --target all</code>; add <code>--scope project</code> to refresh project skills and managed Copilot instructions. Review local edits first.</li>
+          <li>CLI options remain compatible. These are guidance improvements; existing hooks do not enforce the new directory-recovery rules.</li>
+        </ul>
+        <p class="release-verification">Validation: 31 skills and 21 tests passed. Five recovery scenarios were evaluated as proposed commands; Windows commands were not run on Windows.</p>
+      </article>
+
+      <article class="release-entry" aria-labelledby="terminal-title">
+        <div class="release-entry-topline"><p class="release-status status-published"><a href="https://www.npmjs.com/package/dotnet-production-agent-skills/v/0.3.1">Released in v0.3.1</a></p><span class="release-type">Workflow</span></div>
+        <h2 id="terminal-title">Clearer terminal failure diagnosis</h2>
+        <p class="release-summary">Improves how agents inspect failed commands, find unavailable tools, and decide whether a retry is justified.</p>
+        <h3>Improved</h3>
+        <ul>
+          <li><code>safe-terminal</code> distinguishes malformed input from an executable that is missing in the active shell.</li>
+          <li>Added read-only command lookup guidance for PowerShell, Command Prompt, and POSIX shells.</li>
+          <li>Retries now require an evidence-based correction and preserve the requested command options.</li>
+        </ul>
+      </article>
+
+      <article class="release-entry" aria-labelledby="hooks-title">
+        <div class="release-entry-topline"><p class="release-status status-prepared">v0.3.0 · Prepared for npm</p><span class="release-type">CLI &amp; hooks</span></div>
+        <h2 id="hooks-title">Multi-agent hooks and Antigravity</h2>
+        <h3>New</h3>
+        <ul>
+          <li><code>antigravity</code> is a first-class CLI target using shared <code>.agents/skills</code> and native workspace hooks.</li>
+          <li>Project installs support deterministic command guardrails for Codex, GitHub Copilot, Claude Code, Cursor, and Google Antigravity.</li>
+          <li>The shared guard blocks force-push, destructive Git operations, broad recursive deletion, and direct access to common credential-bearing files.</li>
+          <li><code>doctor</code> reports hook health; updates preserve unrelated hooks and uninstall removes only managed entries.</li>
+          <li>Release-triggered publishing treats the GitHub release tag as authoritative and verifies it matches <code>package.json</code> before checking or publishing to npm.</li>
+        </ul>
+      </article>
+
+      <article class="release-entry" aria-labelledby="redis-title">
+        <div class="release-entry-topline"><p class="release-status status-unreleased">Unreleased · <a href="https://github.com/dprakash2101/dotnet-production-agent-skills/pull/6">PR #6</a></p><span class="release-type">Skill library</span></div>
+        <h2 id="redis-title">Redis caching skill</h2>
+        <h3>New</h3>
+        <ul>
+          <li>The <a href="https://github.com/dprakash2101/dotnet-production-agent-skills/blob/feat/redis-dotnet-skill/skills/redis-dotnet/SKILL.md">redis-dotnet</a> skill covers key design, TTLs, invalidation, concurrent misses, failure handling, and targeted checks for .NET and ASP.NET Core.</li>
+          <li>Tokens and secret keys must never be stored as plaintext Redis values. Credential encryption binds the cache key, trusted tenant/account, and purpose as authenticated context; substitution across keys, tenants, or purposes must fail closed.</li>
+          <li>The new skill appears in the README and interactive catalog.</li>
+        </ul>
+      </article>
+
+      <article class="release-entry" aria-labelledby="v020-title">
+        <div class="release-entry-topline"><p class="release-status status-published"><a href="https://www.npmjs.com/package/dotnet-production-agent-skills/v/0.2.0">v0.2.0 · Published on npm</a></p><span class="release-type">CLI &amp; skills</span></div>
+        <h2 id="v020-title">Copilot instructions and safer skill management</h2>
+        <p class="release-summary">Version <code>0.2.0</code> is published to npm. This page documents the CLI and skill changes included in that release.</p>
+
+        <h3>New</h3>
+        <ul>
+          <li>Project-scope Copilot installs manage an always-on section in <code>.github/copilot-instructions.md</code>, preserving team-written instructions outside its markers.</li>
+          <li>A <a href="https://github.com/dprakash2101/dotnet-production-agent-skills/blob/main/skills/retry-resilience/SKILL.md">retry-resilience</a> skill guides requested retries and reviews of existing resilience logic.</li>
+          <li>A separate hooks interface prepares for future command guardrails; this update does not install hooks.</li>
+        </ul>
+
+        <h3>Improved</h3>
+        <ul>
+          <li>Repeated installs skip unchanged skills. Updated packaged skills replace unchanged installed copies.</li>
+          <li>Forced uninstall backs up locally edited managed skills and reports the backup location.</li>
+          <li><code>doctor</code> validates YAML frontmatter, including multiline descriptions, and reports installation and Copilot instruction health.</li>
+          <li>Skill descriptions make task-specific selection clearer, and Copilot installs show discovery commands.</li>
+        </ul>
+
+        <h3>Upgrade notes</h3>
+        <ul>
+          <li>Existing targets, scopes, copy/link modes, and CLI flags remain supported.</li>
+          <li>Copilot instructions apply to project installs only. User-scope installs continue to place skills in <code>~/.copilot/skills</code>.</li>
+          <li>The CLI now uses the <code>yaml</code> npm dependency for frontmatter validation.</li>
+        </ul>
+        <p class="release-verification">Validation: 30 skills checked and 14 CLI tests passed with <code>npm run validate</code>.</p>
+      </article>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-content">
+      <div class="footer-credits">Created &amp; maintained by <strong>Devi Prakash</strong>. Released under the MIT License.</div>
+      <div class="footer-links"><a href="index.html">Home</a><a href="https://github.com/dprakash2101/dotnet-production-agent-skills">GitHub</a><a href="https://github.com/dprakash2101/dotnet-production-agent-skills/issues">Issues</a></div>
+    </div>
+  </footer>
+  <script src="app.js"></script>
+</body>
+</html>

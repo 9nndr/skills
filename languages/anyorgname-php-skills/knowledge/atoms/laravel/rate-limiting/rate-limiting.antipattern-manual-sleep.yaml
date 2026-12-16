@@ -1,0 +1,22 @@
+atomVersion: 3
+id: laravel-rate-limiting.antipattern-manual-sleep
+title: Hand-rolling rate limits with sleeps or DB counters
+type: anti-pattern
+layer: 2
+skill: laravel/rate-limiting
+rule: |
+  Do not build ad-hoc throttling with `sleep()`, session counters, or a hand-rolled
+  database hit table when the RateLimiter facade already does it.
+why: |
+  Home-grown throttles race under concurrency, block worker or request threads on
+  sleep, and miss the Retry-After and 429 handling Laravel provides.
+remediation: |
+  Use `RateLimiter::attempt`/`tooManyAttempts` or the throttle middleware backed by
+  Redis so the counter is atomic and the 429 response is correct.
+versions:
+  framework:
+    laravel: ">=10.0"
+tags: [rate-limiting, ratelimiter, anti-pattern]
+confidence: high
+human-reviewed: true
+compile-target: references/anti-patterns.md

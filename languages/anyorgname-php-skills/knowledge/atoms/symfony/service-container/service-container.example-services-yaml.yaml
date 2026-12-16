@@ -1,0 +1,61 @@
+atomVersion: 3
+id: service-container.example-services-yaml
+title: Minimal services.yaml with defaults, bind, and alias
+type: example
+canonical: true
+layer: 1
+skill: symfony/service-container
+context: |
+  A typical `config/services.yaml`: private autowired defaults, a scalar bind, and
+  an interface alias — no per-service boilerplate.
+good: |
+  ```yaml version=6.4
+  services:
+      _defaults:
+          autowire: true
+          autoconfigure: true
+          public: false
+          bind:
+              $projectDir: '%kernel.project_dir%'
+
+      App\:
+          resource: '../src/'
+          exclude:
+              - '../src/Kernel.php'
+              - '../src/Entity/'
+
+      # Point the interface at a concrete implementation
+      App\Notifier\NotifierInterface: '@App\Notifier\SmsNotifier'
+  ```
+edge-cases:
+  - title: Override one setting on a single service
+    when: One service needs a custom argument but should keep the defaults
+    code: |
+      ```yaml version=6.4
+      App\Service\ReportBuilder:
+          arguments:
+              $timeout: 30
+      ```
+wrong: |
+  ```yaml version=6.4
+  services:
+      # public everywhere + invented ids + hardcoded config
+      app.report_builder:
+          class: App\Service\ReportBuilder
+          public: true
+          arguments:
+              - 'smtp://user:pass@mail.example.com'   # secret baked into config
+  ```
+why: |
+  The good version leans on private autowired defaults, binds the one scalar the
+  container cannot infer, and aliases the interface to a concrete class. The wrong
+  version invents a short id, makes the service public (service-locator smell), and
+  hardcodes a credential into committed configuration.
+versions:
+  php: ">=8.1"
+  framework:
+    symfony: ">=6.4"
+tags: [service-container, example, canonical, services-yaml]
+confidence: high
+human-reviewed: true
+compile-target: references/examples.md

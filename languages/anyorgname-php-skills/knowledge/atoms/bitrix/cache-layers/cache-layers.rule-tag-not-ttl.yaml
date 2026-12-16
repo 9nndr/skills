@@ -1,0 +1,19 @@
+atomVersion: 3
+id: cache-layers.rule-tag-not-ttl
+title: Prefer tagged invalidation over short TTLs for volatile data
+type: decision-rule
+layer: 1
+skill: bitrix/cache-layers
+rule: |
+  When cached data depends on iblock elements or ORM entities, register tags
+  (`startTagCache` + `registerTag`, or the ORM `withTagCache` path) and clear by tag
+  on change instead of relying on a short TTL to expire it.
+why: |
+  Short TTLs either serve stale data until they expire or thrash the cache with
+  misses; tag-based clearing invalidates exactly when the data actually changes.
+versions:
+  bitrix: ">=14.0"
+tags: [bitrix, cache, tagged-cache, invalidation, performance]
+confidence: high
+human-reviewed: true
+compile-target: skill-md

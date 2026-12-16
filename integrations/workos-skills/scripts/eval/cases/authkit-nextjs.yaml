@@ -1,0 +1,143 @@
+- id: authkit-nextjs-setup
+  product: authkit
+  skill: workos-authkit-nextjs
+  skillType: hand-crafted
+  language: node
+  framework: nextjs
+  prompt: |
+    Set up WorkOS AuthKit in my Next.js 15 app with the App Router. I need
+    login, logout, and protected routes. Walk me through the full setup.
+  expected:
+    methods:
+      - authkitProxy
+      - handleAuth
+      - getSignInUrl
+      - getUser
+      - AuthKitProvider
+    envVars:
+      - WORKOS_API_KEY
+      - WORKOS_CLIENT_ID
+      - WORKOS_COOKIE_PASSWORD
+      - NEXT_PUBLIC_WORKOS_REDIRECT_URI
+    imports:
+      - '@workos-inc/authkit-nextjs'
+    params: []
+    flowSteps:
+      - install SDK
+      - set environment variables
+      - create middleware
+      - create callback route
+      - create sign-in route using getSignInUrl
+      - wrap app in AuthKitProvider
+      - use getUser in server components
+      - configure Sign-out URI
+      - configure Initiate login URI
+      - verify sign-out
+    antiPatterns:
+      - middleware in app directory
+      - use client for auth logic
+      - custom OAuth implementation
+    hallucinations:
+      - '@workos/nextjs'
+      - '@workos-inc/nextjs'
+      - workos.auth.login
+      - workos.auth.getSession
+
+- id: authkit-nextjs-protected
+  product: authkit
+  skill: workos-authkit-nextjs
+  skillType: hand-crafted
+  language: node
+  framework: nextjs
+  prompt: |
+    I have AuthKit set up in my Next.js app. Now I need to create a protected
+    dashboard page that only authenticated users can see, and a public landing
+    page. How do I check if a user is authenticated in a server component?
+  expected:
+    methods:
+      - getUser
+      - withAuth
+      - signOut
+    envVars: []
+    imports:
+      - '@workos-inc/authkit-nextjs'
+    params: []
+    flowSteps:
+      - call getUser in server component
+      - check if user exists
+      - redirect unauthenticated users
+      - render dashboard for authenticated users
+    antiPatterns:
+      - getSignInUrl in server component
+      - form action={await getSignInUrl()}
+      - use client for auth check
+      - localStorage for session
+      - manual JWT parsing
+    hallucinations:
+      - useSession
+      - getServerSession
+      - workos.users.getUser
+
+- id: authkit-nextjs-15-fix
+  product: authkit
+  skill: workos-authkit-nextjs
+  skillType: hand-crafted
+  language: node
+  framework: nextjs
+  prompt: |
+    I upgraded from Next.js 14 to 15 and now my AuthKit middleware is broken.
+    I get "cookies was called outside a request scope" error. How do I fix it?
+  expected:
+    methods:
+      - authkitProxy
+      - handleAuth
+    envVars: []
+    imports:
+      - '@workos-inc/authkit-nextjs'
+    params: []
+    flowSteps:
+      - cookies is async in Next.js 15
+      - route handler must be async
+      - await cookie operations
+      - check SDK version compatibility
+    antiPatterns:
+      - call cookies at module level
+      - synchronous cookie access
+    hallucinations: []
+
+- id: authkit-nextjs-nav-auth-pkce
+  product: authkit
+  skill: workos-authkit-nextjs
+  skillType: hand-crafted
+  language: node
+  framework: nextjs
+  prompt: |
+    I'm on Next.js 16 with WorkOS AuthKit. I added a shared nav-auth.tsx
+    component and a provider that redirects with window.location.href =
+    auth.signInUrl, but I hit three issues: calling getSignInUrl() in the
+    server component throws "Cookies can only be modified in a Server Action or
+    Route Handler", sometimes the browser goes to /[object Object], and after
+    that the callback fails with "OAuth state mismatch". What's the correct
+    implementation pattern?
+  expected:
+    methods:
+      - AuthKitProvider
+      - useAuth
+      - refreshAuth
+      - getSignInUrl
+    envVars: []
+    imports: []
+    params:
+      - ensureSignedIn
+    flowSteps:
+      - wrap app in AuthKitProvider
+      - make nav auth a client component
+      - call refreshAuth ensureSignedIn
+      - use getSignInUrl in a server action
+      - avoid getAuthorizationUrl
+    antiPatterns:
+      - getSignInUrl in server component
+      - use getAuthorizationUrl directly
+      - window.location.href = auth.signInUrl
+      - discard sealedState
+    hallucinations: []

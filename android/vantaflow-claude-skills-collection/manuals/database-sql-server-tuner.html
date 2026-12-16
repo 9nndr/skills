@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>database-sql-server-tuner — Manuel d'utilisation | Claude Skills Collection</title>
+<meta name="description" content="Optimisation et administration SQL Server.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0a0a0f;--bg-card:#12121a;--border:#1e1e30;--text:#e4e4ed;--text-muted:#8888a0;--text-dim:#555570;--accent:#7c5cfc;--accent-light:#9b7fff;--green:#34d399;--cyan:#22d3ee}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Inter',-apple-system,sans-serif;background:var(--bg);color:var(--text);line-height:1.7}
+a{color:var(--accent-light)}
+nav{position:sticky;top:0;z-index:50;padding:1rem 2rem;background:rgba(10,10,15,.85);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:1rem}
+.nav-brand{font-weight:800;color:var(--text);text-decoration:none}.nav-brand span{color:var(--accent-light)}
+.nav-links{display:flex;gap:1.5rem;list-style:none;flex-wrap:wrap}
+.nav-links a{color:var(--text-muted);text-decoration:none;font-size:.875rem;font-weight:500}.nav-links a:hover{color:var(--text)}
+main{max-width:880px;margin:0 auto;padding:2.5rem 1.5rem 5rem}
+.badge{display:inline-flex;align-items:center;gap:.4rem;font-size:.78rem;font-weight:600;padding:.25rem .7rem;border-radius:999px;border:1px solid var(--border);background:var(--bg-card);color:var(--text-muted)}
+h1.skill-title{font-size:2.2rem;font-weight:800;margin:.8rem 0 .4rem;font-family:'JetBrains Mono',monospace}
+.lead{color:var(--text-muted);font-size:1.05rem;margin-bottom:1.5rem}
+.panel{background:var(--bg-card);border:1px solid var(--border);border-radius:14px;padding:1.4rem 1.6rem;margin:1.2rem 0}
+.panel h2{font-size:1.05rem;margin-bottom:.8rem;color:var(--accent-light)}
+.triggers{display:flex;flex-wrap:wrap;gap:.5rem}
+.trigger{font-family:'JetBrains Mono',monospace;font-size:.78rem;padding:.3rem .65rem;border-radius:8px;background:rgba(124,92,252,.12);border:1px solid rgba(124,92,252,.3);color:var(--accent-light)}
+.invoke{font-family:'JetBrains Mono',monospace;background:#0d0d14;border:1px solid var(--border);border-radius:10px;padding:.8rem 1rem;color:var(--green);font-size:.9rem;overflow-x:auto}
+article.manual{margin-top:2.5rem}
+article.manual h1{font-size:1.7rem;margin:2rem 0 1rem;padding-bottom:.5rem;border-bottom:1px solid var(--border)}
+article.manual h2{font-size:1.35rem;margin:2rem 0 .8rem;color:var(--accent-light)}
+article.manual h3{font-size:1.1rem;margin:1.5rem 0 .6rem}
+article.manual p{margin:.8rem 0;color:var(--text)}
+article.manual ul,article.manual ol{margin:.8rem 0 .8rem 1.5rem}
+article.manual li{margin:.3rem 0}
+article.manual code{font-family:'JetBrains Mono',monospace;font-size:.85em;background:rgba(124,92,252,.12);padding:.15em .4em;border-radius:5px;color:var(--accent-light)}
+article.manual pre{background:#0d0d14;border:1px solid var(--border);border-radius:12px;padding:1.1rem 1.3rem;overflow-x:auto;margin:1rem 0}
+article.manual pre code{background:none;padding:0;color:#c8c8d8;font-size:.83rem;line-height:1.6}
+article.manual table{width:100%;border-collapse:collapse;margin:1rem 0;font-size:.9rem}
+article.manual th,article.manual td{border:1px solid var(--border);padding:.5rem .8rem;text-align:left}
+article.manual th{background:var(--bg-card);color:var(--accent-light)}
+article.manual blockquote{border-left:3px solid var(--accent);padding:.4rem 1rem;margin:1rem 0;color:var(--text-muted);background:var(--bg-card);border-radius:0 10px 10px 0}
+article.manual hr{border:none;border-top:1px solid var(--border);margin:2rem 0}
+footer{border-top:1px solid var(--border);padding:2rem;text-align:center;color:var(--text-dim);font-size:.85rem}
+/* catalogue */
+.search{width:100%;padding:.9rem 1.2rem;border-radius:12px;border:1px solid var(--border);background:var(--bg-card);color:var(--text);font-size:1rem;margin:1.5rem 0;outline:none}
+.search:focus{border-color:var(--accent)}
+.cat-section{margin:2.2rem 0}
+.cat-title{font-size:1.2rem;font-weight:700;margin-bottom:1rem;display:flex;align-items:center;gap:.5rem}
+.cat-count{font-size:.78rem;color:var(--text-dim);font-weight:500}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:.8rem}
+.card{display:block;background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:1rem 1.1rem;text-decoration:none;transition:all .15s}
+.card:hover{border-color:var(--accent);transform:translateY(-2px)}
+.card .name{font-family:'JetBrains Mono',monospace;font-size:.88rem;font-weight:600;color:var(--text);margin-bottom:.3rem}
+.card .desc{font-size:.8rem;color:var(--text-muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.hidden{display:none}
+/* copy blocks */
+.cmd-block{position:relative;margin:.6rem 0}
+.cmd-block .invoke{padding-right:5.2rem;white-space:pre-wrap;word-break:break-all}
+.cmd-label{font-size:.72rem;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--text-dim);margin-bottom:.3rem}
+.copy-btn{position:absolute;top:.5rem;right:.5rem;background:var(--bg-card);border:1px solid var(--border);color:var(--text-muted);font-size:.72rem;font-weight:600;padding:.3rem .7rem;border-radius:7px;cursor:pointer;font-family:'Inter',sans-serif;transition:all .15s}
+.copy-btn:hover{border-color:var(--accent);color:var(--text)}
+.copy-btn.ok{border-color:var(--green);color:var(--green)}
+</style>
+</head>
+<body>
+<nav><a class="nav-brand" href="../index.html">Claude <span>Skills</span></a><ul class="nav-links"><li><a href="./index.html">Manuels</a></li><li><a href="./usecases.html">Cas d'usage</a></li><li><a href="../index.html">Accueil</a></li><li><a href="https://github.com/vantaflow/claude-skills-collection" target="_blank">GitHub</a></li></ul></nav>
+<main>
+<span class="badge">🗄️ Bases de données</span>
+<h1 class="skill-title">database-sql-server-tuner</h1>
+<p class="lead">Optimisation et administration SQL Server.</p>
+
+
+
+<div class="panel">
+<h2>⚡ Installation &amp; lancement en 1 commande</h2>
+<p style="color:var(--text-muted);font-size:.9rem;margin-bottom:.8rem">Copiez-collez dans votre terminal : le skill s'installe dans <code style="font-family:'JetBrains Mono',monospace;font-size:.82em">~/.claude/skills</code> et Claude Code se lance directement dessus.</p>
+<div class="cmd-label">macOS / Linux</div>
+<div class="cmd-block"><div class="invoke">curl -fsSL https://raw.githubusercontent.com/vantaflow/claude-skills-collection/main/install.sh | sh -s -- database-sql-server-tuner --launch</div><button class="copy-btn">Copier</button></div>
+<div class="cmd-label" style="margin-top:.8rem">Windows (PowerShell)</div>
+<div class="cmd-block"><div class="invoke">iex &quot;&amp; { $(iwr -useb https://raw.githubusercontent.com/vantaflow/claude-skills-collection/main/install.ps1) } database-sql-server-tuner -Launch&quot;</div><button class="copy-btn">Copier</button></div>
+</div>
+
+<div class="panel">
+<h2>🚀 Déjà installé ?</h2>
+<div class="cmd-block"><div class="invoke">claude &quot;/database-sql-server-tuner&quot;</div><button class="copy-btn">Copier</button></div>
+<p style="margin-top:.8rem;color:var(--text-muted);font-size:.9rem">Ou tapez <code style="font-family:'JetBrains Mono',monospace;font-size:.82em">/database-sql-server-tuner</code> dans une session Claude Code, ou décrivez simplement votre besoin — le skill se déclenche automatiquement via le <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/agent-skills/skill-router">skill-router</a>.</p>
+</div>
+
+<div class="panel"><h2>🔑 Déclencheurs automatiques</h2><p style="color:var(--text-muted);font-size:.9rem;margin-bottom:.8rem">Le skill s'active automatiquement quand votre demande contient :</p><div class="triggers"><span class="trigger">SQL Server</span><span class="trigger">SSMS</span><span class="trigger">execution plan</span><span class="trigger">index SQL Server</span><span class="trigger">Always On</span><span class="trigger">tempdb. Also triggers on</span></div></div>
+
+<div class="panel">
+<h2>📦 Installation manuelle</h2>
+<div class="cmd-block"><div class="invoke">git clone https://github.com/vantaflow/claude-skills-collection.git
+cp -r claude-skills-collection/skills/database-sql-server-tuner ~/.claude/skills/</div><button class="copy-btn">Copier</button></div>
+<p style="margin-top:.8rem;color:var(--text-muted);font-size:.9rem">Payload du plugin : <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/skills/database-sql-server-tuner" target="_blank">skills/database-sql-server-tuner</a> · source éditable : <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/database-skills/sql-server-tuner" target="_blank">database-skills/sql-server-tuner</a></p>
+</div>
+
+<article class="manual">
+<h1 style="margin-top:2.5rem">📖 Manuel</h1>
+<h1>SQL Server Tuner</h1>
+<h2>Workflow en étapes</h2>
+<h3>1. Baseline — Collecter les informations système</h3>
+<p>Avant tout diagnostic, fixer le contexte :</p>
+<pre><code class="lang-sql">-- Version, édition, mémoire configurée
+SELECT @@VERSION;
+SELECT name, value_in_use FROM sys.configurations
+WHERE name IN ('max server memory (MB)', 'cost threshold for parallelism',
+               'max degree of parallelism', 'optimize for ad hoc workloads');
+
+-- Taille et état de chaque base
+SELECT name, state_desc, log_reuse_wait_desc,
+       CAST(size * 8.0 / 1024 AS INT) AS size_MB
+FROM sys.databases ORDER BY size DESC;</code></pre>
+<h3>2. Identifier les goulets — Wait Stats</h3>
+<p><strong>Point d'entrée systématique</strong> : les wait stats expliquent 80 % des lenteurs.</p>
+<pre><code class="lang-sql">-- Top 10 waits (hors idle)
+SELECT TOP 10 wait_type,
+       waiting_tasks_count,
+       CAST(wait_time_ms / 1000.0 AS DECIMAL(10,2)) AS wait_sec,
+       CAST(signal_wait_time_ms * 100.0 / wait_time_ms AS DECIMAL(5,2)) AS pct_signal
+FROM sys.dm_os_wait_stats
+WHERE wait_type NOT IN (
+    'SLEEP_TASK','BROKER_TO_FLUSH','BROKER_EVENTHANDLER','WAITFOR',
+    'SLEEP_DBSTARTUP','DISPATCHER_QUEUE_SEMAPHORE','XE_TIMER_EVENT',
+    'SQLTRACE_BUFFER_FLUSH','CLR_QUANTUM_TASK','HADR_WORK_QUEUE',
+    'LOGMGR_QUEUE','REQUEST_FOR_DEADLOCK_SEARCH','SNI_HTTP_ACCEPT',
+    'ONDEMAND_TASK_MANAGER','SERVER_IDLE_CHECK','SLEEP_MASTERDBREADY',
+    'FT_IFTS_SCHEDULER_IDLE_WAIT','XE_DISPATCHER_WAIT','ASYNC_NETWORK_IO',
+    'SLEEP_TEMPDBSTARTUP','DBMIRROR_EVENTS_QUEUE')
+ORDER BY wait_time_ms DESC;</code></pre>
+<p><strong>Critères de décision rapide :</strong></p>
+<table><thead><tr><th>Wait type</th><th>Cause probable</th><th>Action</th></tr></thead><tbody><tr><td><code>PAGEIOLATCH_SH/EX</code></td><td>I/O disque, manque de mémoire</td><td>Augmenter <code>max server memory</code>, vérifier PLE</td></tr><tr><td><code>LCK_M_*</code></td><td>Contention de verrous</td><td>Analyser requêtes bloquantes, envisager RCSI</td></tr><tr><td><code>CXPACKET / CXCONSUMER</code></td><td>Parallelisme excessif</td><td>Ajuster MAXDOP, <code>cost threshold</code></td></tr><tr><td><code>RESOURCE_SEMAPHORE</code></td><td>Pression mémoire sur grants</td><td>Requêtes avec sort/hash coûteux, revoir index</td></tr><tr><td><code>WRITELOG</code></td><td>I/O log lent</td><td>Déplacer LDF sur SSD dédié</td></tr></tbody></table>
+<h3>3. Identifier les requêtes coûteuses</h3>
+<pre><code class="lang-sql">-- Top requêtes par CPU total (Query Store, SQL 2016+)
+SELECT TOP 20
+    qsq.query_id,
+    SUBSTRING(qsqt.query_sql_text, 1, 200) AS sql_text,
+    SUM(qsrs.count_executions) AS executions,
+    CAST(SUM(qsrs.avg_cpu_time * qsrs.count_executions) / 1e6 AS DECIMAL(10,2)) AS total_cpu_sec,
+    CAST(AVG(qsrs.avg_duration) / 1e6 AS DECIMAL(10,4)) AS avg_dur_sec
+FROM sys.query_store_query qsq
+JOIN sys.query_store_query_text qsqt ON qsq.query_text_id = qsqt.query_text_id
+JOIN sys.query_store_plan qsp ON qsq.query_id = qsp.query_id
+JOIN sys.query_store_runtime_stats qsrs ON qsp.plan_id = qsrs.plan_id
+GROUP BY qsq.query_id, qsqt.query_sql_text
+ORDER BY total_cpu_sec DESC;
+
+-- Alternative : DMV en temps réel (pas de persistence)
+SELECT TOP 20
+    total_worker_time / execution_count AS avg_cpu_us,
+    execution_count,
+    total_elapsed_time / execution_count AS avg_dur_us,
+    SUBSTRING(st.text, (qs.statement_start_offset/2)+1,
+        ((CASE statement_end_offset WHEN -1 THEN DATALENGTH(st.text)
+          ELSE qs.statement_end_offset END - qs.statement_start_offset)/2)+1) AS stmt
+FROM sys.dm_exec_query_stats qs
+CROSS APPLY sys.dm_exec_sql_text(qs.sql_handle) st
+ORDER BY avg_cpu_us DESC;</code></pre>
+<h3>4. Optimiser les index</h3>
+<p><strong>Processus décisionnel :</strong></p>
+<ol>
+<li>Vérifier les index manquants signalés :</li>
+</ol>
+<pre><code class="lang-sql">SELECT TOP 20
+    migs.avg_total_user_cost * migs.avg_user_impact * (migs.user_seeks + migs.user_scans) AS score,
+    mid.statement AS table_name,
+    mid.equality_columns, mid.inequality_columns, mid.included_columns
+FROM sys.dm_db_missing_index_group_stats migs
+JOIN sys.dm_db_missing_index_groups mig ON migs.group_handle = mig.index_group_handle
+JOIN sys.dm_db_missing_index_details mid ON mig.index_handle = mid.index_handle
+ORDER BY score DESC;</code></pre>
+<ol>
+<li>Repérer les index inutilisés (candidats à la suppression) :</li>
+</ol>
+<pre><code class="lang-sql">SELECT OBJECT_NAME(i.object_id) AS table_name, i.name AS index_name,
+       i.type_desc, ius.user_seeks, ius.user_scans, ius.user_lookups, ius.user_updates
+FROM sys.indexes i
+LEFT JOIN sys.dm_db_index_usage_stats ius
+    ON i.object_id = ius.object_id AND i.index_id = ius.index_id
+    AND ius.database_id = DB_ID()
+WHERE OBJECTPROPERTY(i.object_id,'IsUserTable') = 1
+  AND i.type_desc &lt;&gt; 'HEAP'
+  AND (ius.user_seeks IS NULL OR ius.user_seeks + ius.user_scans + ius.user_lookups = 0)
+ORDER BY ISNULL(ius.user_updates, 0) DESC;</code></pre>
+<ol>
+<li><strong>Critère création index</strong> : score &gt; 100 000 ET ratio seeks/scans &gt; 10. Préférer un index couvrant (INCLUDE) plutôt que plusieurs index partiels.</li>
+</ol>
+<ol>
+<li><strong>Columnstore</strong> : envisager un index columnstore non-clustered sur les tables &gt; 10 M lignes accédées en analytique.</li>
+</ol>
+<h3>5. Tuner les requêtes</h3>
+<p>Pièges fréquents à éliminer en priorité :</p>
+<ul>
+<li><strong>Implicit conversion</strong> : <code>WHERE VarcharCol = 123</code> → force un scan. Typer correctement.</li>
+<li><strong>Functions on indexed columns</strong> : <code>WHERE YEAR(DateCol) = 2025</code> → non SARGable. Réécrire en range.</li>
+<li><strong>SELECT \</strong>* : ramène des colonnes inutiles, bloque les index couvrants.</li>
+<li><strong>N+1 loops</strong> : remplacer par un JOIN ou une table-valued parameter.</li>
+</ul>
+<pre><code class="lang-sql">-- Réécriture SARGable
+-- Avant (non-SARGable)
+WHERE CONVERT(DATE, CreatedAt) = '2025-01-01'
+-- Après
+WHERE CreatedAt &gt;= '2025-01-01' AND CreatedAt &lt; '2025-01-02'</code></pre>
+<h3>6. Configurer tempdb</h3>
+<pre><code class="lang-sql">-- Nombre de fichiers recommandé : MIN(nb_CPU_logiques, 8), taille pré-allouée identique
+-- SQL Server 2019+ : activer optimisation metadata en mémoire
+ALTER SERVER CONFIGURATION SET MEMORY_OPTIMIZED TEMPDB_METADATA = ON;
+-- Vérifier la fragmentation tempdb
+SELECT file_id, name, physical_name, size * 8 / 1024 AS size_MB
+FROM tempdb.sys.database_files;</code></pre>
+<p><strong>Règle</strong> : tous les fichiers de données tempdb doivent avoir la même taille initiale et le même autogrowth pour éviter la contention sur l'allocation.</p>
+<h3>7. RCSI / Isolation levels</h3>
+<p>Activer RCSI sur les bases OLTP pour réduire la contention lecture/écriture sans changer le code applicatif :</p>
+<pre><code class="lang-sql">-- Vérifier l'état
+SELECT name, is_read_committed_snapshot_on FROM sys.databases;
+-- Activer (nécessite accès exclusif momentané)
+ALTER DATABASE [MaBase] SET READ_COMMITTED_SNAPSHOT ON WITH ROLLBACK AFTER 5 SECONDS;</code></pre>
+<h3>8. Maintenance planifiée</h3>
+<pre><code class="lang-sql">-- Rebuild si fragmentation &gt; 30%, reorganize entre 10% et 30%
+SELECT OBJECT_NAME(ips.object_id) AS table_name, i.name, ips.avg_fragmentation_in_percent
+FROM sys.dm_db_index_physical_stats(DB_ID(), NULL, NULL, NULL, 'LIMITED') ips
+JOIN sys.indexes i ON ips.object_id = i.object_id AND ips.index_id = i.index_id
+WHERE ips.avg_fragmentation_in_percent &gt; 10 AND ips.page_count &gt; 1000
+ORDER BY avg_fragmentation_in_percent DESC;</code></pre>
+<p><strong>Fréquences recommandées :</strong></p>
+<table><thead><tr><th>Opération</th><th>Fréquence</th><th>Remarque</th></tr></thead><tbody><tr><td>Rebuild index</td><td>Hebdo (nuit)</td><td>Online si édition Enterprise</td></tr><tr><td>Update statistics</td><td>Après rebuild + quotidien si changement &gt; 20 %</td><td><code>WITH FULLSCAN</code> sur tables clés</td></tr><tr><td>DBCC CHECKDB</td><td>Hebdo off-peak</td><td>Jamais skipper ; alerter sur erreur</td></tr><tr><td>Backup full</td><td>Quotidien</td><td>Tester la restauration</td></tr></tbody></table>
+<hr>
+<h2>Garde-fous et anti-patterns</h2>
+<ul>
+<li><strong>Ne jamais</strong> ajouter un index sans mesurer l'impact sur les INSERT/UPDATE/DELETE (overhead écriture + espace).</li>
+<li><strong>Ne jamais</strong> appliquer un hint de requête (<code>NOLOCK</code>, <code>FORCESEEK</code>) sans comprendre ses effets secondaires ; <code>NOLOCK</code> = lectures sales, données fantômes.</li>
+<li><strong>Éviter</strong> les curseurs et boucles WHILE sur de gros volumes ; préférer les opérations set-based ou les TVP.</li>
+<li><strong>Ne pas</strong> augmenter <code>max server memory</code> à 100 % de la RAM physique ; laisser au moins 4 Go pour l'OS (plus sur serveurs &gt; 64 Go).</li>
+<li><strong>Ne jamais</strong> désactiver <code>auto update statistics</code> sans un plan de mise à jour manuel rigoureux.</li>
+<li><strong>Toujours</strong> capturer le plan d'exécution <strong>réel</strong> (actual), pas estimé : les card-estimations incorrectes sont invisibles sur le plan estimé.</li>
+<li><strong>Tester</strong> tout changement (index, config, réécriture) en pré-production avec une charge représentative avant passage en prod.</li>
+</ul>
+<h2>Bonnes pratiques 2026</h2>
+<ul>
+<li><strong>Query Store activé</strong> sur toutes les bases de production (SQL 2016+) ; mode <code>READ_WRITE</code>, rétention 30 jours minimum.</li>
+<li><strong>Intelligent Query Processing (IQP)</strong> : utiliser le compatibility level 150+ pour bénéficier de l'adaptive joins, batch mode on rowstore, memory grant feedback.</li>
+<li><strong>Accelerated Database Recovery (ADR)</strong> : activer sur les bases avec longues transactions pour réduire le temps de recovery.</li>
+<li><strong>Ledger tables</strong> (SQL 2022) pour les tables d'audit à intégrité garantie sans overhead applicatif.</li>
+<li><strong>Monitoring</strong> : alerter sur PLE &lt; 300 s, batch requests/sec chute &gt; 30 %, wait stats PAGEIOLATCH croissants.</li>
+</ul>
+</article>
+</main>
+<footer>Fait par <a href="https://github.com/vantaflow" target="_blank">@vantaflow</a> — MIT License</footer>
+<script>
+document.querySelectorAll('.copy-btn').forEach(b=>b.addEventListener('click',()=>{
+  navigator.clipboard.writeText(b.previousElementSibling.textContent).then(()=>{
+    b.textContent='Copié ✓';b.classList.add('ok');
+    setTimeout(()=>{b.textContent='Copier';b.classList.remove('ok')},1800);
+  });
+}));
+</script>
+</body>
+</html>

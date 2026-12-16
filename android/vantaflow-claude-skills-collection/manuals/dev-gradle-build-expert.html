@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>dev-gradle-build-expert — Manuel d'utilisation | Claude Skills Collection</title>
+<meta name="description" content="Expert en configuration et optimisation Gradle pour Android Kotlin. Gère build.gradle, Kotlin DSL, dépendances, flavours, variants, performance, CI/CD et troubleshooting avancé.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0a0a0f;--bg-card:#12121a;--border:#1e1e30;--text:#e4e4ed;--text-muted:#8888a0;--text-dim:#555570;--accent:#7c5cfc;--accent-light:#9b7fff;--green:#34d399;--cyan:#22d3ee}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Inter',-apple-system,sans-serif;background:var(--bg);color:var(--text);line-height:1.7}
+a{color:var(--accent-light)}
+nav{position:sticky;top:0;z-index:50;padding:1rem 2rem;background:rgba(10,10,15,.85);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:1rem}
+.nav-brand{font-weight:800;color:var(--text);text-decoration:none}.nav-brand span{color:var(--accent-light)}
+.nav-links{display:flex;gap:1.5rem;list-style:none;flex-wrap:wrap}
+.nav-links a{color:var(--text-muted);text-decoration:none;font-size:.875rem;font-weight:500}.nav-links a:hover{color:var(--text)}
+main{max-width:880px;margin:0 auto;padding:2.5rem 1.5rem 5rem}
+.badge{display:inline-flex;align-items:center;gap:.4rem;font-size:.78rem;font-weight:600;padding:.25rem .7rem;border-radius:999px;border:1px solid var(--border);background:var(--bg-card);color:var(--text-muted)}
+h1.skill-title{font-size:2.2rem;font-weight:800;margin:.8rem 0 .4rem;font-family:'JetBrains Mono',monospace}
+.lead{color:var(--text-muted);font-size:1.05rem;margin-bottom:1.5rem}
+.panel{background:var(--bg-card);border:1px solid var(--border);border-radius:14px;padding:1.4rem 1.6rem;margin:1.2rem 0}
+.panel h2{font-size:1.05rem;margin-bottom:.8rem;color:var(--accent-light)}
+.triggers{display:flex;flex-wrap:wrap;gap:.5rem}
+.trigger{font-family:'JetBrains Mono',monospace;font-size:.78rem;padding:.3rem .65rem;border-radius:8px;background:rgba(124,92,252,.12);border:1px solid rgba(124,92,252,.3);color:var(--accent-light)}
+.invoke{font-family:'JetBrains Mono',monospace;background:#0d0d14;border:1px solid var(--border);border-radius:10px;padding:.8rem 1rem;color:var(--green);font-size:.9rem;overflow-x:auto}
+article.manual{margin-top:2.5rem}
+article.manual h1{font-size:1.7rem;margin:2rem 0 1rem;padding-bottom:.5rem;border-bottom:1px solid var(--border)}
+article.manual h2{font-size:1.35rem;margin:2rem 0 .8rem;color:var(--accent-light)}
+article.manual h3{font-size:1.1rem;margin:1.5rem 0 .6rem}
+article.manual p{margin:.8rem 0;color:var(--text)}
+article.manual ul,article.manual ol{margin:.8rem 0 .8rem 1.5rem}
+article.manual li{margin:.3rem 0}
+article.manual code{font-family:'JetBrains Mono',monospace;font-size:.85em;background:rgba(124,92,252,.12);padding:.15em .4em;border-radius:5px;color:var(--accent-light)}
+article.manual pre{background:#0d0d14;border:1px solid var(--border);border-radius:12px;padding:1.1rem 1.3rem;overflow-x:auto;margin:1rem 0}
+article.manual pre code{background:none;padding:0;color:#c8c8d8;font-size:.83rem;line-height:1.6}
+article.manual table{width:100%;border-collapse:collapse;margin:1rem 0;font-size:.9rem}
+article.manual th,article.manual td{border:1px solid var(--border);padding:.5rem .8rem;text-align:left}
+article.manual th{background:var(--bg-card);color:var(--accent-light)}
+article.manual blockquote{border-left:3px solid var(--accent);padding:.4rem 1rem;margin:1rem 0;color:var(--text-muted);background:var(--bg-card);border-radius:0 10px 10px 0}
+article.manual hr{border:none;border-top:1px solid var(--border);margin:2rem 0}
+footer{border-top:1px solid var(--border);padding:2rem;text-align:center;color:var(--text-dim);font-size:.85rem}
+/* catalogue */
+.search{width:100%;padding:.9rem 1.2rem;border-radius:12px;border:1px solid var(--border);background:var(--bg-card);color:var(--text);font-size:1rem;margin:1.5rem 0;outline:none}
+.search:focus{border-color:var(--accent)}
+.cat-section{margin:2.2rem 0}
+.cat-title{font-size:1.2rem;font-weight:700;margin-bottom:1rem;display:flex;align-items:center;gap:.5rem}
+.cat-count{font-size:.78rem;color:var(--text-dim);font-weight:500}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:.8rem}
+.card{display:block;background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:1rem 1.1rem;text-decoration:none;transition:all .15s}
+.card:hover{border-color:var(--accent);transform:translateY(-2px)}
+.card .name{font-family:'JetBrains Mono',monospace;font-size:.88rem;font-weight:600;color:var(--text);margin-bottom:.3rem}
+.card .desc{font-size:.8rem;color:var(--text-muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.hidden{display:none}
+/* copy blocks */
+.cmd-block{position:relative;margin:.6rem 0}
+.cmd-block .invoke{padding-right:5.2rem;white-space:pre-wrap;word-break:break-all}
+.cmd-label{font-size:.72rem;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--text-dim);margin-bottom:.3rem}
+.copy-btn{position:absolute;top:.5rem;right:.5rem;background:var(--bg-card);border:1px solid var(--border);color:var(--text-muted);font-size:.72rem;font-weight:600;padding:.3rem .7rem;border-radius:7px;cursor:pointer;font-family:'Inter',sans-serif;transition:all .15s}
+.copy-btn:hover{border-color:var(--accent);color:var(--text)}
+.copy-btn.ok{border-color:var(--green);color:var(--green)}
+</style>
+</head>
+<body>
+<nav><a class="nav-brand" href="../index.html">Claude <span>Skills</span></a><ul class="nav-links"><li><a href="./index.html">Manuels</a></li><li><a href="./usecases.html">Cas d'usage</a></li><li><a href="../index.html">Accueil</a></li><li><a href="https://github.com/vantaflow/claude-skills-collection" target="_blank">GitHub</a></li></ul></nav>
+<main>
+<span class="badge">💻 Développement</span>
+<h1 class="skill-title">dev-gradle-build-expert</h1>
+<p class="lead">Expert en configuration et optimisation Gradle pour Android Kotlin. Gère build.gradle, Kotlin DSL, dépendances, flavours, variants, performance, CI/CD et troubleshooting avancé.</p>
+
+
+
+<div class="panel">
+<h2>⚡ Installation &amp; lancement en 1 commande</h2>
+<p style="color:var(--text-muted);font-size:.9rem;margin-bottom:.8rem">Copiez-collez dans votre terminal : le skill s'installe dans <code style="font-family:'JetBrains Mono',monospace;font-size:.82em">~/.claude/skills</code> et Claude Code se lance directement dessus.</p>
+<div class="cmd-label">macOS / Linux</div>
+<div class="cmd-block"><div class="invoke">curl -fsSL https://raw.githubusercontent.com/vantaflow/claude-skills-collection/main/install.sh | sh -s -- dev-gradle-build-expert --launch</div><button class="copy-btn">Copier</button></div>
+<div class="cmd-label" style="margin-top:.8rem">Windows (PowerShell)</div>
+<div class="cmd-block"><div class="invoke">iex &quot;&amp; { $(iwr -useb https://raw.githubusercontent.com/vantaflow/claude-skills-collection/main/install.ps1) } dev-gradle-build-expert -Launch&quot;</div><button class="copy-btn">Copier</button></div>
+</div>
+
+<div class="panel">
+<h2>🚀 Déjà installé ?</h2>
+<div class="cmd-block"><div class="invoke">claude &quot;/dev-gradle-build-expert&quot;</div><button class="copy-btn">Copier</button></div>
+<p style="margin-top:.8rem;color:var(--text-muted);font-size:.9rem">Ou tapez <code style="font-family:'JetBrains Mono',monospace;font-size:.82em">/dev-gradle-build-expert</code> dans une session Claude Code, ou décrivez simplement votre besoin — le skill se déclenche automatiquement via le <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/agent-skills/skill-router">skill-router</a>.</p>
+</div>
+
+<div class="panel"><h2>🔑 Déclencheurs automatiques</h2><p style="color:var(--text-muted);font-size:.9rem;margin-bottom:.8rem">Le skill s'active automatiquement quand votre demande contient :</p><div class="triggers"><span class="trigger">gradle</span><span class="trigger">build error</span><span class="trigger">dépendance</span><span class="trigger">build config</span><span class="trigger">Gradle build</span><span class="trigger">Kotlin DSL build script</span><span class="trigger">speed up Gradle</span></div></div>
+
+<div class="panel">
+<h2>📦 Installation manuelle</h2>
+<div class="cmd-block"><div class="invoke">git clone https://github.com/vantaflow/claude-skills-collection.git
+cp -r claude-skills-collection/skills/dev-gradle-build-expert ~/.claude/skills/</div><button class="copy-btn">Copier</button></div>
+<p style="margin-top:.8rem;color:var(--text-muted);font-size:.9rem">Payload du plugin : <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/skills/dev-gradle-build-expert" target="_blank">skills/dev-gradle-build-expert</a> · source éditable : <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/dev-skills/gradle-build-expert" target="_blank">dev-skills/gradle-build-expert</a></p>
+</div>
+
+<article class="manual">
+<h1 style="margin-top:2.5rem">📖 Manuel</h1>
+<h1>Gradle Build Expert (Android Kotlin)</h1>
+<h2>Workflow</h2>
+<h3>1. Lire et auditer la configuration existante</h3>
+<p>Avant tout changement, cartographier ce qui est en place :</p>
+<pre><code class="lang-bash">./gradlew projects          # liste les modules
+./gradlew dependencies      # arbre complet des dépendances du module :app
+./gradlew :app:dependencies --configuration releaseRuntimeClasspath
+./gradlew buildEnvironment  # plugins et leurs versions</code></pre>
+<p>Points à vérifier : DSL (Groovy vs Kotlin), AGP version, Kotlin version, usage ou non du Version Catalog, présence de <code>buildSrc</code> ou <code>convention plugins</code>.</p>
+<hr>
+<h3>2. Migrer vers Kotlin DSL (si pas encore fait)</h3>
+<p>Renommer <code>build.gradle</code> → <code>build.gradle.kts</code>. Changements clés :</p>
+<pre><code class="lang-kotlin">// Groovy                          // Kotlin DSL
+apply plugin: 'kotlin-android'  →  plugins { id(&quot;org.jetbrains.kotlin.android&quot;) }
+compileSdkVersion 35             →  compileSdk = 35
+buildConfigField &quot;String&quot;, &quot;A&quot;   →  buildConfigField(&quot;String&quot;, &quot;A&quot;, &quot;\&quot;val\&quot;&quot;)</code></pre>
+<p>Critère de décision : utiliser Kotlin DSL dès qu'il y a plus d'un module ou que l'on veut l'autocomplétion IDE.</p>
+<hr>
+<h3>3. Centraliser les versions avec Version Catalog</h3>
+<p><code>gradle/libs.versions.toml</code> :</p>
+<pre><code class="lang-toml">[versions]
+agp             = &quot;8.5.2&quot;
+kotlin          = &quot;2.0.21&quot;
+compose-bom     = &quot;2024.12.01&quot;
+hilt            = &quot;2.52&quot;
+coroutines      = &quot;1.9.0&quot;
+
+[libraries]
+androidx-core-ktx         = { module = &quot;androidx.core:core-ktx&quot;,         version = &quot;1.15.0&quot; }
+hilt-android              = { module = &quot;com.google.dagger:hilt-android&quot;,  version.ref = &quot;hilt&quot; }
+hilt-compiler             = { module = &quot;com.google.dagger:hilt-compiler&quot;, version.ref = &quot;hilt&quot; }
+compose-bom               = { module = &quot;androidx.compose:compose-bom&quot;,   version.ref = &quot;compose-bom&quot; }
+
+[plugins]
+android-application  = { id = &quot;com.android.application&quot;,           version.ref = &quot;agp&quot; }
+kotlin-android       = { id = &quot;org.jetbrains.kotlin.android&quot;,       version.ref = &quot;kotlin&quot; }
+hilt                 = { id = &quot;com.google.dagger.hilt.android&quot;,     version.ref = &quot;hilt&quot; }
+kotlin-ksp           = { id = &quot;com.google.devtools.ksp&quot;,            version.ref = &quot;ksp&quot; }</code></pre>
+<p>Référencer dans <code>build.gradle.kts</code> : <code>implementation(libs.hilt.android)</code>, <code>ksp(libs.hilt.compiler)</code>.</p>
+<hr>
+<h3>4. Structurer les Build Types et Product Flavors</h3>
+<pre><code class="lang-kotlin">android {
+    buildTypes {
+        debug {
+            applicationIdSuffix = &quot;.debug&quot;
+            isDebuggable        = true
+            isMinifyEnabled     = false
+        }
+        release {
+            isMinifyEnabled   = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile(&quot;proguard-android-optimize.txt&quot;), &quot;proguard-rules.pro&quot;)
+        }
+    }
+
+    flavorDimensions += &quot;env&quot;
+    productFlavors {
+        create(&quot;dev&quot;)  { dimension = &quot;env&quot;; buildConfigField(&quot;String&quot;, &quot;BASE_URL&quot;, &quot;\&quot;https://api.dev.example.com\&quot;&quot;) }
+        create(&quot;prod&quot;) { dimension = &quot;env&quot;; buildConfigField(&quot;String&quot;, &quot;BASE_URL&quot;, &quot;\&quot;https://api.example.com\&quot;&quot;) }
+    }
+}</code></pre>
+<p>Critère : un flavor par axe variable (env, tier, market). Ne pas multiplier les dimensions sans raison.</p>
+<hr>
+<h3>5. Optimiser la performance du build</h3>
+<p><strong><code>gradle.properties</code> (racine du projet) :</strong></p>
+<pre><code class="lang-properties">org.gradle.jvmargs=-Xmx4g -XX:+UseParallelGC
+org.gradle.parallel=true
+org.gradle.caching=true
+org.gradle.configuration-cache=true
+kotlin.incremental=true
+kotlin.incremental.useClasspathSnapshot=true
+android.enableR8.fullMode=true</code></pre>
+<p><strong>Cibles de performance (2026) :</strong></p>
+<table><thead><tr><th>Type de build</th><th>Cible</th></tr></thead><tbody><tr><td>Incremental (1 fichier)</td><td>&lt; 5 s</td></tr><tr><td>Clean build modulaire</td><td>&lt; 45 s</td></tr><tr><td>Clean build mono-module</td><td>&lt; 90 s</td></tr></tbody></table>
+<p>Diagnostiquer un build lent :</p>
+<pre><code class="lang-bash">./gradlew assembleDebug --profile          # rapport HTML dans build/reports/profile/
+./gradlew assembleDebug --scan             # Gradle Build Scan (cloud)</code></pre>
+<hr>
+<h3>6. Convention Plugins (multi-modules &gt;3 modules)</h3>
+<p>Remplacer <code>buildSrc</code> par des <strong>convention plugins</strong> dans un module <code>build-logic</code> :</p>
+<pre><code>build-logic/
+  convention/src/main/kotlin/
+    AndroidApplicationConventionPlugin.kt
+    AndroidLibraryConventionPlugin.kt
+    HiltConventionPlugin.kt</code></pre>
+<p>Chaque plugin configure les règles communes (compileSdk, Kotlin options, Lint). Les modules <code>build.gradle.kts</code> deviennent minimalistes :</p>
+<pre><code class="lang-kotlin">plugins {
+    id(&quot;convention.android.library&quot;)
+    id(&quot;convention.hilt&quot;)
+}</code></pre>
+<hr>
+<h3>7. Signatures et release sécurisé</h3>
+<p>Ne jamais committer un keystore ou des mots de passe. Lire depuis l'environnement :</p>
+<pre><code class="lang-kotlin">signingConfigs {
+    create(&quot;release&quot;) {
+        storeFile     = file(System.getenv(&quot;KEYSTORE_PATH&quot;) ?: &quot;debug.jks&quot;)
+        storePassword = System.getenv(&quot;KEYSTORE_PASS&quot;) ?: &quot;&quot;
+        keyAlias      = System.getenv(&quot;KEY_ALIAS&quot;)     ?: &quot;&quot;
+        keyPassword   = System.getenv(&quot;KEY_PASS&quot;)      ?: &quot;&quot;
+    }
+}</code></pre>
+<p>Versioning automatique depuis git tags :</p>
+<pre><code class="lang-kotlin">fun gitVersionCode(): Int = &quot;git rev-list --count HEAD&quot;.execute().trim().toInt()
+fun gitVersionName(): String = &quot;git describe --tags --always&quot;.execute().trim()</code></pre>
+<hr>
+<h3>8. Intégration CI/CD (GitHub Actions)</h3>
+<pre><code class="lang-yaml">- name: Build release APK
+  run: ./gradlew :app:assembleProdRelease
+  env:
+    KEYSTORE_PATH: ${{ secrets.KEYSTORE_PATH }}
+    KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
+    KEY_ALIAS:     ${{ secrets.KEY_ALIAS }}
+    KEY_PASS:      ${{ secrets.KEY_PASS }}
+
+- name: Run unit tests
+  run: ./gradlew testProdReleaseUnitTest
+
+- name: Lint
+  run: ./gradlew :app:lintProdRelease</code></pre>
+<p>Utiliser <code>gradle/actions/setup-gradle@v4</code> pour activer automatiquement le Build Cache sur CI.</p>
+<hr>
+<h3>9. Troubleshooting des erreurs fréquentes</h3>
+<p><strong>Conflit de dépendances :</strong></p>
+<pre><code class="lang-bash">./gradlew :app:dependencyInsight --dependency okhttp --configuration releaseRuntimeClasspath</code></pre>
+<p>Forcer une version :</p>
+<pre><code class="lang-kotlin">configurations.all {
+    resolutionStrategy.force(&quot;com.squareup.okhttp3:okhttp:4.12.0&quot;)
+}</code></pre>
+<p><strong>Erreur R8/ProGuard (class not found en release) :</strong></p>
+<p>Ajouter dans <code>proguard-rules.pro</code> :</p>
+<pre><code>-keep class com.example.model.** { *; }
+-keepattributes Signature, InnerClasses</code></pre>
+<p>Tester le mapping : <code>build/outputs/mapping/release/mapping.txt</code>.</p>
+<p><strong>Configuration Cache incompatible :</strong></p>
+<pre><code class="lang-bash">./gradlew assembleDebug --configuration-cache --info 2&gt;&amp;1 | grep &quot;configuration cache&quot;</code></pre>
+<p>Identifier le plugin incompatible et contacter le maintainer, ou l'exclure via <code>configurationCacheProblems = ConfigurationCacheProblems.WARN</code>.</p>
+<hr>
+<h2>Anti-patterns et pièges</h2>
+<table><thead><tr><th>Anti-pattern</th><th>Conséquence</th><th>Correctif</th></tr></thead><tbody><tr><td><code>kapt</code> sur un projet KSP-ready</td><td>Build 2× plus lent</td><td>Migrer vers <code>ksp()</code></td></tr><tr><td><code>implementation fileTree(dir: 'libs')</code></td><td>Non reproducible, shadowing</td><td>Déclarer les AAR nommément</td></tr><tr><td>Versions en dur dans chaque module</td><td>Drift de versions</td><td>Version Catalog</td></tr><tr><td><code>buildSrc</code> sur projet &gt;5 modules</td><td>Recompilation globale trop fréquente</td><td>Convention plugins</td></tr><tr><td><code>resolutionStrategy.failOnVersionConflict()</code> sans alignment</td><td>Build cassé sur BOM</td><td>Utiliser <code>platform()</code> + BOM</td></tr><tr><td><code>minifyEnabled false</code> en release</td><td>APK non obfusqué, ressources non purgées</td><td>Toujours activer R8 en release</td></tr><tr><td>Stocker le keystore dans le repo</td><td>Fuite de clé privée</td><td>Variables d'environnement / secrets CI</td></tr></tbody></table>
+<h2>Bonnes pratiques 2026</h2>
+<ul>
+<li><strong>AGP 8.5+ / Gradle 8.10+</strong> : utiliser <code>declarativeDsl</code> (expérimental) pour simplifier la configuration.</li>
+<li><strong>KSP</strong> remplace <code>kapt</code> pour tous les nouveaux projets (Hilt 2.48+, Room 2.6+, Moshi 1.15+).</li>
+<li><strong>Isolated Projects</strong> (Gradle 8.8+) : activer pour paralléliser la configuration et préparer la scalabilité.</li>
+<li><strong>Baseline Profiles</strong> : générer via <code>./gradlew generateBaselineProfile</code> pour améliorer le startup de l'app en production.</li>
+<li><strong>Dependency Guard</strong> : ajouter <code>com.dropbox.dependency-guard</code> pour détecter les changements involontaires de dépendances en CI.</li>
+</ul>
+</article>
+</main>
+<footer>Fait par <a href="https://github.com/vantaflow" target="_blank">@vantaflow</a> — MIT License</footer>
+<script>
+document.querySelectorAll('.copy-btn').forEach(b=>b.addEventListener('click',()=>{
+  navigator.clipboard.writeText(b.previousElementSibling.textContent).then(()=>{
+    b.textContent='Copié ✓';b.classList.add('ok');
+    setTimeout(()=>{b.textContent='Copier';b.classList.remove('ok')},1800);
+  });
+}));
+</script>
+</body>
+</html>

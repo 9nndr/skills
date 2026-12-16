@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>dev-unit-test-generator — Manuel d'utilisation | Claude Skills Collection</title>
+<meta name="description" content="Génère des tests unitaires complets pour tout langage et framework.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0a0a0f;--bg-card:#12121a;--border:#1e1e30;--text:#e4e4ed;--text-muted:#8888a0;--text-dim:#555570;--accent:#7c5cfc;--accent-light:#9b7fff;--green:#34d399;--cyan:#22d3ee}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Inter',-apple-system,sans-serif;background:var(--bg);color:var(--text);line-height:1.7}
+a{color:var(--accent-light)}
+nav{position:sticky;top:0;z-index:50;padding:1rem 2rem;background:rgba(10,10,15,.85);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:1rem}
+.nav-brand{font-weight:800;color:var(--text);text-decoration:none}.nav-brand span{color:var(--accent-light)}
+.nav-links{display:flex;gap:1.5rem;list-style:none;flex-wrap:wrap}
+.nav-links a{color:var(--text-muted);text-decoration:none;font-size:.875rem;font-weight:500}.nav-links a:hover{color:var(--text)}
+main{max-width:880px;margin:0 auto;padding:2.5rem 1.5rem 5rem}
+.badge{display:inline-flex;align-items:center;gap:.4rem;font-size:.78rem;font-weight:600;padding:.25rem .7rem;border-radius:999px;border:1px solid var(--border);background:var(--bg-card);color:var(--text-muted)}
+h1.skill-title{font-size:2.2rem;font-weight:800;margin:.8rem 0 .4rem;font-family:'JetBrains Mono',monospace}
+.lead{color:var(--text-muted);font-size:1.05rem;margin-bottom:1.5rem}
+.panel{background:var(--bg-card);border:1px solid var(--border);border-radius:14px;padding:1.4rem 1.6rem;margin:1.2rem 0}
+.panel h2{font-size:1.05rem;margin-bottom:.8rem;color:var(--accent-light)}
+.triggers{display:flex;flex-wrap:wrap;gap:.5rem}
+.trigger{font-family:'JetBrains Mono',monospace;font-size:.78rem;padding:.3rem .65rem;border-radius:8px;background:rgba(124,92,252,.12);border:1px solid rgba(124,92,252,.3);color:var(--accent-light)}
+.invoke{font-family:'JetBrains Mono',monospace;background:#0d0d14;border:1px solid var(--border);border-radius:10px;padding:.8rem 1rem;color:var(--green);font-size:.9rem;overflow-x:auto}
+article.manual{margin-top:2.5rem}
+article.manual h1{font-size:1.7rem;margin:2rem 0 1rem;padding-bottom:.5rem;border-bottom:1px solid var(--border)}
+article.manual h2{font-size:1.35rem;margin:2rem 0 .8rem;color:var(--accent-light)}
+article.manual h3{font-size:1.1rem;margin:1.5rem 0 .6rem}
+article.manual p{margin:.8rem 0;color:var(--text)}
+article.manual ul,article.manual ol{margin:.8rem 0 .8rem 1.5rem}
+article.manual li{margin:.3rem 0}
+article.manual code{font-family:'JetBrains Mono',monospace;font-size:.85em;background:rgba(124,92,252,.12);padding:.15em .4em;border-radius:5px;color:var(--accent-light)}
+article.manual pre{background:#0d0d14;border:1px solid var(--border);border-radius:12px;padding:1.1rem 1.3rem;overflow-x:auto;margin:1rem 0}
+article.manual pre code{background:none;padding:0;color:#c8c8d8;font-size:.83rem;line-height:1.6}
+article.manual table{width:100%;border-collapse:collapse;margin:1rem 0;font-size:.9rem}
+article.manual th,article.manual td{border:1px solid var(--border);padding:.5rem .8rem;text-align:left}
+article.manual th{background:var(--bg-card);color:var(--accent-light)}
+article.manual blockquote{border-left:3px solid var(--accent);padding:.4rem 1rem;margin:1rem 0;color:var(--text-muted);background:var(--bg-card);border-radius:0 10px 10px 0}
+article.manual hr{border:none;border-top:1px solid var(--border);margin:2rem 0}
+footer{border-top:1px solid var(--border);padding:2rem;text-align:center;color:var(--text-dim);font-size:.85rem}
+/* catalogue */
+.search{width:100%;padding:.9rem 1.2rem;border-radius:12px;border:1px solid var(--border);background:var(--bg-card);color:var(--text);font-size:1rem;margin:1.5rem 0;outline:none}
+.search:focus{border-color:var(--accent)}
+.cat-section{margin:2.2rem 0}
+.cat-title{font-size:1.2rem;font-weight:700;margin-bottom:1rem;display:flex;align-items:center;gap:.5rem}
+.cat-count{font-size:.78rem;color:var(--text-dim);font-weight:500}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:.8rem}
+.card{display:block;background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:1rem 1.1rem;text-decoration:none;transition:all .15s}
+.card:hover{border-color:var(--accent);transform:translateY(-2px)}
+.card .name{font-family:'JetBrains Mono',monospace;font-size:.88rem;font-weight:600;color:var(--text);margin-bottom:.3rem}
+.card .desc{font-size:.8rem;color:var(--text-muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.hidden{display:none}
+/* copy blocks */
+.cmd-block{position:relative;margin:.6rem 0}
+.cmd-block .invoke{padding-right:5.2rem;white-space:pre-wrap;word-break:break-all}
+.cmd-label{font-size:.72rem;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--text-dim);margin-bottom:.3rem}
+.copy-btn{position:absolute;top:.5rem;right:.5rem;background:var(--bg-card);border:1px solid var(--border);color:var(--text-muted);font-size:.72rem;font-weight:600;padding:.3rem .7rem;border-radius:7px;cursor:pointer;font-family:'Inter',sans-serif;transition:all .15s}
+.copy-btn:hover{border-color:var(--accent);color:var(--text)}
+.copy-btn.ok{border-color:var(--green);color:var(--green)}
+</style>
+</head>
+<body>
+<nav><a class="nav-brand" href="../index.html">Claude <span>Skills</span></a><ul class="nav-links"><li><a href="./index.html">Manuels</a></li><li><a href="./usecases.html">Cas d'usage</a></li><li><a href="../index.html">Accueil</a></li><li><a href="https://github.com/vantaflow/claude-skills-collection" target="_blank">GitHub</a></li></ul></nav>
+<main>
+<span class="badge">💻 Développement</span>
+<h1 class="skill-title">dev-unit-test-generator</h1>
+<p class="lead">Génère des tests unitaires complets pour tout langage et framework.</p>
+
+
+
+<div class="panel">
+<h2>⚡ Installation &amp; lancement en 1 commande</h2>
+<p style="color:var(--text-muted);font-size:.9rem;margin-bottom:.8rem">Copiez-collez dans votre terminal : le skill s'installe dans <code style="font-family:'JetBrains Mono',monospace;font-size:.82em">~/.claude/skills</code> et Claude Code se lance directement dessus.</p>
+<div class="cmd-label">macOS / Linux</div>
+<div class="cmd-block"><div class="invoke">curl -fsSL https://raw.githubusercontent.com/vantaflow/claude-skills-collection/main/install.sh | sh -s -- dev-unit-test-generator --launch</div><button class="copy-btn">Copier</button></div>
+<div class="cmd-label" style="margin-top:.8rem">Windows (PowerShell)</div>
+<div class="cmd-block"><div class="invoke">iex &quot;&amp; { $(iwr -useb https://raw.githubusercontent.com/vantaflow/claude-skills-collection/main/install.ps1) } dev-unit-test-generator -Launch&quot;</div><button class="copy-btn">Copier</button></div>
+</div>
+
+<div class="panel">
+<h2>🚀 Déjà installé ?</h2>
+<div class="cmd-block"><div class="invoke">claude &quot;/dev-unit-test-generator&quot;</div><button class="copy-btn">Copier</button></div>
+<p style="margin-top:.8rem;color:var(--text-muted);font-size:.9rem">Ou tapez <code style="font-family:'JetBrains Mono',monospace;font-size:.82em">/dev-unit-test-generator</code> dans une session Claude Code, ou décrivez simplement votre besoin — le skill se déclenche automatiquement via le <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/agent-skills/skill-router">skill-router</a>.</p>
+</div>
+
+<div class="panel"><h2>🔑 Déclencheurs automatiques</h2><p style="color:var(--text-muted);font-size:.9rem;margin-bottom:.8rem">Le skill s'active automatiquement quand votre demande contient :</p><div class="triggers"><span class="trigger">test unitaire</span><span class="trigger">unit test</span><span class="trigger">tester mon code</span><span class="trigger">jest</span><span class="trigger">xunit</span><span class="trigger">pytest</span><span class="trigger">mocha</span><span class="trigger">JUnit</span><span class="trigger">écrire des tests</span><span class="trigger">couverture de tests</span><span class="trigger">write unit tests</span><span class="trigger">generate tests for this function</span></div></div>
+
+<div class="panel">
+<h2>📦 Installation manuelle</h2>
+<div class="cmd-block"><div class="invoke">git clone https://github.com/vantaflow/claude-skills-collection.git
+cp -r claude-skills-collection/skills/dev-unit-test-generator ~/.claude/skills/</div><button class="copy-btn">Copier</button></div>
+<p style="margin-top:.8rem;color:var(--text-muted);font-size:.9rem">Payload du plugin : <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/skills/dev-unit-test-generator" target="_blank">skills/dev-unit-test-generator</a> · source éditable : <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/dev-skills/unit-test-generator" target="_blank">dev-skills/unit-test-generator</a></p>
+</div>
+
+<article class="manual">
+<h1 style="margin-top:2.5rem">📖 Manuel</h1>
+<h1>Unit Test Generator</h1>
+<h2>Workflow</h2>
+<h3>Étape 1 — Analyser le code à tester</h3>
+<ul>
+<li>Identifier toutes les méthodes/fonctions <strong>publiques</strong> (l'interface contractuelle).</li>
+<li>Cartographier les dépendances injectées (constructeur, DI, imports).</li>
+<li>Repérer les side effects : I/O, DB, HTTP, mutation d'état global, horloge.</li>
+<li>Détecter les branches conditionnelles (if/else, switch, early return, ternaire) — chaque branche = un cas de test distinct.</li>
+</ul>
+<h3>Étape 2 — Choisir le bon framework</h3>
+<table><thead><tr><th>Langage</th><th>Framework principal</th><th>Assertion / Mock</th></tr></thead><tbody><tr><td>TypeScript / JS</td><td><strong>Jest</strong> ou <strong>Vitest</strong> (ESM natif)</td><td><code>@testing-library</code>, <code>vi.mock</code></td></tr><tr><td>Python</td><td><strong>pytest</strong></td><td><code>pytest-mock</code>, <code>unittest.mock</code></td></tr><tr><td>C# / .NET</td><td><strong>xUnit</strong></td><td><code>FluentAssertions</code>, <code>Moq</code> / <code>NSubstitute</code></td></tr><tr><td>Java</td><td><strong>JUnit 5</strong></td><td><code>AssertJ</code>, <code>Mockito</code></td></tr><tr><td>Go</td><td><code>testing</code> stdlib</td><td><code>testify/assert</code>, <code>testify/mock</code></td></tr><tr><td>Rust</td><td><code>#[cfg(test)]</code> intégré</td><td><code>mockall</code> si besoin</td></tr></tbody></table>
+<blockquote>Critère de décision : si le projet a déjà un framework installé, l'utiliser ; si greenfield, préférer Vitest (TS), pytest (Python), xUnit (C#), JUnit 5 (Java).</blockquote>
+<h3>Étape 3 — Identifier tous les cas de test</h3>
+<p>Pour chaque méthode publique, couvrir systématiquement :</p>
+<ol>
+<li><strong>Happy path</strong> — entrée valide, résultat nominal.</li>
+<li><strong>Edge cases</strong> — <code>null</code>, <code>undefined</code>, chaîne vide, liste vide, zéro, négatif, max value.</li>
+<li><strong>Error cases</strong> — exception attendue, code d'erreur métier, état invalide.</li>
+<li><strong>Interactions</strong> — appels aux dépendances (mock appelé N fois avec tels args).</li>
+</ol>
+<h3>Étape 4 — Mocker les dépendances</h3>
+<p><strong>Principe</strong> : isoler la SUT (System Under Test) de tout ce qui n'est pas elle.</p>
+<pre><code class="lang-python"># Python — pytest-mock
+def test_get_user_returns_none_when_not_found(mocker):
+    repo = mocker.MagicMock()
+    repo.find_by_id.return_value = None
+    svc = UserService(repo)
+    assert svc.get_user(99) is None
+    repo.find_by_id.assert_called_once_with(99)</code></pre>
+<pre><code class="lang-csharp">// C# — Moq + FluentAssertions
+[Fact]
+public void GetUser_ShouldReturnNull_WhenNotFound()
+{
+    var repo = new Mock&lt;IUserRepository&gt;();
+    repo.Setup(r =&gt; r.FindById(99)).Returns((User?)null);
+    var svc = new UserService(repo.Object);
+
+    var result = svc.GetUser(99);
+
+    result.Should().BeNull();
+    repo.Verify(r =&gt; r.FindById(99), Times.Once);
+}</code></pre>
+<pre><code class="lang-typescript">// TypeScript — Vitest
+import { vi, describe, it, expect } from 'vitest';
+import { UserService } from './UserService';
+
+describe('UserService.getUser', () =&gt; {
+  it('returns null when user not found', async () =&gt; {
+    const repo = { findById: vi.fn().mockResolvedValue(null) };
+    const svc = new UserService(repo as any);
+    expect(await svc.getUser(99)).toBeNull();
+    expect(repo.findById).toHaveBeenCalledWith(99);
+  });
+});</code></pre>
+<h3>Étape 5 — Écrire avec le pattern AAA</h3>
+<pre><code>Arrange → Act → Assert  (une seule assertion logique par test)</code></pre>
+<p>Nommage : <code>Should_&lt;résultat&gt;_When_&lt;condition&gt;</code> ou <code>&lt;méthode&gt;_&lt;état&gt;_&lt;attendu&gt;</code>.</p>
+<h3>Étape 6 — Tests paramétrés pour les variations de données</h3>
+<pre><code class="lang-python"># pytest
+@pytest.mark.parametrize(&quot;amount,expected&quot;, [
+    (0,     False),
+    (-1,    False),
+    (0.01,  True),
+    (10_000, True),
+])
+def test_is_valid_amount(amount, expected):
+    assert is_valid_amount(amount) == expected</code></pre>
+<pre><code class="lang-csharp">// xUnit
+[Theory]
+[InlineData(0,      false)]
+[InlineData(-1,     false)]
+[InlineData(0.01,   true)]
+[InlineData(10_000, true)]
+public void IsValidAmount_ShouldMatchExpected(decimal amount, bool expected)
+    =&gt; Assert.Equal(expected, PaymentValidator.IsValidAmount(amount));</code></pre>
+<pre><code class="lang-typescript">// Vitest / Jest
+it.each([
+  [0,      false],
+  [-1,     false],
+  [0.01,   true],
+  [10_000, true],
+])('isValidAmount(%s) → %s', (amount, expected) =&gt; {
+  expect(isValidAmount(amount)).toBe(expected);
+});</code></pre>
+<h3>Étape 7 — Vérifier la couverture</h3>
+<pre><code class="lang-bash"># Python
+pytest --cov=src --cov-report=term-missing --cov-fail-under=80
+
+# TypeScript (Vitest)
+vitest run --coverage          # génère coverage/index.html
+
+# .NET
+dotnet test --collect:&quot;XPlat Code Coverage&quot;
+reportgenerator -reports:coverage.cobertura.xml -targetdir:coverageReport
+
+# Java (Maven + JaCoCo)
+mvn test jacoco:report          # target/site/jacoco/index.html</code></pre>
+<p>Objectif minimal : <strong>80 % lignes + 70 % branches</strong> sur le code métier. Ne pas poursuivre la couverture sur les DTOs, générés, migrations.</p>
+<h3>Étape 8 — Refactoring des tests</h3>
+<ul>
+<li>Partager l'initialisation via <code>beforeEach</code> / fixture / builder factory — pas de copier-coller.</li>
+<li>Créer des <code>TestBuilders</code> (pattern Builder) pour les entités complexes.</li>
+<li>Regrouper par classe/feature dans des <code>describe</code> / <code>TestClass</code> / inner classes.</li>
+<li>Supprimer les tests qui vérifient un détail d'implémentation (ex : ordre exact des appels internes).</li>
+</ul>
+<hr>
+<h2>Garde-fous — anti-patterns à éviter</h2>
+<table><thead><tr><th>Anti-pattern</th><th>Pourquoi c'est problématique</th><th>Correction</th></tr></thead><tbody><tr><td>Tester des méthodes privées directement</td><td>Couplage fort à l'implémentation</td><td>Tester via l'interface publique</td></tr><tr><td>Un seul test &quot;dieu&quot; qui couvre tout</td><td>Diagnostics impossibles, maintenance difficile</td><td>1 test = 1 comportement</td></tr><tr><td>Mock de tout (y compris la SUT elle-même)</td><td>On ne teste plus rien de réel</td><td>Mocker uniquement les dépendances externes</td></tr><tr><td><code>Assert.True(result != null)</code> flou</td><td>Message d'échec inutile</td><td><code>result.Should().NotBeNull()</code> / <code>assertNotNull(result, &quot;msg&quot;)</code></td></tr><tr><td>Tests order-dependent (shared mutable state)</td><td>Flaky selon l'ordre d'exécution</td><td>Réinitialiser l'état dans <code>beforeEach</code></td></tr><tr><td>Faux positifs sur les exceptions</td><td><code>try/catch</code> silencieux ou <code>ThrowsAny</code> trop large</td><td>Vérifier le type exact + le message si critique</td></tr><tr><td>Tester des tiers (bibliothèques externes)</td><td>Pas votre responsabilité</td><td>Wrapper les tiers et tester le wrapper</td></tr><tr><td>Noms génériques (<code>test1</code>, <code>testOK</code>)</td><td>Impossible de diagnostiquer sans lire le corps</td><td>Convention <code>Should_X_When_Y</code> obligatoire</td></tr></tbody></table>
+<h2>Bonnes pratiques 2026</h2>
+<ul>
+<li><strong>Test Doubles hiérarchie</strong> : préférer les <code>Fake</code> (implémentation légère en mémoire) aux <code>Mock</code> quand la logique est non triviale.</li>
+<li><strong>Snapshot testing</strong> avec <code>jest-snapshot</code> / <code>Verify</code> (.NET) pour les sorties complexes (JSON, HTML, rapports) — évite les assertions fragiles ligne à ligne.</li>
+<li><strong>Contract testing</strong> (Pact) pour les intégrations HTTP entre services : ne pas mocker le contrat, le valider.</li>
+<li><strong>Mutation testing</strong> (<code>Stryker</code> .NET/JS, <code>mutmut</code> Python) : mesure la qualité réelle des assertions, pas juste la couverture de lignes.</li>
+<li><strong>Tests de propriétés</strong> (<code>Hypothesis</code> Python, <code>fast-check</code> JS, <code>FsCheck</code> .NET) pour explorer l'espace des entrées au-delà des cas manuels.</li>
+<li>Placer les tests au plus proche du code : <code>src/services/user.service.spec.ts</code> ou <code>tests/</code> miroir de <code>src/</code> selon la convention du projet.</li>
+<li>Faire tourner les tests en mode watch pendant le développement (<code>vitest</code>, <code>pytest-watch</code>, <code>dotnet watch test</code>).</li>
+</ul>
+</article>
+</main>
+<footer>Fait par <a href="https://github.com/vantaflow" target="_blank">@vantaflow</a> — MIT License</footer>
+<script>
+document.querySelectorAll('.copy-btn').forEach(b=>b.addEventListener('click',()=>{
+  navigator.clipboard.writeText(b.previousElementSibling.textContent).then(()=>{
+    b.textContent='Copié ✓';b.classList.add('ok');
+    setTimeout(()=>{b.textContent='Copier';b.classList.remove('ok')},1800);
+  });
+}));
+</script>
+</body>
+</html>

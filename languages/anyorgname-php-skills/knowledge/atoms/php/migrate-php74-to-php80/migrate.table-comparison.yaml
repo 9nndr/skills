@@ -1,0 +1,21 @@
+atomVersion: 3
+id: migrate-php74-to-php80.table-comparison
+title: Number-to-string comparison relies on 7.4 juggling
+type: decision-table-row
+layer: 2
+skill: php/migrate-php74-to-php80
+engine-id: migrate-php74-to-php80.engine-upgrade
+condition: |
+  Code compares a number to a non-numeric string and relied on PHP 7.4 casting the
+  number to a string, e.g. `0 == 'foo'` being true.
+action: |
+  Make the comparison explicit — cast intentionally or use `===` — so the new saner
+  semantics do not flip a branch.
+verify: |
+  Tests that exercised the equality still pass on the PHP 8.0 CI runner.
+rule: |
+  When a comparison depended on 7.4 juggling, rewrite it to be explicit under tests.
+tags: [migrate, comparison, semantics, table]
+confidence: high
+human-reviewed: true
+compile-target: references/decision-engine.md

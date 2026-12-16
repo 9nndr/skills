@@ -1,0 +1,19 @@
+atomVersion: 3
+id: connection-pooling.antipattern-persistent-with-txn-state
+title: Persistent connections without resetting transaction state
+type: anti-pattern
+layer: 1
+skill: databases/connection-pooling
+rule: |
+  Do not enable persistent connections while leaving transactions or session
+  variables open at request end; the next request inherits the dirty connection.
+why: Persistence reuses the exact server session, so an unfinished transaction or stray SET bleeds into the next user.
+remediation: |
+  Ensure every request commits/rolls back and clears session state before it
+  returns, or use a pooler that resets the connection on checkin.
+versions:
+  php: ">=7.4"
+tags: [connection-pooling, persistent-connections, session-state, anti-pattern]
+confidence: high
+human-reviewed: true
+compile-target: references/anti-patterns.md

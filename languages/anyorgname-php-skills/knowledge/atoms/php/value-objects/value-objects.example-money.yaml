@@ -1,0 +1,77 @@
+atomVersion: 3
+id: php-value-objects.example-money
+title: An immutable Money value object
+type: example
+canonical: true
+layer: 1
+skill: php/value-objects
+context: Money must be immutable, validated on creation, integer-backed, and compared by value.
+good: |
+  ```php version=8.2
+  final readonly class Money
+  {
+      public function __construct(
+          public int $amountCents,
+          public string $currency,
+      ) {
+          if ($amountCents < 0) {
+              throw new InvalidArgumentException('Amount cannot be negative');
+          }
+          if (strlen($currency) !== 3) {
+              throw new InvalidArgumentException('Currency must be an ISO 4217 code');
+          }
+      }
+
+      public function add(self $other): self
+      {
+          if ($this->currency !== $other->currency) {
+              throw new InvalidArgumentException('Currency mismatch');
+          }
+          return new self($this->amountCents + $other->amountCents, $this->currency);
+      }
+
+      public function equals(self $other): bool
+      {
+          return $this->amountCents === $other->amountCents
+              && $this->currency === $other->currency;
+      }
+  }
+  ```
+edge-cases:
+  - title: PHP 8.1 without a readonly class
+    when: Target runtime is PHP 8.1, which lacks readonly classes
+    code: |
+      ```php version=8.1
+      final class Money
+      {
+          public function __construct(
+              public readonly int $amountCents,
+              public readonly string $currency,
+          ) {}
+      }
+      ```
+wrong: |
+  ```php version=8.2
+  class Money
+  {
+      public float $amount;      // float loses cents to rounding
+      public string $currency;
+
+      public function setAmount(float $amount): void
+      {
+          $this->amount = $amount; // mutable — value can change under callers
+      }
+  }
+  // $a === $b compares identity, so equal amounts look unequal
+  ```
+why: |
+  The good version is immutable (readonly), validates its invariants in the constructor,
+  stores integer minor units to avoid float drift, changes via a new instance (`add`),
+  and compares by value with `equals`. The wrong version is mutable, float-backed, and
+  relies on `===`, so equal amounts compare as different and values can silently change.
+versions:
+  php: ">=8.1"
+tags: [value-object, example, canonical, money, readonly, equality]
+confidence: high
+human-reviewed: true
+compile-target: references/examples.md

@@ -1,0 +1,21 @@
+atomVersion: 3
+id: audit-performance.table-uncached-hot
+title: A stable expensive result is recomputed each request
+type: decision-table-row
+layer: 2
+skill: audit/performance
+engine-id: audit-performance-engine
+condition: |
+  A profiler shows an expensive query or computation with stable inputs running on
+  nearly every request (config, catalogue aggregate, rendered fragment).
+action: |
+  Raise a caching AUD-PERF finding citing the hot path, size impact by request frequency
+  times per-call cost, state a TTL or invalidation, and link databases/redis.
+verify: |
+  The finding cites path:line with a timing, and the cached path shows a large drop in
+  per-request cost after caching with the stated invalidation.
+rule: A recomputed stable hot result becomes a caching finding with an invalidation plan.
+tags: [audit, performance, cache, hot-path, table]
+confidence: high
+human-reviewed: true
+compile-target: references/decision-engine.md

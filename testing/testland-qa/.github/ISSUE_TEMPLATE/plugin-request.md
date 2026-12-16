@@ -1,0 +1,42 @@
+---
+name: New plugin or component request
+about: Propose a new plugin, skill, or agent
+title: "[request] short summary"
+labels: ["enhancement", "needs-triage"]
+---
+
+## What you want
+
+<!-- One paragraph: what testing discipline / tool / workflow this would cover. -->
+
+## Plugin or component?
+
+- [ ] New plugin
+- [ ] New skill in an existing plugin (which: ____________)
+- [ ] New agent in an existing plugin (which: ____________)
+
+## Component shape (best guess)
+
+- [ ] Skill — file-format/domain wrapper / pure reference / build-an-X workflow / toolkit dispatcher
+- [ ] Agent — read-only specialist / action-taking task / adversarial critic / builder-scaffolder
+
+See [`docs/PLUGIN_AUTHORING.md`](../docs/PLUGIN_AUTHORING.md) "Common component shapes" for definitions.
+
+## Why is the current marketplace insufficient?
+
+<!-- Cite the closest existing components and explain the differentiation. If there is no near-clone, say so. -->
+
+## Differentiation check
+
+- [ ] I named the 2–3 closest existing components (in this marketplace or the broader ecosystem) above
+- [ ] I stated the axis on which this new component differs (tool, lifecycle stage, output shape, scope of inputs)
+- [ ] The description includes an explicit "Use when…" trigger condition
+- [ ] This is not a multi-tool mega-bundle ("does everything for X")
+
+See [`docs/CONTRIBUTING.md`](../docs/CONTRIBUTING.md) "Differentiation requirement" for the full rubric.
+
+## Canonical sources
+
+<!-- Authoritative URLs that an author would cite while writing this component
+     (vendor docs, RFCs, ISTQB glossary, etc.). The d6 ≥ 1 floor requires
+     every concrete claim be backed by one of these. -->

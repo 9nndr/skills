@@ -1,0 +1,66 @@
+atomVersion: 3
+id: security-jwt.example-stateless-firewall
+title: Stateless JWT firewall with keys from env
+type: example
+canonical: true
+layer: 2
+skill: symfony/security-jwt
+context: Secure a Symfony API statelessly with LexikJWTAuthenticationBundle, keeping keys and TTL configured the safe way.
+good: |
+  ```php version=8.2
+  // config/packages/lexik_jwt_authentication.php
+  return static function (LexikJWTAuthenticationConfig $jwt): void {
+      $jwt->secretKey('%env(resolve:JWT_SECRET_KEY)%');
+      $jwt->publicKey('%env(resolve:JWT_PUBLIC_KEY)%');
+      $jwt->passPhrase('%env(JWT_PASSPHRASE)%'); // never a literal
+      $jwt->tokenTtl(900);                       // 15 minutes, short-lived
+  };
+  ```
+edge-cases:
+  - title: Firewall wiring in security.yaml
+    when: You need the login and api firewalls in the right order
+    code: |
+      ```yaml version=6.4
+      firewalls:
+          login:
+              pattern: ^/api/login
+              stateless: true
+              json_login:
+                  check_path: /api/login_check
+          api:
+              pattern: ^/api
+              stateless: true
+              jwt: ~
+      ```
+  - title: Adding a non-sensitive claim
+    when: You want roles or a tenant id in the payload
+    code: |
+      ```php version=8.2
+      #[AsEventListener(event: 'lexik_jwt_authentication.on_jwt_created')]
+      public function onJwtCreated(JWTCreatedEvent $event): void
+      {
+          $event->setData([...$event->getData(), 'tenant' => $this->tenant->id()]);
+      }
+      ```
+wrong: |
+  ```php version=8.2
+  return static function (LexikJWTAuthenticationConfig $jwt): void {
+      $jwt->passPhrase('hunter2');   // hardcoded secret in committed config
+      $jwt->tokenTtl(2592000);       // 30-day, unrevocable access token
+  };
+  // ...and the api firewall placed above the login firewall, so the
+  // token endpoint itself demands a token nobody can obtain yet.
+  ```
+why: |
+  The good config loads keys and passphrase from the environment, uses a short TTL, and
+  keeps the login firewall reachable, so a leaked token expires fast and secrets stay
+  out of the repo. The wrong config commits the passphrase, issues a 30-day
+  unrevocable token, and orders the firewalls so login is unreachable.
+versions:
+  php: ">=8.1"
+  framework:
+    symfony: ">=6.4"
+tags: [security, auth, jwt, example, canonical]
+confidence: high
+human-reviewed: true
+compile-target: references/examples.md

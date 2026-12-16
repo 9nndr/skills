@@ -1,0 +1,21 @@
+atomVersion: 3
+id: audit-performance.table-select-star
+title: A wide SELECT * loads unused columns on a hot path
+type: decision-table-row
+layer: 2
+skill: audit/performance
+engine-id: audit-performance-engine
+condition: |
+  A hot query selects all columns (including large TEXT/BLOB) but the code path only
+  reads a few, inflating IO and memory per row.
+action: |
+  Raise an over-fetch AUD-PERF finding citing the query, and recommend selecting only
+  the needed columns and covering indexes where they help.
+verify: |
+  The finding cites path:line and the payload/row size and query time drop after
+  restricting the selected columns.
+rule: SELECT * over-fetch on a hot path becomes an over-fetch finding.
+tags: [audit, performance, query, over-fetch, table]
+confidence: high
+human-reviewed: true
+compile-target: references/decision-engine.md

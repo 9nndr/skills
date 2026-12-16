@@ -1,0 +1,21 @@
+atomVersion: 3
+id: audit-performance.table-n-plus-one
+title: A relation is loaded lazily inside a loop
+type: decision-table-row
+layer: 2
+skill: audit/performance
+engine-id: audit-performance-engine
+condition: |
+  The debug bar or query log shows the same query repeated per iteration because a lazy
+  relation is accessed inside a loop over a collection.
+action: |
+  Raise an N+1 AUD-PERF finding citing the loop and query at path:line, estimate queries
+  as 1 + N, and set remediation to eager-load the relation.
+verify: |
+  The finding cites path:line and the query count drops from 1 + N to a small constant
+  after eager loading in a local reproduction.
+rule: A per-item lazy query becomes an N+1 finding remediated by eager loading.
+tags: [audit, performance, n+1, query, orm, table]
+confidence: high
+human-reviewed: true
+compile-target: references/decision-engine.md

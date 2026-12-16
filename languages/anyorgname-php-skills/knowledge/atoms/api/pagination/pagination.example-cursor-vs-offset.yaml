@@ -1,0 +1,46 @@
+atomVersion: 3
+id: pagination.example-cursor-vs-offset
+title: Cursor pagination with a clamped size versus fragile deep offset
+type: example
+canonical: true
+layer: 1
+skill: api/pagination
+context: A feed endpoint pages by keyset cursor with a capped size, contrasted with unbounded deep offset.
+good: |
+  ```php version=8.1
+  // GET /v1/orders?after=<cursor>&per_page=20
+  $size   = min((int) ($req->query('per_page', 20)), 100);   // clamp to max
+  $cursor = Cursor::decode($req->query('after'));            // untrusted -> validated
+
+  $rows = $qb->where('o.tenantId = :t')->setParameter('t', $tenantId) // re-scope
+      ->andWhere('o.id > :c')->setParameter('c', $cursor?->id ?? 0)
+      ->orderBy('o.id', 'ASC')->setMaxResults($size + 1)      // +1 to detect more
+      ->getQuery()->getResult();
+
+  $hasMore = count($rows) > $size;
+  $page    = array_slice($rows, 0, $size);
+  return ['data' => $page, 'meta' => [
+      'has_more' => $hasMore,
+      'next' => $hasMore ? '/v1/orders?after=' . Cursor::encode(end($page)) : null,
+  ]];
+  ```
+wrong: |
+  ```php version=8.1
+  // GET /v1/orders?page=5000&per_page=1000000
+  $page = (int) $req->query('page');
+  $per  = (int) $req->query('per_page');          // unbounded — can be a million
+  return Order::query()
+      ->offset($page * $per)->limit($per)          // deep offset scans and discards
+      ->get();                                     // drifts under concurrent inserts
+  ```
+why: |
+  The good version clamps the page size, treats the cursor as untrusted, re-applies
+  the tenant scope, and keyset-seeks by an indexed id with a +1 has_more probe. The
+  wrong version trusts an unbounded per_page, uses deep offset (scan-and-discard,
+  slow), and drifts (skips/duplicates rows) when data changes between pages.
+versions:
+  php: ">=8.1"
+tags: [api, example, canonical, pagination, cursor, offset]
+confidence: high
+human-reviewed: true
+compile-target: references/examples.md

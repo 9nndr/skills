@@ -1,0 +1,352 @@
+#!/usr/bin/env bash
+# secskills — the friendly front door to Security Skills.
+#
+#   secskills new <target> [dir]   create an engagement workspace (anywhere) with the skills wired in
+#   secskills install              expose skills to every detected agent + put `secskills` on PATH
+#   secskills uninstall            remove the installed skills & agent wiring + take `secskills` off PATH
+#   secskills update               git pull the library + refresh the installed skills and links
+#   secskills watch [--stop|--fg]  open the console (runs in the background by default)
+#   secskills list                 list engagements under the current directory
+#   secskills version              show the installed version
+#   secskills help                 show the full help
+#
+# The workspace can live ANYWHERE — it doesn't need to be inside this repo. Whatever
+# folder you create, opening Claude Code (or Codex/Gemini) there can use the skills,
+# because `secskills new` links the library into that folder.
+#
+# Typical:
+#   git clone https://github.com/NoorQureshi/security-skills && cd security-skills
+#   ./secskills install                    # once: skills everywhere + `secskills` on PATH
+#   secskills new acme.com ~/work/acme     # workspace anywhere you like
+#   cd ~/work/acme && claude               # then: "Start an authorized assessment of acme.com…"
+set -euo pipefail
+
+# Resolve this script's real location even when invoked via a PATH symlink
+# (~/.local/bin/secskills -> the repo). BSD/macOS-safe: no `readlink -f`.
+__src="${BASH_SOURCE[0]}"
+while [ -h "$__src" ]; do
+  __dir="$(cd -P "$(dirname "$__src")" && pwd)"
+  __src="$(readlink "$__src")"
+  case "$__src" in /*) ;; *) __src="$__dir/$__src" ;; esac
+done
+REPO_DIR="$(cd -P "$(dirname "$__src")" && pwd)"
+SECSKILLS_VERSION="$(cat "$REPO_DIR/VERSION" 2>/dev/null || echo dev)"
+G=$'\033[32m'; P=$'\033[35m'; D=$'\033[2m'; B=$'\033[1m'; R=$'\033[0m'
+say(){ printf '%s\n' "$*"; }
+
+usage(){
+  cat <<EOF
+${B}Security Skills${R} — security skills for AI agents (authorized use only)
+
+  ${G}secskills new <target> [dir]${R}   create an engagement workspace with the skills wired in
+                              ${D}dir defaults to ./<target>; pass any path to put it elsewhere${R}
+      ${D}--copy${R}                  copy the skills into the workspace (portable; survives moving the repo)
+  ${G}secskills watch${R}                open the console (runs in the background — your terminal stays free)
+      ${D}--stop${R}                  stop the background console      ${D}--fg${R}  run it in the foreground
+  ${G}secskills install${R}              expose skills to every detected agent + put 'secskills' on PATH
+  ${G}secskills uninstall${R}            remove the installed skills & agent wiring + take 'secskills' off PATH
+  ${G}secskills update${R}               git pull the library + refresh the installed skills and links
+  ${G}secskills list${R}                 list engagement workspaces under the current directory
+  ${G}secskills version${R}              show the installed version
+  ${G}secskills help${R}                 show this help
+
+Quick start:
+  ${D}./secskills install${R}
+  ${D}secskills new acme.com ~/work/acme${R}
+  ${D}cd ~/work/acme && claude${R}   →   ${P}"Start an authorized assessment of acme.com. Confirm scope, then recon."${R}
+EOF
+}
+
+new_engagement(){
+  local target="" dest="" copy=0
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --copy) copy=1 ;;
+      -*) say "unknown option: $1"; exit 2 ;;
+      *) if [ -z "$target" ]; then target="$1"; elif [ -z "$dest" ]; then dest="$1"; fi ;;
+    esac; shift
+  done
+  [ -n "$target" ] || { say "usage: secskills new <target> [dir]   (e.g. secskills new acme.com ~/work/acme)"; exit 2; }
+
+  local slug; slug="$(printf '%s' "$target" | tr '[:upper:] ' '[:lower:]-' | tr -cd 'a-z0-9._-')"
+  [ -n "$slug" ] || slug="engagement"
+  if [ -z "$dest" ]; then                               # no path given → sensible default
+    case "$PWD/" in
+      "$REPO_DIR"/*) dest="$REPO_DIR/engagements/$slug" ;;  # inside the repo → git-ignored engagements/
+      *)             dest="$slug" ;;                        # elsewhere → ./<slug> right here
+    esac
+  fi
+  mkdir -p "$dest"
+  dest="$(cd "$dest" && pwd)"                           # absolute
+  if [ -n "$(ls -A "$dest" 2>/dev/null || true)" ]; then
+    say "${B}!${R} $dest is not empty — pick an empty/new folder for the engagement."; exit 1
+  fi
+
+  mkdir -p "$dest/findings" "$dest/loot"
+
+  # --- engagement files ---------------------------------------------------
+  cat > "$dest/scope.txt" <<EOF
+# scope.txt — the hard boundary. The agent refuses anything not listed here.
+# One authorized target per line (domain, wildcard, IP, or CIDR). Delete the example.
+#
+# authorization: <pentest SoW | bug-bounty program + URL | I own these systems>
+# window:        <testing window / any>
+
+$target
+EOF
+  cat > "$dest/roe.md" <<EOF
+# Rules of engagement — $target
+
+- **Authorization:** _state it (signed scope / in-scope bug-bounty program / systems you own)._
+- **In scope:** see \`scope.txt\`.
+- **Out of scope:** _anything explicitly off-limits (third parties, prod data)._
+- **Rate limits / don'ts:** _e.g. no DoS, no social engineering, throttle to N req/s._
+- **Disclosure / safe harbor:** _program terms or client contact._
+EOF
+  cat > "$dest/notes.md" <<EOF
+# Notes — $target
+
+Running log, written so a human can follow and re-do the work. One dated block per lead,
+newest at the bottom. Keep each block to: **goal · command · result · why · next**.
+
+---
+
+## $(date '+%Y-%m-%d %H:%M')  ·  engagement created
+- **goal:**   set scope and begin recon
+- **next:**   confirm authorization in scope.txt / roe.md, then recon the attack surface
+
+<!-- template for each lead — copy this block:
+## <date time>  ·  <lead name>
+- **goal:**    what I'm trying to prove
+- **command:** the exact request/command run
+- **result:**  what came back (verbatim, trimmed)
+- **why:**     why it worked / didn't — the mechanism
+- **next:**    the next lead this opens, or why this one is closed/blocked
+-->
+EOF
+
+  # --- plan + activity log (tool-agnostic; drives the `secskills watch` console) ---
+  mkdir -p "$dest/.secskills"
+  cat > "$dest/plan.md" <<EOF
+# Plan — $target
+_The agent's living strategy. It fills this in and keeps it current._
+
+## Objective
+_What you asked for (e.g. find access-control bugs on the API)._
+
+## Strategy
+- [ ] Scope confirmed (scope.txt / roe.md)
+- [ ] Recon — subdomains, live hosts, tech stack
+- [ ] Attack surface — by area (web / api / cloud / ad / …)
+- [ ] Escalate & pivot
+- [ ] Report
+
+## Current focus
+_—_
+EOF
+  local now; now="$(date -u '+%Y-%m-%dT%H:%M:%SZ')"
+  printf '{"ts":"%s","event":"note","detail":"engagement created for %s"}\n' "$now" "$target" > "$dest/.secskills/activity.jsonl"
+
+  # --- Claude Code auto-capture: log tool calls into activity.jsonl with no manual effort ---
+  # Ships a per-workspace copy of the hook so it works even if the repo moves (or --copy is used),
+  # and registers it as a PostToolUse hook. Other agents fall back to the agent-written log.
+  if [ -f "$REPO_DIR/tools/hooks/cc-activity-hook.py" ]; then
+    cp "$REPO_DIR/tools/hooks/cc-activity-hook.py" "$dest/.secskills/cc-activity-hook.py"
+    [ -f "$REPO_DIR/tools/hooks/cc-thoroughness-hook.py" ] && \
+      cp "$REPO_DIR/tools/hooks/cc-thoroughness-hook.py" "$dest/.secskills/cc-thoroughness-hook.py"
+    mkdir -p "$dest/.claude"
+    cat > "$dest/.claude/settings.json" <<EOF
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Bash|WebFetch|WebSearch",
+        "hooks": [
+          { "type": "command", "command": "python3 '$dest/.secskills/cc-activity-hook.py'" }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          { "type": "command", "command": "python3 '$dest/.secskills/cc-thoroughness-hook.py'" }
+        ]
+      }
+    ]
+  }
+}
+EOF
+  fi
+
+  # register this workspace machine-wide so `secskills watch` can find it wherever it lives
+  mkdir -p "$HOME/.secskills"
+  printf '{"ts":"%s","target":"%s","path":"%s"}\n' "$now" "$target" "$dest" >> "$HOME/.secskills/engagements.jsonl"
+
+  # --- wire the skill library into the workspace (same mechanism the repo uses) ---
+  # A folder with CLAUDE.md/AGENTS.md + skills/ is all an agent needs — no per-folder
+  # flatten, no global install required. `secskills install` (optional) adds Claude Code
+  # auto-discovery everywhere on top of this.
+  if [ "$copy" -eq 1 ]; then cp -R "$REPO_DIR/skills" "$dest/skills"; else ln -s "$REPO_DIR/skills" "$dest/skills"; fi
+  cp "$REPO_DIR/AGENTS.md" "$dest/AGENTS.md"
+  cat > "$dest/CLAUDE.md" <<EOF
+# Security Skills engagement — $target
+
+You are in an **authorized** engagement workspace. The Security Skills library is available at
+\`./skills/\`, so this works wherever the folder lives. Operating guide:
+
+@AGENTS.md
+
+- The library is \`./skills/<domain>/<slug>/SKILL.md\`. When a task matches a skill's trigger
+  (skim \`./skills\`), read that SKILL.md and follow it.
+- **Load \`tradecraft-scope-roe\` first**, obey \`scope.txt\` / \`roe.md\`, never touch anything out of scope.
+- Keep the running log in \`notes.md\`; write confirmed findings into \`findings/\`.
+- Write your strategy to \`plan.md\` and append one JSON line per step to \`.secskills/activity.jsonl\`
+  (see \`AGENTS.md\` → *Show your work*) so it can be followed live in the \`secskills watch\` console.
+EOF
+  printf 'repo=%s\ncreated=%s\ntarget=%s\nmode=%s\n' \
+    "$REPO_DIR" "$(date '+%Y-%m-%dT%H:%M:%S')" "$target" "$([ "$copy" -eq 1 ] && echo copy || echo link)" > "$dest/.secskills-workspace"
+
+  cat > "$dest/START-HERE.md" <<EOF
+# Start here — $target
+
+This is a self-contained engagement workspace. The Security Skills skills are wired in
+($([ "$copy" -eq 1 ] && echo 'copied — fully portable' || echo 'linked from the repo')), so any agent you open here can use them.
+
+## 1. Set the boundary
+Edit **scope.txt** — only targets you're **authorized** to test, plus the authorization. The agent
+loads \`tradecraft-scope-roe\` first and refuses anything not listed.
+
+## 2. Open your agent here (any of them)
+\`\`\`bash
+claude          # or: opencode · codex · gemini — whatever you use
+\`\`\`
+Optional: run \`secskills watch\` first (it runs in the background) to see the plan, live
+activity, and the **Attack Map** in your browser while the agent works.
+
+Under **Claude Code**, two hooks are wired in \`.claude/settings.json\`:
+- **auto-capture** (\`.secskills/cc-activity-hook.py\`) records every shell command and web request,
+  so the console fills in even if the agent forgets to log.
+- **persistence** (\`.secskills/cc-thoroughness-hook.py\`) blocks the agent from ending while any lead
+  is marked \`failed\` without a coverage rationale — so it can't give up early and pivot away.
+
+Delete \`.claude/settings.json\` to turn both off.
+
+## 3. Describe the task — the right skill loads itself
+> Start an authorized assessment of **$target**. Confirm scope from scope.txt, then recon the
+> attack surface and tell me the highest-value leads.
+
+Full walkthrough: https://noorqureshi.github.io/security-skills/interact.html
+EOF
+
+  say ""
+  say "${G}✔${R} Engagement ready: ${B}$dest${R}"
+  say "   ${D}scope.txt roe.md plan.md notes.md findings/ loot/ START-HERE.md  +  skills wired in ($([ "$copy" -eq 1 ] && echo copied || echo linked))${R}"
+  say ""
+  say "Next:"
+  say "  ${G}1.${R} edit ${B}$dest/scope.txt${R}  — your authorized targets + authorization"
+  say "  ${G}2.${R} ${B}cd $dest && claude${R}   ${D}(or codex / gemini)${R}"
+  say "  ${G}3.${R} say: ${P}\"Start an authorized assessment of $target. Confirm scope, then recon.\"${R}"
+  say ""
+  say "  ${D}new here? open $dest/START-HERE.md${R}"
+}
+
+do_install(){
+  local uninstall=0 a
+  for a in "$@"; do [ "$a" = "--uninstall" ] && uninstall=1; done
+  "$REPO_DIR/install.sh" "$@"          # global skills + per-agent wiring, passes through --copy/--uninstall
+  # put `secskills` on PATH so `secskills new` works from anywhere
+  local bindir="$HOME/.local/bin"
+  if [ "$uninstall" -eq 1 ]; then
+    rm -f "$bindir/secskills"
+    say ""
+    say "${G}✔${R} uninstalled ${B}secskills${R} — skills and agent wiring removed, $bindir/secskills deleted"
+    return
+  fi
+  mkdir -p "$bindir"
+  ln -sf "$REPO_DIR/secskills" "$bindir/secskills"
+  say ""
+  say "${G}✔${R} linked ${B}secskills${R} → $bindir/secskills"
+  case ":$PATH:" in
+    *":$bindir:"*) say "  you can now run ${B}secskills new <target>${R} from anywhere." ;;
+    *) say "  add it to PATH:  ${B}export PATH=\"\$HOME/.local/bin:\$PATH\"${R}  (add to ~/.bashrc or ~/.zshrc)" ;;
+  esac
+}
+
+do_update(){
+  git -C "$REPO_DIR" pull --ff-only
+  SECSKILLS_VERSION="$(cat "$REPO_DIR/VERSION" 2>/dev/null || echo dev)"
+  "$REPO_DIR/install.sh" --quiet       # refresh skill links in case skills were added/renamed
+  local bindir="$HOME/.local/bin"
+  mkdir -p "$bindir"
+  ln -sf "$REPO_DIR/secskills" "$bindir/secskills"
+  say ""
+  say "${G}✔${R} updated — Security Skills ${B}$SECSKILLS_VERSION${R}, skills and secskills link refreshed."
+}
+
+open_url(){ python3 -c "import webbrowser,sys; webbrowser.open(sys.argv[1])" "$1" >/dev/null 2>&1 || true; }
+
+do_watch(){
+  local port=8787 action=run fg=0
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --stop)   action=stop ;;
+      --fg)     fg=1 ;;
+      --port)   port="${2:-8787}"; shift ;;
+      --port=*) port="${1#--port=}" ;;
+    esac; shift
+  done
+  mkdir -p "$HOME/.secskills"
+  local pidf="$HOME/.secskills/console.pid" pid="" p=""
+  [ -f "$pidf" ] && read -r pid p < "$pidf" 2>/dev/null || true
+
+  if [ "$action" = stop ]; then
+    if [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null; then kill "$pid" 2>/dev/null; rm -f "$pidf"; say "console stopped."; else say "console is not running."; rm -f "$pidf"; fi
+    return
+  fi
+  if [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null; then
+    say "console already running → ${B}http://127.0.0.1:${p:-$port}${R}   ${D}(stop: secskills watch --stop)${R}"
+    open_url "http://127.0.0.1:${p:-$port}"; return
+  fi
+  command -v python3 >/dev/null 2>&1 || { say "${B}!${R} python3 is required for the console (install Xcode CLT or 'brew install python')."; exit 1; }
+  local server="$REPO_DIR/tools/console/server.py"
+  [ -f "$server" ] || { say "${B}!${R} console server not found at $server"; say "  ${D}re-run 'git pull' in the repo, or './secskills install' to relink.${R}"; exit 1; }
+  if [ "$fg" -eq 1 ]; then exec python3 "$server" --port "$port"; fi
+
+  nohup python3 "$server" --port "$port" --no-open >"$HOME/.secskills/console.log" 2>&1 &
+  local newpid=$!
+  printf '%s %s\n' "$newpid" "$port" > "$pidf"
+  sleep 0.7
+  if ! kill -0 "$newpid" 2>/dev/null; then       # died on startup (port in use, bad python, …)
+    rm -f "$pidf"
+    say "${B}!${R} console failed to start. Last output:"
+    tail -n 15 "$HOME/.secskills/console.log" 2>/dev/null | sed 's/^/  /'
+    say "  ${D}try a different port: secskills watch --port 8788${R}"
+    exit 1
+  fi
+  say "${G}✔${R} console running in the background → ${B}http://127.0.0.1:$port${R}"
+  say "  your terminal is free. ${D}stop: secskills watch --stop · log: ~/.secskills/console.log${R}"
+  open_url "http://127.0.0.1:$port"
+}
+
+list_engagements(){
+  local found=0
+  for m in ./*/.secskills-workspace; do
+    [ -e "$m" ] || continue
+    [ "$found" -eq 0 ] && { say "${B}Engagements here${R} (in $(pwd)):"; found=1; }
+    say "  • $(basename "$(dirname "$m")")"
+  done
+  [ "$found" -eq 0 ] && say "No engagements in $(pwd). Create one:  secskills new <target> [dir]"
+}
+
+cmd="${1:-help}"
+case "$cmd" in
+  new)         shift || true; new_engagement "$@" ;;
+  install)     shift || true; do_install "$@" ;;
+  uninstall)   do_install --uninstall ;;
+  update)      do_update ;;
+  watch|ui|console) shift || true; do_watch "$@" ;;
+  list|ls)     list_engagements ;;
+  version|--version|-v) say "Security Skills ${B}$SECSKILLS_VERSION${R}"; say "  ${D}repo: $REPO_DIR${R}" ;;
+  help|-h|--help|"") usage ;;
+  *) say "unknown command: $cmd"; say ""; usage; exit 2 ;;
+esac

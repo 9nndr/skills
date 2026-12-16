@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>agent-workflow-automation-agent — Manuel d'utilisation | Claude Skills Collection</title>
+<meta name="description" content="Construction d'agents d'automatisation de workflows métier incluant RPA intelligent, déclencheurs et actions chaînées, orchestration d'étapes avec gestion d'erreurs et monitoring.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0a0a0f;--bg-card:#12121a;--border:#1e1e30;--text:#e4e4ed;--text-muted:#8888a0;--text-dim:#555570;--accent:#7c5cfc;--accent-light:#9b7fff;--green:#34d399;--cyan:#22d3ee}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Inter',-apple-system,sans-serif;background:var(--bg);color:var(--text);line-height:1.7}
+a{color:var(--accent-light)}
+nav{position:sticky;top:0;z-index:50;padding:1rem 2rem;background:rgba(10,10,15,.85);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:1rem}
+.nav-brand{font-weight:800;color:var(--text);text-decoration:none}.nav-brand span{color:var(--accent-light)}
+.nav-links{display:flex;gap:1.5rem;list-style:none;flex-wrap:wrap}
+.nav-links a{color:var(--text-muted);text-decoration:none;font-size:.875rem;font-weight:500}.nav-links a:hover{color:var(--text)}
+main{max-width:880px;margin:0 auto;padding:2.5rem 1.5rem 5rem}
+.badge{display:inline-flex;align-items:center;gap:.4rem;font-size:.78rem;font-weight:600;padding:.25rem .7rem;border-radius:999px;border:1px solid var(--border);background:var(--bg-card);color:var(--text-muted)}
+h1.skill-title{font-size:2.2rem;font-weight:800;margin:.8rem 0 .4rem;font-family:'JetBrains Mono',monospace}
+.lead{color:var(--text-muted);font-size:1.05rem;margin-bottom:1.5rem}
+.panel{background:var(--bg-card);border:1px solid var(--border);border-radius:14px;padding:1.4rem 1.6rem;margin:1.2rem 0}
+.panel h2{font-size:1.05rem;margin-bottom:.8rem;color:var(--accent-light)}
+.triggers{display:flex;flex-wrap:wrap;gap:.5rem}
+.trigger{font-family:'JetBrains Mono',monospace;font-size:.78rem;padding:.3rem .65rem;border-radius:8px;background:rgba(124,92,252,.12);border:1px solid rgba(124,92,252,.3);color:var(--accent-light)}
+.invoke{font-family:'JetBrains Mono',monospace;background:#0d0d14;border:1px solid var(--border);border-radius:10px;padding:.8rem 1rem;color:var(--green);font-size:.9rem;overflow-x:auto}
+article.manual{margin-top:2.5rem}
+article.manual h1{font-size:1.7rem;margin:2rem 0 1rem;padding-bottom:.5rem;border-bottom:1px solid var(--border)}
+article.manual h2{font-size:1.35rem;margin:2rem 0 .8rem;color:var(--accent-light)}
+article.manual h3{font-size:1.1rem;margin:1.5rem 0 .6rem}
+article.manual p{margin:.8rem 0;color:var(--text)}
+article.manual ul,article.manual ol{margin:.8rem 0 .8rem 1.5rem}
+article.manual li{margin:.3rem 0}
+article.manual code{font-family:'JetBrains Mono',monospace;font-size:.85em;background:rgba(124,92,252,.12);padding:.15em .4em;border-radius:5px;color:var(--accent-light)}
+article.manual pre{background:#0d0d14;border:1px solid var(--border);border-radius:12px;padding:1.1rem 1.3rem;overflow-x:auto;margin:1rem 0}
+article.manual pre code{background:none;padding:0;color:#c8c8d8;font-size:.83rem;line-height:1.6}
+article.manual table{width:100%;border-collapse:collapse;margin:1rem 0;font-size:.9rem}
+article.manual th,article.manual td{border:1px solid var(--border);padding:.5rem .8rem;text-align:left}
+article.manual th{background:var(--bg-card);color:var(--accent-light)}
+article.manual blockquote{border-left:3px solid var(--accent);padding:.4rem 1rem;margin:1rem 0;color:var(--text-muted);background:var(--bg-card);border-radius:0 10px 10px 0}
+article.manual hr{border:none;border-top:1px solid var(--border);margin:2rem 0}
+footer{border-top:1px solid var(--border);padding:2rem;text-align:center;color:var(--text-dim);font-size:.85rem}
+/* catalogue */
+.search{width:100%;padding:.9rem 1.2rem;border-radius:12px;border:1px solid var(--border);background:var(--bg-card);color:var(--text);font-size:1rem;margin:1.5rem 0;outline:none}
+.search:focus{border-color:var(--accent)}
+.cat-section{margin:2.2rem 0}
+.cat-title{font-size:1.2rem;font-weight:700;margin-bottom:1rem;display:flex;align-items:center;gap:.5rem}
+.cat-count{font-size:.78rem;color:var(--text-dim);font-weight:500}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:.8rem}
+.card{display:block;background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:1rem 1.1rem;text-decoration:none;transition:all .15s}
+.card:hover{border-color:var(--accent);transform:translateY(-2px)}
+.card .name{font-family:'JetBrains Mono',monospace;font-size:.88rem;font-weight:600;color:var(--text);margin-bottom:.3rem}
+.card .desc{font-size:.8rem;color:var(--text-muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.hidden{display:none}
+/* copy blocks */
+.cmd-block{position:relative;margin:.6rem 0}
+.cmd-block .invoke{padding-right:5.2rem;white-space:pre-wrap;word-break:break-all}
+.cmd-label{font-size:.72rem;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--text-dim);margin-bottom:.3rem}
+.copy-btn{position:absolute;top:.5rem;right:.5rem;background:var(--bg-card);border:1px solid var(--border);color:var(--text-muted);font-size:.72rem;font-weight:600;padding:.3rem .7rem;border-radius:7px;cursor:pointer;font-family:'Inter',sans-serif;transition:all .15s}
+.copy-btn:hover{border-color:var(--accent);color:var(--text)}
+.copy-btn.ok{border-color:var(--green);color:var(--green)}
+</style>
+</head>
+<body>
+<nav><a class="nav-brand" href="../index.html">Claude <span>Skills</span></a><ul class="nav-links"><li><a href="./index.html">Manuels</a></li><li><a href="./usecases.html">Cas d'usage</a></li><li><a href="../index.html">Accueil</a></li><li><a href="https://github.com/vantaflow/claude-skills-collection" target="_blank">GitHub</a></li></ul></nav>
+<main>
+<span class="badge">🤖 Agents IA</span>
+<h1 class="skill-title">agent-workflow-automation-agent</h1>
+<p class="lead">Construction d'agents d'automatisation de workflows métier incluant RPA intelligent, déclencheurs et actions chaînées, orchestration d'étapes avec gestion d'erreurs et monitoring.</p>
+
+
+
+<div class="panel">
+<h2>⚡ Installation &amp; lancement en 1 commande</h2>
+<p style="color:var(--text-muted);font-size:.9rem;margin-bottom:.8rem">Copiez-collez dans votre terminal : le skill s'installe dans <code style="font-family:'JetBrains Mono',monospace;font-size:.82em">~/.claude/skills</code> et Claude Code se lance directement dessus.</p>
+<div class="cmd-label">macOS / Linux</div>
+<div class="cmd-block"><div class="invoke">curl -fsSL https://raw.githubusercontent.com/vantaflow/claude-skills-collection/main/install.sh | sh -s -- agent-workflow-automation-agent --launch</div><button class="copy-btn">Copier</button></div>
+<div class="cmd-label" style="margin-top:.8rem">Windows (PowerShell)</div>
+<div class="cmd-block"><div class="invoke">iex &quot;&amp; { $(iwr -useb https://raw.githubusercontent.com/vantaflow/claude-skills-collection/main/install.ps1) } agent-workflow-automation-agent -Launch&quot;</div><button class="copy-btn">Copier</button></div>
+</div>
+
+<div class="panel">
+<h2>🚀 Déjà installé ?</h2>
+<div class="cmd-block"><div class="invoke">claude &quot;/agent-workflow-automation-agent&quot;</div><button class="copy-btn">Copier</button></div>
+<p style="margin-top:.8rem;color:var(--text-muted);font-size:.9rem">Ou tapez <code style="font-family:'JetBrains Mono',monospace;font-size:.82em">/agent-workflow-automation-agent</code> dans une session Claude Code, ou décrivez simplement votre besoin — le skill se déclenche automatiquement via le <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/agent-skills/skill-router">skill-router</a>.</p>
+</div>
+
+<div class="panel"><h2>🔑 Déclencheurs automatiques</h2><p style="color:var(--text-muted);font-size:.9rem;margin-bottom:.8rem">Le skill s'active automatiquement quand votre demande contient :</p><div class="triggers"><span class="trigger">workflow agent</span><span class="trigger">RPA</span><span class="trigger">automatisation métier</span><span class="trigger">agent d'automatisation</span><span class="trigger">process automation. Also triggers on</span></div></div>
+
+<div class="panel">
+<h2>📦 Installation manuelle</h2>
+<div class="cmd-block"><div class="invoke">git clone https://github.com/vantaflow/claude-skills-collection.git
+cp -r claude-skills-collection/skills/agent-workflow-automation-agent ~/.claude/skills/</div><button class="copy-btn">Copier</button></div>
+<p style="margin-top:.8rem;color:var(--text-muted);font-size:.9rem">Payload du plugin : <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/skills/agent-workflow-automation-agent" target="_blank">skills/agent-workflow-automation-agent</a> · source éditable : <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/agent-skills/workflow-automation-agent" target="_blank">agent-skills/workflow-automation-agent</a></p>
+</div>
+
+<article class="manual">
+<h1 style="margin-top:2.5rem">📖 Manuel</h1>
+<h1>Workflow Automation Agent</h1>
+<h2>Workflow</h2>
+<h3>1. Cartographier les processus métier</h3>
+<ul>
+<li>Documenter chaque étape : acteur, système, volume, fréquence, temps moyen.</li>
+<li>Identifier les tâches 100 % déterministes (à automatiser en priorité) vs les tâches à jugement (LLM ou escalade humaine).</li>
+<li>Calculer le ROI : <code>(temps_manuel_h × taux_horaire × volume_annuel) − coût_implémentation</code>.</li>
+<li>Critère d'exclusion : si le processus change plus d'une fois par trimestre, différer ou abstraire la logique dans un fichier de configuration.</li>
+</ul>
+<h3>2. Choisir l'architecture de l'agent</h3>
+<table><thead><tr><th>Besoin</th><th>Pattern recommandé</th></tr></thead><tbody><tr><td>Étapes séquentielles simples</td><td>Pipeline linéaire (fonctions chaînées)</td></tr><tr><td>Branchements complexes + état persistant</td><td>State machine (XState, Temporal)</td></tr><tr><td>Processus long-running (jours/semaines)</td><td>Temporal Workflow ou Azure Durable Functions</td></tr><tr><td>Événements multi-sources</td><td>Chorégraphie via message broker (RabbitMQ, Kafka)</td></tr><tr><td>Pas d'API disponible</td><td>RPA UI avec Playwright ou UiPath</td></tr></tbody></table>
+<p>Exemple minimal Temporal (Python) :</p>
+<pre><code class="lang-python">@workflow.defn
+class OnboardingWorkflow:
+    @workflow.run
+    async def run(self, user_id: str) -&gt; str:
+        await workflow.execute_activity(create_account, user_id, start_to_close_timeout=timedelta(minutes=5))
+        await workflow.execute_activity(send_welcome_email, user_id, start_to_close_timeout=timedelta(minutes=2))
+        return &quot;done&quot;</code></pre>
+<h3>3. Implémenter les connecteurs</h3>
+<ul>
+<li>Un connecteur = une classe avec <code>execute()</code>, <code>compensate()</code>, <code>health_check()</code>.</li>
+<li>Toujours décorer avec retry + circuit breaker :</li>
+</ul>
+<pre><code class="lang-python">from tenacity import retry, stop_after_attempt, wait_exponential
+from circuitbreaker import circuit
+
+@circuit(failure_threshold=5, recovery_timeout=30)
+@retry(stop=stop_after_attempt(3), wait=wait_exponential(multiplier=1, min=2, max=10))
+def call_external_api(payload: dict) -&gt; dict:
+    response = requests.post(API_URL, json=payload, timeout=10)
+    response.raise_for_status()
+    return response.json()</code></pre>
+<ul>
+<li>RPA UI (sans API) : préférer les sélecteurs stables (<code>data-testid</code>, <code>aria-label</code>) aux sélecteurs CSS fragiles.</li>
+</ul>
+<pre><code class="lang-python"># Playwright — sélecteur robuste
+await page.get_by_role(&quot;button&quot;, name=&quot;Valider&quot;).click()
+# ❌ fragile
+await page.click(&quot;.btn-primary:nth-child(2)&quot;)</code></pre>
+<h3>4. Configurer les déclencheurs</h3>
+<table><thead><tr><th>Type</th><th>Outil / Exemple</th></tr></thead><tbody><tr><td>Timer/Cron</td><td><code>0 8 * * 1-5</code> — chaque matin ouvré à 8h</td></tr><tr><td>Webhook entrant</td><td>FastAPI <code>POST /webhook/{event_type}</code></td></tr><tr><td>Email reçu</td><td>IMAP IDLE ou SendGrid Inbound Parse</td></tr><tr><td>Changement DB</td><td>PostgreSQL <code>LISTEN/NOTIFY</code> ou CDC Debezium</td></tr><tr><td>Upload fichier</td><td>S3 Event Notification → Lambda → queue</td></tr></tbody></table>
+<p>Implémenter le <strong>debouncing</strong> pour éviter les doubles déclenchements :</p>
+<pre><code class="lang-python">LAST_TRIGGER: dict[str, float] = {}
+MIN_INTERVAL = 5.0  # secondes
+
+def debounce(key: str) -&gt; bool:
+    now = time.time()
+    if now - LAST_TRIGGER.get(key, 0) &lt; MIN_INTERVAL:
+        return False  # ignorer
+    LAST_TRIGGER[key] = now
+    return True</code></pre>
+<h3>5. Orchestrer les actions chaînées</h3>
+<ul>
+<li>Persister l'état entre les étapes (DB ou Redis) pour reprendre après crash :</li>
+</ul>
+<pre><code class="lang-python">@dataclass
+class WorkflowState:
+    workflow_id: str
+    step: str          # &quot;create_account&quot; | &quot;send_email&quot; | &quot;done&quot;
+    payload: dict
+    created_at: datetime
+    retries: int = 0</code></pre>
+<ul>
+<li>Implémenter la <strong>compensation</strong> (rollback) pour chaque étape modifiant un système externe :</li>
+</ul>
+<pre><code class="lang-python">executed_steps = []
+try:
+    create_order(order); executed_steps.append(&quot;create_order&quot;)
+    charge_payment(order); executed_steps.append(&quot;charge_payment&quot;)
+    send_confirmation(order)
+except Exception:
+    for step in reversed(executed_steps):
+        compensators[step](order)  # rollback dans l'ordre inverse
+    raise</code></pre>
+<ul>
+<li>Sous-workflows : encapsuler les blocs réutilisables (ex : <code>KYCWorkflow</code>, <code>NotificationWorkflow</code>).</li>
+</ul>
+<h3>6. Intégrer la décision intelligente (LLM)</h3>
+<ul>
+<li>Utiliser le LLM uniquement pour les cas non déterministes : classification, extraction de texte libre, cas ambigus.</li>
+<li>Définir un <strong>seuil de confiance</strong> : en dessous → escalade humaine.</li>
+</ul>
+<pre><code class="lang-python">result = llm_classify(document_text)
+if result.confidence &lt; 0.85:
+    escalate_to_human(document_id, reason=&quot;confiance insuffisante&quot;)
+else:
+    route_automatically(result.category)</code></pre>
+<ul>
+<li>Toujours valider la sortie LLM avec un schéma Pydantic avant de l'injecter dans le workflow.</li>
+</ul>
+<h3>7. Gérer les erreurs et la résilience</h3>
+<ul>
+<li><strong>Retry policy</strong> : exponentiel avec jitter pour éviter le thundering herd.</li>
+<li><strong>Dead-letter queue</strong> : messages non traités après N tentatives → DLQ avec alerte.</li>
+<li><strong>Timeout par étape</strong> et timeout global du workflow.</li>
+<li><strong>Idempotence</strong> : chaque action doit être réexécutable sans effet de bord. Utiliser un <code>idempotency_key</code> (UUID de la commande, hash de l'événement).</li>
+</ul>
+<pre><code class="lang-python">def process_payment(order_id: str, idempotency_key: str):
+    if db.exists(f&quot;payment:{idempotency_key}&quot;):
+        return db.get(f&quot;payment:{idempotency_key}&quot;)  # résultat déjà calculé
+    result = payment_gateway.charge(order_id)
+    db.set(f&quot;payment:{idempotency_key}&quot;, result, ex=86400)
+    return result</code></pre>
+<h3>8. Monitorer et améliorer</h3>
+<p>KPIs à collecter :</p>
+<ul>
+<li><strong>Taux de succès</strong> : <code>succeeded / total</code> par workflow et par étape.</li>
+<li><strong>Temps de cycle moyen</strong> et p95.</li>
+<li><strong>Taux d'escalade humaine</strong> : indicateur de maturité du modèle de décision.</li>
+<li><strong>Volume de la DLQ</strong> : indicateur de problèmes systémiques.</li>
+</ul>
+<p>Stack recommandée 2026 : OpenTelemetry (traces) + Prometheus (métriques) + Grafana (dashboards).</p>
+<pre><code class="lang-python">from opentelemetry import trace
+tracer = trace.get_tracer(&quot;workflow-agent&quot;)
+
+with tracer.start_as_current_span(&quot;step.create_order&quot;) as span:
+    span.set_attribute(&quot;order.id&quot;, order_id)
+    create_order(order_id)</code></pre>
+<hr>
+<h2>Garde-fous et anti-patterns</h2>
+<table><thead><tr><th>Anti-pattern</th><th>Conséquence</th><th>Correction</th></tr></thead><tbody><tr><td>Pas de compensation</td><td>Données incohérentes après crash partiel</td><td>Implémenter <code>compensate()</code> pour chaque étape modifiante</td></tr><tr><td>État en mémoire uniquement</td><td>Perte d'état au redémarrage</td><td>Persister dans Redis/DB après chaque transition</td></tr><tr><td>Sélecteurs CSS fragiles en RPA</td><td>Breakage à chaque déploiement UI</td><td>Utiliser <code>data-testid</code> ou <code>aria-*</code></td></tr><tr><td>LLM sans validation de sortie</td><td>Crash imprévisible en production</td><td>Valider avec Pydantic avant injection</td></tr><tr><td>Automatiser sans fallback manuel</td><td>Blocage total si l'agent échoue</td><td>Toujours exposer une interface de reprise manuelle</td></tr><tr><td>Déclencheurs sans debounce</td><td>Exécutions dupliquées</td><td>Idempotency key + debounce</td></tr><tr><td>Timeout absent</td><td>Workflow bloqué indéfiniment</td><td>Timeout par étape ET timeout global</td></tr></tbody></table>
+<h2>Bonnes pratiques 2026</h2>
+<ul>
+<li><strong>Contract-first</strong> : définir le contrat d'interface (schéma Pydantic / OpenAPI) avant d'implémenter les connecteurs.</li>
+<li><strong>Infrastructure as Code</strong> : déclarer les queues, topics et schedulers dans Terraform/Bicep, pas en CLI.</li>
+<li><strong>Versioning de workflow</strong> : suffixer les définitions (<code>OnboardingWorkflow_v2</code>) pour coexistence avec les instances en cours.</li>
+<li><strong>Secrets</strong> : injecter via vault (Azure Key Vault, HashiCorp Vault) — jamais en variable d'environnement dans le code.</li>
+<li><strong>Tests</strong> : unit-tester chaque activité isolément ; integration-tester le workflow avec un Temporal test server ou mocks.</li>
+<li><strong>Observabilité dès le départ</strong> : ne pas ajouter les traces après coup ; instrumenter dès la première ligne de code.</li>
+</ul>
+</article>
+</main>
+<footer>Fait par <a href="https://github.com/vantaflow" target="_blank">@vantaflow</a> — MIT License</footer>
+<script>
+document.querySelectorAll('.copy-btn').forEach(b=>b.addEventListener('click',()=>{
+  navigator.clipboard.writeText(b.previousElementSibling.textContent).then(()=>{
+    b.textContent='Copié ✓';b.classList.add('ok');
+    setTimeout(()=>{b.textContent='Copier';b.classList.remove('ok')},1800);
+  });
+}));
+</script>
+</body>
+</html>

@@ -1,0 +1,19 @@
+atomVersion: 3
+id: laravel-queues.table-code-changes-ignored
+title: Deployed code changes not picked up by workers
+type: decision-table-row
+layer: 1
+skill: laravel/queues
+engine-id: laravel-queues-engine
+condition: |
+  After deploying, workers keep running the old job code because long-lived workers
+  boot the framework once and hold it in memory.
+action: |
+  Run `php artisan queue:restart` in the deploy pipeline so workers finish the
+  current job and exit, and let the process manager restart them on new code.
+verify: New behavior appears in the next job run after the deploy step completes.
+rule: After deploy, call queue:restart so workers reload the new code.
+tags: [queue, workers, deploy, restart]
+confidence: high
+human-reviewed: true
+compile-target: references/decision-engine.md

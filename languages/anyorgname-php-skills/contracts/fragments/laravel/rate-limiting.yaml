@@ -1,0 +1,27 @@
+contractVersion: 1
+schemaVersion: "1.0"
+skill: laravel/rate-limiting
+confidence: 0.9
+inputs:
+  - id: cache.redis-configured
+    type: infra
+    required: false
+    description: A shared Redis cache store for accurate multi-server rate-limit counters.
+    satisfied-by: [databases/redis]
+outputs:
+  - id: ratelimit.configured
+    type: config
+    description: Named limiters registered and the throttle middleware applied to routes.
+    paths:
+      - app/Providers/AppServiceProvider.php
+      - routes/api.php
+preconditions:
+  - id: stack.php-min
+    check: profile.php >= "8.1"
+    severity: error
+  - id: stack.laravel-min
+    check: profile.laravel >= "10.0"
+    severity: error
+cost:
+  risk: low
+  tokens-estimate: 4000

@@ -1,0 +1,15 @@
+atomVersion: 3
+id: pagination.pitfall-deep-offset-slow
+title: Deep offsets get progressively slower
+type: pitfall
+layer: 1
+skill: api/pagination
+rule: A query like `LIMIT 20 OFFSET 100000` still scans and discards the first 100000 rows before returning the page.
+why: The database materializes and throws away every skipped row, so page latency grows linearly with page depth.
+remediation: Switch deep pagination to keyset/cursor so each page seeks directly to the next range via an index.
+versions:
+  php: ">=8.1"
+tags: [api, pagination, offset, deep-page, pitfall]
+confidence: high
+human-reviewed: true
+compile-target: references/pitfalls.md

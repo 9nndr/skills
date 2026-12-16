@@ -1,0 +1,20 @@
+atomVersion: 3
+id: service-container.pitfall-singleton-mutable-state
+title: Singletons holding request state leak across requests on workers
+type: pitfall
+layer: 2
+skill: laravel/service-container
+rule: |
+  A `singleton()` that stores request-specific state keeps that state between
+  requests under a long-lived worker (Octane, queue worker).
+why: The single instance is reused across requests, so stale state bleeds into later requests.
+remediation: |
+  Keep singletons stateless, or use `scoped()` bindings (Laravel 9+) so the
+  instance is rebuilt per request/job lifecycle.
+versions:
+  framework:
+    laravel: ">=10.0"
+tags: [service-container, singleton, scoped, state]
+confidence: high
+human-reviewed: true
+compile-target: references/pitfalls.md

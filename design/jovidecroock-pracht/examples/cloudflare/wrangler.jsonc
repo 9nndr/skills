@@ -1,0 +1,33 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "pracht-example-cloudflare",
+  // No "main" or assets "directory": `pracht build` generates
+  // dist/server/wrangler.json with them, and `wrangler deploy` uses it.
+  "compatibility_date": "2026-04-06",
+  // Workers Caching: lets Cloudflare serve cached ISG pages without invoking
+  // the Worker; pracht sets the Cache-Control/Cache-Tag headers per route.
+  "cache": { "enabled": true },
+  "assets": {
+    "binding": "ASSETS",
+    // Without this, the assets binding answers `GET /guide` with a 307 to
+    // `/guide/`, so every prerendered route has a different canonical URL on
+    // Cloudflare than on Node and Vercel — and the generated llms.txt, which
+    // emits the non-slash form, sends agents through a redirect.
+    "html_handling": "drop-trailing-slash",
+    // Everything runs the Worker except Vite's content-hashed files, which
+    // Cloudflare serves directly with the _headers rules pracht build writes.
+    "run_worker_first": ["/*", "!/assets/*"],
+  },
+  "kv_namespaces": [{ "binding": "MY_KV", "id": "abc123" }],
+  "durable_objects": {
+    "bindings": [
+      { "name": "COUNTER", "class_name": "Counter" },
+      // Owns the WebSocket connections served by src/api/ws.ts.
+      { "name": "CHAT_ROOM", "class_name": "ChatRoom" },
+    ],
+  },
+  "migrations": [
+    { "tag": "v1", "new_classes": ["Counter"] },
+    { "tag": "v2", "new_classes": ["ChatRoom"] },
+  ],
+}

@@ -1,0 +1,79 @@
+recipeVersion: 1
+id: symfony-api
+title: Production Symfony REST API
+description: >-
+  Scaffold and harden a production Symfony REST API with JWT authentication,
+  Redis-backed rate limiting, and OpenAPI documentation. Use when building or
+  upgrading a Symfony JSON API on the 6.4 LTS or 7.x line.
+license: MIT
+version: "1.0.0"
+status: stable
+review-by: "2027-06-01"
+layer: 2
+
+metadata:
+  php: ">=8.1"
+  framework:
+    symfony: ">=6.4"
+  tags: [api, symfony, jwt, redis, openapi, rest]
+  architecture: layered-api
+
+when-to-use:
+  - Greenfield Symfony REST/JSON API
+  - Hardening an existing Symfony API with auth, throttling, and docs
+  - SPA or mobile backend on Symfony 6.4 LTS / 7.x
+
+when-not-to-use:
+  - Laravel — use laravel-api
+  - Full API Platform stack — use a dedicated recipe
+
+skills:
+  required:
+    - path: symfony/routing
+      role: Attribute routes and controllers
+    - path: symfony/security-jwt
+      role: Stateless JWT firewall (LexikJWT)
+    - path: databases/redis
+      role: Cache and rate-limiter storage
+    - path: symfony/rate-limiter
+      role: Login and API throttling
+    - path: api/openapi
+      role: OpenAPI 3 spec + Swagger UI
+  optional:
+    - path: symfony/controller
+      role: Request payload mapping and responses
+      when: Rich controller argument resolution needed
+
+load-order:
+  - symfony/routing
+  - databases/redis
+  - symfony/security-jwt
+  - symfony/rate-limiter
+  - api/openapi
+
+extends: null
+
+alternatives:
+  - laravel-api
+
+related-recipes:
+  - secure-api
+
+wiring:
+  - skills: [symfony/routing, symfony/security-jwt]
+    integration: Configure a stateless firewall over the API path; JWT authenticator on protected routes.
+  - skills: [symfony/rate-limiter, databases/redis]
+    integration: Use a Redis-backed cache pool as the rate limiter storage.
+  - skills: [api/openapi, symfony/routing]
+    integration: Generate the OpenAPI spec from route/controller attributes.
+
+checklist:
+  - JWT keys stored outside the repo (env or secrets vault)
+  - Firewall is stateless for the API path
+  - Rate limiter storage is Redis, not filesystem
+  - OpenAPI spec matches the deployed routes
+  - Tests cover 401/403/429 responses
+
+sources:
+  - id: symfony-security-docs
+  - id: owasp-api-security

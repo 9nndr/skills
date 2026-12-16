@@ -1,0 +1,20 @@
+atomVersion: 3
+id: laravel-queues.pitfall-memory-leak
+title: Workers leak memory without recycling
+type: pitfall
+layer: 2
+skill: laravel/queues
+rule: |
+  A long-lived worker accumulates memory across jobs and is eventually killed for
+  exceeding the limit, dropping the in-flight job.
+why: Static caches, event listeners, and retained models keep growing the resident set of a persistent process.
+remediation: |
+  Recycle workers with `--max-jobs` and `--max-time`, cap `--memory`, and avoid
+  holding large collections in the job after they are processed.
+versions:
+  framework:
+    laravel: ">=10.0"
+tags: [queue, workers, memory, performance]
+confidence: high
+human-reviewed: true
+compile-target: references/pitfalls.md

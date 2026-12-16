@@ -1,0 +1,37 @@
+name: Action
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  slop:
+    name: The slop fixture fails the job
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - id: detect
+        uses: ./
+        continue-on-error: true
+        with:
+          path: test/fixtures/slop
+          platform: mobile
+      - name: The detector's exit code reached the job
+        if: steps.detect.outcome != 'failure'
+        run: |
+          echo "the slop fixture did not fail the action"
+          exit 1
+
+  clean:
+    name: The clean fixture passes the job
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./
+        with:
+          path: test/fixtures/clean
+          platform: mobile

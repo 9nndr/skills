@@ -1,0 +1,16 @@
+atomVersion: 3
+id: databases-redis.recipe-cache-aside-2
+title: On a miss, compute under a lock and store with TTL
+type: recipe-step
+layer: 2
+skill: databases/redis
+recipe-id: cache-aside
+step-order: 2
+rule: |
+  On a miss, take a short `SET lock NX EX` so only one worker recomputes, load from
+  the database, then `SET key value EX <ttl>` (add jitter) and release the lock.
+verify: Concurrent misses trigger one database load and the value is stored with a TTL.
+tags: [redis, cache, cache-aside, stampede, ttl, recipe]
+confidence: high
+human-reviewed: true
+compile-target: references/recipes.md

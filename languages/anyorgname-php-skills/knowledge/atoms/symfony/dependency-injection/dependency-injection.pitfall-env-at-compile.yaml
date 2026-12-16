@@ -1,0 +1,23 @@
+atomVersion: 3
+id: dependency-injection.pitfall-env-at-compile
+title: Reading env vars at container compile time
+type: pitfall
+layer: 2
+skill: symfony/dependency-injection
+rule: |
+  Passing a bare `getenv()` result or a compile-time constant as a service argument
+  bakes the value into the cached container, so later environment changes are ignored.
+why: |
+  The compiled container is dumped once; a raw value is frozen, whereas an
+  `%env(VAR)%` reference is resolved at runtime on every request.
+remediation: |
+  Reference environment values with the `%env(VAR)%` / `#[Autowire('%env(VAR)%')]`
+  syntax so the container resolves them at runtime, not at compile time.
+versions:
+  php: ">=8.1"
+  framework:
+    symfony: ">=6.4"
+tags: [dependency-injection, env, service-container]
+confidence: high
+human-reviewed: true
+compile-target: references/pitfalls.md

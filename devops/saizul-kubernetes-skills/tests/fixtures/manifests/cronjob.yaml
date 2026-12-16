@@ -1,0 +1,28 @@
+apiVersion: batch/v1beta1
+kind: CronJob
+metadata:
+  name: report
+  namespace: jobs
+  labels:
+    app.kubernetes.io/name: report
+  annotations:
+    kubernetes-skills/ignore: "readonly-rootfs, seccomp-missing"
+spec:
+  schedule: "0 3 * * *"
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          restartPolicy: OnFailure
+          serviceAccountName: report
+          automountServiceAccountToken: false
+          containers:
+            - name: report
+              image: ghcr.io/example/report:2.0.1
+              resources:
+                requests: {cpu: 50m, memory: 64Mi}
+                limits: {memory: 64Mi}
+              securityContext:
+                runAsNonRoot: true
+                allowPrivilegeEscalation: false
+                capabilities: {drop: [ALL]}

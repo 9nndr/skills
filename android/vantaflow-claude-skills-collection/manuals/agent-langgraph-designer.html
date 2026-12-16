@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>agent-langgraph-designer — Manuel d'utilisation | Claude Skills Collection</title>
+<meta name="description" content="Conception de graphes d'agents avec LangGraph pour workflows complexes et stateful. Gestion d'état partagé, edges conditionnels, persistance et human-in-the-loop.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0a0a0f;--bg-card:#12121a;--border:#1e1e30;--text:#e4e4ed;--text-muted:#8888a0;--text-dim:#555570;--accent:#7c5cfc;--accent-light:#9b7fff;--green:#34d399;--cyan:#22d3ee}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Inter',-apple-system,sans-serif;background:var(--bg);color:var(--text);line-height:1.7}
+a{color:var(--accent-light)}
+nav{position:sticky;top:0;z-index:50;padding:1rem 2rem;background:rgba(10,10,15,.85);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:1rem}
+.nav-brand{font-weight:800;color:var(--text);text-decoration:none}.nav-brand span{color:var(--accent-light)}
+.nav-links{display:flex;gap:1.5rem;list-style:none;flex-wrap:wrap}
+.nav-links a{color:var(--text-muted);text-decoration:none;font-size:.875rem;font-weight:500}.nav-links a:hover{color:var(--text)}
+main{max-width:880px;margin:0 auto;padding:2.5rem 1.5rem 5rem}
+.badge{display:inline-flex;align-items:center;gap:.4rem;font-size:.78rem;font-weight:600;padding:.25rem .7rem;border-radius:999px;border:1px solid var(--border);background:var(--bg-card);color:var(--text-muted)}
+h1.skill-title{font-size:2.2rem;font-weight:800;margin:.8rem 0 .4rem;font-family:'JetBrains Mono',monospace}
+.lead{color:var(--text-muted);font-size:1.05rem;margin-bottom:1.5rem}
+.panel{background:var(--bg-card);border:1px solid var(--border);border-radius:14px;padding:1.4rem 1.6rem;margin:1.2rem 0}
+.panel h2{font-size:1.05rem;margin-bottom:.8rem;color:var(--accent-light)}
+.triggers{display:flex;flex-wrap:wrap;gap:.5rem}
+.trigger{font-family:'JetBrains Mono',monospace;font-size:.78rem;padding:.3rem .65rem;border-radius:8px;background:rgba(124,92,252,.12);border:1px solid rgba(124,92,252,.3);color:var(--accent-light)}
+.invoke{font-family:'JetBrains Mono',monospace;background:#0d0d14;border:1px solid var(--border);border-radius:10px;padding:.8rem 1rem;color:var(--green);font-size:.9rem;overflow-x:auto}
+article.manual{margin-top:2.5rem}
+article.manual h1{font-size:1.7rem;margin:2rem 0 1rem;padding-bottom:.5rem;border-bottom:1px solid var(--border)}
+article.manual h2{font-size:1.35rem;margin:2rem 0 .8rem;color:var(--accent-light)}
+article.manual h3{font-size:1.1rem;margin:1.5rem 0 .6rem}
+article.manual p{margin:.8rem 0;color:var(--text)}
+article.manual ul,article.manual ol{margin:.8rem 0 .8rem 1.5rem}
+article.manual li{margin:.3rem 0}
+article.manual code{font-family:'JetBrains Mono',monospace;font-size:.85em;background:rgba(124,92,252,.12);padding:.15em .4em;border-radius:5px;color:var(--accent-light)}
+article.manual pre{background:#0d0d14;border:1px solid var(--border);border-radius:12px;padding:1.1rem 1.3rem;overflow-x:auto;margin:1rem 0}
+article.manual pre code{background:none;padding:0;color:#c8c8d8;font-size:.83rem;line-height:1.6}
+article.manual table{width:100%;border-collapse:collapse;margin:1rem 0;font-size:.9rem}
+article.manual th,article.manual td{border:1px solid var(--border);padding:.5rem .8rem;text-align:left}
+article.manual th{background:var(--bg-card);color:var(--accent-light)}
+article.manual blockquote{border-left:3px solid var(--accent);padding:.4rem 1rem;margin:1rem 0;color:var(--text-muted);background:var(--bg-card);border-radius:0 10px 10px 0}
+article.manual hr{border:none;border-top:1px solid var(--border);margin:2rem 0}
+footer{border-top:1px solid var(--border);padding:2rem;text-align:center;color:var(--text-dim);font-size:.85rem}
+/* catalogue */
+.search{width:100%;padding:.9rem 1.2rem;border-radius:12px;border:1px solid var(--border);background:var(--bg-card);color:var(--text);font-size:1rem;margin:1.5rem 0;outline:none}
+.search:focus{border-color:var(--accent)}
+.cat-section{margin:2.2rem 0}
+.cat-title{font-size:1.2rem;font-weight:700;margin-bottom:1rem;display:flex;align-items:center;gap:.5rem}
+.cat-count{font-size:.78rem;color:var(--text-dim);font-weight:500}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:.8rem}
+.card{display:block;background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:1rem 1.1rem;text-decoration:none;transition:all .15s}
+.card:hover{border-color:var(--accent);transform:translateY(-2px)}
+.card .name{font-family:'JetBrains Mono',monospace;font-size:.88rem;font-weight:600;color:var(--text);margin-bottom:.3rem}
+.card .desc{font-size:.8rem;color:var(--text-muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.hidden{display:none}
+/* copy blocks */
+.cmd-block{position:relative;margin:.6rem 0}
+.cmd-block .invoke{padding-right:5.2rem;white-space:pre-wrap;word-break:break-all}
+.cmd-label{font-size:.72rem;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--text-dim);margin-bottom:.3rem}
+.copy-btn{position:absolute;top:.5rem;right:.5rem;background:var(--bg-card);border:1px solid var(--border);color:var(--text-muted);font-size:.72rem;font-weight:600;padding:.3rem .7rem;border-radius:7px;cursor:pointer;font-family:'Inter',sans-serif;transition:all .15s}
+.copy-btn:hover{border-color:var(--accent);color:var(--text)}
+.copy-btn.ok{border-color:var(--green);color:var(--green)}
+</style>
+</head>
+<body>
+<nav><a class="nav-brand" href="../index.html">Claude <span>Skills</span></a><ul class="nav-links"><li><a href="./index.html">Manuels</a></li><li><a href="./usecases.html">Cas d'usage</a></li><li><a href="../index.html">Accueil</a></li><li><a href="https://github.com/vantaflow/claude-skills-collection" target="_blank">GitHub</a></li></ul></nav>
+<main>
+<span class="badge">🤖 Agents IA</span>
+<h1 class="skill-title">agent-langgraph-designer</h1>
+<p class="lead">Conception de graphes d'agents avec LangGraph pour workflows complexes et stateful. Gestion d'état partagé, edges conditionnels, persistance et human-in-the-loop.</p>
+
+
+
+<div class="panel">
+<h2>⚡ Installation &amp; lancement en 1 commande</h2>
+<p style="color:var(--text-muted);font-size:.9rem;margin-bottom:.8rem">Copiez-collez dans votre terminal : le skill s'installe dans <code style="font-family:'JetBrains Mono',monospace;font-size:.82em">~/.claude/skills</code> et Claude Code se lance directement dessus.</p>
+<div class="cmd-label">macOS / Linux</div>
+<div class="cmd-block"><div class="invoke">curl -fsSL https://raw.githubusercontent.com/vantaflow/claude-skills-collection/main/install.sh | sh -s -- agent-langgraph-designer --launch</div><button class="copy-btn">Copier</button></div>
+<div class="cmd-label" style="margin-top:.8rem">Windows (PowerShell)</div>
+<div class="cmd-block"><div class="invoke">iex &quot;&amp; { $(iwr -useb https://raw.githubusercontent.com/vantaflow/claude-skills-collection/main/install.ps1) } agent-langgraph-designer -Launch&quot;</div><button class="copy-btn">Copier</button></div>
+</div>
+
+<div class="panel">
+<h2>🚀 Déjà installé ?</h2>
+<div class="cmd-block"><div class="invoke">claude &quot;/agent-langgraph-designer&quot;</div><button class="copy-btn">Copier</button></div>
+<p style="margin-top:.8rem;color:var(--text-muted);font-size:.9rem">Ou tapez <code style="font-family:'JetBrains Mono',monospace;font-size:.82em">/agent-langgraph-designer</code> dans une session Claude Code, ou décrivez simplement votre besoin — le skill se déclenche automatiquement via le <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/agent-skills/skill-router">skill-router</a>.</p>
+</div>
+
+<div class="panel"><h2>🔑 Déclencheurs automatiques</h2><p style="color:var(--text-muted);font-size:.9rem;margin-bottom:.8rem">Le skill s'active automatiquement quand votre demande contient :</p><div class="triggers"><span class="trigger">LangGraph</span><span class="trigger">graph agent</span><span class="trigger">state machine agent</span><span class="trigger">agent graph</span><span class="trigger">conditional edges</span><span class="trigger">checkpointer</span><span class="trigger">agent workflow stateful</span><span class="trigger">langgraph workflow</span><span class="trigger">graph workflow</span><span class="trigger">LangGraph graph</span><span class="trigger">stateful agent workflow</span><span class="trigger">LangGraph nodes</span></div></div>
+
+<div class="panel">
+<h2>📦 Installation manuelle</h2>
+<div class="cmd-block"><div class="invoke">git clone https://github.com/vantaflow/claude-skills-collection.git
+cp -r claude-skills-collection/skills/agent-langgraph-designer ~/.claude/skills/</div><button class="copy-btn">Copier</button></div>
+<p style="margin-top:.8rem;color:var(--text-muted);font-size:.9rem">Payload du plugin : <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/skills/agent-langgraph-designer" target="_blank">skills/agent-langgraph-designer</a> · source éditable : <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/agent-skills/langgraph-designer" target="_blank">agent-skills/langgraph-designer</a></p>
+</div>
+
+<article class="manual">
+<h1 style="margin-top:2.5rem">📖 Manuel</h1>
+<h1>LangGraph Designer — Graphes d'Agents Stateful</h1>
+<h2>Quand utiliser ce skill</h2>
+<p>LangGraph est pertinent quand <strong>au moins une</strong> de ces conditions est vraie :</p>
+<ul>
+<li>Le workflow n'est pas linéaire (branches, cycles, retry)</li>
+<li>L'état doit persister entre plusieurs appels ou sessions</li>
+<li>Une validation humaine doit interrompre l'exécution</li>
+<li>Plusieurs agents spécialisés doivent se coordonner</li>
+</ul>
+<p><strong>Alternatives</strong> : LangChain LCEL pour les pipelines linéaires simples, CrewAI si tu veux une abstraction haut niveau sans gérer le state manuellement.</p>
+<hr>
+<h2>Workflow en étapes</h2>
+<h3>1. Installation et imports</h3>
+<pre><code class="lang-bash">pip install langgraph&gt;=0.3.0 langchain-openai&gt;=0.2.0
+# Persistance PostgreSQL (prod) :
+pip install langgraph-checkpoint-postgres psycopg[binary]</code></pre>
+<pre><code class="lang-python">from langgraph.graph import StateGraph, START, END
+from langgraph.prebuilt import ToolNode, tools_condition
+from langgraph.checkpoint.memory import MemorySaver
+from langchain_openai import ChatOpenAI
+from langchain_core.messages import HumanMessage, BaseMessage
+from typing import TypedDict, Annotated
+import operator</code></pre>
+<h3>2. Définir le State (TypedDict)</h3>
+<p>Le State est le schéma partagé entre tous les nœuds. <strong>Règle critique : toujours annoter les listes avec un reducer.</strong></p>
+<pre><code class="lang-python">from langgraph.graph.message import add_messages  # reducer officiel pour messages
+
+class AgentState(TypedDict):
+    messages: Annotated[list[BaseMessage], add_messages]  # append, déduplique par id
+    iteration_count: int        # compteur anti-boucle infinie
+    final_answer: str | None</code></pre>
+<p>Critères de choix du reducer :</p>
+<table><thead><tr><th>Besoin</th><th>Reducer</th></tr></thead><tbody><tr><td>Accumuler des messages</td><td><code>add_messages</code></td></tr><tr><td>Accumuler une liste générique</td><td><code>operator.add</code></td></tr><tr><td>Remplacer la valeur</td><td>Aucun (défaut)</td></tr><tr><td>Valeur max/min</td><td><code>lambda a, b: max(a, b)</code></td></tr></tbody></table>
+<p>Raccourci pour chatbots purs : <code>from langgraph.graph import MessagesState</code> (hérite déjà de <code>add_messages</code>).</p>
+<h3>3. Créer les nœuds</h3>
+<p>Un nœud est une <strong>fonction pure</strong> : reçoit le state complet, retourne un dict partiel (seules les clés modifiées).</p>
+<pre><code class="lang-python">llm = ChatOpenAI(model=&quot;gpt-4o&quot;, temperature=0)
+llm_with_tools = llm.bind_tools(tools)
+
+def agent_node(state: AgentState) -&gt; dict:
+    response = llm_with_tools.invoke(state[&quot;messages&quot;])
+    return {
+        &quot;messages&quot;: [response],
+        &quot;iteration_count&quot;: state[&quot;iteration_count&quot;] + 1,
+    }
+
+# ToolNode gère automatiquement l'exécution des tool_calls
+tool_node = ToolNode(tools)</code></pre>
+<h3>4. Construire le graphe et les edges</h3>
+<pre><code class="lang-python">builder = StateGraph(AgentState)
+
+# Ajout des nœuds
+builder.add_node(&quot;agent&quot;, agent_node)
+builder.add_node(&quot;tools&quot;, tool_node)
+
+# Edges
+builder.add_edge(START, &quot;agent&quot;)
+
+# Conditional edge : tools_condition vérifie si des tool_calls sont présents
+builder.add_conditional_edges(
+    &quot;agent&quot;,
+    tools_condition,           # retourne &quot;tools&quot; ou END
+)
+builder.add_edge(&quot;tools&quot;, &quot;agent&quot;)  # cycle : retour à l'agent</code></pre>
+<p>Conditional edge personnalisé :</p>
+<pre><code class="lang-python">MAX_ITER = 10
+
+def router(state: AgentState) -&gt; str:
+    if state[&quot;iteration_count&quot;] &gt;= MAX_ITER:
+        return END                          # garde-fou anti-boucle
+    last = state[&quot;messages&quot;][-1]
+    if hasattr(last, &quot;tool_calls&quot;) and last.tool_calls:
+        return &quot;tools&quot;
+    return END
+
+builder.add_conditional_edges(
+    &quot;agent&quot;,
+    router,
+    {&quot;tools&quot;: &quot;tools&quot;, END: END},  # mapping explicite (optionnel mais lisible)
+)</code></pre>
+<h3>5. Compiler avec checkpointer</h3>
+<pre><code class="lang-python"># Dev / tests
+memory = MemorySaver()
+app = builder.compile(checkpointer=memory)
+
+# SQLite (local, persist entre process)
+from langgraph.checkpoint.sqlite import SqliteSaver
+with SqliteSaver.from_conn_string(&quot;app.db&quot;) as cp:
+    app = builder.compile(checkpointer=cp)
+
+# PostgreSQL (production)
+from langgraph.checkpoint.postgres import PostgresSaver
+with PostgresSaver.from_conn_string(os.environ[&quot;DATABASE_URL&quot;]) as cp:
+    cp.setup()   # crée les tables si besoin
+    app = builder.compile(checkpointer=cp)</code></pre>
+<p>Chaque run utilise un <code>thread_id</code> pour isoler les sessions :</p>
+<pre><code class="lang-python">config = {&quot;configurable&quot;: {&quot;thread_id&quot;: &quot;user-abc-session-1&quot;}}
+result = app.invoke({&quot;messages&quot;: [HumanMessage(content=&quot;...&quot;)], &quot;iteration_count&quot;: 0}, config=config)</code></pre>
+<h3>6. Human-in-the-loop (HIL)</h3>
+<pre><code class="lang-python"># Interrompre avant un nœud critique
+app = builder.compile(checkpointer=memory, interrupt_before=[&quot;executor&quot;])
+
+# Lancer jusqu'à l'interruption
+app.invoke(initial_state, config=config)
+
+# Inspecter et modifier le state
+current = app.get_state(config)
+print(current.values[&quot;plan&quot;])
+
+# Corriger si besoin
+app.update_state(config, {&quot;plan&quot;: [&quot;étape 1 modifiée&quot;, &quot;étape 2&quot;]})
+
+# Reprendre (None = continuer depuis le point d'interruption)
+final = app.invoke(None, config=config)</code></pre>
+<h3>7. Streaming</h3>
+<pre><code class="lang-python"># Token par token (UIs chat)
+async for chunk, metadata in app.astream(inputs, config=config, stream_mode=&quot;messages&quot;):
+    if metadata.get(&quot;langgraph_node&quot;) == &quot;agent&quot;:
+        print(chunk.content, end=&quot;&quot;, flush=True)
+
+# Deltas d'état (progression)
+for update in app.stream(inputs, config=config, stream_mode=&quot;updates&quot;):
+    node_name, state_delta = next(iter(update.items()))
+    print(f&quot;[{node_name}] {state_delta}&quot;)</code></pre>
+<h3>8. Sub-graphs et Multi-agent</h3>
+<pre><code class="lang-python"># Compiler un sous-graphe et l'utiliser comme nœud
+sub_app = sub_builder.compile()
+main_builder.add_node(&quot;specialist&quot;, sub_app)
+
+# Pattern Supervisor : router vers agents spécialisés
+def supervisor_router(state) -&gt; str:
+    # Le LLM décide quel agent appeler
+    return state[&quot;next_agent&quot;]  # &quot;researcher&quot; | &quot;coder&quot; | END
+
+main_builder.add_conditional_edges(&quot;supervisor&quot;, supervisor_router)</code></pre>
+<hr>
+<h2>Exemples complets</h2>
+<h3>Agent ReAct minimal avec persistance</h3>
+<pre><code class="lang-python">import os
+from typing import TypedDict, Annotated
+from langchain_openai import ChatOpenAI
+from langchain_core.messages import BaseMessage, HumanMessage
+from langchain_core.tools import tool
+from langgraph.graph import StateGraph, START, END
+from langgraph.graph.message import add_messages
+from langgraph.prebuilt import ToolNode, tools_condition
+from langgraph.checkpoint.memory import MemorySaver
+
+class State(TypedDict):
+    messages: Annotated[list[BaseMessage], add_messages]
+    iteration_count: int
+
+@tool
+def calculator(expression: str) -&gt; str:
+    &quot;&quot;&quot;Évalue une expression mathématique Python sûre.&quot;&quot;&quot;
+    try:
+        return str(eval(expression, {&quot;__builtins__&quot;: {}}))
+    except Exception as e:
+        return f&quot;Erreur: {e}&quot;
+
+tools = [calculator]
+llm = ChatOpenAI(model=&quot;gpt-4o&quot;, temperature=0).bind_tools(tools)
+
+MAX_ITER = 8
+
+def agent(state: State) -&gt; dict:
+    return {&quot;messages&quot;: [llm.invoke(state[&quot;messages&quot;])], &quot;iteration_count&quot;: state[&quot;iteration_count&quot;] + 1}
+
+def should_continue(state: State) -&gt; str:
+    if state[&quot;iteration_count&quot;] &gt;= MAX_ITER:
+        return END
+    return tools_condition(state)
+
+builder = StateGraph(State)
+builder.add_node(&quot;agent&quot;, agent)
+builder.add_node(&quot;tools&quot;, ToolNode(tools))
+builder.add_edge(START, &quot;agent&quot;)
+builder.add_conditional_edges(&quot;agent&quot;, should_continue)
+builder.add_edge(&quot;tools&quot;, &quot;agent&quot;)
+
+app = builder.compile(checkpointer=MemorySaver())
+
+config = {&quot;configurable&quot;: {&quot;thread_id&quot;: &quot;demo-1&quot;}}
+r = app.invoke({&quot;messages&quot;: [HumanMessage(&quot;Combien font 1337 * 42 ?&quot;)], &quot;iteration_count&quot;: 0}, config)
+print(r[&quot;messages&quot;][-1].content)</code></pre>
+<h3>Visualiser le graphe (debug local)</h3>
+<pre><code class="lang-python"># Générer un PNG du graphe (nécessite pygraphviz ou pillow)
+from IPython.display import Image
+Image(app.get_graph().draw_mermaid_png())
+
+# Afficher en Mermaid (texte, pas de dépendances)
+print(app.get_graph().draw_mermaid())</code></pre>
+<hr>
+<h2>Garde-fous / Anti-patterns / Pièges</h2>
+<p><strong>Reducer manquant sur les listes</strong> — Sans <code>Annotated[list, add_messages]</code>, chaque nœud remplace la liste entière. Résultat : l'historique de messages disparaît après le premier nœud. Toujours annoter.</p>
+<p><strong>Boucle infinie</strong> — Un cycle <code>agent → tools → agent</code> sans condition de sortie tourne indéfiniment si le LLM appelle toujours un tool. Ajouter <code>iteration_count</code> + seuil dans chaque router conditionnel.</p>
+<p><strong>Réutilisation du thread_id</strong> — Partager un <code>thread_id</code> entre utilisateurs différents mélange les states. Générer un UUID par session utilisateur : <code>thread_id = str(uuid.uuid4())</code>.</p>
+<p><strong>Muter le state directement</strong> — Ne jamais faire <code>state[&quot;messages&quot;].append(...)</code> dans un nœud. Toujours retourner un dict partiel : <code>return {&quot;messages&quot;: [new_msg]}</code>.</p>
+<p><strong>MemorySaver en production</strong> — <code>MemorySaver</code> est in-process et non partageable. Utiliser <code>PostgresSaver</code> (ou Redis via un plugin custom) dès qu'il y a plusieurs workers ou que la persistance doit survivre aux redémarrages.</p>
+<p><strong>Oublier <code>cp.setup()</code></strong> — Avec <code>PostgresSaver</code>, appeler <code>.setup()</code> une fois avant de compiler pour créer les tables de checkpoint. Sans ça, le premier invoke lève une exception.</p>
+<p><strong>Sub-graph sans checkpointer partagé</strong> — Un sous-graphe compilé sans checkpointer ne persiste pas son état entre les appels. Passer le checkpointer du graphe parent si la persistance est nécessaire dans le sous-graphe.</p>
+<hr>
+<h2>Bonnes pratiques 2026</h2>
+<ul>
+<li><strong><code>interrupt_before</code> plutôt que <code>interrupt_after</code></strong> : interrompre avant l'action critique (écriture DB, envoi email) permet de valider et d'annuler sans effet de bord.</li>
+<li><strong>Structured output pour le routing</strong> : utiliser <code>llm.with_structured_output(RouteSchema)</code> dans les nœuds de décision plutôt que de parser du texte libre — évite les erreurs de parsing.</li>
+<li><strong>LangSmith tracing</strong> : activer <code>LANGCHAIN_TRACING_V2=true</code> + <code>LANGCHAIN_API_KEY</code> dès le développement pour déboguer les runs complexes avec une UI dédiée.</li>
+<li><strong>LangGraph Studio</strong> : outil de debug local indispensable — visualise le graphe, inspecte le state nœud par nœud, rejoue des runs. Lancer avec <code>langgraph dev</code> (nécessite <code>langgraph.json</code>).</li>
+<li><strong>Tester les nœuds isolément</strong> : chaque nœud étant une fonction pure, les unit tests sont directs — passer un state dict en entrée, asserter le dict de sortie.</li>
+<li><strong>Versionner le schéma du State</strong> : si le schéma évolue, les checkpoints persistés peuvent être incompatibles. Prévoir une migration ou inclure un champ <code>schema_version</code> dans le State.</li>
+</ul>
+</article>
+</main>
+<footer>Fait par <a href="https://github.com/vantaflow" target="_blank">@vantaflow</a> — MIT License</footer>
+<script>
+document.querySelectorAll('.copy-btn').forEach(b=>b.addEventListener('click',()=>{
+  navigator.clipboard.writeText(b.previousElementSibling.textContent).then(()=>{
+    b.textContent='Copié ✓';b.classList.add('ok');
+    setTimeout(()=>{b.textContent='Copier';b.classList.remove('ok')},1800);
+  });
+}));
+</script>
+</body>
+</html>

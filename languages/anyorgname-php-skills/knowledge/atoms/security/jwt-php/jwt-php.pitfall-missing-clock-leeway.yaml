@@ -1,0 +1,22 @@
+atomVersion: 3
+id: jwt-php.pitfall-missing-clock-leeway
+title: Ignoring clock skew when validating exp and nbf
+type: pitfall
+layer: 2
+skill: security/jwt-php
+rule: |
+  Validating `exp`/`nbf` with zero tolerance across servers whose clocks differ
+  causes valid tokens to be rejected intermittently, prompting developers to
+  disable time checks entirely.
+why: |
+  Small clock drift between issuer and verifier is normal; a knee-jerk fix of
+  turning off expiry validation removes the protection `exp` was there to provide.
+remediation: |
+  Set a small leeway (e.g. `JWT::$leeway = 60`) instead of disabling checks, and
+  synchronize server clocks with NTP so the leeway stays tight.
+versions:
+  php: ">=7.4"
+tags: [jwt, auth, token, exp, clock-skew]
+confidence: high
+human-reviewed: true
+compile-target: references/pitfalls.md

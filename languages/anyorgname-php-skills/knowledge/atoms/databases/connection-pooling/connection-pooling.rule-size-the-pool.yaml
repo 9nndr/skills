@@ -1,0 +1,19 @@
+atomVersion: 3
+id: connection-pooling.rule-size-the-pool
+title: Size total connections below the server limit
+type: decision-rule
+layer: 1
+skill: databases/connection-pooling
+rule: |
+  Persistent connections multiply: FPM workers x servers must stay under the
+  database's `max_connections`, leaving headroom for admin and replicas. Cap FPM
+  `pm.max_children` accordingly rather than assuming pooling adds capacity.
+why: |
+  Each FPM worker holds its own persistent connection, so an over-provisioned
+  worker pool can exhaust the server's connection slots and reject clients.
+versions:
+  php: ">=7.4"
+tags: [connection-pooling, max-connections, php-fpm, performance]
+confidence: high
+human-reviewed: true
+compile-target: skill-md

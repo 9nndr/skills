@@ -1,0 +1,60 @@
+# GitHub Actions workflow for an Android app: unit tests, lint and a debug build on every push and pull request.
+# Copy to .github/workflows/android-ci.yml in the app's repository. See references/ci.md for the reasons behind each
+# step. Action and JDK versions are examples from late 2026: check the latest major versions before using.
+name: Android CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# A newer push to the same branch cancels the older run.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      # Same major version as Android Studio's bundled JDK, so CI and local builds agree.
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      # Caches Gradle and checks that gradle-wrapper.jar is a genuine Gradle release.
+      - uses: gradle/actions/setup-gradle@v4
+
+      # google-services.json is kept out of the repo. Store it as a repository secret (base64) and write it here.
+      # Delete this step if the app does not use Firebase.
+      - name: Write google-services.json
+        env:
+          GOOGLE_SERVICES_JSON_B64: ${{ secrets.GOOGLE_SERVICES_JSON_B64 }}
+        if: env.GOOGLE_SERVICES_JSON_B64 != ''
+        run: echo "$GOOGLE_SERVICES_JSON_B64" | base64 --decode > app/google-services.json
+
+      # "./gradlew: Permission denied" means git stored gradlew without the executable bit (common on Windows):
+      # run  git update-index --chmod=+x gradlew  once and commit.
+      - name: Unit tests, lint, debug build
+        run: ./gradlew --no-daemon :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
+
+      - name: Summary
+        if: always()
+        run: python3 .github/scripts/test_report.py app/build/test-results/testDebugUnitTest app/build/reports/lint-results-debug.xml || true
+
+      - name: Upload reports
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: reports
+          path: |
+            app/build/reports/
+            app/build/test-results/
+          retention-days: 7

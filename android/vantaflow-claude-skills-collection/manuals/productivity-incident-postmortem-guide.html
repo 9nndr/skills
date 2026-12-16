@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>productivity-incident-postmortem-guide — Manuel d'utilisation | Claude Skills Collection</title>
+<meta name="description" content="Rédaction de post-mortems techniques après un incident — timeline, analyse des causes racines, actions correctives et leçons apprises.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0a0a0f;--bg-card:#12121a;--border:#1e1e30;--text:#e4e4ed;--text-muted:#8888a0;--text-dim:#555570;--accent:#7c5cfc;--accent-light:#9b7fff;--green:#34d399;--cyan:#22d3ee}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Inter',-apple-system,sans-serif;background:var(--bg);color:var(--text);line-height:1.7}
+a{color:var(--accent-light)}
+nav{position:sticky;top:0;z-index:50;padding:1rem 2rem;background:rgba(10,10,15,.85);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:1rem}
+.nav-brand{font-weight:800;color:var(--text);text-decoration:none}.nav-brand span{color:var(--accent-light)}
+.nav-links{display:flex;gap:1.5rem;list-style:none;flex-wrap:wrap}
+.nav-links a{color:var(--text-muted);text-decoration:none;font-size:.875rem;font-weight:500}.nav-links a:hover{color:var(--text)}
+main{max-width:880px;margin:0 auto;padding:2.5rem 1.5rem 5rem}
+.badge{display:inline-flex;align-items:center;gap:.4rem;font-size:.78rem;font-weight:600;padding:.25rem .7rem;border-radius:999px;border:1px solid var(--border);background:var(--bg-card);color:var(--text-muted)}
+h1.skill-title{font-size:2.2rem;font-weight:800;margin:.8rem 0 .4rem;font-family:'JetBrains Mono',monospace}
+.lead{color:var(--text-muted);font-size:1.05rem;margin-bottom:1.5rem}
+.panel{background:var(--bg-card);border:1px solid var(--border);border-radius:14px;padding:1.4rem 1.6rem;margin:1.2rem 0}
+.panel h2{font-size:1.05rem;margin-bottom:.8rem;color:var(--accent-light)}
+.triggers{display:flex;flex-wrap:wrap;gap:.5rem}
+.trigger{font-family:'JetBrains Mono',monospace;font-size:.78rem;padding:.3rem .65rem;border-radius:8px;background:rgba(124,92,252,.12);border:1px solid rgba(124,92,252,.3);color:var(--accent-light)}
+.invoke{font-family:'JetBrains Mono',monospace;background:#0d0d14;border:1px solid var(--border);border-radius:10px;padding:.8rem 1rem;color:var(--green);font-size:.9rem;overflow-x:auto}
+article.manual{margin-top:2.5rem}
+article.manual h1{font-size:1.7rem;margin:2rem 0 1rem;padding-bottom:.5rem;border-bottom:1px solid var(--border)}
+article.manual h2{font-size:1.35rem;margin:2rem 0 .8rem;color:var(--accent-light)}
+article.manual h3{font-size:1.1rem;margin:1.5rem 0 .6rem}
+article.manual p{margin:.8rem 0;color:var(--text)}
+article.manual ul,article.manual ol{margin:.8rem 0 .8rem 1.5rem}
+article.manual li{margin:.3rem 0}
+article.manual code{font-family:'JetBrains Mono',monospace;font-size:.85em;background:rgba(124,92,252,.12);padding:.15em .4em;border-radius:5px;color:var(--accent-light)}
+article.manual pre{background:#0d0d14;border:1px solid var(--border);border-radius:12px;padding:1.1rem 1.3rem;overflow-x:auto;margin:1rem 0}
+article.manual pre code{background:none;padding:0;color:#c8c8d8;font-size:.83rem;line-height:1.6}
+article.manual table{width:100%;border-collapse:collapse;margin:1rem 0;font-size:.9rem}
+article.manual th,article.manual td{border:1px solid var(--border);padding:.5rem .8rem;text-align:left}
+article.manual th{background:var(--bg-card);color:var(--accent-light)}
+article.manual blockquote{border-left:3px solid var(--accent);padding:.4rem 1rem;margin:1rem 0;color:var(--text-muted);background:var(--bg-card);border-radius:0 10px 10px 0}
+article.manual hr{border:none;border-top:1px solid var(--border);margin:2rem 0}
+footer{border-top:1px solid var(--border);padding:2rem;text-align:center;color:var(--text-dim);font-size:.85rem}
+/* catalogue */
+.search{width:100%;padding:.9rem 1.2rem;border-radius:12px;border:1px solid var(--border);background:var(--bg-card);color:var(--text);font-size:1rem;margin:1.5rem 0;outline:none}
+.search:focus{border-color:var(--accent)}
+.cat-section{margin:2.2rem 0}
+.cat-title{font-size:1.2rem;font-weight:700;margin-bottom:1rem;display:flex;align-items:center;gap:.5rem}
+.cat-count{font-size:.78rem;color:var(--text-dim);font-weight:500}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:.8rem}
+.card{display:block;background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:1rem 1.1rem;text-decoration:none;transition:all .15s}
+.card:hover{border-color:var(--accent);transform:translateY(-2px)}
+.card .name{font-family:'JetBrains Mono',monospace;font-size:.88rem;font-weight:600;color:var(--text);margin-bottom:.3rem}
+.card .desc{font-size:.8rem;color:var(--text-muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.hidden{display:none}
+/* copy blocks */
+.cmd-block{position:relative;margin:.6rem 0}
+.cmd-block .invoke{padding-right:5.2rem;white-space:pre-wrap;word-break:break-all}
+.cmd-label{font-size:.72rem;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--text-dim);margin-bottom:.3rem}
+.copy-btn{position:absolute;top:.5rem;right:.5rem;background:var(--bg-card);border:1px solid var(--border);color:var(--text-muted);font-size:.72rem;font-weight:600;padding:.3rem .7rem;border-radius:7px;cursor:pointer;font-family:'Inter',sans-serif;transition:all .15s}
+.copy-btn:hover{border-color:var(--accent);color:var(--text)}
+.copy-btn.ok{border-color:var(--green);color:var(--green)}
+</style>
+</head>
+<body>
+<nav><a class="nav-brand" href="../index.html">Claude <span>Skills</span></a><ul class="nav-links"><li><a href="./index.html">Manuels</a></li><li><a href="./usecases.html">Cas d'usage</a></li><li><a href="../index.html">Accueil</a></li><li><a href="https://github.com/vantaflow/claude-skills-collection" target="_blank">GitHub</a></li></ul></nav>
+<main>
+<span class="badge">⏱️ Productivité</span>
+<h1 class="skill-title">productivity-incident-postmortem-guide</h1>
+<p class="lead">Rédaction de post-mortems techniques après un incident — timeline, analyse des causes racines, actions correctives et leçons apprises.</p>
+
+
+
+<div class="panel">
+<h2>⚡ Installation &amp; lancement en 1 commande</h2>
+<p style="color:var(--text-muted);font-size:.9rem;margin-bottom:.8rem">Copiez-collez dans votre terminal : le skill s'installe dans <code style="font-family:'JetBrains Mono',monospace;font-size:.82em">~/.claude/skills</code> et Claude Code se lance directement dessus.</p>
+<div class="cmd-label">macOS / Linux</div>
+<div class="cmd-block"><div class="invoke">curl -fsSL https://raw.githubusercontent.com/vantaflow/claude-skills-collection/main/install.sh | sh -s -- productivity-incident-postmortem-guide --launch</div><button class="copy-btn">Copier</button></div>
+<div class="cmd-label" style="margin-top:.8rem">Windows (PowerShell)</div>
+<div class="cmd-block"><div class="invoke">iex &quot;&amp; { $(iwr -useb https://raw.githubusercontent.com/vantaflow/claude-skills-collection/main/install.ps1) } productivity-incident-postmortem-guide -Launch&quot;</div><button class="copy-btn">Copier</button></div>
+</div>
+
+<div class="panel">
+<h2>🚀 Déjà installé ?</h2>
+<div class="cmd-block"><div class="invoke">claude &quot;/productivity-incident-postmortem-guide&quot;</div><button class="copy-btn">Copier</button></div>
+<p style="margin-top:.8rem;color:var(--text-muted);font-size:.9rem">Ou tapez <code style="font-family:'JetBrains Mono',monospace;font-size:.82em">/productivity-incident-postmortem-guide</code> dans une session Claude Code, ou décrivez simplement votre besoin — le skill se déclenche automatiquement via le <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/agent-skills/skill-router">skill-router</a>.</p>
+</div>
+
+<div class="panel"><h2>🔑 Déclencheurs automatiques</h2><p style="color:var(--text-muted);font-size:.9rem;margin-bottom:.8rem">Le skill s'active automatiquement quand votre demande contient :</p><div class="triggers"><span class="trigger">post-mortem</span><span class="trigger">postmortem</span><span class="trigger">incident report</span><span class="trigger">retour d'expérience</span><span class="trigger">RCA</span><span class="trigger">root cause analysis</span><span class="trigger">blameless postmortem</span><span class="trigger">analyse de panne</span><span class="trigger">write a postmortem</span><span class="trigger">blameless incident review</span></div></div>
+
+<div class="panel">
+<h2>📦 Installation manuelle</h2>
+<div class="cmd-block"><div class="invoke">git clone https://github.com/vantaflow/claude-skills-collection.git
+cp -r claude-skills-collection/skills/productivity-incident-postmortem-guide ~/.claude/skills/</div><button class="copy-btn">Copier</button></div>
+<p style="margin-top:.8rem;color:var(--text-muted);font-size:.9rem">Payload du plugin : <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/skills/productivity-incident-postmortem-guide" target="_blank">skills/productivity-incident-postmortem-guide</a> · source éditable : <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/productivity-skills/incident-postmortem-guide" target="_blank">productivity-skills/incident-postmortem-guide</a></p>
+</div>
+
+<article class="manual">
+<h1 style="margin-top:2.5rem">📖 Manuel</h1>
+<h1>Guide de Post-Mortem d'Incident</h1>
+<h2>Workflow en 6 étapes</h2>
+<h3>1. Déclencher le post-mortem (J+0, pendant ou juste après l'incident)</h3>
+<p>Critère : rédiger un post-mortem pour tout incident SEV1 ou SEV2, et pour tout SEV3 récurrent (3e occurrence en 30 jours).</p>
+<p>Désigner immédiatement :</p>
+<ul>
+<li><strong>Incident Commander</strong> — coordonne la résolution en direct</li>
+<li><strong>Scribe</strong> — capture la timeline en temps réel dans un doc partagé (Confluence, Notion, doc Google)</li>
+<li><strong>Auteur du post-mortem</strong> — rédige l'analyse a posteriori (peut être différent du scribe)</li>
+</ul>
+<h3>2. Collecter les données brutes (J+0 → J+1)</h3>
+<p>Extraire les logs, métriques et événements <strong>avant</strong> d'interpréter. Sources typiques :</p>
+<pre><code class="lang-bash"># Logs applicatifs sur une fenêtre horaire (exemple Loki/logcli)
+logcli query '{app=&quot;api-gateway&quot;} |= &quot;ERROR&quot;' \
+  --from=&quot;2026-06-24T14:00:00Z&quot; --to=&quot;2026-06-24T15:00:00Z&quot; \
+  --output=jsonl &gt; incident_logs.jsonl
+
+# Métriques Prometheus : taux d'erreur 5xx sur 1h
+promtool query range \
+  'sum(rate(http_requests_total{status=~&quot;5..&quot;}[1m]))' \
+  --start=2026-06-24T14:00:00Z --end=2026-06-24T15:00:00Z \
+  --step=60s
+
+# Historique des déploiements (exemple kubectl)
+kubectl rollout history deployment/api-gateway --namespace=prod
+
+# Historique des commits récents sur la branche main
+git log --oneline --since=&quot;24 hours ago&quot; origin/main</code></pre>
+<p>Documenter chaque événement avec timestamp UTC précis. Ne pas reconstituer de mémoire.</p>
+<h3>3. Construire la timeline (J+1)</h3>
+<p>Règle : une ligne = un fait daté, source citée. Pas d'interprétation dans la timeline.</p>
+<pre><code class="lang-markdown">| Heure (UTC)    | Événement                                              | Source            |
+|----------------|--------------------------------------------------------|-------------------|
+| 14:00:12       | Déploiement v2.3.1 mergé en prod (commit `a3f9c12`)   | CI/CD Argo        |
+| 14:14:47       | Alerte Prometheus : error_rate &gt; 5% (seuil configuré) | Alertmanager      |
+| 14:16:03       | PagerDuty notifie @on-call                             | PagerDuty log     |
+| 14:23:00       | Diagnostic : pool DB à 100% (max_connections=50)      | pg_stat_activity  |
+| 14:29:15       | Décision rollback vers v2.3.0                          | Slack #incidents  |
+| 14:31:08       | Rollback déclenché (`kubectl rollout undo`)            | kubectl events    |
+| 14:34:22       | error_rate &lt; 1%, service restauré                      | Grafana dashboard |
+| 14:45:00       | Confirmation client : service nominal                  | Support ticket    |</code></pre>
+<h3>4. Analyser les causes racines</h3>
+<p><strong>Choisir la méthode selon la complexité :</strong></p>
+<table><thead><tr><th>Complexité</th><th>Méthode recommandée</th></tr></thead><tbody><tr><td>Incident simple, cause linéaire</td><td>5 Whys</td></tr><tr><td>Plusieurs causes interdépendantes</td><td>Fishbone (Ishikawa)</td></tr><tr><td>Incidents systémiques récurrents</td><td>STAMP / fault tree</td></tr></tbody></table>
+<p><strong>Exemple 5 Whys complet :</strong></p>
+<pre><code>Symptôme : API de paiement en erreur 503 pendant 34 minutes
+
+1. Pourquoi le service retourne 503 ? → Pool de connexions DB épuisé (50/50 actives)
+2. Pourquoi le pool est épuisé ? → Une requête `SELECT * FROM orders` sans WHERE ni LIMIT
+3. Pourquoi cette requête existe-t-elle ? → Ajoutée dans v2.3.1 pour l'export CSV, pas testée sur data prod
+4. Pourquoi pas testée sur data prod ? → L'env de staging n'a que 1 000 lignes ; prod en a 4,2 millions
+5. Pourquoi cette différence n'est pas détectée ? → Pas de test de performance dans la PR checklist
+
+Cause racine systémique : absence de tests de charge représentatifs avant mise en prod</code></pre>
+<p><strong>Facteurs contributifs</strong> (ne pas confondre avec la cause racine) :</p>
+<ul>
+<li><code>max_connections=50</code> jamais revisité depuis 2 ans</li>
+<li>Pas de circuit breaker sur les appels DB de longue durée</li>
+<li>Alerte sur la taille du pool absente du monitoring</li>
+</ul>
+<h3>5. Rédiger le document final (J+1 → J+2)</h3>
+<p>Template complet copiable :</p>
+<pre><code class="lang-markdown"># Post-Mortem : [Titre court et factuel]
+
+**Date** : YYYY-MM-DD
+**Durée** : HH:MM (détection → résolution complète)
+**Sévérité** : SEV1 / SEV2 / SEV3
+**Statut** : Brouillon / En revue / Finalisé
+**Auteur** : [Nom]
+**Réviseurs** : [Noms]
+
+---
+
+## Résumé exécutif (3 phrases max)
+
+Le déploiement v2.3.1 a introduit une requête SQL non paginée qui a saturé le pool de
+connexions PostgreSQL en 14 minutes. L'API de paiement a été indisponible 34 minutes
+pour 100% des utilisateurs. Un rollback vers v2.3.0 a restauré le service.
+
+## Impact
+
+| Métrique              | Valeur              |
+|-----------------------|---------------------|
+| Utilisateurs impactés | ~12 000             |
+| Durée d'indisponibilité | 00:34             |
+| Transactions échouées | 847                 |
+| Revenu différé        | ~42 000 €           |
+| SLA breached          | Oui (99.9% → 99.1%) |
+
+## Timeline détaillée
+
+[Insérer tableau section 3]
+
+## Analyse des causes racines
+
+### Cause immédiate
+Requête `SELECT * FROM orders` sans pagination exécutée en prod au déploiement de v2.3.1.
+
+### 5 Whys
+[Insérer analyse section 4]
+
+### Facteurs contributifs
+[Liste des facteurs]
+
+## Ce qui a bien fonctionné
+- Alerte Prometheus déclenchée en 14 min 47 s (SLO : &lt; 15 min) ✓
+- Rollback complet en moins de 3 minutes ✓
+- Communication dans #incidents continue et structurée ✓
+
+## Ce qui peut être amélioré
+- Délai de 2 min entre l'alerte et la notification PagerDuty (bug de config)
+- Aucun runbook pour les incidents &quot;pool DB saturé&quot;
+- Staging non représentatif du volume de données prod
+
+## Actions correctives
+
+| # | Action | Priorité | Responsable | Deadline | Ticket |
+|---|--------|----------|-------------|----------|--------|
+| 1 | Alerte sur `pg_stat_activity` &gt; 80% du pool | P1 | @ops-alice | J+3 | #1234 |
+| 2 | Ajouter &quot;test de pagination sur toute requête list&quot; dans PR checklist | P1 | @lead-bob | J+5 | #1235 |
+| 3 | Script de seed staging avec 1M lignes anonymisées | P2 | @dev-carol | J+14 | #1236 |
+| 4 | Runbook &quot;pool DB saturé&quot; dans le wiki ops | P2 | @ops-alice | J+14 | #1237 |
+| 5 | Circuit breaker sur appels DB &gt; 5 s | P2 | @dev-dave | J+21 | #1238 |
+| 6 | Load test automatisé dans la CI (k6, seuil 10 rps) | P3 | @devops-eve | J+30 | #1239 |
+
+## Leçons apprises
+- Les requêtes SQL sans pagination sont un vecteur d'incident systémique sur des données en croissance.
+- L'écart staging/prod en volume de données doit être une exigence explicite, pas un état de fait.</code></pre>
+<h3>6. Partager et suivre les actions (J+2 → clôture)</h3>
+<ul>
+<li>Envoyer le post-mortem dans le canal #post-mortems et par email à toute l'équipe technique.</li>
+<li>Créer les tickets d'actions correctives <strong>immédiatement</strong> après validation du document.</li>
+<li>Faire un point de suivi 30 jours plus tard : cocher chaque action dans le doc, rouvrir si bloquée.</li>
+</ul>
+<pre><code class="lang-bash"># Vérifier l'avancement des tickets (exemple GitHub CLI)
+gh issue list --label &quot;postmortem-2026-06-24&quot; --state open</code></pre>
+<hr>
+<h2>Niveaux de sévérité</h2>
+<table><thead><tr><th>Niveau</th><th>Critère</th><th>Post-mortem obligatoire</th></tr></thead><tbody><tr><td><strong>SEV1</strong></td><td>Service principal indisponible, impact revenue direct</td><td>Toujours, sous 48 h</td></tr><tr><td><strong>SEV2</strong></td><td>Dégradation significative, workaround difficile</td><td>Toujours, sous 72 h</td></tr><tr><td><strong>SEV3</strong></td><td>Impact mineur, peu d'utilisateurs touchés</td><td>Si récurrent (3x/30j)</td></tr></tbody></table>
+<hr>
+<h2>Pièges et anti-patterns</h2>
+<p><strong>Ne jamais faire :</strong></p>
+<ul>
+<li>Rédiger la timeline de mémoire 3 jours après — reconstitution biaisée garantie.</li>
+<li>Terminer les 5 Whys à &quot;erreur humaine&quot; ou &quot;manque d'attention&quot; — c'est un symptôme, pas une cause.</li>
+<li>Laisser une action corrective sans ticket, responsable et deadline — elle ne sera jamais faite.</li>
+<li>Identifier une cause racine unique quand l'incident est systémique — les incidents complexes ont plusieurs causes.</li>
+<li>Attendre la réunion de post-mortem pour ouvrir les tickets P1 — ouvrir dès la résolution.</li>
+<li>Publier un post-mortem qui blame implicitement une personne (&quot;Dave a oublié de tester&quot;) — rephrase en systémique (&quot;l'absence de test de charge dans la CI n'a pas détecté la régression&quot;).</li>
+</ul>
+<p><strong>Signaux d'un mauvais post-mortem :</strong></p>
+<ul>
+<li>Les actions correctives sont vagues (&quot;améliorer le monitoring&quot;, &quot;mieux tester&quot;).</li>
+<li>La section &quot;causes racines&quot; ne contient qu'une cause immédiate.</li>
+<li>Aucune mention de ce qui a bien fonctionné.</li>
+<li>Le document est rédigé à la première personne du singulier.</li>
+</ul>
+<hr>
+<h2>Principes blameless</h2>
+<ul>
+<li>Chaque erreur humaine révèle une faiblesse systémique : process, outillage, formation, contexte.</li>
+<li>Un humain n'a jamais &quot;fait une erreur&quot; dans le vide — quelles conditions l'ont rendu possible ?</li>
+<li>L'objectif du post-mortem est d'empêcher le prochain incident, pas de documenter le passé.</li>
+<li>Partagez systématiquement les post-mortems avec les équipes voisines : un incident sur un service peut en prévenir un autre.</li>
+</ul>
+<hr>
+<h2>Checklist de validation avant publication</h2>
+<ul>
+<li>[ ] Timeline basée sur des logs/métriques, pas sur des souvenirs</li>
+<li>[ ] Au moins 3 niveaux de &quot;Pourquoi ?&quot; dans les 5 Whys</li>
+<li>[ ] Causes racines systémiques (process/outil), pas &quot;erreur humaine&quot;</li>
+<li>[ ] Chaque action corrective : ticket créé, responsable nommé, deadline fixée</li>
+<li>[ ] Section &quot;Ce qui a bien fonctionné&quot; renseignée</li>
+<li>[ ] Aucune mise en cause individuelle dans le document</li>
+<li>[ ] Document relu par au moins une personne extérieure à l'incident</li>
+</ul>
+</article>
+</main>
+<footer>Fait par <a href="https://github.com/vantaflow" target="_blank">@vantaflow</a> — MIT License</footer>
+<script>
+document.querySelectorAll('.copy-btn').forEach(b=>b.addEventListener('click',()=>{
+  navigator.clipboard.writeText(b.previousElementSibling.textContent).then(()=>{
+    b.textContent='Copié ✓';b.classList.add('ok');
+    setTimeout(()=>{b.textContent='Copier';b.classList.remove('ok')},1800);
+  });
+}));
+</script>
+</body>
+</html>

@@ -1,0 +1,20 @@
+atomVersion: 3
+id: laravel-rate-limiting.pitfall-guest-user-key
+title: Keying by user id crashes for guests
+type: pitfall
+layer: 2
+skill: laravel/rate-limiting
+rule: |
+  Calling `->by($request->user()->id)` on a route that allows guests throws a null
+  error, or silently keys every guest under an empty string.
+why: Guests have no authenticated user, so an unguarded user-id key either errors or lumps all guests together.
+remediation: |
+  Use `->by($request->user()?->id ?: $request->ip())` so authenticated callers key
+  by id and guests fall back to their IP.
+versions:
+  framework:
+    laravel: ">=10.0"
+tags: [rate-limiting, ratelimiter, input]
+confidence: high
+human-reviewed: true
+compile-target: references/pitfalls.md

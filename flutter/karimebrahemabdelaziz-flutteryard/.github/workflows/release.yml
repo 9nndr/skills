@@ -1,0 +1,44 @@
+name: Release
+
+# Cutting a release is: tools/release.sh x.y.z && git push --follow-tags
+# Everything below is what the tag triggers.
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Publish GitHub Release
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: The tag must match the version in the manifests
+        run: python3 .github/scripts/check_version.py "${GITHUB_REF_NAME}"
+
+      - name: Extract this version's changelog section
+        run: |
+          python3 .github/scripts/changelog_section.py "${GITHUB_REF_NAME}" > /tmp/notes.md
+          echo "--- release notes ---"
+          cat /tmp/notes.md
+
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          prerelease=""
+          case "${GITHUB_REF_NAME}" in
+            *-alpha*|*-beta*|*-rc*) prerelease="--prerelease" ;;
+          esac
+
+          gh release create "${GITHUB_REF_NAME}" \
+            --title "${GITHUB_REF_NAME}" \
+            --notes-file /tmp/notes.md \
+            --verify-tag \
+            $prerelease

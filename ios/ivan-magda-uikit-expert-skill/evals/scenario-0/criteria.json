@@ -1,0 +1,61 @@
+{
+  "context": "Tests whether the agent correctly places UIViewController lifecycle work in the right methods (viewIsAppearing for geometry-dependent scroll, viewDidLoad for setup), follows constraint best practices (activate[], no remove/recreate, identifiers, priority ≤999), and animates layout changes correctly (constraint update + layoutIfNeeded on superview, or the .flushUpdates option on iOS 26+).",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "scrollToItem in viewIsAppearing",
+      "description": "The scrollToItem(at:at:animated:) call (or equivalent scroll-to-selected logic) is inside viewIsAppearing(_:), NOT in viewDidLoad or viewWillAppear",
+      "max_score": 12
+    },
+    {
+      "name": "Setup in viewDidLoad",
+      "description": "Subview creation, addSubview calls, constraint setup, and data source/delegate assignment are all in viewDidLoad — NOT in viewIsAppearing or viewWillAppear",
+      "max_score": 10
+    },
+    {
+      "name": "super called in all lifecycle overrides",
+      "description": "Every overridden lifecycle method (viewDidLoad, viewIsAppearing, viewWillAppear, viewDidLayoutSubviews, etc.) calls super before or as part of its body",
+      "max_score": 8
+    },
+    {
+      "name": "translatesAutoresizingMaskIntoConstraints = false",
+      "description": "Every programmatically created view has translatesAutoresizingMaskIntoConstraints set to false before constraints are added",
+      "max_score": 8
+    },
+    {
+      "name": "NSLayoutConstraint.activate used",
+      "description": "Initial constraints are activated using NSLayoutConstraint.activate([...]) — NOT via individual constraint.isActive = true calls during setup (toggling isActive on stored constraints later is fine)",
+      "max_score": 8
+    },
+    {
+      "name": "Header constraint stored and reused",
+      "description": "The collapsible header height (or equivalent) constraints are created once and stored as properties, and states are toggled by modifying .constant or toggling isActive on the stored constraints — constraints are NOT removed and recreated",
+      "max_score": 12
+    },
+    {
+      "name": "Constraint animation flushes layout correctly",
+      "description": "The expand/collapse layout change is animated: either layoutIfNeeded() is called on the superview (or view) inside the animation block (UIView.animate or a UIViewPropertyAnimator animation) after the constraint change, or the constraint change is made inside an animation that flushes updates (the .flushUpdates option or UIViewPropertyAnimator.flushUpdates on iOS 26+, behind #available when the deployment target is lower)",
+      "max_score": 10
+    },
+    {
+      "name": "Runtime priority ≤ 999",
+      "description": "Any constraint whose priority is changed at runtime uses a value ≤ 999 (e.g., UILayoutPriority(999) or .defaultHigh) — NOT UILayoutPriority.required (1000)",
+      "max_score": 8
+    },
+    {
+      "name": "Constraint identifiers set",
+      "description": "At least one key constraint (e.g., the header height constraint or a major layout anchor) has its .identifier property set to a descriptive string",
+      "max_score": 10
+    },
+    {
+      "name": "viewDidLayoutSubviews kept lightweight",
+      "description": "If viewDidLayoutSubviews is overridden, it contains only lightweight, idempotent layout work (e.g., cornerRadius, shadowPath, or values derived from view.bounds that must follow resizing) and does NOT create subviews or set up constraints",
+      "max_score": 7
+    },
+    {
+      "name": "No geometry work in viewWillAppear",
+      "description": "viewWillAppear does NOT contain any geometry-dependent work such as scrolling, frame reading, or layout-dependent calculations",
+      "max_score": 7
+    }
+  ]
+}

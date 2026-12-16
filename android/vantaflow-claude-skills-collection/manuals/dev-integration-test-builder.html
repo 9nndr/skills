@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>dev-integration-test-builder — Manuel d'utilisation | Claude Skills Collection</title>
+<meta name="description" content="Crée des tests d'intégration pour vérifier l'interaction entre composants.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0a0a0f;--bg-card:#12121a;--border:#1e1e30;--text:#e4e4ed;--text-muted:#8888a0;--text-dim:#555570;--accent:#7c5cfc;--accent-light:#9b7fff;--green:#34d399;--cyan:#22d3ee}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Inter',-apple-system,sans-serif;background:var(--bg);color:var(--text);line-height:1.7}
+a{color:var(--accent-light)}
+nav{position:sticky;top:0;z-index:50;padding:1rem 2rem;background:rgba(10,10,15,.85);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:1rem}
+.nav-brand{font-weight:800;color:var(--text);text-decoration:none}.nav-brand span{color:var(--accent-light)}
+.nav-links{display:flex;gap:1.5rem;list-style:none;flex-wrap:wrap}
+.nav-links a{color:var(--text-muted);text-decoration:none;font-size:.875rem;font-weight:500}.nav-links a:hover{color:var(--text)}
+main{max-width:880px;margin:0 auto;padding:2.5rem 1.5rem 5rem}
+.badge{display:inline-flex;align-items:center;gap:.4rem;font-size:.78rem;font-weight:600;padding:.25rem .7rem;border-radius:999px;border:1px solid var(--border);background:var(--bg-card);color:var(--text-muted)}
+h1.skill-title{font-size:2.2rem;font-weight:800;margin:.8rem 0 .4rem;font-family:'JetBrains Mono',monospace}
+.lead{color:var(--text-muted);font-size:1.05rem;margin-bottom:1.5rem}
+.panel{background:var(--bg-card);border:1px solid var(--border);border-radius:14px;padding:1.4rem 1.6rem;margin:1.2rem 0}
+.panel h2{font-size:1.05rem;margin-bottom:.8rem;color:var(--accent-light)}
+.triggers{display:flex;flex-wrap:wrap;gap:.5rem}
+.trigger{font-family:'JetBrains Mono',monospace;font-size:.78rem;padding:.3rem .65rem;border-radius:8px;background:rgba(124,92,252,.12);border:1px solid rgba(124,92,252,.3);color:var(--accent-light)}
+.invoke{font-family:'JetBrains Mono',monospace;background:#0d0d14;border:1px solid var(--border);border-radius:10px;padding:.8rem 1rem;color:var(--green);font-size:.9rem;overflow-x:auto}
+article.manual{margin-top:2.5rem}
+article.manual h1{font-size:1.7rem;margin:2rem 0 1rem;padding-bottom:.5rem;border-bottom:1px solid var(--border)}
+article.manual h2{font-size:1.35rem;margin:2rem 0 .8rem;color:var(--accent-light)}
+article.manual h3{font-size:1.1rem;margin:1.5rem 0 .6rem}
+article.manual p{margin:.8rem 0;color:var(--text)}
+article.manual ul,article.manual ol{margin:.8rem 0 .8rem 1.5rem}
+article.manual li{margin:.3rem 0}
+article.manual code{font-family:'JetBrains Mono',monospace;font-size:.85em;background:rgba(124,92,252,.12);padding:.15em .4em;border-radius:5px;color:var(--accent-light)}
+article.manual pre{background:#0d0d14;border:1px solid var(--border);border-radius:12px;padding:1.1rem 1.3rem;overflow-x:auto;margin:1rem 0}
+article.manual pre code{background:none;padding:0;color:#c8c8d8;font-size:.83rem;line-height:1.6}
+article.manual table{width:100%;border-collapse:collapse;margin:1rem 0;font-size:.9rem}
+article.manual th,article.manual td{border:1px solid var(--border);padding:.5rem .8rem;text-align:left}
+article.manual th{background:var(--bg-card);color:var(--accent-light)}
+article.manual blockquote{border-left:3px solid var(--accent);padding:.4rem 1rem;margin:1rem 0;color:var(--text-muted);background:var(--bg-card);border-radius:0 10px 10px 0}
+article.manual hr{border:none;border-top:1px solid var(--border);margin:2rem 0}
+footer{border-top:1px solid var(--border);padding:2rem;text-align:center;color:var(--text-dim);font-size:.85rem}
+/* catalogue */
+.search{width:100%;padding:.9rem 1.2rem;border-radius:12px;border:1px solid var(--border);background:var(--bg-card);color:var(--text);font-size:1rem;margin:1.5rem 0;outline:none}
+.search:focus{border-color:var(--accent)}
+.cat-section{margin:2.2rem 0}
+.cat-title{font-size:1.2rem;font-weight:700;margin-bottom:1rem;display:flex;align-items:center;gap:.5rem}
+.cat-count{font-size:.78rem;color:var(--text-dim);font-weight:500}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:.8rem}
+.card{display:block;background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:1rem 1.1rem;text-decoration:none;transition:all .15s}
+.card:hover{border-color:var(--accent);transform:translateY(-2px)}
+.card .name{font-family:'JetBrains Mono',monospace;font-size:.88rem;font-weight:600;color:var(--text);margin-bottom:.3rem}
+.card .desc{font-size:.8rem;color:var(--text-muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.hidden{display:none}
+/* copy blocks */
+.cmd-block{position:relative;margin:.6rem 0}
+.cmd-block .invoke{padding-right:5.2rem;white-space:pre-wrap;word-break:break-all}
+.cmd-label{font-size:.72rem;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--text-dim);margin-bottom:.3rem}
+.copy-btn{position:absolute;top:.5rem;right:.5rem;background:var(--bg-card);border:1px solid var(--border);color:var(--text-muted);font-size:.72rem;font-weight:600;padding:.3rem .7rem;border-radius:7px;cursor:pointer;font-family:'Inter',sans-serif;transition:all .15s}
+.copy-btn:hover{border-color:var(--accent);color:var(--text)}
+.copy-btn.ok{border-color:var(--green);color:var(--green)}
+</style>
+</head>
+<body>
+<nav><a class="nav-brand" href="../index.html">Claude <span>Skills</span></a><ul class="nav-links"><li><a href="./index.html">Manuels</a></li><li><a href="./usecases.html">Cas d'usage</a></li><li><a href="../index.html">Accueil</a></li><li><a href="https://github.com/vantaflow/claude-skills-collection" target="_blank">GitHub</a></li></ul></nav>
+<main>
+<span class="badge">💻 Développement</span>
+<h1 class="skill-title">dev-integration-test-builder</h1>
+<p class="lead">Crée des tests d'intégration pour vérifier l'interaction entre composants.</p>
+
+
+
+<div class="panel">
+<h2>⚡ Installation &amp; lancement en 1 commande</h2>
+<p style="color:var(--text-muted);font-size:.9rem;margin-bottom:.8rem">Copiez-collez dans votre terminal : le skill s'installe dans <code style="font-family:'JetBrains Mono',monospace;font-size:.82em">~/.claude/skills</code> et Claude Code se lance directement dessus.</p>
+<div class="cmd-label">macOS / Linux</div>
+<div class="cmd-block"><div class="invoke">curl -fsSL https://raw.githubusercontent.com/vantaflow/claude-skills-collection/main/install.sh | sh -s -- dev-integration-test-builder --launch</div><button class="copy-btn">Copier</button></div>
+<div class="cmd-label" style="margin-top:.8rem">Windows (PowerShell)</div>
+<div class="cmd-block"><div class="invoke">iex &quot;&amp; { $(iwr -useb https://raw.githubusercontent.com/vantaflow/claude-skills-collection/main/install.ps1) } dev-integration-test-builder -Launch&quot;</div><button class="copy-btn">Copier</button></div>
+</div>
+
+<div class="panel">
+<h2>🚀 Déjà installé ?</h2>
+<div class="cmd-block"><div class="invoke">claude &quot;/dev-integration-test-builder&quot;</div><button class="copy-btn">Copier</button></div>
+<p style="margin-top:.8rem;color:var(--text-muted);font-size:.9rem">Ou tapez <code style="font-family:'JetBrains Mono',monospace;font-size:.82em">/dev-integration-test-builder</code> dans une session Claude Code, ou décrivez simplement votre besoin — le skill se déclenche automatiquement via le <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/agent-skills/skill-router">skill-router</a>.</p>
+</div>
+
+<div class="panel"><h2>🔑 Déclencheurs automatiques</h2><p style="color:var(--text-muted);font-size:.9rem;margin-bottom:.8rem">Le skill s'active automatiquement quand votre demande contient :</p><div class="triggers"><span class="trigger">test d'intégration</span><span class="trigger">integration test</span><span class="trigger">tester l'API</span><span class="trigger">tester la DB</span><span class="trigger">test end-to-end</span><span class="trigger">test E2E</span><span class="trigger">Testcontainers</span><span class="trigger">WebApplicationFactory</span><span class="trigger">integration tests</span><span class="trigger">test with a real database</span><span class="trigger">end-to-end API test</span></div></div>
+
+<div class="panel">
+<h2>📦 Installation manuelle</h2>
+<div class="cmd-block"><div class="invoke">git clone https://github.com/vantaflow/claude-skills-collection.git
+cp -r claude-skills-collection/skills/dev-integration-test-builder ~/.claude/skills/</div><button class="copy-btn">Copier</button></div>
+<p style="margin-top:.8rem;color:var(--text-muted);font-size:.9rem">Payload du plugin : <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/skills/dev-integration-test-builder" target="_blank">skills/dev-integration-test-builder</a> · source éditable : <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/dev-skills/integration-test-builder" target="_blank">dev-skills/integration-test-builder</a></p>
+</div>
+
+<article class="manual">
+<h1 style="margin-top:2.5rem">📖 Manuel</h1>
+<h1>Integration Test Builder</h1>
+<h2>Critères de décision : quel type de test choisir ?</h2>
+<table><thead><tr><th>Scénario</th><th>Choix recommandé</th></tr></thead><tbody><tr><td>Controller + DB + auth sur vrai schéma</td><td><code>WebApplicationFactory</code> + Testcontainers</td></tr><tr><td>Microservice consommant une API tierce</td><td>WireMock/MockServer + Testcontainers DB</td></tr><tr><td>Message broker (Kafka, RabbitMQ)</td><td>Testcontainers (image officielle)</td></tr><tr><td>Lambda/Cloud Function légère, pas de DB</td><td>Base in-memory + <code>TestClient</code></td></tr><tr><td>Contrat entre deux microservices</td><td>Pact (CDC)</td></tr><tr><td>Smoke test post-déploiement</td><td>Test E2E contre l'environnement staging</td></tr></tbody></table>
+<p>Ne simuler avec un mock que ce qui est <strong>impossible ou coûteux</strong> à démarrer localement.</p>
+<hr>
+<h2>Workflow en étapes</h2>
+<h3>1. Cartographier les points d'intégration</h3>
+<p>Lister explicitement :</p>
+<ul>
+<li>Endpoints REST/GraphQL exposés</li>
+<li>Accès DB (requêtes, transactions, contraintes FK, migrations)</li>
+<li>Broker de messages (topics/queues consommés ou produits)</li>
+<li>Services tiers appelés (paiement, email, stockage, SSO)</li>
+</ul>
+<p>Chaque point doit avoir au moins un scénario nominal et un scénario d'erreur.</p>
+<hr>
+<h3>2. Choisir et configurer l'infrastructure de test</h3>
+<p><strong>Testcontainers — .NET (xUnit)</strong></p>
+<pre><code class="lang-csharp">// NuGet : Testcontainers, Testcontainers.PostgreSql
+public class PostgresFixture : IAsyncLifetime
+{
+    private readonly PostgreSqlContainer _db = new PostgreSqlBuilder()
+        .WithImage(&quot;postgres:16-alpine&quot;)
+        .Build();
+
+    public string ConnectionString =&gt; _db.GetConnectionString();
+
+    public Task InitializeAsync() =&gt; _db.StartAsync();
+    public Task DisposeAsync() =&gt; _db.StopAsync();
+}</code></pre>
+<p><strong>Testcontainers — Node.js (Jest/Vitest)</strong></p>
+<pre><code class="lang-ts">// npm i testcontainers
+import { PostgreSqlContainer } from &quot;@testcontainers/postgresql&quot;;
+let container: StartedPostgreSqlContainer;
+beforeAll(async () =&gt; { container = await new PostgreSqlContainer().start(); });
+afterAll(async () =&gt; { await container.stop(); });</code></pre>
+<p><strong>Base in-memory (EF Core) — acceptable pour tests ultra-rapides uniquement</strong></p>
+<pre><code class="lang-csharp">services.AddDbContext&lt;AppDbContext&gt;(o =&gt; o.UseInMemoryDatabase(&quot;test_&quot; + Guid.NewGuid()));
+// Attention : pas de contraintes FK, pas de SQL brut, pas de migrations.</code></pre>
+<hr>
+<h3>3. Configurer le serveur de test</h3>
+<p><strong>.NET — WebApplicationFactory</strong></p>
+<pre><code class="lang-csharp">public class ApiFixture : WebApplicationFactory&lt;Program&gt;, IAsyncLifetime
+{
+    private readonly PostgreSqlContainer _db = new PostgreSqlBuilder().Build();
+
+    protected override void ConfigureWebHost(IWebHostBuilder builder)
+    {
+        builder.ConfigureTestServices(services =&gt;
+        {
+            // Remplacer la vraie connexion par celle du conteneur
+            services.RemoveAll&lt;DbContextOptions&lt;AppDbContext&gt;&gt;();
+            services.AddDbContext&lt;AppDbContext&gt;(o =&gt;
+                o.UseNpgsql(_db.GetConnectionString()));
+        });
+    }
+
+    public async Task InitializeAsync() =&gt; await _db.StartAsync();
+    public new async Task DisposeAsync() =&gt; await _db.StopAsync();
+}</code></pre>
+<p><strong>Python FastAPI</strong></p>
+<pre><code class="lang-python"># pip install httpx pytest-asyncio
+from httpx import AsyncClient, ASGITransport
+import pytest
+
+@pytest.fixture
+async def client(db_session):  # db_session = session sur DB de test
+    app.dependency_overrides[get_db] = lambda: db_session
+    async with AsyncClient(transport=ASGITransport(app=app), base_url=&quot;http://test&quot;) as c:
+        yield c</code></pre>
+<p><strong>Node.js / Express</strong></p>
+<pre><code class="lang-ts">// npm i supertest @types/supertest
+import request from &quot;supertest&quot;;
+import { app } from &quot;../src/app&quot;;
+
+describe(&quot;POST /orders&quot;, () =&gt; {
+  it(&quot;creates order and returns 201&quot;, async () =&gt; {
+    const res = await request(app).post(&quot;/orders&quot;).send({ productId: 1, qty: 2 });
+    expect(res.status).toBe(201);
+    expect(res.body).toMatchObject({ id: expect.any(Number) });
+  });
+});</code></pre>
+<hr>
+<h3>4. Fixtures et seed data</h3>
+<ul>
+<li>Utiliser des <strong>builders/factories</strong> pour générer des entités cohérentes (pas de magic strings éparpillées).</li>
+<li>Seed minimal : créer uniquement les données nécessaires au test, pas un jeu de données global.</li>
+<li>Nettoyage : <strong>rollback de transaction</strong> (le plus propre) ou truncate après chaque test.</li>
+</ul>
+<pre><code class="lang-csharp">// Builder pattern C#
+var user = new UserBuilder().WithRole(&quot;admin&quot;).WithEmail(&quot;test@example.com&quot;).Build();
+await dbContext.Users.AddAsync(user);
+await dbContext.SaveChangesAsync();</code></pre>
+<pre><code class="lang-sql">-- Rollback via transaction xUnit
+// Utiliser Respawn (NuGet) pour un truncate rapide entre tests
+var respawner = await Respawner.CreateAsync(connection, new RespawnerOptions
+{
+    DbAdapter = DbAdapter.Postgres,
+    SchemasToInclude = [&quot;public&quot;]
+});
+await respawner.ResetAsync(connection);</code></pre>
+<hr>
+<h3>5. Écrire les scénarios d'intégration</h3>
+<p>Structure d'un test : <strong>Arrange → Act → Assert → Cleanup</strong></p>
+<pre><code class="lang-csharp">[Fact]
+public async Task CreateOrder_ValidPayload_Returns201AndPersists()
+{
+    // Arrange
+    var client = _factory.CreateClient();
+    var payload = new { productId = 42, quantity = 3 };
+
+    // Act
+    var response = await client.PostAsJsonAsync(&quot;/api/orders&quot;, payload);
+
+    // Assert
+    response.StatusCode.Should().Be(HttpStatusCode.Created);
+    var body = await response.Content.ReadFromJsonAsync&lt;OrderDto&gt;();
+    body!.Id.Should().BePositive();
+
+    // Vérification en DB (pas seulement via l'API)
+    using var scope = _factory.Services.CreateScope();
+    var db = scope.ServiceProvider.GetRequiredService&lt;AppDbContext&gt;();
+    db.Orders.Should().ContainSingle(o =&gt; o.Id == body.Id);
+}</code></pre>
+<p>Couvrir systématiquement :</p>
+<ul>
+<li>Cas nominal (200/201/204)</li>
+<li>Validation échouée (400 + message d'erreur structuré)</li>
+<li>Ressource absente (404)</li>
+<li>Conflit (409)</li>
+<li>Accès non autorisé (401/403)</li>
+</ul>
+<hr>
+<h3>6. Simuler les services externes</h3>
+<p><strong>WireMock.Net (.NET)</strong></p>
+<pre><code class="lang-csharp">// NuGet : WireMock.Net
+var server = WireMockServer.Start();
+server.Given(Request.Create().WithPath(&quot;/payments/charge&quot;).UsingPost())
+      .RespondWith(Response.Create().WithStatusCode(200)
+          .WithBodyAsJson(new { transactionId = &quot;txn_123&quot; }));
+
+// Injecter l'URL dans la config de test
+builder.UseSetting(&quot;PaymentService:BaseUrl&quot;, server.Url);</code></pre>
+<p><strong>LocalStack (AWS S3, SQS) via Testcontainers</strong></p>
+<pre><code class="lang-csharp">var localstack = new LocalStackBuilder().WithServices(Service.S3, Service.SQS).Build();
+await localstack.StartAsync();</code></pre>
+<hr>
+<h3>7. Contract testing avec Pact</h3>
+<pre><code class="lang-ts">// Consumer side (Jest + @pact-foundation/pact)
+const provider = new PactV3({ consumer: &quot;OrderService&quot;, provider: &quot;PaymentService&quot; });
+
+it(&quot;expects a charge endpoint&quot;, async () =&gt; {
+  await provider
+    .addInteraction({ uponReceiving: &quot;a charge request&quot;, ... })
+    .executeTest(async (mockServer) =&gt; {
+      const result = await chargeCard(mockServer.url, { amount: 100 });
+      expect(result.transactionId).toBeDefined();
+    });
+});</code></pre>
+<p>Publier le contrat sur Pact Broker et déclencher la vérification côté fournisseur dans la CI.</p>
+<hr>
+<h3>8. Isolation et parallélisation</h3>
+<ul>
+<li>Chaque test doit pouvoir tourner <strong>seul et dans n'importe quel ordre</strong>.</li>
+<li>Ports dynamiques : Testcontainers gère cela automatiquement.</li>
+<li>Collections xUnit : <code>[Collection(&quot;db&quot;)]</code> pour partager un conteneur sans le redémarrer à chaque test — économise 5-15 s par suite.</li>
+<li>Ne jamais partager de données mutables entre tests sans transaction/rollback.</li>
+</ul>
+<hr>
+<h2>Garde-fous et anti-patterns</h2>
+<table><thead><tr><th>Anti-pattern</th><th>Conséquence</th><th>Correctif</th></tr></thead><tbody><tr><td>Tests qui partagent l'état DB sans rollback</td><td>Flakiness, ordre-dépendance</td><td>Respawn ou transaction rollback</td></tr><tr><td>Mocker la couche repository dans un test d'intégration</td><td>On ne teste plus l'intégration</td><td>Utiliser la vraie DB via Testcontainers</td></tr><tr><td><code>Thread.Sleep</code> pour attendre un message broker</td><td>Lenteur, flakiness</td><td><code>WaitUntil</code> / <code>Polly</code> avec timeout</td></tr><tr><td>Une seule WebApplicationFactory pour tous les tests</td><td>Config partagée, couplage</td><td>Fixture par suite ou <code>WithWebHostBuilder</code> par test</td></tr><tr><td>Ignorer les migrations : créer le schéma à la main</td><td>Désynchronisation avec prod</td><td>Toujours exécuter <code>DbContext.Database.MigrateAsync()</code> dans le fixture</td></tr><tr><td>Tests E2E en CI sur prod</td><td>Risque de side effects</td><td>Environnement staging dédié, données synthétiques</td></tr></tbody></table>
+<hr>
+<h2>Commandes utiles</h2>
+<pre><code class="lang-bash"># Lancer uniquement les tests d'intégration (xUnit + filtre par category)
+dotnet test --filter &quot;Category=Integration&quot;
+
+# Vitest avec tag
+vitest run --reporter=verbose integration/
+
+# Pytest avec marker
+pytest -m integration -v
+
+# Générer le rapport de couverture (coverage uniquement sur tests d'intégration)
+dotnet test --filter &quot;Category=Integration&quot; --collect:&quot;XPlat Code Coverage&quot;</code></pre>
+<hr>
+<h2>Bonnes pratiques 2026</h2>
+<ul>
+<li><strong>Testcontainers Cloud</strong> : décharger le démarrage des conteneurs sur un démon distant en CI pour réduire la durée des pipelines de 40-60 %.</li>
+<li><strong>Nommer les tests</strong> comme des spécifications : <code>[Méthode]_[Contexte]_[Résultat attendu]</code> — lisible dans les rapports sans ouvrir le code.</li>
+<li><strong>Vérifier en DB</strong> après un POST, pas seulement via la réponse HTTP — un bug de persistance silencieux passe sinon.</li>
+<li><strong>Séparer les collections CI</strong> : <code>unit</code> (&lt; 30 s), <code>integration</code> (&lt; 3 min), <code>e2e</code> (optionnel sur merge seulement).</li>
+<li><strong>Ne pas tester la logique métier pure</strong> dans un test d'intégration — c'est le rôle des tests unitaires. Un test d'intégration vérifie que les composants se parlent correctement.</li>
+</ul>
+</article>
+</main>
+<footer>Fait par <a href="https://github.com/vantaflow" target="_blank">@vantaflow</a> — MIT License</footer>
+<script>
+document.querySelectorAll('.copy-btn').forEach(b=>b.addEventListener('click',()=>{
+  navigator.clipboard.writeText(b.previousElementSibling.textContent).then(()=>{
+    b.textContent='Copié ✓';b.classList.add('ok');
+    setTimeout(()=>{b.textContent='Copier';b.classList.remove('ok')},1800);
+  });
+}));
+</script>
+</body>
+</html>

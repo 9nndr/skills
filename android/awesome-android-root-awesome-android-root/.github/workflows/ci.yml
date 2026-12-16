@@ -1,0 +1,147 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  issues: write
+  pull-requests: write
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build documentation
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          # Nothing in this job authenticates to git; keep the token out of
+          # the local git config while scripts run.
+          persist-credentials: false
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: .bun-version
+
+      # vitepress and other node-shebang bins run under Node; bun run does not
+      # substitute Bun for them. Node stays pinned via .nvmrc.
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+
+      # No dependency cache step: a cold `bun install --frozen-lockfile`
+      # measured at most 1s across the 25 pre-change hosted runs that had no
+      # cache step, while restoring ~/.bun/install/cache cost 3-6s (median 5s)
+      # plus save time whenever bun.lock changed. bun.lock +
+      # --frozen-lockfile keep installs reproducible without it.
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      # Internal links first: content changes are the common pull request, so
+      # the cheapest high-signal check fails fastest. It runs before the build
+      # and the deploy step, so deployment stays gated on link validation.
+      - name: Check internal links
+        run: bun run check:links
+
+      - name: Typecheck all environments with Bun
+        run: bun run typecheck
+
+      - name: Test custom code with Bun
+        run: bun run test
+
+      - name: Lint entries
+        run: bun run lint:entries
+
+      - name: Build documentation
+        run: bun run docs:build
+
+      - name: Validate llms.txt, llms-full.txt and Markdown copies
+        run: bun run test:llms
+
+      # ubuntu-latest includes Google Chrome. puppeteer-core uses that binary;
+      # do not download Chromium or install its OS packages for this test.
+      - name: Smoke-test built site in installed Chrome
+        run: bun run test:browser
+
+      # Deploy the validated workspace directly. A second runner and artifact
+      # upload/download only repeated checkout/runtime/cache setup.
+      - name: Deploy to Cloudflare Pages
+        if: >-
+          success() &&
+          (
+            (github.event_name == 'push' && github.ref == 'refs/heads/main') ||
+            (
+              github.event_name == 'pull_request' &&
+              github.event.pull_request.head.repo.full_name == github.repository
+            )
+          )
+        id: deploy
+        uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          packageManager: bun
+          command: >-
+            pages deploy docs/.vitepress/dist
+            --project-name=awesome-android-root
+            --branch=${{ github.event_name == 'push' && 'main' || format('pr-{0}', github.event.pull_request.number) }}
+            --commit-dirty=true
+
+      - name: Add deployment link to the workflow summary
+        if: success() && steps.deploy.outputs.deployment-url != ''
+        env:
+          DEPLOYMENT_URL: ${{ steps.deploy.outputs.deployment-url }}
+        run: echo "[Open deployed site](${DEPLOYMENT_URL})" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Publish Cloudflare preview link on the pull request
+        if: >-
+          success() &&
+          github.event_name == 'pull_request' &&
+          github.event.pull_request.head.repo.full_name == github.repository
+        uses: actions/github-script@v9
+        env:
+          PREVIEW_URL: ${{ steps.deploy.outputs.pages-deployment-alias-url || steps.deploy.outputs.deployment-url }}
+        with:
+          script: |
+            const marker = '<!-- cloudflare-preview-link -->'
+            const url = process.env.PREVIEW_URL?.trim()
+            if (!url) throw new Error('Wrangler did not provide a Cloudflare Pages preview URL.')
+
+            const body = `${marker}\n## Cloudflare preview\n\n[Open the deployed pull request preview](${url})\n`
+            const comments = await github.paginate(github.rest.issues.listComments, {
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+              per_page: 100
+            })
+            const previous = comments.find((comment) =>
+              comment.user?.type === 'Bot' && comment.body?.includes(marker)
+            )
+
+            if (previous) {
+              await github.rest.issues.updateComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                comment_id: previous.id,
+                body
+              })
+            } else {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: context.issue.number,
+                body
+              })
+            }

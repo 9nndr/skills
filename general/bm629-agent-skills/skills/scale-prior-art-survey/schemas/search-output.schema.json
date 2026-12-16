@@ -1,0 +1,425 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "search-output.schema.json",
+  "title": "One angle's search output (wave 1)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "meta",
+    "outcome"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "meta": {
+      "type": "object",
+      "properties": {
+        "angle_id": {
+          "type": "string",
+          "enum": [
+            "a1",
+            "a2",
+            "a3",
+            "b1",
+            "b2",
+            "b3",
+            "b4",
+            "b5",
+            "b6",
+            "b7"
+          ]
+        },
+        "retrieved_at": {
+          "type": "string",
+          "minLength": 1
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "angle_id",
+        "retrieved_at",
+        "revision"
+      ],
+      "additionalProperties": false
+    },
+    "outcome": {
+      "type": "string",
+      "enum": [
+        "searched",
+        "not_run"
+      ]
+    },
+    "not_run": {
+      "type": "object",
+      "properties": {
+        "map_verdict": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "map_verdict"
+      ],
+      "additionalProperties": false
+    },
+    "coverage": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "group_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "source_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "queries": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "minItems": 1,
+            "description": "VERBATIM, including any filter expression."
+          },
+          "timestamp": {
+            "type": "string",
+            "minLength": 1
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "reached",
+              "refused",
+              "unreachable",
+              "not-run"
+            ]
+          },
+          "returned": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "How many rows the SOURCE returned for this cell's queries, before this survey admitted or rejected any of them. A non-zero value owes a `count_frame` saying what was counted; a zero is a finding about the corpus and is only evidence if the cell says how it was reached."
+          },
+          "kept": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "How many distinct candidate ROWS this cell carried forward into `candidates` PLUS `unadmitted`. NEVER a result count, and checked EXACTLY against the rows citing this cell \u2014 an unstated attribution choice yields two different, equally gate-clean artifacts."
+          },
+          "count_frame": {
+            "type": "string",
+            "minLength": 1,
+            "description": "REQUIRED on any non-zero `returned`: what the number counted. A listing count is not re-derivable without knowing whether it counted papers, entries, providers or pages, and a cold run recorded a corpus size of 28 for a listing carrying 50 rows \u2014 the frame is where that claim lives and where a reader checks it."
+          },
+          "cause": {
+            "type": "string",
+            "minLength": 1
+          },
+          "sanitization": {
+            "type": "object",
+            "properties": {
+              "status": {
+                "type": "string",
+                "enum": [
+                  "clean",
+                  "modified",
+                  "unavailable",
+                  "not-fetched"
+                ]
+              },
+              "cause": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "status",
+              "cause"
+            ],
+            "additionalProperties": false
+          },
+          "deployment_model": {
+            "type": "string",
+            "minLength": 1,
+            "description": "G1's folded coverage: the deployment topology this cell's walk found named, or `unknown` where nothing names one. Rides on an EXISTING cell because the grid is closed to (group x source) \u2014 a sub-topic cannot be its own row. Required on at least one cell of an a3 `outcome: searched` run."
+          },
+          "observability_dr": {
+            "type": "string",
+            "minLength": 1,
+            "description": "G1's second folded sub-topic: the observability and DR posture this cell's walk found named, or `unknown`. Same placement and the same at-least-one-cell rule as `deployment_model`."
+          },
+          "data_residency": {
+            "type": "string",
+            "minLength": 1,
+            "description": "G3's folded coverage: the data-residency obligation or posture this cell's walk found named, or `unstated`. `infrastructure.data_residency` is property-less upstream, so nothing can gate on it. Required on at least one cell of a b2 `outcome: searched` run."
+          },
+          "jurisdiction": {
+            "type": "string",
+            "minLength": 1,
+            "description": "G5's folded coverage: the legal jurisdiction the walk found named, or `unstated`. No jurisdiction, market or country field exists anywhere upstream, and `geo_distribution` is deployment TOPOLOGY rather than jurisdiction \u2014 treating it as one would manufacture a compliance claim out of an infrastructure fact. Same at-least-one-cell rule as `data_residency`."
+          }
+        },
+        "required": [
+          "group_id",
+          "source_id",
+          "queries",
+          "timestamp",
+          "status"
+        ],
+        "additionalProperties": false,
+        "description": "Five identifying fields, reached or not: a cell that was refused still says which query against which source was refused, and when."
+      }
+    },
+    "candidates": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "item_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "found_by": {
+            "type": "string",
+            "minLength": 1
+          },
+          "url": {
+            "type": "string",
+            "minLength": 1
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1
+          },
+          "stated_date": {
+            "type": "string",
+            "minLength": 1
+          },
+          "evidence_quote": {
+            "type": "string",
+            "minLength": 1
+          },
+          "claim": {
+            "type": "string",
+            "minLength": 1
+          },
+          "source_authority": {
+            "type": "string",
+            "enum": [
+              "first-party",
+              "peer-reviewed",
+              "aggregator",
+              "community"
+            ]
+          }
+        },
+        "required": [
+          "item_id",
+          "found_by",
+          "url",
+          "title",
+          "stated_date",
+          "evidence_quote",
+          "claim",
+          "source_authority"
+        ],
+        "additionalProperties": false,
+        "description": "L-7's two conjuncts are structural here: `url` is the resolvable URL and `stated_date` the stated version or date. A scale claim without a date is not re-checkable, because what ages is the hardware and managed-service generation underneath it."
+      }
+    },
+    "unadmitted": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "item_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "found_by": {
+            "type": "string",
+            "minLength": 1
+          },
+          "reason_class": {
+            "type": "string",
+            "enum": [
+              "no-resolvable-url",
+              "no-stated-date",
+              "out-of-scope-for-this-angle",
+              "duplicate-of",
+              "superseded"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "item_id",
+          "found_by",
+          "reason_class",
+          "reason"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "bound": {
+      "type": "object",
+      "properties": {
+        "cap": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "hit": {
+          "type": "boolean"
+        },
+        "ordering": {
+          "type": "string",
+          "minLength": 1
+        },
+        "dropped_note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "ordering_deviation": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "cap",
+        "hit",
+        "ordering",
+        "dropped_note",
+        "ordering_deviation"
+      ],
+      "additionalProperties": false,
+      "description": "`cap` is the registry's value transcribed verbatim. `hit: true` owes a `dropped_note` a reader could RE-APPLY \u2014 naming the ordering position reached and the first row that fell off, never 'the rest were dropped'."
+    },
+    "retrieval_summary": {
+      "type": "object",
+      "properties": {
+        "cells_owed": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "cells_reached": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "candidates": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "unadmitted": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "cells_owed",
+        "cells_reached",
+        "candidates",
+        "unadmitted"
+      ],
+      "additionalProperties": false
+    },
+    "notes": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "description": "Anything a reader would otherwise have to re-derive \u2014 and the ONE place a term the map declares and this run did not query is accounted for. `expansion_cap` is a maximum, so a run may query fewer terms and be right to; a term dropped in silence is indistinguishable from one forgotten. Declared here because it was NOT: the rule that refuses a silent drop had its only escape forbidden by this schema, which is the same unreachable-remedy defect a refusal rule was removed for two cycles earlier."
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "outcome": {
+            "const": "not_run"
+          }
+        },
+        "required": [
+          "outcome"
+        ]
+      },
+      "then": {
+        "required": [
+          "not_run"
+        ],
+        "not": {
+          "anyOf": [
+            {
+              "required": [
+                "coverage"
+              ]
+            },
+            {
+              "required": [
+                "candidates"
+              ]
+            },
+            {
+              "required": [
+                "bound"
+              ]
+            },
+            {
+              "required": [
+                "unadmitted"
+              ]
+            },
+            {
+              "required": [
+                "retrieval_summary"
+              ]
+            }
+          ]
+        }
+      },
+      "else": {
+        "required": [
+          "coverage",
+          "candidates",
+          "unadmitted",
+          "bound",
+          "retrieval_summary"
+        ]
+      }
+    }
+  ]
+}

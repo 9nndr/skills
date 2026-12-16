@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="F2AX turns Figma frames into editable Android XML and reuses components from your project. Bilingual guide and real Android render.">
+<title>F2AX · Figma to Android XML</title>
+<script>
+(function () {
+  const url = new URL(location.href);
+  const hint = (url.hash.match(/^#(en|zh)(?:-|$)/) || [])[1];
+  let saved;
+  try { saved = localStorage.getItem('f2ax.docs.lang'); } catch (_) {}
+  const lang = [url.searchParams.get('lang'), hint, saved, /^en\b/i.test(navigator.language) ? 'en' : 'zh']
+    .find(value => value === 'en' || value === 'zh');
+  document.documentElement.dataset.lang = lang;
+  document.documentElement.lang = lang === 'en' ? 'en' : 'zh-CN';
+})();
+</script>
+<style>
+:root{color-scheme:light dark;--page:#fbfbf7;--panel:#fff;--ink:#172d24;--text:#33453d;--muted:#52645a;--line:#d9e1d7;--soft:#eef2e9;--accent:#225b42;--cta:#234e3a;--cta-ink:#fff;--code:#192e27;--code-ink:#eff4e8;--dot:#c45629;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+@media(prefers-color-scheme:dark){:root{--page:#14221c;--panel:#1c2c24;--ink:#f1f4e9;--text:#d1ddd3;--muted:#a8b9ac;--line:#3c5042;--soft:#293d31;--accent:#a6d8b4;--cta:#b5ddbf;--cta-ink:#102b1c;--code:#0f1c16;--code-ink:#e7efe8;--dot:#ffa270}}
+*{box-sizing:border-box}
+body{margin:0;padding-top:63px;background:var(--page);color:var(--text);font-size:16px;line-height:1.72}
+[data-lang=zh] article[lang=en],[data-lang=en] article[lang=zh-CN],[hidden]{display:none!important}
+a{color:var(--accent);text-underline-offset:.2em;text-decoration-thickness:1px}
+a:hover{text-decoration-thickness:2px}
+:focus-visible{outline:3px solid var(--dot);outline-offset:4px}
+.shell{width:min(1160px,100%);margin-inline:auto;padding-inline:clamp(18px,4vw,48px)}
+.bar{position:fixed;inset:0 0 auto;z-index:2;background:var(--page);border-bottom:1px solid var(--line)}
+.bar .shell,.bar-links,.brand,.lang-switch{display:flex;align-items:center}
+.bar .shell{min-height:62px;justify-content:space-between;gap:12px}
+.brand{gap:8px;text-decoration:none;font-weight:760;letter-spacing:-.035em;color:var(--ink);font-size:18px}
+.brand svg{width:27px;height:27px}
+.bar-links{gap:clamp(12px,3vw,26px);font-size:14px}
+.bar-links>a{text-decoration:none;font-weight:600}
+.lang-switch{border:1px solid var(--line);padding:3px;border-radius:9px;background:var(--panel);gap:2px}
+.lang-switch a{padding:3px 11px;text-decoration:none;border-radius:6px;line-height:1.7;color:var(--muted);white-space:nowrap}
+.lang-switch a[aria-current=true]{background:var(--cta);color:var(--cta-ink);font-weight:650}
+.opening{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);align-items:center;gap:clamp(26px,5vw,65px);padding-block:clamp(26px,5vw,64px)}
+.intro h1{margin:0 0 17px;color:var(--ink);letter-spacing:-.055em;font-size:clamp(35px,4.4vw,64px);line-height:1.07;text-wrap:balance}
+.intro p{font-size:clamp(16px,1.4vw,19px);line-height:1.72;margin:0 0 16px}
+.intro .actions{display:flex;flex-wrap:wrap;gap:8px 13px;align-items:center;margin:22px 0 0}
+.actions a{font-size:14px;font-weight:600;line-height:1.35}
+.actions a:first-child{background:var(--cta);color:var(--cta-ink);border-radius:7px;text-decoration:none;padding:10px 15px}
+.comparison{margin:0;min-width:0}
+.comparison a{display:block;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#e8e9e1;cursor:zoom-in}
+.comparison img{display:block;width:100%;height:auto;aspect-ratio:1320/1137}
+.manual{border-top:1px solid var(--line);display:grid;grid-template-columns:minmax(135px,175px) minmax(0,1fr);gap:clamp(28px,6vw,86px);padding-block:32px 64px}
+.contents{position:sticky;align-self:start;top:80px;display:grid;gap:6px;font-size:14px;line-height:1.5}
+.contents b{color:var(--ink);font-size:13px;margin:1px 0 6px}
+.contents a{color:var(--muted);text-decoration:none;padding-block:3px}
+.contents a:hover{text-decoration:underline;color:var(--accent)}
+.chapter{min-width:0;padding:0 0 26px;margin:0 0 28px;border-bottom:1px solid var(--line)}
+.chapter:last-child{border:0;margin:0;padding:0}
+h2,h3{color:var(--ink);line-height:1.3;text-wrap:balance}
+h2{font-size:clamp(23px,2.6vw,32px);letter-spacing:-.035em;margin:0 0 14px}
+h3{font-size:20px;margin:22px 0 8px}
+h1,h2,h3,article{scroll-margin-top:82px}
+p{margin:0 0 12px}
+p:last-child{margin-bottom:0}
+strong{color:var(--ink)}
+pre,code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:.9em}
+code{border-radius:4px;padding:.09em .3em;background:var(--soft);color:var(--ink);overflow-wrap:anywhere}
+pre{max-width:100%;overflow:auto;background:var(--code);color:var(--code-ink);border-radius:9px;padding:16px 19px;margin:13px 0 16px}
+pre code{background:none;color:inherit;padding:0;white-space:pre;overflow-wrap:normal;font-size:14px}
+table{width:100%;border-collapse:collapse;margin:14px 0;font-size:14px;text-align:start}
+th,td{border-bottom:1px solid var(--line);padding:8px 10px;vertical-align:top}
+th{background:var(--soft);color:var(--ink);text-align:start}
+ul{padding-inline-start:1.4em;margin-block:10px}
+li{margin-block:5px}
+.chapter img{display:block;max-width:100%;height:auto;margin:16px auto;border:1px solid var(--line);border-radius:9px}
+.chapter a{overflow-wrap:anywhere}
+@media(max-width:760px){body{padding-top:56px}.opening{grid-template-columns:1fr;gap:20px}.intro h1{font-size:clamp(32px,7.5vw,46px)}.manual{grid-template-columns:minmax(0,1fr);padding-top:24px}.contents{display:none}.comparison{max-width:580px;width:100%;justify-self:center}.chapter{padding-bottom:21px;margin-bottom:22px}th,td{padding:6px 7px}.bar .shell{min-height:55px}}
+@media(max-width:360px){.bar .shell{padding-inline:12px}.lang-switch a{padding-inline:7px}}
+</style>
+</head>
+<body id="top">
+<header class="bar"><div class="shell">
+<a class="brand" href="#top" aria-label="F2AX"><svg viewBox="0 0 28 28" fill="none" aria-hidden="true"><rect x="2" y="2" width="24" height="24" rx="6" fill="var(--cta)"/><path d="M9 9h11M9 9v11m0-5h7" stroke="var(--cta-ink)" stroke-width="2.4" stroke-linecap="round"/><circle cx="20" cy="20" r="2" fill="var(--dot)"/></svg>F2AX</a>
+<div class="bar-links"><nav class="lang-switch" aria-label="语言 / Language"><a href="?lang=zh#zh" lang="zh-CN" hreflang="zh-CN" data-to="zh">中文</a><a href="?lang=en#en" lang="en" hreflang="en" data-to="en">English</a></nav><a href="https://github.com/liuhongran626/F2AX">GitHub ↗</a></div>
+</div></header>
+<main class="shell"><!-- ARTICLES --></main>
+<script>
+(() => {
+  const root = document.documentElement;
+  const links = [...document.querySelectorAll('[data-to]')];
+  let userScrolled = false;
+  for (const event of ['wheel','touchmove']) window.addEventListener(event, () => { userScrolled = true; },{passive:true});
+  window.addEventListener('keydown', e => {
+    if (['PageUp','PageDown','Home','End','ArrowUp','ArrowDown',' '].includes(e.key)) userScrolled = true;
+  });
+  const valid = value => value === 'en' || value === 'zh';
+  function show(lang) {
+    root.dataset.lang = lang;
+    root.lang = lang === 'en' ? 'en' : 'zh-CN';
+    for (const doc of document.querySelectorAll('main > article')) doc.hidden = doc.id !== lang;
+    for (const a of links) {
+      if (a.dataset.to === lang) a.setAttribute('aria-current','true');
+      else a.removeAttribute('aria-current');
+    }
+  }
+  function sectionInView() {
+    const doc = document.getElementById(root.dataset.lang);
+    const limit = document.querySelector('.bar').getBoundingClientRect().height + 30;
+    let section = 'top';
+    for (const heading of doc.querySelectorAll('[data-section]')) {
+      if (heading.getBoundingClientRect().top > limit) break;
+      section = heading.dataset.section;
+    }
+    return section;
+  }
+  function fromAddress() {
+    const match = location.hash.match(/^#(zh|en)(?:-|$)/);
+    const param = new URL(location.href).searchParams.get('lang');
+    const savedState = history.state && history.state.f2axLang;
+    const lang = match ? match[1] : (valid(param) ? param : (valid(savedState) ? savedState : root.dataset.lang));
+    show(lang);
+    userScrolled = false;
+    const anchor = document.getElementById(location.hash.slice(1));
+    if (anchor) anchor.scrollIntoView();
+    else window.scrollTo(0,0);
+  }
+  for (const a of links) a.addEventListener('click', event => {
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) return;
+    event.preventDefault();
+    const lang = a.dataset.to;
+    if (lang === root.dataset.lang) return;
+    const target = document.getElementById(location.hash.slice(1));
+    const named = target && target.closest('article') && target.closest('article').id === root.dataset.lang && target.dataset.section;
+    const section = (!userScrolled && named) || sectionInView();
+    const url = new URL(location.href);
+    url.searchParams.set('lang',lang);
+    url.hash = section === 'top' ? '' : lang + '-' + section;
+    try { history.pushState({f2axLang:lang},'',url); } catch (_) { location.href = url; return; }
+    try { localStorage.setItem('f2ax.docs.lang',lang); } catch (_) {}
+    show(lang);
+    userScrolled = false;
+    if (section === 'top') window.scrollTo(0,0);
+    else document.getElementById(lang+'-'+section).scrollIntoView();
+  });
+  try { history.replaceState({f2axLang:root.dataset.lang},''); } catch (_) {}
+  show(root.dataset.lang);
+  if (location.hash) fromAddress();
+  window.addEventListener('popstate',fromAddress);
+  window.addEventListener('hashchange',fromAddress);
+})();
+</script>
+</body>
+</html>

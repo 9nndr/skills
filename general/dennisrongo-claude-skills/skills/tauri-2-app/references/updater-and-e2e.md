@@ -1,0 +1,150 @@
+# Updater wiring and end-to-end verification
+
+Lessons from shipping `tauri-plugin-updater` and first-run setup in a real Tauri 2 app
+(Windows + macOS). Read this before wiring the updater or verifying UI in a running app.
+
+## Updater: keep release-only config out of `tauri.conf.json`
+
+- Track `plugins.updater = { pubkey: "<public key>", endpoints: [] }`. The **endpoint and
+  `bundle.createUpdaterArtifacts: true` are injected only by the release script**, through
+  `tauri build --config <file.json>` (the flag takes a JSON string or a file path; a file
+  avoids shell quoting on Windows). Result: dev and CI builds need no signing key and no
+  server; with `createUpdaterArtifacts` in the tracked config every build fails without
+  `TAURI_SIGNING_PRIVATE_KEY`.
+- The release script reads the key from `TAURI_SIGNING_PRIVATE_KEY` or a key file
+  (`~/.tauri/<app>-updater.key`), sets `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` (empty string
+  when the key has no password), and runs `node node_modules/@tauri-apps/cli/tauri.js build`
+  directly. That avoids `npx`/`.cmd` spawning, which Node refuses without a shell on Windows.
+- Resolve the endpoint at runtime in this order: saved setting, then an env override
+  (`<APP>_UPDATE_ENDPOINT`), then the built-in config value
+  (`app.config().plugins.0["updater"]["endpoints"]`). Build the updater with
+  `app.updater_builder().endpoints(vec![url])?.build()?`. An env kill switch
+  (`<APP>_NO_UPDATE_CHECK`) keeps CI and tests quiet.
+- `http://` endpoints only **warn** in debug builds and **fail** in release builds unless
+  `dangerousInsecureTransportProtocol` is set. Validate saved endpoints yourself: https, or
+  http for localhost only.
+- `Update::download` verifies the signature, so a "ready" stage means verified. Keep the bytes
+  and call `install(bytes)` only when the user presses Restart. On Windows `install` exits
+  the app to run NSIS; then `app.restart()`. No `tauri-plugin-process` is needed for that.
+- Map plugin errors to plain sentences (signature, no platform entry, unreachable server) and
+  redact URLs from what the UI shows.
+- Manifest: one `latest.json` per channel, with platform keys `darwin-aarch64`,
+  `darwin-x86_64`, `windows-x86_64`. Artifacts with `createUpdaterArtifacts: true` (v2):
+  `bundle/macos/<App>.app.tar.gz` and `bundle/nsis/<App>_<ver>_x64-setup.exe`, each with a
+  `.sig`. When two machines build, merge platforms into one manifest only when versions match;
+  unit-test that merge with `node --test`.
+- Tell the user to **back up the private key**. Losing it strands every installed copy.
+- **A website that sells or offers the app** needs its own manifest. `latest.json` lists updater
+  artifacts (`.app.tar.gz`), not installers. Have the same release step copy the installers
+  (`bundle/dmg/<App>_<ver>_<aarch64|x64>.dmg`, `bundle/nsis/<App>_<ver>_x64-setup.exe`) into
+  `release/<version>/` and write `downloads.json`:
+  `{ version, pub_date, notes, files: { "<platform>": { url: "<version>/<escaped name>", size } } }`.
+  Relative URLs let the site resolve them under one configured base and reject anything outside
+  it. Merge across machines with the same same-version rule, skip installers whose name lacks
+  `_<version>_` (stale builds sit in the bundle folder), and upload both manifests last.
+- Ignore the output folder as `/release/`, not `release/`: the unanchored pattern also hides
+  `scripts/release/`, and the release scripts never reach git (it happened; nothing warns).
+
+## Proving the updater works, locally, without installing
+
+1. Make a dummy artifact (random bytes) and sign it:
+   `node node_modules/@tauri-apps/cli/tauri.js signer sign -f <key> -p "" <file>`.
+2. Write `latest.json` with a higher version, pointing at `http://127.0.0.1:<port>/...`, and
+   serve the folder with `python -m http.server <port> --bind 127.0.0.1`.
+3. Run the dev app with `<APP>_UPDATE_ENDPOINT` pointing there. Check, then download, should
+   reach "ready". **Don't press Restart**: it would run the dummy installer.
+4. **Negative test:** flip one byte of the artifact, restart, and download again. It must end
+   in the signature error and never reach "ready".
+
+Windows gotcha: `WinError 10013` on bind means the port is in a Hyper-V reserved range. Check
+with `netsh int ipv4 show excludedportrange protocol=tcp` (8765 and 50000-50059 are common),
+or let the OS pick one with `bind(('127.0.0.1', 0))`.
+
+## Driving and screenshotting the webview (Windows)
+
+- Launch with `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=9333`. WebView2
+  then serves the Chrome DevTools Protocol on `[::1]` or on `127.0.0.1` (both have been seen;
+  try both): `http://[::1]:9333/json`. If `netstat` shows the port LISTENING under a PID that
+  no longer exists (a ghost socket from a killed run), use another port rather than fighting it.
+- Every window shows up as a `page` with the same title. Pick the window by evaluating
+  `window.__TAURI_INTERNALS__.metadata.currentWindow.label`.
+- `Runtime.evaluate` drives the UI: click buttons by their text, read `innerText`. Call
+  commands with `__TAURI_INTERNALS__.invoke(...)`, or emit events through
+  `plugin:event|emit` to simulate the tray.
+- With a modal open, search for controls inside the modal's root, not `document`. A dialog's "Picks 2" chip and
+  the toolbar's "Picks 2" filter chip behind it have the same text. `find` returns the first in DOM order, so the
+  click changed the grid's filter instead of the dialog. Give dialog regions a `data-testid` and query under them.
+- Read the result in a separate `evaluate` after the click, not in the same one. React re-renders after the
+  click handler returns, so reading in the same call returns the state from before the click.
+- `Page.captureScreenshot` (with `Emulation.setDeviceMetricsOverride` for a fixed size)
+  captures **only the webview**. That avoids full-desktop captures and other windows leaking
+  into the shot. Don't keep or share shots that show tokens: MCP or remote URLs with a bearer.
+- **Marketing screenshots** (for a landing page) come from the same CDP session:
+  - `Emulation.setDeviceMetricsOverride` with `deviceScaleFactor: 2` at 1280×800 gives crisp
+    2560×1600 shots. **Overrides last only for one CDP connection**, so set the metrics and
+    capture in the same script run.
+  - Changing the metrics resizes the page, which closes open menus. Open a context menu with a
+    trusted right-click (`Input.dispatchMouseEvent` pressed and released with `button: "right"`)
+    **after** the override, in the same session, then capture.
+  - For a transparent overlay window, `Emulation.setDefaultBackgroundColorOverride` with alpha 0
+    captures it with real transparency. Composite it onto a wallpaper (PIL) to show "it floats
+    over your screen" without capturing the real desktop.
+  - Seed demo content through `__TAURI_INTERNALS__.invoke` (create folders and documents) after
+    moving the user's real data file aside, and restore it afterwards (`cmp` against the backup).
+    Avoid screens that show tokens or paths with the user's name, and don't let the hero and a
+    gallery image show the same view; crop a panel instead.
+- **Global hotkeys and the clipboard** can be checked without touching the real keyboard:
+  `powershell -Command "Set-Clipboard 'before'; Add-Type -AssemblyName System.Windows.Forms; [System.Windows.Forms.SendKeys]::SendWait('^%c'); Start-Sleep -m 500; Get-Clipboard"`
+  sends Ctrl+Alt+C to whatever window is in front (not the app), so it proves the hotkey works
+  from another app. Seed the clipboard first so a stale value can't pass the check.
+- **Driving an MCP or HTTP API with a bearer token**: put the request in a small script that
+  reads the token from the app-data file itself, so the token never appears in a command line
+  or in output.
+- **Native dialogs** (folder and file pickers) are Win32 windows CDP can't reach. Start the command from CDP without awaiting it, then fill and click the dialog with user32 calls from PowerShell. See [`user-documents.md`](user-documents.md#driving-the-native-folder-dialog-in-an-e2e-run-windows).
+- Back up the app-data settings first and restore them afterwards. First-run flags set while
+  testing would otherwise hide onboarding from the user.
+
+## Driving the bundled app on macOS (over ssh)
+
+- `open path/to/App.app` from ssh starts the app in the logged-in GUI session. `screencapture` fails over ssh,
+  so read and drive the UI through accessibility instead (the ssh client, e.g. Terminal or sshd-keygen-wrapper, needs
+  the Accessibility permission once).
+- `entire contents of window 1` returns **0 elements** for a Tauri window: it doesn't descend into the WKWebView, and
+  setting `AXManualAccessibility` is refused (-10006). Walk `uiElements()` recursively from JXA instead
+  (`osascript -l JavaScript walker.js`). The web area sits at window → group → group → scroll area → `AXWebArea`.
+  Print role plus name, description, value and title for each element; press with
+  `element.actions.byName("AXPress").perform()`.
+- A `<select>` reads as `AXPopUpButton` whose value is the **displayed** option. If React's `value` isn't among
+  the options, WebKit shows the first one, so a value that disagrees with the app's saved setting exposes a
+  filtered-out option. That is how the GUI-PATH bug above showed up.
+- Seed state through the app-data folder (`~/Library/Application Support/<identifier>/settings.json`) before
+  launching, back up what was there, and remove it afterwards. Read the app's log from `~/Library/Logs/<identifier>/`.
+- Poll for completion by re-walking the tree (for example until a Stop button disappears) rather than sleeping a
+  fixed time. The walk takes about a second.
+
+## Microphone checks
+
+- A level meter alone can't tell a muted microphone from a quiet room. Muted or blocked
+  inputs on Windows deliver exact zeros (about -160 dBFS), while a real mic in a silent room
+  stays above -100 dBFS. Flag `rms < 1e-5` as "silent" and warn after about 2 s.
+- Reading macOS `AVCaptureDevice::authorizationStatusForMediaType` (and the Windows
+  `ConsentStore\microphone` registry values, including `NonPackaged`) never prompts, so a unit
+  test can call it. Opening the stream is what triggers the macOS prompt, so start the meter
+  from a user click. Needs `NSMicrophoneUsageDescription` and the `audio-input` entitlement.
+
+## Build stamps
+
+`build.rs` that emits `cargo:rerun-if-changed=../.git/HEAD` (and friends) must check that
+each path **exists** first. A missing path makes Cargo rerun the build script, and relink the
+crate, on every build. Projects without git yet are the common case.
+
+## Node test runner
+
+`node --test <dir>/` fails on Node 22 ("Cannot find module"). List the test files explicitly
+in the npm script.
+
+Pure frontend helpers (formatters, parsers) can be tested without adding Vitest: Node 22.18+
+strips TypeScript types, so a `*.test.mjs` next to the helper can
+`import { fn } from "./helper.ts"` and run under `node --test`. Use `.mjs`, not `.test.ts`, so
+`tsc` (whose `types` usually lack `node`) never type-checks it; this needs
+`allowImportingTsExtensions` only if a `.ts` file imports another with the extension.

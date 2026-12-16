@@ -1,0 +1,162 @@
+name: counts
+
+# These skills are what an agent reads *before* it calls anything, so a stale
+# number here is worse than a stale number in marketing copy: it shapes what
+# the agent believes is possible. `mapmap-mcp-setup` said eleven tools when
+# there were thirty-two, and `mapmap-map-design` said seventeen palette slots
+# when there were nineteen.
+#
+# This repo cannot see crates/sn-mcp/src/server.rs, so it asks the deployed
+# server the same way an agent would (initialize, then tools/list) and
+# compares that against the count written in the skill.
+#
+# A network failure is a skip, not a failure: this is a docs repo and a red
+# tick from someone else's outage teaches nobody anything. Only a genuine
+# disagreement between the skill and the server fails the job.
+
+on:
+  pull_request:
+  schedule:
+    - cron: "23 6 * * 1" # Mondays, after the week's changes have landed
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tool-count:
+    name: skills agree with the live server
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      MCP_URL: https://mcp.mapmap.ai/mcp
+    steps:
+      - uses: actions/checkout@v4
+      - name: Written count vs tools/list
+        run: |
+          set -uo pipefail
+          H='Content-Type: application/json'
+          A='Accept: application/json, text/event-stream'
+
+          INIT=$(curl -fsS -i --max-time 20 -X POST "$MCP_URL" -H "$H" -H "$A" \
+            -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-03-26","capabilities":{},"clientInfo":{"name":"skills-counts","version":"1"}}}') || {
+              echo "::notice::could not reach $MCP_URL, skipping (network, not drift)"; exit 0; }
+          SID=$(printf '%s' "$INIT" | tr -d '\r' | awk 'tolower($1)=="mcp-session-id:"{print $2}')
+          [ -n "$SID" ] || { echo "::notice::no session id, skipping"; exit 0; }
+          curl -fsS --max-time 20 -X POST "$MCP_URL" -H "$H" -H "$A" -H "Mcp-Session-Id: $SID" \
+            -d '{"jsonrpc":"2.0","method":"notifications/initialized"}' > /dev/null
+
+          LIVE=$(curl -fsS --max-time 20 -X POST "$MCP_URL" -H "$H" -H "$A" -H "Mcp-Session-Id: $SID" \
+            -d '{"jsonrpc":"2.0","id":2,"method":"tools/list"}' \
+            | grep '^data: {' | head -1 | grep -o '"name":"[a-z_]*"' | sort -u | wc -l)
+          LIVE=$((LIVE))
+          [ "$LIVE" -gt 0 ] || { echo "::notice::tools/list returned nothing, skipping"; exit 0; }
+
+          # The skill spells the number out ("fifty-five"). Turn any English
+          # number from one to ninety-nine back into digits rather than keeping
+          # a hand-written list of every value, which ran out at sixty.
+          WRITTEN=$(sed -n 's/.*exposes \([a-z-]*\) tools.*/\1/p' skills/mapmap-mcp-setup/SKILL.md | head -1)
+          # shellcheck disable=SC2016 # $1 and $2 are awk fields, not shell
+          N=$(printf '%s\n' "$WRITTEN" | awk -F- '
+            BEGIN {
+              n = split("one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen", o, " ")
+              for (i = 1; i <= n; i++) v[o[i]] = i
+              n = split("twenty thirty forty fifty sixty seventy eighty ninety", t, " ")
+              for (i = 1; i <= n; i++) v[t[i]] = (i + 1) * 10
+            }
+            NF == 1 && ($1 in v) { print v[$1]; exit }
+            NF == 2 && ($1 in v) && v[$1] >= 20 && v[$1] % 10 == 0 && ($2 in v) && v[$2] < 10 { print v[$1] + v[$2]; exit }')
+          if [ -z "$N" ]; then
+            echo "::error::could not read the tool count from skills/mapmap-mcp-setup/SKILL.md (found '$WRITTEN'); the opening line should say 'exposes <number in words> tools'"
+            exit 1
+          fi
+
+          echo "skill says $N ($WRITTEN); live server serves $LIVE"
+          if [ "$N" -ne "$LIVE" ]; then
+            echo "::error::mapmap-mcp-setup says $N tools, the live server serves $LIVE. Update the skill's opening line and its tool-reference table."
+            exit 1
+          fi
+
+          # The row COUNT was a floor, and a floor is not a check: the table
+          # sat at 15-plus rows for weeks with places_in_view and plan_errands
+          # missing from it, and the job went green every time. A count that
+          # agrees while the table omits two tools is the exact drift this
+          # workflow exists to catch, so compare the NAMES.
+          #
+          # A row may cover several tools by naming them all in its first
+          # cell ("`create_style` / `set_palette` / `set_layer_paint`", and
+          # the ten `geo_*` helpers on one row), so every backticked
+          # identifier in that cell counts as a documented tool.
+          grep '^| `' skills/mapmap-mcp-setup/SKILL.md \
+            | awk -F'|' '{print $2}' | grep -o '`[a-z0-9_]*`' | tr -d '`' \
+            | sort -u > /tmp/documented.txt
+          curl -fsS --max-time 20 -X POST "$MCP_URL" -H "$H" -H "$A" -H "Mcp-Session-Id: $SID" \
+            -d '{"jsonrpc":"2.0","id":3,"method":"tools/list"}' \
+            | grep '^data: {' | head -1 | grep -o '"name":"[a-z_]*"' \
+            | sed 's/.*:"//; s/"//' | sort -u > /tmp/live.txt
+
+          MISSING=$(comm -13 /tmp/documented.txt /tmp/live.txt | tr '\n' ' ')
+          AHEAD=$(comm -23 /tmp/documented.txt /tmp/live.txt | tr '\n' ' ')
+
+          # A row for a tool the server does not serve YET is the normal state
+          # of a docs repo that lands before a deploy, and the count check
+          # above already fails while that is true. A LIVE tool with no row is
+          # different and permanent: an agent reads this table and never tries
+          # the tool. That one fails.
+          [ -z "$AHEAD" ] || echo "::notice::documented but not live yet: $AHEAD"
+          if [ -n "$MISSING" ]; then
+            echo "::error::the live server serves tools the tool-reference table does not document: $MISSING"
+            exit 1
+          fi
+          echo "every live tool has a row in the tool-reference table"
+
+  hygiene:
+    # No network, so this one always runs and always counts. Two checks:
+    # no em dashes anywhere in the tree (the house rule for outward text:
+    # these descriptions show in every agent's skill list), and the three
+    # manifests agree on the plugin version (the root plugin.json sat at
+    # 0.1.1 while the other two said 0.1.3).
+    name: no em dashes, one plugin version
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - uses: actions/checkout@v4
+      - name: No em dashes
+        run: |
+          node -e '
+            const { execFileSync } = require("child_process");
+            const fs = require("fs");
+            // Spelled as a char code so this file does not trip its own gate.
+            const dash = String.fromCharCode(0x2014);
+            // The ADR "no restriction" tunnel code is written "(dash)" by the
+            // API itself, so that exact token is allowed.
+            const adr = "(" + dash + ")";
+            const files = execFileSync("git", ["ls-files", "-z"]).toString().split("\0").filter(Boolean);
+            let bad = 0;
+            for (const f of files) {
+              fs.readFileSync(f, "utf8").split("\n").forEach((line, i) => {
+                if (line.split(adr).join("").includes(dash)) {
+                  console.log(`::error file=${f},line=${i + 1}::em dash: use a comma, colon or full stop`);
+                  bad++;
+                }
+              });
+            }
+            if (bad) process.exit(1);
+            console.log(`no em dashes in ${files.length} files`);
+          '
+      - name: One plugin version
+        run: |
+          node -e '
+            const fs = require("fs");
+            const read = (f) => JSON.parse(fs.readFileSync(f, "utf8"));
+            const versions = {
+              "plugin.json": read("plugin.json").version,
+              ".claude-plugin/plugin.json": read(".claude-plugin/plugin.json").version,
+              ".claude-plugin/marketplace.json": read(".claude-plugin/marketplace.json").plugins.map((p) => p.version).join(","),
+            };
+            console.log(versions);
+            if (new Set(Object.values(versions)).size !== 1) {
+              console.log("::error::the plugin manifests disagree on the version; bump all three together");
+              process.exit(1);
+            }
+          '

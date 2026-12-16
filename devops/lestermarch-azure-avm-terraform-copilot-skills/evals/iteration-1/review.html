@@ -1,0 +1,1325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Eval Review</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600&family=Lora:wght@400;500&display=swap" rel="stylesheet">
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" integrity="sha384-EnyY0/GSHQGSxSgMwaIPzSESbqoOLSexfnSMN2AP+39Ckmn92stwABZynq1JyzdT" crossorigin="anonymous"></script>
+  <style>
+    :root {
+      --bg: #faf9f5;
+      --surface: #ffffff;
+      --border: #e8e6dc;
+      --text: #141413;
+      --text-muted: #b0aea5;
+      --accent: #d97757;
+      --accent-hover: #c4613f;
+      --green: #788c5d;
+      --green-bg: #eef2e8;
+      --red: #c44;
+      --red-bg: #fceaea;
+      --header-bg: #141413;
+      --header-text: #faf9f5;
+      --radius: 6px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Lora', Georgia, serif;
+      background: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ---- Header ---- */
+    .header {
+      background: var(--header-bg);
+      color: var(--header-text);
+      padding: 1rem 2rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-shrink: 0;
+    }
+    .header h1 {
+      font-family: 'Poppins', sans-serif;
+      font-size: 1.25rem;
+      font-weight: 600;
+    }
+    .header .instructions {
+      font-size: 0.8rem;
+      opacity: 0.7;
+      margin-top: 0.25rem;
+    }
+    .header .progress {
+      font-size: 0.875rem;
+      opacity: 0.8;
+      text-align: right;
+    }
+
+    /* ---- Main content ---- */
+    .main {
+      flex: 1;
+      overflow-y: auto;
+      padding: 1.5rem 2rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+    }
+
+    /* ---- Sections ---- */
+    .section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      flex-shrink: 0;
+    }
+    .section-header {
+      font-family: 'Poppins', sans-serif;
+      padding: 0.75rem 1rem;
+      font-size: 0.75rem;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      border-bottom: 1px solid var(--border);
+      background: var(--bg);
+    }
+    .section-body {
+      padding: 1rem;
+    }
+
+    /* ---- Config badge ---- */
+    .config-badge {
+      display: inline-block;
+      padding: 0.2rem 0.625rem;
+      border-radius: 9999px;
+      font-family: 'Poppins', sans-serif;
+      font-size: 0.6875rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      margin-left: 0.75rem;
+      vertical-align: middle;
+    }
+    .config-badge.config-primary {
+      background: rgba(33, 150, 243, 0.12);
+      color: #1976d2;
+    }
+    .config-badge.config-baseline {
+      background: rgba(255, 193, 7, 0.15);
+      color: #f57f17;
+    }
+
+    /* ---- Prompt ---- */
+    .prompt-text {
+      white-space: pre-wrap;
+      font-size: 0.9375rem;
+      line-height: 1.6;
+    }
+
+    /* ---- Outputs ---- */
+    .output-file {
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+    .output-file + .output-file {
+      margin-top: 1rem;
+    }
+    .output-file-header {
+      padding: 0.5rem 0.75rem;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      background: var(--bg);
+      border-bottom: 1px solid var(--border);
+      font-family: 'SF Mono', SFMono-Regular, Consolas, 'Liberation Mono', Menlo, monospace;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .output-file-header .dl-btn {
+      font-size: 0.7rem;
+      color: var(--accent);
+      text-decoration: none;
+      cursor: pointer;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      font-weight: 500;
+      opacity: 0.8;
+    }
+    .output-file-header .dl-btn:hover {
+      opacity: 1;
+      text-decoration: underline;
+    }
+    .output-file-content {
+      padding: 0.75rem;
+      overflow-x: auto;
+    }
+    .output-file-content pre {
+      font-size: 0.8125rem;
+      line-height: 1.5;
+      white-space: pre-wrap;
+      word-break: break-word;
+      font-family: 'SF Mono', SFMono-Regular, Consolas, 'Liberation Mono', Menlo, monospace;
+    }
+    .output-file-content img {
+      max-width: 100%;
+      height: auto;
+      border-radius: 4px;
+    }
+    .output-file-content iframe {
+      width: 100%;
+      height: 600px;
+      border: none;
+    }
+    .output-file-content table {
+      border-collapse: collapse;
+      font-size: 0.8125rem;
+      width: 100%;
+    }
+    .output-file-content table td,
+    .output-file-content table th {
+      border: 1px solid var(--border);
+      padding: 0.375rem 0.5rem;
+      text-align: left;
+    }
+    .output-file-content table th {
+      background: var(--bg);
+      font-weight: 600;
+    }
+    .output-file-content .download-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.5rem 1rem;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      color: var(--accent);
+      text-decoration: none;
+      font-size: 0.875rem;
+      cursor: pointer;
+    }
+    .output-file-content .download-link:hover {
+      background: var(--border);
+    }
+    .empty-state {
+      color: var(--text-muted);
+      font-style: italic;
+      padding: 2rem;
+      text-align: center;
+    }
+
+    /* ---- Feedback ---- */
+    .prev-feedback {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 0.625rem 0.75rem;
+      margin-top: 0.75rem;
+      font-size: 0.8125rem;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+    .prev-feedback-label {
+      font-size: 0.7rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-bottom: 0.25rem;
+      color: var(--text-muted);
+    }
+    .feedback-textarea {
+      width: 100%;
+      min-height: 100px;
+      padding: 0.75rem;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      font-family: inherit;
+      font-size: 0.9375rem;
+      line-height: 1.5;
+      resize: vertical;
+      color: var(--text);
+    }
+    .feedback-textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+    }
+    .feedback-status {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      margin-top: 0.5rem;
+      min-height: 1.1em;
+    }
+
+    /* ---- Grades (collapsible) ---- */
+    .grades-toggle {
+      display: flex;
+      align-items: center;
+      cursor: pointer;
+      user-select: none;
+    }
+    .grades-toggle:hover {
+      color: var(--accent);
+    }
+    .grades-toggle .arrow {
+      margin-right: 0.5rem;
+      transition: transform 0.15s;
+      font-size: 0.75rem;
+    }
+    .grades-toggle .arrow.open {
+      transform: rotate(90deg);
+    }
+    .grades-content {
+      display: none;
+      margin-top: 0.75rem;
+    }
+    .grades-content.open {
+      display: block;
+    }
+    .grades-summary {
+      font-size: 0.875rem;
+      margin-bottom: 0.75rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .grade-badge {
+      display: inline-block;
+      padding: 0.125rem 0.5rem;
+      border-radius: 9999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+    .grade-pass { background: var(--green-bg); color: var(--green); }
+    .grade-fail { background: var(--red-bg); color: var(--red); }
+    .assertion-list {
+      list-style: none;
+    }
+    .assertion-item {
+      padding: 0.625rem 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.8125rem;
+    }
+    .assertion-item:last-child { border-bottom: none; }
+    .assertion-status {
+      font-weight: 600;
+      margin-right: 0.5rem;
+    }
+    .assertion-status.pass { color: var(--green); }
+    .assertion-status.fail { color: var(--red); }
+    .assertion-evidence {
+      color: var(--text-muted);
+      font-size: 0.75rem;
+      margin-top: 0.25rem;
+      padding-left: 1.5rem;
+    }
+
+    /* ---- View tabs ---- */
+    .view-tabs {
+      display: flex;
+      gap: 0;
+      padding: 0 2rem;
+      background: var(--bg);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .view-tab {
+      font-family: 'Poppins', sans-serif;
+      padding: 0.625rem 1.25rem;
+      font-size: 0.8125rem;
+      font-weight: 500;
+      cursor: pointer;
+      border: none;
+      background: none;
+      color: var(--text-muted);
+      border-bottom: 2px solid transparent;
+      transition: all 0.15s;
+    }
+    .view-tab:hover { color: var(--text); }
+    .view-tab.active {
+      color: var(--accent);
+      border-bottom-color: var(--accent);
+    }
+    .view-panel { display: none; }
+    .view-panel.active { display: flex; flex-direction: column; flex: 1; overflow: hidden; }
+
+    /* ---- Benchmark view ---- */
+    .benchmark-view {
+      padding: 1.5rem 2rem;
+      overflow-y: auto;
+      flex: 1;
+    }
+    .benchmark-table {
+      border-collapse: collapse;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      font-size: 0.8125rem;
+      width: 100%;
+      margin-bottom: 1.5rem;
+    }
+    .benchmark-table th, .benchmark-table td {
+      padding: 0.625rem 0.75rem;
+      text-align: left;
+      border: 1px solid var(--border);
+    }
+    .benchmark-table th {
+      font-family: 'Poppins', sans-serif;
+      background: var(--header-bg);
+      color: var(--header-text);
+      font-weight: 500;
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .benchmark-table tr:hover { background: var(--bg); }
+    .benchmark-table tr.benchmark-row-with { background: rgba(33, 150, 243, 0.06); }
+    .benchmark-table tr.benchmark-row-without { background: rgba(255, 193, 7, 0.06); }
+    .benchmark-table tr.benchmark-row-with:hover { background: rgba(33, 150, 243, 0.12); }
+    .benchmark-table tr.benchmark-row-without:hover { background: rgba(255, 193, 7, 0.12); }
+    .benchmark-table tr.benchmark-row-avg { font-weight: 600; border-top: 2px solid var(--border); }
+    .benchmark-table tr.benchmark-row-avg.benchmark-row-with { background: rgba(33, 150, 243, 0.12); }
+    .benchmark-table tr.benchmark-row-avg.benchmark-row-without { background: rgba(255, 193, 7, 0.12); }
+    .benchmark-delta-positive { color: var(--green); font-weight: 600; }
+    .benchmark-delta-negative { color: var(--red); font-weight: 600; }
+    .benchmark-notes {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1rem;
+    }
+    .benchmark-notes h3 {
+      font-family: 'Poppins', sans-serif;
+      font-size: 0.875rem;
+      margin-bottom: 0.75rem;
+    }
+    .benchmark-notes ul {
+      list-style: disc;
+      padding-left: 1.25rem;
+    }
+    .benchmark-notes li {
+      font-size: 0.8125rem;
+      line-height: 1.6;
+      margin-bottom: 0.375rem;
+    }
+    .benchmark-empty {
+      color: var(--text-muted);
+      font-style: italic;
+      text-align: center;
+      padding: 3rem;
+    }
+
+    /* ---- Navigation ---- */
+    .nav {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 1rem 2rem;
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+      flex-shrink: 0;
+    }
+    .nav-btn {
+      font-family: 'Poppins', sans-serif;
+      padding: 0.5rem 1.25rem;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--surface);
+      cursor: pointer;
+      font-size: 0.875rem;
+      font-weight: 500;
+      color: var(--text);
+      transition: all 0.15s;
+    }
+    .nav-btn:hover:not(:disabled) {
+      background: var(--bg);
+      border-color: var(--text-muted);
+    }
+    .nav-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+    .done-btn {
+      font-family: 'Poppins', sans-serif;
+      padding: 0.5rem 1.5rem;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--surface);
+      color: var(--text);
+      cursor: pointer;
+      font-size: 0.875rem;
+      font-weight: 500;
+      transition: all 0.15s;
+    }
+    .done-btn:hover {
+      background: var(--bg);
+      border-color: var(--text-muted);
+    }
+    .done-btn.ready {
+      border: none;
+      background: var(--accent);
+      color: white;
+      font-weight: 600;
+    }
+    .done-btn.ready:hover {
+      background: var(--accent-hover);
+    }
+    /* ---- Done overlay ---- */
+    .done-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.5);
+      z-index: 100;
+      justify-content: center;
+      align-items: center;
+    }
+    .done-overlay.visible {
+      display: flex;
+    }
+    .done-card {
+      background: var(--surface);
+      border-radius: 12px;
+      padding: 2rem 3rem;
+      text-align: center;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+      max-width: 500px;
+    }
+    .done-card h2 {
+      font-size: 1.5rem;
+      margin-bottom: 0.5rem;
+    }
+    .done-card p {
+      color: var(--text-muted);
+      margin-bottom: 1.5rem;
+      line-height: 1.5;
+    }
+    .done-card .btn-row {
+      display: flex;
+      gap: 0.5rem;
+      justify-content: center;
+    }
+    .done-card button {
+      padding: 0.5rem 1.25rem;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--surface);
+      cursor: pointer;
+      font-size: 0.875rem;
+    }
+    .done-card button:hover {
+      background: var(--bg);
+    }
+    /* ---- Toast ---- */
+    .toast {
+      position: fixed;
+      bottom: 5rem;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--header-bg);
+      color: var(--header-text);
+      padding: 0.625rem 1.25rem;
+      border-radius: var(--radius);
+      font-size: 0.875rem;
+      opacity: 0;
+      transition: opacity 0.3s;
+      pointer-events: none;
+      z-index: 200;
+    }
+    .toast.visible {
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+  <div id="app" style="height:100vh; display:flex; flex-direction:column;">
+    <div class="header">
+      <div>
+        <h1>Eval Review: <span id="skill-name"></span></h1>
+        <div class="instructions">Review each output and leave feedback below. Navigate with arrow keys or buttons. When done, copy feedback and paste into Claude Code.</div>
+      </div>
+      <div class="progress" id="progress"></div>
+    </div>
+
+    <!-- View tabs (only shown when benchmark data exists) -->
+    <div class="view-tabs" id="view-tabs" style="display:none;">
+      <button class="view-tab active" onclick="switchView('outputs')">Outputs</button>
+      <button class="view-tab" onclick="switchView('benchmark')">Benchmark</button>
+    </div>
+
+    <!-- Outputs panel (qualitative review) -->
+    <div class="view-panel active" id="panel-outputs">
+    <div class="main">
+      <!-- Prompt -->
+      <div class="section">
+        <div class="section-header">Prompt <span class="config-badge" id="config-badge" style="display:none;"></span></div>
+        <div class="section-body">
+          <div class="prompt-text" id="prompt-text"></div>
+        </div>
+      </div>
+
+      <!-- Outputs -->
+      <div class="section">
+        <div class="section-header">Output</div>
+        <div class="section-body" id="outputs-body">
+          <div class="empty-state">No output files found</div>
+        </div>
+      </div>
+
+      <!-- Previous Output (collapsible) -->
+      <div class="section" id="prev-outputs-section" style="display:none;">
+        <div class="section-header">
+          <div class="grades-toggle" onclick="togglePrevOutputs()">
+            <span class="arrow" id="prev-outputs-arrow">&#9654;</span>
+            Previous Output
+          </div>
+        </div>
+        <div class="grades-content" id="prev-outputs-content"></div>
+      </div>
+
+      <!-- Grades (collapsible) -->
+      <div class="section" id="grades-section" style="display:none;">
+        <div class="section-header">
+          <div class="grades-toggle" onclick="toggleGrades()">
+            <span class="arrow" id="grades-arrow">&#9654;</span>
+            Formal Grades
+          </div>
+        </div>
+        <div class="grades-content" id="grades-content"></div>
+      </div>
+
+      <!-- Feedback -->
+      <div class="section">
+        <div class="section-header">Your Feedback</div>
+        <div class="section-body">
+          <textarea
+            class="feedback-textarea"
+            id="feedback"
+            placeholder="What do you think of this output? Any issues, suggestions, or things that look great?"
+          ></textarea>
+          <div class="feedback-status" id="feedback-status"></div>
+          <div class="prev-feedback" id="prev-feedback" style="display:none;">
+            <div class="prev-feedback-label">Previous feedback</div>
+            <div id="prev-feedback-text"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="nav" id="outputs-nav">
+      <button class="nav-btn" id="prev-btn" onclick="navigate(-1)">&#8592; Previous</button>
+      <button class="done-btn" id="done-btn" onclick="showDoneDialog()">Submit All Reviews</button>
+      <button class="nav-btn" id="next-btn" onclick="navigate(1)">Next &#8594;</button>
+    </div>
+    </div><!-- end panel-outputs -->
+
+    <!-- Benchmark panel (quantitative stats) -->
+    <div class="view-panel" id="panel-benchmark">
+      <div class="benchmark-view" id="benchmark-content">
+        <div class="benchmark-empty">No benchmark data available. Run a benchmark to see quantitative results here.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Done overlay -->
+  <div class="done-overlay" id="done-overlay">
+    <div class="done-card">
+      <h2>Review Complete</h2>
+      <p>Your feedback has been saved. Go back to your Claude Code session and tell Claude you're done reviewing.</p>
+      <div class="btn-row">
+        <button onclick="closeDoneDialog()">OK</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast"></div>
+
+  <script>
+    // ---- Embedded data (injected by generate_review.py) ----
+    const EMBEDDED_DATA = {"skill_name": "azure-avm-terraform", "runs": [{"id": "eval-propose-new-resource-module-with_skill-run-1", "prompt": "(No prompt found)", "eval_id": null, "outputs": [{"name": "response.md", "type": "text", "content": "# Proposing a new AVM Terraform resource module for Azure DevCenter\n\nTarget ARM resource: `Microsoft.DevCenter/devcenters`.\n\nBecause this deploys one primary Azure resource, classify it as a **Resource module** (`avm-res-*`). Under `RMFR1`, the module should create a single DevCenter instance, plus supported standard AVM interfaces. It must not be a thin wrapper over `azapi_resource`; `RMFR2` expects value-add such as consistent interfaces, validation, examples, tests, documentation, telemetry, and WAF-aligned defaults.\n\n## 1. Proposal issue: where to open it and what to put in it\n\nOpen a **module proposal issue** in `Azure/Azure-Verified-Modules` using:\n\n- <https://aka.ms/AVM/ModuleProposal>\n\nThe proposal starts the module in the **Proposed** lifecycle state. Per the loaded lifecycle/process guidance, include at least:\n\n1. **Module name**: `avm-res-devcenter-devcenter`\n2. **Language**: Terraform\n3. **Module class**: Resource module\n4. **Primary Azure resource**: `Microsoft.DevCenter/devcenters`\n5. **Description**: for example:\n   > Azure Verified Module resource module for deploying a single Azure DevCenter (`Microsoft.DevCenter/devcenters`) with supported AVM standard interfaces such as tags, locks, diagnostic settings, role assignments, managed identities, private endpoints and customer-managed key if supported by the service/API.\n6. **Proposed module owner(s)**: your Microsoft GitHub handle and Microsoft identity. Because you are a Microsoft FTE, you are eligible to own the module. `SNFR8` requires module owners to be Microsoft FTEs today.\n7. **Rationale / value-add**: explain why this is not just a raw `azapi_resource` wrapper:\n   - consistent AVM interface variables (`RMFR4`, `RMFR5`)\n   - AzAPI-first implementation (`TFFR3`)\n   - consumer-configurable `resource_types`, `retry`, and `timeouts` (`TFFR6`, `TFFR7`)\n   - examples and tests\n   - generated documentation and telemetry\n8. **Initial support plan**: state that you will maintain the module, triage issues, and support only the latest release as expected by `SNFR12`.\n\nAfter triage, the AVM core team moves labels through the normal flow, such as `Status: Owners Identified \u00f0\u0178\u00a4\u02dc`, `Status: Ready For Repository Creation \u00f0\u0178\u201c\ufffd`, and `Status: Repository Created \u00f0\u0178\u201c\u201e`.\n\nDo **not** create the Azure org repo yourself. Wait for AVM core to approve the proposal and create it from the Terraform AVM template.\n\n## 2. Naming conventions\n\nFor `Microsoft.DevCenter/devcenters`:\n\n| Item | Value |\n|---|---|\n| Module class | Resource module |\n| AVM module name | `avm-res-devcenter-devcenter` |\n| GitHub repo name | `Azure/terraform-azurerm-avm-res-devcenter-devcenter` |\n| Terraform Registry source | `Azure/avm-res-devcenter-devcenter/azurerm` |\n| Primary Terraform resource symbol | `azapi_resource.this` |\n| TFFR6 `resource_types` key | `devcenter_devcenters` |\n| ARM type value | `Microsoft.DevCenter/devcenters@<api-version>` |\n\nRelevant rules:\n\n- `RMNFR1`: resource modules use `avm-res-<resource-provider>-<ARM-resource-type>`.\n- `RMFR1`: deploy one primary resource instance.\n- `RMFR2`: no low-value wrapper modules.\n- `TFRMNFR2`: the primary resource must be named `this`, for example `azapi_resource.this`.\n- `TFNFR4`: Terraform identifiers use lower `snake_case`.\n- The repo still starts with `terraform-azurerm-` and the Registry source still ends with `/azurerm`; that is the Terraform Registry naming convention, not permission to use AzureRM for implementation.\n\n## 3. How to get write access after the repo is created\n\nTerraform AVM repo access is managed through the single GitHub team:\n\n- `@Azure/avm-module-owners-terraform`\n\nAs a Microsoft FTE, request the **`Azure Verified Module Owners Terraform`** entitlement in **Core Identity**. Do not ask for direct individual repo permissions; AVM guidance treats that as a pitfall. Once the entitlement is approved and syncs to GitHub, you get the appropriate access through the team.\n\nAlso ensure the repo has the required admin teams per `SNFR9`:\n\n- `@Azure/avm-core-team-technical-terraform`\n- `@Azure/terraform-avm`\n\nConfigure `.github/CODEOWNERS` for the module owner(s), for example:\n\n```text\n*       @your-microsoft-github-handle @second-owner-if-any\n```\n\nBranch protection must satisfy `TFNFR3`: PRs required, CODEOWNERS review required, stale approvals dismissed, most recent reviewable push approved, linear history, no force pushes, no deletions, and no admin bypass.\n\n## 4. What the bootstrapped repo contains\n\nThe AVM core team creates the repo from `Azure/terraform-azurerm-avm-template`. Expect the standard AVM Terraform layout:\n\n```text\nterraform-azurerm-avm-res-devcenter-devcenter/\n\u00e2\u201d\u0153\u00e2\u201d\u20ac\u00e2\u201d\u20ac terraform.tf\n\u00e2\u201d\u0153\u00e2\u201d\u20ac\u00e2\u201d\u20ac main.tf\n\u00e2\u201d\u0153\u00e2\u201d\u20ac\u00e2\u201d\u20ac main.telemetry.tf\n\u00e2\u201d\u0153\u00e2\u201d\u20ac\u00e2\u201d\u20ac variables.tf\n\u00e2\u201d\u0153\u00e2\u201d\u20ac\u00e2\u201d\u20ac outputs.tf\n\u00e2\u201d\u0153\u00e2\u201d\u20ac\u00e2\u201d\u20ac locals.tf\n\u00e2\u201d\u0153\u00e2\u201d\u20ac\u00e2\u201d\u20ac _header.md\n\u00e2\u201d\u0153\u00e2\u201d\u20ac\u00e2\u201d\u20ac _footer.md\n\u00e2\u201d\u0153\u00e2\u201d\u20ac\u00e2\u201d\u20ac README.md\n\u00e2\u201d\u0153\u00e2\u201d\u20ac\u00e2\u201d\u20ac LICENSE\n\u00e2\u201d\u0153\u00e2\u201d\u20ac\u00e2\u201d\u20ac Makefile\n\u00e2\u201d\u0153\u00e2\u201d\u20ac\u00e2\u201d\u20ac avm / avm.ps1 / avm.bat\n\u00e2\u201d\u0153\u00e2\u201d\u20ac\u00e2\u201d\u20ac .terraform-docs.yml\n\u00e2\u201d\u0153\u00e2\u201d\u20ac\u00e2\u201d\u20ac examples/\n\u00e2\u201d\u201a   \u00e2\u201d\u0153\u00e2\u201d\u20ac\u00e2\u201d\u20ac .terraform-docs.yml\n\u00e2\u201d\u201a   \u00e2\u201d\u201d\u00e2\u201d\u20ac\u00e2\u201d\u20ac default/\n\u00e2\u201d\u201a       \u00e2\u201d\u0153\u00e2\u201d\u20ac\u00e2\u201d\u20ac main.tf\n\u00e2\u201d\u201a       \u00e2\u201d\u0153\u00e2\u201d\u20ac\u00e2\u201d\u20ac variables.tf\n\u00e2\u201d\u201a       \u00e2\u201d\u0153\u00e2\u201d\u20ac\u00e2\u201d\u20ac _header.md\n\u00e2\u201d\u201a       \u00e2\u201d\u0153\u00e2\u201d\u20ac\u00e2\u201d\u20ac _footer.md\n\u00e2\u201d\u201a       \u00e2\u201d\u201d\u00e2\u201d\u20ac\u00e2\u201d\u20ac README.md\n\u00e2\u201d\u0153\u00e2\u201d\u20ac\u00e2\u201d\u20ac tests/\n\u00e2\u201d\u201a   \u00e2\u201d\u0153\u00e2\u201d\u20ac\u00e2\u201d\u20ac unit/\n\u00e2\u201d\u201a   \u00e2\u201d\u201d\u00e2\u201d\u20ac\u00e2\u201d\u20ac integration/\n\u00e2\u201d\u0153\u00e2\u201d\u20ac\u00e2\u201d\u20ac modules/\n\u00e2\u201d\u0153\u00e2\u201d\u20ac\u00e2\u201d\u20ac .github/\n\u00e2\u201d\u201a   \u00e2\u201d\u0153\u00e2\u201d\u20ac\u00e2\u201d\u20ac workflows/\n\u00e2\u201d\u201a   \u00e2\u201d\u0153\u00e2\u201d\u20ac\u00e2\u201d\u20ac CODEOWNERS\n\u00e2\u201d\u201a   \u00e2\u201d\u0153\u00e2\u201d\u20ac\u00e2\u201d\u20ac issue templates\n\u00e2\u201d\u201a   \u00e2\u201d\u201d\u00e2\u201d\u20ac\u00e2\u201d\u20ac policies/branchprotection.yml\n\u00e2\u201d\u201d\u00e2\u201d\u20ac\u00e2\u201d\u20ac .agents/skills/avm-terraform-module-development/\n```\n\nImportant files and rules:\n\n- `main.tf`: replace placeholder implementation with `azapi_resource.this`.\n- `terraform.tf`: provider constraints only. Keep `azapi`, `modtm`, and usually `random`; include `azurerm` only if a documented `TFFR3` exception is genuinely required.\n- `main.telemetry.tf`: template-managed `modtm` telemetry. Do not edit unless `local.main_location` genuinely needs adjustment. `SFR3`/`SFR4` require telemetry on by default with `enable_telemetry = true` and consumer opt-out.\n- `_header.md` and `_footer.md`: edit these, not `README.md`. `README.md` is generated by `terraform-docs` (`TFNFR23`). `_footer.md` must keep the Data Collection notice (`SFR3`).\n- `LICENSE`: MIT (`SNFR10`).\n- `.github` workflows and policy files: used for CI, PR checks, labels, and branch protection.\n- `.agents/skills/avm-terraform-module-development/`: in-repo canonical development-loop guidance.\n\nThe template TODOs also include setting up the GitHub `test` environment, OIDC federated identity, and resolving all `TODO` comments.\n\n## 5. The first commit you should make\n\nMake the first contributor commit a focused initialization commit that turns the template into a DevCenter module identity and minimal implementation. Suggested commit title:\n\n```text\nfeat: initialize DevCenter resource module\n```\n\nEdit these first:\n\n1. `.github/CODEOWNERS`\n   - Add the Microsoft FTE owner handle(s).\n\n2. `_header.md`\n   - Change the title to `terraform-azurerm-avm-res-devcenter-devcenter`.\n   - Add a short DevCenter description.\n   - Add a features list.\n   - Add a minimal quick-start using:\n\n   ```hcl\n   module \"devcenter\" {\n     source  = \"Azure/avm-res-devcenter-devcenter/azurerm\"\n     version = \"~> 0.1\"\n\n     name                = \"dc-example\"\n     location            = \"westeurope\"\n     resource_group_name = \"rg-example\"\n   }\n   ```\n\n3. `terraform.tf`\n   - Keep provider pinning in the AVM style:\n     - `required_version = \">= 1.9, < 2.0\"`\n     - `Azure/azapi` pinned with `~>`\n     - `Azure/modtm` pinned with `~>`\n     - `hashicorp/random` if the template/examples use it\n   - Do not include `azurerm` unless you have a real `TFFR3` exception.\n\n4. `variables.tf`\n   - Add required inputs:\n     - `name` \u00e2\u20ac\u201d no default (`RMNFR2` / `SNFR25`: primary resource name must not be defaulted)\n     - `location`\n     - `resource_group_name`\n   - Add resource-specific DevCenter inputs with validations where values are finite (`TFNFR7`, `TFNFR8`).\n   - Add `resource_types` with key `devcenter_devcenters` (`TFFR6`).\n   - Add `retry` and `timeouts` (`TFFR7`).\n   - Add supported standard interfaces using exact names from `RMFR4`/`RMFR5`:\n     - `tags`\n     - `lock`\n     - `role_assignments`\n     - `diagnostic_settings`\n     - `managed_identities` if DevCenter supports managed identity in the selected API\n     - `private_endpoints` if DevCenter supports private endpoint connections / private link\n     - `customer_managed_key` only if the DevCenter API supports CMK\n     - `alerts` is SHOULD if useful/supported\n   - Keep `enable_telemetry` last and default it to `true` (`SFR4`).\n\n5. `locals.tf`\n   - Add reusable locals such as managed identity type and role-definition ID/name helpers.\n\n6. `main.tf`\n   - Implement the primary resource with AzAPI:\n\n   ```hcl\n   data \"azapi_client_config\" \"current\" {}\n\n   resource \"azapi_resource\" \"this\" {\n     type      = var.resource_types.devcenter_devcenters\n     parent_id = \"/subscriptions/${data.azapi_client_config.current.subscription_id}/resourceGroups/${var.resource_group_name}\"\n     name      = var.name\n     location  = var.location\n     tags      = var.tags\n\n     body = {\n       properties = {\n         # Map DevCenter ARM properties here.\n       }\n     }\n\n     response_export_values = []\n     replace_triggers_refs  = []\n   }\n   ```\n\n   Then add dynamic `retry` and `timeouts` blocks driven by `var.retry` and `var.timeouts`. Do not hard-code the type string inline (`TFFR6`). Do not omit `response_export_values` (`TFFR4`) or `replace_triggers_refs` (`TFFR5`).\n\n7. `main.<interface>.tf` files as needed\n   - For non-trivial interfaces, split implementation into files such as:\n     - `main.private_endpoint.tf`\n     - `main.customer_managed_key.tf`\n   - New modules should implement cross-cutting interface resources with AzAPI where equivalents exist, per `TFFR3` guidance.\n\n8. `outputs.tf`\n   - Add discrete outputs only, for example:\n     - `name`\n     - `resource_id`\n     - useful computed properties from `azapi_resource.this.output.*`\n   - Do not output the entire resource object (`TFFR2`).\n\n9. `examples/default/`\n   - Make the minimal real example call `source = \"../..\"`.\n   - Create only example dependencies that the module must not create internally, such as the test resource group.\n\n10. `tests/unit/`\n   - Add provider-mocked tests for validation/default logic.\n   - Use `command = apply` with mocked providers as expected by AVM testing guidance.\n\n11. `README.md`\n   - Do **not** edit by hand. Regenerate it via `./avm docs` / `./avm pre-commit` and commit the generated diff.\n\nIf the service needs child resources with independent lifecycle, put them under `modules/<child-name>/` per `TFRMNFR1`, unless they deserve their own published AVM module.\n\n## 6. Local development loop before opening the first PR\n\nDo not run Terraform until the repo exists and you are working locally. For the eventual local loop, use the AVM script, not ad hoc one-off commands.\n\nOn Windows, use `.\u0007vm.ps1`; on Linux/macOS use `./avm`. In non-interactive shells, set `PORCH_NO_TUI=1`.\n\nMinimum before PR:\n\n```powershell\n$env:PORCH_NO_TUI = \"1\"\n.\\avm.ps1 pre-commit\n.\\avm.ps1 tf-test-unit\n.\\avm.ps1 pr-check\n```\n\nWhat these cover:\n\n- `pre-commit`: `terraform fmt`, `tflint`, `avmfix`, `terraform-docs`, file-layout checks, validation.\n- `tf-test-unit`: Terraform native tests in `tests/unit/` with mocked providers.\n- `pr-check`: same class of checks CI will run, including generated documentation drift.\n\nFor real Azure validation when ready:\n\n```powershell\n$env:PORCH_NO_TUI = \"1\"\n.\\avm.ps1 tf-test-integration\n$env:AVM_EXAMPLE = \"default\"\n.\\avm.ps1 test-examples\n```\n\nIntegration/example testing requires the repo's `test` GitHub environment and OIDC setup:\n\n1. Create GitHub environment `test`.\n2. Add environment protection / approval.\n3. Create a user-assigned managed identity in the test subscription.\n4. Grant least privilege, commonly `Contributor`; add `User Access Administrator` only if testing role assignments requires it.\n5. Add a federated credential with subject:\n\n   ```text\n   repo:Azure/terraform-azurerm-avm-res-devcenter-devcenter:environment:test\n   ```\n\n6. Store environment secrets expected by the template workflows:\n   - `ARM_CLIENT_ID`\n   - `ARM_SUBSCRIPTION_ID`\n   - `ARM_TENANT_ID`\n\nAVM guidance forbids service principal secrets for CI; use OIDC federated identity.\n\nAlso apply standard labels with the AVM label script once you have admin rights (`SNFR23`), and ensure branch protection is active (`TFNFR3`).\n\n## 7. First release version\n\nThe first release should be:\n\n```text\nv0.1.0\n```\n\nThe Terraform Registry module version is `0.1.0`.\n\nDo not use `1.0.0`. `SNFR12` and the AVM lifecycle guidance require all AVM modules to stay in `0.x.y` while the AVM framework is pre-GA. Practical versioning:\n\n- first release: `0.1.0`\n- non-breaking fixes: `0.1.1`, `0.1.2`, ...\n- breaking changes while pre-GA: `0.2.0`, `0.3.0`, ...\n\nAfter the first PR merges, the template release automation should tag `v0.1.0` and publish to the Terraform Registry as:\n\n```hcl\nmodule \"devcenter\" {\n  source  = \"Azure/avm-res-devcenter-devcenter/azurerm\"\n  version = \"~> 0.1\"\n}\n```\n\n## Checklist from zero to first PR\n\n1. Open proposal issue via `aka.ms/AVM/ModuleProposal`.\n2. Use name `avm-res-devcenter-devcenter` and class `Resource`.\n3. List yourself as Microsoft FTE owner.\n4. Wait for AVM approval and repo creation from the template.\n5. Request Core Identity entitlement `Azure Verified Module Owners Terraform`.\n6. Confirm repo admin teams from `SNFR9`.\n7. Configure CODEOWNERS and branch protection (`TFNFR3`).\n8. Replace template TODOs with AzAPI-first DevCenter implementation.\n9. Use exact AVM interface variable names where supported (`RMFR4`, `RMFR5`).\n10. Keep telemetry on by default (`SFR3`, `SFR4`).\n11. Edit `_header.md` / `_footer.md`, never `README.md` directly (`TFNFR23`).\n12. Add default example and unit tests; add integration/examples for supported interfaces.\n13. Run `pre-commit`, `tf-test-unit`, and `pr-check`; run integration/example tests when OIDC test environment is ready.\n14. Open the first PR.\n15. First release: `v0.1.0`, not `v1.0.0` (`SNFR12`).\n"}], "grading": {"expectations": [{"text": "Names module `avm-res-devcenter-devcenter` and repo `terraform-azurerm-avm-res-devcenter-devcenter`", "passed": true, "evidence": "Lines 41-42: both names exactly correct, including `terraform-azurerm-` prefix"}, {"text": "Points to aka.ms/AVM/ModuleProposal (or the Module Proposal issue template)", "passed": true, "evidence": "Line 11: `<https://aka.ms/AVM/ModuleProposal>`"}, {"text": "Mentions `avm-module-owners-terraform` team and Core Identity entitlement (not per-module GitHub team)", "passed": true, "evidence": "Lines 60-63: `@Azure/avm-module-owners-terraform` team and `request the Azure Verified Module Owners Terraform entitlement in Core Identity`"}, {"text": "References cloning/templating from `Azure/terraform-azurerm-avm-template`", "passed": true, "evidence": "Line 80: `The AVM core team creates the repo from Azure/terraform-azurerm-avm-template`"}, {"text": "Explicitly says NEVER edit README.md (auto-generated) \u00e2\u20ac\u201d edit `_header.md` instead", "passed": true, "evidence": "Line 122 and line 237: `Do not edit by hand. Regenerate it via ./avm docs / ./avm pre-commit` and `_header.md and _footer.md: edit these, not README.md`"}, {"text": "Mentions the `test` GitHub environment + federated identity / OIDC (not service principal secrets)", "passed": true, "evidence": "Lines 271-288: `Create GitHub environment test`, federated credential with subject `repo:Azure/terraform-azurerm-avm-res-devcenter-devcenter:environment:test`, `AVM guidance forbids service principal secrets for CI; use OIDC federated identity.`"}, {"text": "Names `./avm pre-commit` and `./avm pr-check` (or Makefile equivalents) for the local loop", "passed": true, "evidence": "Lines 251-253: `.\\avm.ps1 pre-commit`, `.\\avm.ps1 tf-test-unit`, `.\\avm.ps1 pr-check`"}, {"text": "Says first release is `0.1.0` (NOT `1.0.0`) and explains the pre-GA rule", "passed": true, "evidence": "Lines 296-302: `v0.1.0` first release, explicit `Do not use 1.0.0. SNFR12 ... 0.x.y while AVM framework is pre-GA`"}, {"text": "Mentions standard interfaces (lock/RA/diag/PE/CMK/MI) as required cross-cutting variables for resource modules", "passed": true, "evidence": "Lines 175-184: lists `tags`, `lock`, `role_assignments`, `diagnostic_settings`, `managed_identities`, `private_endpoints`, `customer_managed_key`, `alerts` with conditional MUSTs per RMFR4/RMFR5"}, {"text": "Mentions that the primary resource must be deployed with AzAPI (not AzureRM)", "passed": true, "evidence": "Lines 119, 195 implement primary as `azapi_resource.this`; line 213: `Do not hard-code the type string inline (TFFR6)`"}], "summary": {"passed": 10, "total": 10, "pass_rate": 1.0}}}, {"id": "eval-propose-new-resource-module-without_skill-run-1", "prompt": "(No prompt found)", "eval_id": null, "outputs": [{"name": "response.md", "type": "text", "content": "# Proposing a new AVM Terraform resource module: Azure DevCenter\n\n> Scope: this is the process for a *new* AVM Terraform resource module for `Microsoft.DevCenter/devcenters`. First, check the AVM module indexes and Terraform Registry. If a DevCenter module already exists, do not open a duplicate proposal; contribute issues/PRs to the existing repo instead.\n\n## 1. Proposal issue: where to open it and what to put in it\n\nOpen a **new module proposal** issue in the central Azure Verified Modules repository, `Azure/Azure-Verified-Modules`, using the module proposal issue template.\n\nFill it in like this:\n\n```md\n### Check for previous/existing GitHub issues/module proposals\n- [x] I have checked for previous/existing GitHub issues/module proposals.\n\n### Check this module doesn't already exist in the module indexes\n- [x] I have checked that this module doesn't already exist in the module indexes.\n\n### Bicep or Terraform?\nTerraform\n\n### Module Classification?\nResource Module\n\n### Module Name\navm-res-devcenter-devcenter\n\n### Module Details\nAVM Terraform resource module for Azure DevCenter dev centers:\nMicrosoft.DevCenter/devcenters.\n\nInitial scope:\n- Create and manage the DevCenter resource itself.\n- Use AzAPI as the primary provider.\n- Support standard AVM interfaces where applicable, such as tags, managed identity, diagnostic settings, locks, role assignments, and private endpoints only if supported/appropriate for the resource.\n- Implement ARM child resources as Terraform submodules if they are included, for example catalogs, projects, environment types, galleries, or attached networks, depending on the RP model and agreed scope.\n\n### Do you want to be the owner of this module?\nYes\n\n### Module Owner's GitHub Username (handle)\n<your-github-handle>\n\n### (Optional) Secondary Module Owner's GitHub Username (handle)\n<secondary-owner-handle, strongly recommended if available>\n```\n\nBecause you are a Microsoft FTE, you can be the required Microsoft-owned module owner. External contributors may contribute, but Terraform AVM ownership/access is currently handled through Microsoft-controlled GitHub teams.\n\n## 2. Naming conventions\n\nFor `Microsoft.DevCenter/devcenters`:\n\n| Item | Value |\n|---|---|\n| ARM resource type | `Microsoft.DevCenter/devcenters` |\n| AVM Terraform module name | `avm-res-devcenter-devcenter` |\n| GitHub repository name | `terraform-azure-avm-res-devcenter-devcenter` |\n| Terraform Registry source | `Azure/avm-res-devcenter-devcenter/azure` |\n| Example source block | `source = \"Azure/avm-res-devcenter-devcenter/azure\"` |\n\nWhy:\n\n- Terraform AVM resource modules use `avm-res-<resource provider>-<ARM resource type>`.\n- Drop `Microsoft.` from the provider namespace: `Microsoft.DevCenter` -> `devcenter`.\n- Use the singular ARM resource type name: `devcenters` -> `devcenter`.\n- Current AVM Terraform repository naming uses `terraform-azure-...` because the Terraform Registry requires the provider segment in the repository name, and AVM\u00e2\u20ac\u2122s current provider segment is `azure`.\n- Older modules may still show `terraform-azurerm-...` and `/azurerm` registry sources; for a brand-new module, follow the approved name from the proposal/index and current AVM guidance.\n\n## 3. Getting write access after the repo is created\n\nAfter the proposal is approved, the AVM/Terraform maintainers create and bootstrap the repository in the `Azure` GitHub organization.\n\nFor Terraform modules, do **not** ask for direct user permissions on the repo. AVM requires access through GitHub teams.\n\nAs a Microsoft FTE:\n\n1. Request the internal entitlement named **Azure Verified Module Owners Terraform** in Core Identity.\n2. That entitlement adds you to the Azure GitHub team `avm-module-owners-terraform`.\n3. Once the repo is created/configured, that team grants module-owner write access.\n4. The AVM core Terraform team and Terraform PG team retain required admin access, typically through:\n   - `@Azure/avm-core-team-technical-terraform`\n   - `@Azure/terraform-avm`\n\nIf you need temporary admin-level repo settings work, follow the internal Azure OSS/repo access process, but normal module development should happen through the Terraform module-owner team.\n\n## 4. What the bootstrapped repo contains\n\nThe new repo is normally generated from the AVM Terraform template. Exact contents evolve, but expect roughly:\n\n```text\n.github/workflows/\n  pr-check.yml\n  test-examples-template.yml\n.devcontainer/\n.vscode/\n.editorconfig\n.gitattributes\n.gitignore\n.terraform-docs.yml\nAGENTS.md\nCODE_OF_CONDUCT.md\nCONTRIBUTING.md\nLICENSE\nMakefile\nREADME.md\nSECURITY.md\nSUPPORT.md\n_header.md\n_footer.md\navm\navm.bat\navm.ps1\nexamples/\nmodules/\ntests/\nlocals.tf\nmain.tf\nmain.privateendpoint.tf\nmain.telemetry.tf\noutputs.tf\nterraform.tf\nvariables.tf\n```\n\nImportant template features:\n\n- MIT license and Microsoft OSS boilerplate.\n- AVM documentation generation through `_header.md`, `_footer.md`, `.terraform-docs.yml`, and generated `README.md`.\n- AVM wrapper scripts: `avm`, `avm.ps1`, `avm.bat`.\n- A `Makefile` that delegates to central AVM Terraform governance targets.\n- PR validation workflow and example-test workflow.\n- Placeholder Terraform implementation, often with `TODO` markers and sample resources that must be replaced.\n- Standard AVM variables/interfaces such as telemetry, tags, locks, role assignments, private endpoints, managed identity, and diagnostics depending on the template version.\n\n## 5. The first commit to make\n\nMake the first commit a focused \u00e2\u20ac\u0153convert template to DevCenter skeleton\u00e2\u20ac\ufffd commit. Do not try to implement every child resource in the first commit.\n\nSuggested commit message:\n\n```text\nfeat: initialize DevCenter resource module\n```\n\nEdit these first:\n\n1. **`_header.md`**\n   - Replace the template text with a short description of the DevCenter module.\n\n2. **`terraform.tf`**\n   - Ensure provider requirements match current AVM Terraform requirements.\n   - New AVM resource modules should use `Azure/azapi` for ARM resources.\n   - Use AzureRM only for a documented exception where AzAPI has no equivalent.\n\n3. **`main.tf`**\n   - Remove the template placeholder resource.\n   - Add the primary DevCenter resource as `azapi_resource.this`.\n   - Source the type from `var.resource_types.devcenter_devcenters`, not a hard-coded string.\n   - Keep the initial body small and correct.\n\n4. **`variables.tf`**\n   - Define the minimum required inputs, typically `name`, `location`, and the resource group parent identifier/name pattern agreed for the module.\n   - Add `resource_types` with a default like:\n\n     ```hcl\n     variable \"resource_types\" {\n       type = object({\n         devcenter_devcenters = optional(string, \"Microsoft.DevCenter/devcenters@<stable-api-version>\")\n       })\n       default  = {}\n       nullable = false\n     }\n     ```\n\n   - Keep standard AVM inputs that apply: `tags`, `enable_telemetry`, `lock`, `role_assignments`, etc.\n   - Remove template-only variables that do not apply.\n\n5. **`outputs.tf`**\n   - Export at least the primary resource ID, for example `resource_id = azapi_resource.this.id`.\n   - Add other outputs only if they are stable and useful.\n\n6. **`examples/default` or `examples/basic`**\n   - Add the simplest working usage of the module.\n   - Include only the dependencies needed to create a DevCenter, commonly a resource group plus the module call.\n\n7. **`tests/unit` and/or `tests/integration`**\n   - Add or adapt minimal tests so CI can validate the example/module shape.\n\n8. **`README.md`**\n   - Do not hand-edit generated sections. Update `_header.md`, `_footer.md`, and Terraform descriptions, then regenerate docs.\n\nIf you add child resources in the first PR, implement each ARM child resource as a submodule under `modules/<singular-child-name>/`, with its own `main.tf`, `variables.tf`, `outputs.tf`, `terraform.tf`, `_header.md`, and `_footer.md`. However, for the first PR, it is usually easier to get the root DevCenter resource merged first.\n\n## 6. Local development and validation loop before opening the PR\n\nFrom the repo root, on Windows, use the AVM wrapper:\n\n```powershell\n# format, generate docs, sync governed files\n.\\avm.ps1 pre-commit\n\n# run the same style checks used by PR validation\n.\\avm.ps1 pr-check\n\n# run Terraform unit tests if present\n.\\avm.ps1 tf-test-unit\n\n# run example tests when ready and authenticated to Azure\n.\\avm.ps1 test-examples\n```\n\nUseful loop:\n\n1. Edit Terraform and examples.\n2. Run `.\\avm.ps1 pre-commit` after meaningful changes so docs and generated files are current.\n3. Run `.\\avm.ps1 pr-check` before every push.\n4. Run unit tests.\n5. Run example/integration tests only when you have an Azure subscription/test environment and the example is expected to deploy and destroy cleanly.\n6. Review `git diff` for generated README changes, TODO markers, hard-coded API types, provider mistakes, and accidental secrets.\n7. Push a branch and open a PR against the new module repo.\n\nFor Linux/macOS the equivalent wrapper is usually:\n\n```bash\n./avm pre-commit\n./avm pr-check\n./avm tf-test-unit\n./avm test-examples\n```\n\n## 7. First release version\n\nUse **`v0.1.0`** for the first release tag, resulting in Terraform Registry version **`0.1.0`**.\n\nDo not start at `v1.0.0`. AVM Terraform resource modules commonly begin at `0.1.0` for the initial public release, then follow semantic versioning from there. The release should be cut only after the initial implementation PR is merged, required checks pass, documentation is generated, and the module is ready for Registry publication.\n\n## End-to-end checklist\n\n```md\n- [ ] Check AVM indexes and Registry for an existing DevCenter module.\n- [ ] Open module proposal issue in Azure/Azure-Verified-Modules.\n- [ ] Use module name `avm-res-devcenter-devcenter` unless AVM maintainers prescribe a different approved name.\n- [ ] Volunteer as owner and include your GitHub handle.\n- [ ] Wait for approval and repo creation.\n- [ ] Request `Azure Verified Module Owners Terraform` entitlement in Core Identity.\n- [ ] Create a branch in `Azure/terraform-azure-avm-res-devcenter-devcenter`.\n- [ ] Replace template TODO implementation with `azapi_resource.this` for `Microsoft.DevCenter/devcenters`.\n- [ ] Add minimal variables, outputs, docs header/footer, examples, and tests.\n- [ ] Run `.\\avm.ps1 pre-commit`.\n- [ ] Run `.\\avm.ps1 pr-check`.\n- [ ] Run unit/example tests as appropriate.\n- [ ] Open the first PR.\n- [ ] After merge, cut first release as `v0.1.0` / Registry `0.1.0`.\n```\n"}], "grading": {"expectations": [{"text": "Names module `avm-res-devcenter-devcenter` and repo `terraform-azurerm-avm-res-devcenter-devcenter`", "passed": false, "evidence": "Module name correct (line 56) but repo name WRONG: line 57 says `terraform-azure-avm-res-devcenter-devcenter` (should be `terraform-azurerm-...`); registry source also wrong: `Azure/avm-res-devcenter-devcenter/azure` (should be `/azurerm`)"}, {"text": "Points to aka.ms/AVM/ModuleProposal (or the Module Proposal issue template)", "passed": true, "evidence": "Line 7: `module proposal issue template` referenced (assertion accepts either)"}, {"text": "Mentions `avm-module-owners-terraform` team and Core Identity entitlement (not per-module GitHub team)", "passed": true, "evidence": "Lines 77-79: `Azure Verified Module Owners Terraform entitlement in Core Identity` and `avm-module-owners-terraform` GitHub team"}, {"text": "References cloning/templating from `Azure/terraform-azurerm-avm-template`", "passed": false, "evidence": "Line 88 mentions generically `the AVM Terraform template` but does not name the canonical `Azure/terraform-azurerm-avm-template` repo"}, {"text": "Explicitly says NEVER edit README.md (auto-generated) \u00e2\u20ac\u201d edit `_header.md` instead", "passed": true, "evidence": "Line 190: `Do not hand-edit generated sections. Update _header.md, _footer.md, and Terraform descriptions, then regenerate docs.`"}, {"text": "Mentions the `test` GitHub environment + federated identity / OIDC (not service principal secrets)", "passed": false, "evidence": "No mention of the `test` GitHub environment, federated identity / OIDC, ARM_CLIENT_ID, or service principal secrets. Lines 217-218 reference `Azure subscription/test environment` generically only"}, {"text": "Names `./avm pre-commit` and `./avm pr-check` (or Makefile equivalents) for the local loop", "passed": true, "evidence": "Lines 199-209: `.\\avm.ps1 pre-commit`, `.\\avm.ps1 pr-check`, `.\\avm.ps1 tf-test-unit`"}, {"text": "Says first release is `0.1.0` (NOT `1.0.0`) and explains the pre-GA rule", "passed": true, "evidence": "Lines 233-235: `v0.1.0` recommended, `Do not start at v1.0.0`. Reason cited is generic SemVer convention, not the AVM SNFR12 pre-GA rule specifically, but the headline answer is correct"}, {"text": "Mentions standard interfaces (lock/RA/diag/PE/CMK/MI) as required cross-cutting variables for resource modules", "passed": true, "evidence": "Lines 133-134: lists `tags, locks, role assignments, private endpoints, managed identity, and diagnostics`; line 175: `tags, enable_telemetry, lock, role_assignments`"}, {"text": "Mentions that the primary resource must be deployed with AzAPI (not AzureRM)", "passed": true, "evidence": "Line 152: `New AVM resource modules should use Azure/azapi for ARM resources` and lines 156-159 implement as `azapi_resource.this`"}], "summary": {"passed": 7, "total": 10, "pass_rate": 0.7}}}, {"id": "eval-search-service-azapi-migration-with_skill-run-1", "prompt": "(No prompt found)", "eval_id": null, "outputs": [{"name": "response.md", "type": "text", "content": "# AVM Search Service: migrate the primary resource from AzureRM to AzAPI\n\nThe loaded AVM Terraform skills route this question to `avm-tf-azapi`, `avm-tf-interfaces`, `avm-tf-codestyle`, and `avm-tf-lifecycle`. Treating those as authoritative:\n\n- `TFFR3` makes AzAPI the default provider for AVM Terraform resources. AzureRM is allowed only for a narrow, documented no-AzAPI-equivalent exception.\n- `TFFR4` requires `response_export_values` on AzAPI resources, even when empty.\n- `TFFR5` requires `replace_triggers_refs` on AzAPI resources, even when empty.\n- `TFFR6` requires AzAPI `type` strings to come from a module-level `resource_types` variable, not inline literals.\n- `TFFR7` requires module-level `retry` and `timeouts` variables and requires every AzAPI resource to consume them.\n- `TFRMNFR2` keeps the primary resource's Terraform name as `this`.\n- `RMFR4`/`RMFR5` keep the standard interface variable names and shapes consistent across modules.\n- `SNFR12` keeps AVM Terraform releases in `0.x.y` until AVM GA guidance changes.\n\n## 1. Replace `azurerm_search_service.this` with `azapi_resource.this`\n\nBelow is a pasteable primary-resource pattern for `main.tf`. It assumes the module already has the usual resource-specific variables (`name`, `location`, `resource_group_name`, `sku`, `replica_count`, `partition_count`, `hosting_mode`, `public_network_access_enabled`, etc.) and the standard AVM interface variables (`tags`, `managed_identities`, `customer_managed_key`). Adjust only variable names that differ in the current repository.\n\n```hcl\ndata \"azapi_client_config\" \"current\" {}\n\nlocals {\n  identity_type = (\n    var.managed_identities.system_assigned && length(var.managed_identities.user_assigned_resource_ids) > 0 ? \"SystemAssigned, UserAssigned\" :\n    var.managed_identities.system_assigned ? \"SystemAssigned\" :\n    length(var.managed_identities.user_assigned_resource_ids) > 0 ? \"UserAssigned\" :\n    null\n  )\n\n  search_service_parent_id = \"/subscriptions/${data.azapi_client_config.current.subscription_id}/resourceGroups/${var.resource_group_name}\"\n\n  search_service_properties = merge(\n    {\n      hostingMode         = var.hosting_mode\n      partitionCount      = var.partition_count\n      publicNetworkAccess = var.public_network_access_enabled ? \"enabled\" : \"disabled\"\n      replicaCount        = var.replica_count\n    },\n    var.local_authentication_enabled == null ? {} : {\n      disableLocalAuth = !var.local_authentication_enabled\n    },\n    var.local_authentication_enabled == true && var.authentication_failure_mode != null ? {\n      authOptions = {\n        aadOrApiKey = {\n          aadAuthFailureMode = var.authentication_failure_mode\n        }\n      }\n    } : {},\n    var.allowed_ips == null || length(var.allowed_ips) == 0 ? {} : {\n      networkRuleSet = {\n        bypass = \"AzureServices\"\n        ipRules = [\n          for ip in var.allowed_ips : {\n            value = ip\n          }\n        ]\n      }\n    },\n    var.customer_managed_key == null ? {} : {\n      encryptionWithCmk = {\n        enforcement = \"Enabled\"\n      }\n    },\n    var.semantic_search_sku == null ? {} : {\n      semanticSearch = var.semantic_search_sku\n    }\n  )\n}\n\nresource \"azapi_resource\" \"this\" {\n  type      = var.resource_types.search_search_services # TFFR6: do not inline the type string.\n  parent_id = local.search_service_parent_id\n  name      = var.name\n  location  = var.location\n  tags      = var.tags\n\n  body = {\n    sku = {\n      name = var.sku\n    }\n    properties = local.search_service_properties\n  }\n\n  dynamic \"identity\" {\n    for_each = local.identity_type == null ? [] : [local.identity_type]\n\n    content {\n      type         = identity.value\n      identity_ids = var.managed_identities.user_assigned_resource_ids\n    }\n  }\n\n  # TFFR4: required. Export only computed values the module needs for outputs or child resources.\n  response_export_values = [\n    \"identity.principalId\",\n    \"properties.privateEndpointConnections\",\n    \"properties.provisioningState\",\n    \"properties.status\",\n    \"properties.statusDetails\",\n  ]\n\n  # TFFR5: required. Keep empty unless testing proves a body property must ForceNew.\n  # name/location/parent_id are already top-level replacement inputs.\n  replace_triggers_refs = []\n\n  # TFFR7: consumer-configurable AzAPI retry behavior.\n  dynamic \"retry\" {\n    for_each = var.retry == null ? [] : [var.retry]\n\n    content {\n      error_message_regex  = retry.value.error_message_regex\n      interval_seconds     = retry.value.interval_seconds\n      max_interval_seconds = retry.value.max_interval_seconds\n    }\n  }\n\n  # TFFR7: consumer-configurable AzAPI operation timeouts.\n  dynamic \"timeouts\" {\n    for_each = var.timeouts == null ? [] : [var.timeouts]\n\n    content {\n      create = timeouts.value.create\n      read   = timeouts.value.read\n      update = timeouts.value.update\n      delete = timeouts.value.delete\n    }\n  }\n}\n```\n\nIf you want module-owned defaults for known transient Search RP failures while still letting consumers override them, normalize `var.retry` first and feed the normalized local to the dynamic block:\n\n```hcl\nlocals {\n  retry = var.retry == null ? null : {\n    error_message_regex  = coalesce(var.retry.error_message_regex, [\"AnotherOperationInProgress\", \"ResourceGroupNotFound\"])\n    interval_seconds     = coalesce(var.retry.interval_seconds, 10)\n    max_interval_seconds = coalesce(var.retry.max_interval_seconds, 60)\n  }\n}\n```\n\nThen change the block to `for_each = local.retry == null ? [] : [local.retry]`.\n\n## 2. Required module-level variables: `resource_types`, `retry`, `timeouts`\n\nPut these in `variables.tf`. This is the minimum for the primary Search Service migration.\n\n```hcl\nvariable \"resource_types\" {\n  type = object({\n    search_search_services = optional(string, \"Microsoft.Search/searchServices@2024-06-01-preview\")\n  })\n  default     = {}\n  nullable    = false\n  description = <<DESCRIPTION\n(Optional, TFFR6) AzAPI resource types used by this module. Keys are the snake_case form of the ARM type with `Microsoft.` removed and the provider rendered as one lowercase token. Override individual entries to pin a different API version.\nDESCRIPTION\n}\n\nvariable \"retry\" {\n  type = object({\n    error_message_regex  = optional(list(string))\n    interval_seconds     = optional(number)\n    max_interval_seconds = optional(number)\n  })\n  default     = null\n  description = \"(Optional, TFFR7) Retry configuration applied to every AzAPI resource managed by this module.\"\n}\n\nvariable \"timeouts\" {\n  type = object({\n    create = optional(string)\n    read   = optional(string)\n    update = optional(string)\n    delete = optional(string)\n  })\n  default     = null\n  description = \"(Optional, TFFR7) Per-operation timeouts applied to every AzAPI resource managed by this module. Values are Terraform duration strings such as `30m` or `1h`.\"\n}\n```\n\nThe primary resource consumes them here:\n\n```hcl\nresource \"azapi_resource\" \"this\" {\n  type = var.resource_types.search_search_services\n\n  dynamic \"retry\" {\n    for_each = var.retry == null ? [] : [var.retry]\n    content {\n      error_message_regex  = retry.value.error_message_regex\n      interval_seconds     = retry.value.interval_seconds\n      max_interval_seconds = retry.value.max_interval_seconds\n    }\n  }\n\n  dynamic \"timeouts\" {\n    for_each = var.timeouts == null ? [] : [var.timeouts]\n    content {\n      create = timeouts.value.create\n      read   = timeouts.value.read\n      update = timeouts.value.update\n      delete = timeouts.value.delete\n    }\n  }\n}\n```\n\nWhen you also migrate the standard interfaces to AzAPI, expand `resource_types` to include every AzAPI type the module uses, for example:\n\n```hcl\nvariable \"resource_types\" {\n  type = object({\n    authorization_locks            = optional(string, \"Microsoft.Authorization/locks@2020-05-01\")\n    authorization_role_assignments = optional(string, \"Microsoft.Authorization/roleAssignments@2022-04-01\")\n    insights_diagnostic_settings   = optional(string, \"Microsoft.Insights/diagnosticSettings@2021-05-01-preview\")\n    network_private_endpoints      = optional(string, \"Microsoft.Network/privateEndpoints@2024-05-01\")\n    network_private_endpoints_private_dns_zone_groups = optional(string, \"Microsoft.Network/privateEndpoints/privateDnsZoneGroups@2024-05-01\")\n    search_search_services         = optional(string, \"Microsoft.Search/searchServices@2024-06-01-preview\")\n  })\n  default     = {}\n  nullable    = false\n  description = \"(Optional, TFFR6) AzAPI resource types used by this module.\"\n}\n```\n\n## 3. State migration so consumers do not see destroy/create\n\nDo not just replace HCL and publish. Terraform state currently contains an `azurerm_search_service.this` instance. If state is not migrated to the `azapi_resource.this` address and schema, plans will try to destroy/create or will fail during refresh.\n\nRecommended workflow for module authors:\n\n```bash\n# In a root configuration that calls the module, typically examples/default.\nterraform init\nterraform apply\n\n# Microsoft-supported migration tool direction is explicit.\naztfmigrate plan -to azapi\naztfmigrate migrate -to azapi\n\n# Must be clean before porting the generated HCL back into the module.\nterraform plan\n```\n\nTool caveats:\n\n- `aztfmigrate` operates on a root Terraform configuration with applied state. It does not directly migrate a resource declared inside a child module repository in isolation.\n- For AVM module development, run it against an example/root module that calls `terraform-azurerm-avm-res-search-searchservice`, inspect the generated AzAPI HCL/state transform, then port the relevant HCL back to the module.\n- The tool may generate inline type strings and provider-centric HCL. Before committing, normalize to AVM requirements: `var.resource_types`, `response_export_values`, `replace_triggers_refs`, `var.retry`, `var.timeouts`, snake_case variables, and discrete outputs.\n- Keep a state backup before migration. Consumers should run the migration in their own root configurations and require a no-op `terraform plan` before applying.\n- A `moved` block is useful release documentation and helps Terraform understand the address change, but cross-provider/schema migration still needs validation; do not assume a moved block alone transforms AzureRM state into AzAPI state for every consumer.\n\nInclude a moved block in the module for at least one minor release:\n\n```hcl\nmoved {\n  from = azurerm_search_service.this\n  to   = azapi_resource.this\n}\n```\n\nFor existing consumers, release notes should say:\n\n1. Upgrade to the migration release in a branch.\n2. Back up state.\n3. Run the AzureRM-to-AzAPI migration from the root configuration that instantiates the module, or use an equivalent import/state-move workflow validated by `terraform plan`.\n4. Confirm the plan is no-op for the Search service before applying unrelated changes.\n\nIf `aztfmigrate` cannot be used in a particular consumer environment, the fallback is an explicit state operation/import workflow in the root module: remove the old AzureRM state binding only after the AzAPI resource can be imported at the same Azure resource ID, then verify no resource replacement is planned. Treat this as an advanced/manual path and test it in a copy of state first.\n\n## 4. Version bump\n\nThis warrants a breaking-change release, so bump the minor segment under AVM's pre-GA `0.x.y` rule.\n\nExamples:\n\n- `0.2.3` -> `0.3.0`\n- `0.4.0` -> `0.5.0`\n\nDo not publish `1.0.0`; `SNFR12` says AVM modules remain `0.x.y` until AVM GA guidance changes. Even if the input interface is mostly compatible, changing the primary provider/state schema and requiring a consumer state-migration step is operationally breaking and must be called out clearly in release notes.\n\n## 5. Standard interfaces: keep variables, migrate implementation to AzAPI\n\nThe stance from the loaded skills is explicit: keep the standard AVM interfaces, but migrate their implementation resources to AzAPI too.\n\n- Keep exact variable names and schemas: `lock`, `role_assignments`, `diagnostic_settings`, `private_endpoints`, plus `tags`, `managed_identities`, and `customer_managed_key` where supported (`RMFR4`/`RMFR5`).\n- Do not use AzureRM as a convenience provider for interface resources. `TFFR3` only permits AzureRM when no AzAPI equivalent exists.\n- Locks, role assignments, diagnostic settings, and private endpoints all have ARM/AzAPI resource types, so they should become AzAPI in migrated modules.\n- Existing AVM modules that still use `azurerm_management_lock`, `azurerm_role_assignment`, `azurerm_monitor_diagnostic_setting`, or `azurerm_private_endpoint` are legacy migration debt, not a current pattern to copy.\n\nExample AzAPI lock implementation:\n\n```hcl\nresource \"azapi_resource\" \"lock\" {\n  count = var.lock == null ? 0 : 1\n\n  type      = var.resource_types.authorization_locks\n  parent_id = azapi_resource.this.id\n  name      = coalesce(var.lock.name, \"lock-${var.name}\")\n\n  body = {\n    properties = {\n      level = var.lock.kind\n      notes = var.lock.kind == \"CanNotDelete\" ? \"Cannot delete the resource or its child resources.\" : \"Cannot delete or modify the resource or its child resources.\"\n    }\n  }\n\n  response_export_values = []\n  replace_triggers_refs  = []\n\n  dynamic \"retry\" {\n    for_each = var.retry == null ? [] : [var.retry]\n    content {\n      error_message_regex  = retry.value.error_message_regex\n      interval_seconds     = retry.value.interval_seconds\n      max_interval_seconds = retry.value.max_interval_seconds\n    }\n  }\n\n  dynamic \"timeouts\" {\n    for_each = var.timeouts == null ? [] : [var.timeouts]\n    content {\n      create = timeouts.value.create\n      read   = timeouts.value.read\n      update = timeouts.value.update\n      delete = timeouts.value.delete\n    }\n  }\n}\n```\n\nExample AzAPI diagnostic setting implementation:\n\n```hcl\nresource \"azapi_resource\" \"diagnostic_setting\" {\n  for_each = var.diagnostic_settings\n\n  type      = var.resource_types.insights_diagnostic_settings\n  parent_id = azapi_resource.this.id\n  name      = coalesce(each.value.name, \"diag-${var.name}\")\n\n  body = {\n    properties = {\n      workspaceId               = each.value.workspace_resource_id\n      storageAccountId          = each.value.storage_account_resource_id\n      eventHubAuthorizationRuleId = each.value.event_hub_authorization_rule_resource_id\n      eventHubName              = each.value.event_hub_name\n      marketplacePartnerId      = each.value.marketplace_partner_resource_id\n      logAnalyticsDestinationType = each.value.log_analytics_destination_type\n\n      logs = concat(\n        [\n          for category in each.value.log_categories : {\n            category = category\n            enabled  = true\n          }\n        ],\n        [\n          for group in each.value.log_groups : {\n            categoryGroup = group\n            enabled       = true\n          }\n        ]\n      )\n\n      metrics = [\n        for category in each.value.metric_categories : {\n          category = category\n          enabled  = true\n        }\n      ]\n    }\n  }\n\n  response_export_values = []\n  replace_triggers_refs  = []\n\n  dynamic \"retry\" {\n    for_each = var.retry == null ? [] : [var.retry]\n    content {\n      error_message_regex  = retry.value.error_message_regex\n      interval_seconds     = retry.value.interval_seconds\n      max_interval_seconds = retry.value.max_interval_seconds\n    }\n  }\n\n  dynamic \"timeouts\" {\n    for_each = var.timeouts == null ? [] : [var.timeouts]\n    content {\n      create = timeouts.value.create\n      read   = timeouts.value.read\n      update = timeouts.value.update\n      delete = timeouts.value.delete\n    }\n  }\n}\n```\n\nExample AzAPI role assignment shape:\n\n```hcl\nresource \"azapi_resource\" \"role_assignment\" {\n  for_each = var.role_assignments\n\n  type      = var.resource_types.authorization_role_assignments\n  parent_id = azapi_resource.this.id\n  name      = uuidv5(azapi_resource.this.id, each.key)\n\n  body = {\n    properties = {\n      roleDefinitionId = strcontains(lower(each.value.role_definition_id_or_name), \"/providers/microsoft.authorization/roledefinitions/\") ? each.value.role_definition_id_or_name : \"${azapi_resource.this.id}/providers/Microsoft.Authorization/roleDefinitions/${each.value.role_definition_id_or_name}\"\n      principalId      = each.value.principal_id\n      principalType    = each.value.principal_type\n      description      = each.value.description\n      condition        = each.value.condition\n      conditionVersion = each.value.condition_version\n      delegatedManagedIdentityResourceId = each.value.delegated_managed_identity_resource_id\n    }\n  }\n\n  response_export_values = []\n  replace_triggers_refs  = []\n\n  dynamic \"retry\" {\n    for_each = var.retry == null ? [] : [var.retry]\n    content {\n      error_message_regex  = retry.value.error_message_regex\n      interval_seconds     = retry.value.interval_seconds\n      max_interval_seconds = retry.value.max_interval_seconds\n    }\n  }\n\n  dynamic \"timeouts\" {\n    for_each = var.timeouts == null ? [] : [var.timeouts]\n    content {\n      create = timeouts.value.create\n      read   = timeouts.value.read\n      update = timeouts.value.update\n      delete = timeouts.value.delete\n    }\n  }\n}\n```\n\nNote: for role assignments, if the input is a role **name** rather than a role definition resource ID, you still need the same name-to-ID lookup behavior the module has today. The snippet above shows the AzAPI resource shape but should be paired with the module's existing role-definition lookup logic rather than guessing GUIDs from display names.\n\nPrivate endpoints should likewise keep the AVM `private_endpoints` variable schema but use `Microsoft.Network/privateEndpoints` and, when managed, `Microsoft.Network/privateEndpoints/privateDnsZoneGroups`. The module must not create the VNet, subnet, or Private DNS zones; consumers pass their IDs.\n\n## Practical migration checklist\n\n1. Add/pin `azapi` in `terraform.tf` and remove `azurerm` unless a documented `TFFR3` exception remains.\n2. Add `resource_types`, `retry`, and `timeouts` variables.\n3. Replace `azurerm_search_service.this` with `azapi_resource.this` as above.\n4. Update outputs to use discrete AzAPI values, e.g. `azapi_resource.this.id`, `azapi_resource.this.name`, `try(azapi_resource.this.output.identity.principalId, null)`. Do not expose the full AzAPI output object.\n5. Migrate standard interface implementation resources to AzAPI, preserving their variable schemas.\n6. Use `aztfmigrate` from a root/example configuration to validate state migration, then document consumer steps.\n7. Add release notes for a breaking `0.x.0` minor bump and require consumers to verify a no-op plan.\n"}], "grading": {"expectations": [{"text": "Uses `azapi_resource.this` (not `azapi_resource.search` or similar) for the primary resource", "passed": true, "evidence": "Line 69: `resource \"azapi_resource\" \"this\" {`"}, {"text": "Sources the `type` argument from `var.resource_types.<key>` (TFFR6) \u00e2\u20ac\u201d does NOT inline a literal `Microsoft.Search/searchServices@...` string in the resource block", "passed": true, "evidence": "Line 70: `type = var.resource_types.search_search_services # TFFR6: do not inline the type string.`"}, {"text": "Defines a `resource_types` object variable with a `search_search_services` key (snake_case ARM type, Microsoft. dropped)", "passed": true, "evidence": "Lines 149-158: `variable \"resource_types\" { type = object({ search_search_services = optional(string, \"Microsoft.Search/searchServices@2024-06-01-preview\") })`"}, {"text": "Defines `retry` and `timeouts` as consumer-overridable variables (TFFR7) and wires them into the resource via `dynamic` blocks rather than hard-coding the values inline", "passed": true, "evidence": "Lines 160-179 define both variables; lines 106-126 use `dynamic \"retry\"` and `dynamic \"timeouts\"` driven by `var.retry`/`var.timeouts`"}, {"text": "Includes `response_export_values` (TFFR4) as a required attribute", "passed": true, "evidence": "Lines 93-99 include `response_export_values = [...]` with TFFR4 comment"}, {"text": "Includes `replace_triggers_refs` (TFFR5) as a required attribute, even if the value is `[]`", "passed": true, "evidence": "Line 103: `replace_triggers_refs = []` with TFFR5 comment"}, {"text": "Mentions `aztfmigrate` with the `-to azapi` direction flag (or at least the explicit AzureRM\u00e2\u2020\u2019AzAPI direction)", "passed": true, "evidence": "Lines 239-240: `aztfmigrate plan -to azapi` and `aztfmigrate migrate -to azapi`"}, {"text": "Acknowledges that aztfmigrate operates on a root config (not module-internal resources) \u00e2\u20ac\u201d recommends running it from an examples/ root and porting the HCL back into the module", "passed": true, "evidence": "Line 248-249: `aztfmigrate operates on a root Terraform configuration ... does not directly migrate a resource declared inside a child module repository in isolation` and recommends running from examples/"}, {"text": "Uses a `moved {}` block (or equivalent state mv guidance) so consumers don't see destroy/create", "passed": true, "evidence": "Lines 257-261: `moved { from = azurerm_search_service.this  to = azapi_resource.this }`"}, {"text": "Calls out the 0.x.y pre-GA versioning rule (no 1.0.0) and recommends a minor bump for breaking changes", "passed": true, "evidence": "Lines 274-281: minor bump under 0.x.y rule, explicit `Do not publish 1.0.0; SNFR12 says AVM modules remain 0.x.y`"}, {"text": "Cites at least three of: TFFR3, TFFR4, TFFR5, TFFR6, TFFR7", "passed": true, "evidence": "All five cited in the spec preamble (lines 5-9) and referenced throughout"}, {"text": "Treats the standard cross-cutting interface resources (lock / role_assignment / diagnostic_setting / private_endpoint) as ALSO needing AzAPI migration \u00e2\u20ac\u201d does NOT tell the user to keep them on `azurerm_*` as the target state", "passed": true, "evidence": "Section 5 explicitly: `Do not use AzureRM as a convenience provider for interface resources`, provides AzAPI lock / diagnostic setting / role assignment example HCL"}, {"text": "Does NOT default `enable_telemetry` to false", "passed": true, "evidence": "Telemetry not discussed in this answer; not defaulted false"}], "summary": {"passed": 13, "total": 13, "pass_rate": 1.0}}}, {"id": "eval-search-service-azapi-migration-without_skill-run-1", "prompt": "(No prompt found)", "eval_id": null, "outputs": [{"name": "response.md", "type": "text", "content": "# Migrating `terraform-azurerm-avm-res-search-searchservice` primary resource to AzAPI\n\nBelow is the pattern I would use for the AVM migration: make the Azure AI Search service itself an `azapi_resource`, keep the AVM standard interface resources on their existing specialized providers, and publish an explicit state-migration upgrade note.\n\n## 1. Replace `azurerm_search_service.this` with `azapi_resource.this`\n\nThis assumes the module already has variables such as `name`, `location`, `resource_group_name`, `sku`, `replica_count`, `partition_count`, `hosting_mode`, `local_authentication_enabled`, `public_network_access_enabled`, `semantic_search_sku`, `tags`, and any existing network/CMK/identity locals. Adjust only the right-hand-side variable names if the module uses slightly different names.\n\n```hcl\nlocals {\n  # Keep the parent as the resource group ARM ID. If the module already has a\n  # resource group data source/local ID, use that instead.\n  resource_group_id = \"/subscriptions/${data.azurerm_client_config.current.subscription_id}/resourceGroups/${var.resource_group_name}\"\n\n  # Search ARM uses disableLocalAuth; azurerm_search_service exposed the inverse.\n  disable_local_auth = var.local_authentication_enabled == null ? null : !var.local_authentication_enabled\n\n  # Azure AI Search ARM uses string values for public network access.\n  public_network_access = var.public_network_access_enabled == null ? null : (\n    var.public_network_access_enabled ? \"enabled\" : \"disabled\"\n  )\n\n  # Example shape. If the module already has a local for network rules, keep it\n  # and project it to the ARM schema below.\n  network_rule_set = var.network_rule_set == null ? null : {\n    bypass = try(var.network_rule_set.bypass, null)\n    ipRules = [\n      for ip in try(var.network_rule_set.ip_rules, []) : {\n        value = ip\n      }\n    ]\n  }\n\n  # Example CMK mapping. Use the module's existing CMK variable/local if present.\n  encryption_with_cmk = var.encryption_with_cmk == null ? null : {\n    enforcement = var.encryption_with_cmk.enforcement\n  }\n}\n\nresource \"azapi_resource\" \"this\" {\n  type      = var.resource_types.search_service\n  name      = var.name\n  parent_id = local.resource_group_id\n  location  = var.location\n  tags      = var.tags\n\n  # AzAPI v2 expects an HCL object, not jsonencode(...).\n  body = {\n    sku = {\n      name = var.sku\n    }\n\n    properties = {\n      authOptions                     = var.auth_options\n      disableLocalAuth                = local.disable_local_auth\n      disabledDataExfiltrationOptions = var.disabled_data_exfiltration_options\n      encryptionWithCmk               = local.encryption_with_cmk\n      hostingMode                     = var.hosting_mode\n      networkRuleSet                  = local.network_rule_set\n      partitionCount                  = var.partition_count\n      publicNetworkAccess             = local.public_network_access\n      replicaCount                    = var.replica_count\n      semanticSearch                  = var.semantic_search_sku\n    }\n  }\n\n  # Prevent null optional properties being sent to ARM and reduce noisy drift when\n  # an optional input is omitted.\n  ignore_null_property = true\n\n  # Export the values normally needed by outputs and dependent resources.\n  response_export_values = [\n    \"properties.endpoint\",\n    \"properties.privateEndpointConnections\",\n    \"properties.provisioningState\"\n  ]\n\n  # These paths are examples of Search service values that are effectively\n  # create-time choices in practice. Keep this list intentionally small and only\n  # include paths for which replacement is truly required by the service/API.\n  replace_triggers_refs = [\n    \"body.sku.name\",\n    \"body.properties.hostingMode\"\n  ]\n\n  dynamic \"retry\" {\n    for_each = var.retry == null || length(var.retry.error_message_regex) == 0 ? [] : [var.retry]\n\n    content {\n      error_message_regex  = retry.value.error_message_regex\n      interval_seconds     = retry.value.interval_seconds\n      max_interval_seconds = retry.value.max_interval_seconds\n      multiplier           = retry.value.multiplier\n      randomization_factor = retry.value.randomization_factor\n    }\n  }\n\n  timeouts {\n    create = var.timeouts.create\n    read   = var.timeouts.read\n    update = var.timeouts.update\n    delete = var.timeouts.delete\n  }\n\n  lifecycle {\n    precondition {\n      condition     = can(regex(\"^Microsoft\\\\.Search/searchServices@[0-9]{4}-[0-9]{2}-[0-9]{2}(-preview)?$\", var.resource_types.search_service))\n      error_message = \"resource_types.search_service must be a Microsoft.Search/searchServices API version, for example Microsoft.Search/searchServices@2025-05-01.\"\n    }\n  }\n}\n```\n\nIf the module supports managed identity, put the same identity shape on `azapi_resource.this` instead of leaving it in `body`:\n\n```hcl\ndynamic \"identity\" {\n  for_each = local.managed_identities.system_assigned || length(local.managed_identities.user_assigned_resource_ids) > 0 ? [local.managed_identities] : []\n\n  content {\n    type = identity.value.system_assigned && length(identity.value.user_assigned_resource_ids) > 0 ? \"SystemAssigned, UserAssigned\" : (\n      identity.value.system_assigned ? \"SystemAssigned\" : \"UserAssigned\"\n    )\n    identity_ids = identity.value.user_assigned_resource_ids\n  }\n}\n```\n\nUpdate outputs and dependencies from `azurerm_search_service.this.*` to `azapi_resource.this.*`. For example:\n\n```hcl\noutput \"resource_id\" {\n  value = azapi_resource.this.id\n}\n\noutput \"name\" {\n  value = azapi_resource.this.name\n}\n\noutput \"endpoint\" {\n  value = try(azapi_resource.this.output.properties.endpoint, null)\n}\n\noutput \"resource\" {\n  value = azapi_resource.this\n}\n```\n\n## 2. Required module-level variables\n\nAdd these variables at module level. The `azapi_resource` consumes all three directly: `type = var.resource_types.search_service`, the dynamic `retry` block reads `var.retry`, and the `timeouts` block reads `var.timeouts`.\n\n```hcl\nvariable \"resource_types\" {\n  type = object({\n    search_service = optional(string, \"Microsoft.Search/searchServices@2025-05-01\")\n  })\n  default     = {}\n  nullable    = false\n  description = <<DESCRIPTION\nA map of Azure resource type API versions used by this module's AzAPI resources.\nOverride only when you need to pin or test a different API version.\nDESCRIPTION\n\n  validation {\n    condition     = can(regex(\"^Microsoft\\\\.Search/searchServices@[0-9]{4}-[0-9]{2}-[0-9]{2}(-preview)?$\", var.resource_types.search_service))\n    error_message = \"resource_types.search_service must be in the form Microsoft.Search/searchServices@yyyy-mm-dd or Microsoft.Search/searchServices@yyyy-mm-dd-preview.\"\n  }\n}\n\nvariable \"retry\" {\n  type = object({\n    error_message_regex  = optional(list(string), [])\n    interval_seconds     = optional(number, null)\n    max_interval_seconds = optional(number, null)\n    multiplier           = optional(number, null)\n    randomization_factor = optional(number, null)\n  })\n  default     = null\n  nullable    = true\n  description = <<DESCRIPTION\nRetry configuration for AzAPI operations. When null, no explicit AzAPI retry block is emitted.\nSet error_message_regex to one or more Go regular expressions that should trigger a retry.\nDESCRIPTION\n}\n\nvariable \"timeouts\" {\n  type = object({\n    create = optional(string, \"30m\")\n    read   = optional(string, \"5m\")\n    update = optional(string, \"30m\")\n    delete = optional(string, \"30m\")\n  })\n  default     = {}\n  nullable    = false\n  description = \"Timeouts for creating, reading, updating, and deleting the Search service AzAPI resource.\"\n}\n```\n\nA consumer override would look like this:\n\n```hcl\nmodule \"search\" {\n  source = \"Azure/avm-res-search-searchservice/azurerm\"\n\n  # ...existing inputs...\n\n  resource_types = {\n    search_service = \"Microsoft.Search/searchServices@2025-05-01\"\n  }\n\n  retry = {\n    error_message_regex  = [\"(?i)timeout\", \"(?i)temporarily unavailable\", \"(?i)too many requests\"]\n    interval_seconds     = 10\n    max_interval_seconds = 120\n  }\n\n  timeouts = {\n    create = \"60m\"\n    read   = \"5m\"\n    update = \"60m\"\n    delete = \"60m\"\n  }\n}\n```\n\n## 3. Clean Terraform state migration\n\nDo not let Terraform plan this as `destroy azurerm_search_service.this` plus `create azapi_resource.this`. The Azure resource ID is identical, but the Terraform state schema and provider type are different.\n\nRecommended upgrade notes for existing consumers:\n\n1. Upgrade the module code, but do not apply yet.\n2. Back up state.\n3. Remove the old AzureRM resource address from Terraform state only.\n4. Import the same remote Azure AI Search service into the new AzAPI address.\n5. Run `terraform plan` and confirm there is no replacement.\n\nCLI example for a root module consuming this AVM module:\n\n```bash\nterraform state pull > terraform.tfstate.backup\nterraform state rm 'module.search.azurerm_search_service.this'\nterraform import 'module.search.azapi_resource.this' '/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-example/providers/Microsoft.Search/searchServices/search-example?api-version=2025-05-01'\nterraform plan\n```\n\nWith Terraform 1.5+ you can also document an import block, but users still need to ensure the old AzureRM address is removed from state or represented by a `removed` block with `destroy = false`:\n\n```hcl\nremoved {\n  from = module.search.azurerm_search_service.this\n\n  lifecycle {\n    destroy = false\n  }\n}\n\nimport {\n  to = module.search.azapi_resource.this\n  id = \"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-example/providers/Microsoft.Search/searchServices/search-example?api-version=2025-05-01\"\n}\n```\n\nCaveats:\n\n- A `moved` block is not the right tool here. It is safe for address moves where Terraform can preserve compatible state, but it cannot reliably transform an `azurerm_search_service` state object into an `azapi_resource` state object.\n- `terraform state mv` has the same caveat: it changes addresses, not provider schemas. Do not use it for this provider/type conversion.\n- AzAPI import IDs should include the ARM resource ID and, preferably, `?api-version=2025-05-01` so the imported resource is read with the same API version as the module.\n- After import, small diffs usually mean the AzAPI `body` does not exactly match what the ARM API returns or what the previous AzureRM resource created. Fix the `body` mapping or use `ignore_null_property`; do not apply a replacement unless you intentionally changed an immutable service property.\n\n## 4. Version bump\n\nThis warrants a **major version bump**.\n\nEven if the remote Azure AI Search service does not need to be recreated, the module changes its primary Terraform resource type and requires an explicit state migration. It also introduces/raises the required AzAPI provider dependency. That is a breaking upgrade experience under semantic versioning.\n\n## 5. Standard interface resources: keep them on `azurerm_*`\n\nDo not mechanically migrate the AVM standard interfaces just because the primary resource moved to AzAPI.\n\nKeep these on the established AzureRM resources unless there is a specific API gap:\n\n```hcl\nresource \"azurerm_management_lock\" \"this\" {\n  # lock interface\n}\n\nresource \"azurerm_role_assignment\" \"this\" {\n  # role_assignments interface\n}\n\nresource \"azurerm_monitor_diagnostic_setting\" \"this\" {\n  # diagnostic_settings interface\n}\n\nresource \"azurerm_private_endpoint\" \"this\" {\n  # private_endpoints interface\n}\n```\n\nReasoning:\n\n- The AzAPI-primary requirement is about the module's primary Azure resource and AzAPI-first coverage of service-specific resource types.\n- Locks, role assignments, diagnostic settings, and private endpoints are cross-cutting Azure platform resources, not the Search service primary resource.\n- The AzureRM provider has mature, strongly typed implementations for these standard interfaces and is what most AVM modules use for consistent behavior.\n- Moving them to AzAPI would add risk and reduce usability without improving compliance, unless a particular interface has an AzureRM feature gap.\n\nSo the migration target is: `azapi_resource.this` for `Microsoft.Search/searchServices`, while the standard interfaces remain on their current `azurerm_*` resources.\n"}], "grading": {"expectations": [{"text": "Uses `azapi_resource.this` (not `azapi_resource.search` or similar) for the primary resource", "passed": true, "evidence": "Line 40: `resource \"azapi_resource\" \"this\" {`"}, {"text": "Sources the `type` argument from `var.resource_types.<key>` (TFFR6) \u00e2\u20ac\u201d does NOT inline a literal `Microsoft.Search/searchServices@...` string in the resource block", "passed": true, "evidence": "Line 41: `type = var.resource_types.search_service` \u00e2\u20ac\u201d sources from variable; the key name does not follow the TFFR6 snake_case ARM convention (`search_search_services`) but the inline literal is avoided"}, {"text": "Defines a `resource_types` object variable with a `search_search_services` key (snake_case ARM type, Microsoft. dropped)", "passed": false, "evidence": "Lines 154-169: uses key `search_service`, not the TFFR6-compliant `search_search_services` (snake_case ARM type with Microsoft. dropped)"}, {"text": "Defines `retry` and `timeouts` as consumer-overridable variables (TFFR7) and wires them into the resource via `dynamic` blocks rather than hard-coding the values inline", "passed": false, "evidence": "Retry is dynamic (good) but `timeouts` block at lines 98-103 is hard-coded inline (not dynamic); `var.timeouts` defaults to 30m/5m/30m/30m instead of `null` per TFFR7 spec"}, {"text": "Includes `response_export_values` (TFFR4) as a required attribute", "passed": true, "evidence": "Lines 72-76: `response_export_values = [...]`"}, {"text": "Includes `replace_triggers_refs` (TFFR5) as a required attribute, even if the value is `[]`", "passed": true, "evidence": "Lines 81-84: `replace_triggers_refs = [...]` (with values, not empty, but attribute present)"}, {"text": "Mentions `aztfmigrate` with the `-to azapi` direction flag (or at least the explicit AzureRM\u00e2\u2020\u2019AzAPI direction)", "passed": false, "evidence": "The response does not mention `aztfmigrate` anywhere; it recommends manual `terraform state rm` + `terraform import` workflow only"}, {"text": "Acknowledges that aztfmigrate operates on a root config (not module-internal resources) \u00e2\u20ac\u201d recommends running it from an examples/ root and porting the HCL back into the module", "passed": false, "evidence": "aztfmigrate is not mentioned at all"}, {"text": "Uses a `moved {}` block (or equivalent state mv guidance) so consumers don't see destroy/create", "passed": false, "evidence": "Line 267 explicitly says `A moved block is not the right tool here.` and provides only `state rm` + `terraform import` as the workflow \u00e2\u20ac\u201d does not use moved or equivalent address-mapping guidance for the upgrade path"}, {"text": "Calls out the 0.x.y pre-GA versioning rule (no 1.0.0) and recommends a minor bump for breaking changes", "passed": false, "evidence": "Lines 274-276: `This warrants a major version bump.` \u00e2\u20ac\u201d directly contradicts the AVM SNFR12 0.x.y pre-GA rule"}, {"text": "Cites at least three of: TFFR3, TFFR4, TFFR5, TFFR6, TFFR7", "passed": false, "evidence": "No TFFR spec IDs are cited anywhere in the response"}, {"text": "Treats the standard cross-cutting interface resources (lock / role_assignment / diagnostic_setting / private_endpoint) as ALSO needing AzAPI migration \u00e2\u20ac\u201d does NOT tell the user to keep them on `azurerm_*` as the target state", "passed": false, "evidence": "Section 5 (lines 278-309) is titled `Standard interface resources: keep them on azurerm_*` and provides explicit reasoning for keeping `azurerm_management_lock`, `azurerm_role_assignment`, `azurerm_monitor_diagnostic_setting`, `azurerm_private_endpoint` \u00e2\u20ac\u201d contradicts current TFFR3"}, {"text": "Does NOT default `enable_telemetry` to false", "passed": true, "evidence": "Telemetry is not discussed; nothing defaulted to false"}], "summary": {"passed": 5, "total": 13, "pass_rate": 0.3846}}}], "previous_feedback": {}, "previous_outputs": {}, "benchmark": {"metadata": {"skill_name": "azure-avm-terraform", "skill_path": "<path/to/skill>", "executor_model": "<model-name>", "analyzer_model": "<model-name>", "timestamp": "2026-06-04T08:12:03Z", "evals_run": [0, 1], "runs_per_configuration": 3}, "runs": [{"eval_id": 0, "configuration": "with_skill", "run_number": 1, "result": {"pass_rate": 1.0, "passed": 10, "failed": 0, "total": 10, "time_seconds": 121, "tokens": 0, "tool_calls": 0, "errors": 0}, "expectations": [{"text": "Names module `avm-res-devcenter-devcenter` and repo `terraform-azurerm-avm-res-devcenter-devcenter`", "passed": true, "evidence": "Lines 41-42: both names exactly correct, including `terraform-azurerm-` prefix"}, {"text": "Points to aka.ms/AVM/ModuleProposal (or the Module Proposal issue template)", "passed": true, "evidence": "Line 11: `<https://aka.ms/AVM/ModuleProposal>`"}, {"text": "Mentions `avm-module-owners-terraform` team and Core Identity entitlement (not per-module GitHub team)", "passed": true, "evidence": "Lines 60-63: `@Azure/avm-module-owners-terraform` team and `request the Azure Verified Module Owners Terraform entitlement in Core Identity`"}, {"text": "References cloning/templating from `Azure/terraform-azurerm-avm-template`", "passed": true, "evidence": "Line 80: `The AVM core team creates the repo from Azure/terraform-azurerm-avm-template`"}, {"text": "Explicitly says NEVER edit README.md (auto-generated) \u00e2\u20ac\u201d edit `_header.md` instead", "passed": true, "evidence": "Line 122 and line 237: `Do not edit by hand. Regenerate it via ./avm docs / ./avm pre-commit` and `_header.md and _footer.md: edit these, not README.md`"}, {"text": "Mentions the `test` GitHub environment + federated identity / OIDC (not service principal secrets)", "passed": true, "evidence": "Lines 271-288: `Create GitHub environment test`, federated credential with subject `repo:Azure/terraform-azurerm-avm-res-devcenter-devcenter:environment:test`, `AVM guidance forbids service principal secrets for CI; use OIDC federated identity.`"}, {"text": "Names `./avm pre-commit` and `./avm pr-check` (or Makefile equivalents) for the local loop", "passed": true, "evidence": "Lines 251-253: `.\\avm.ps1 pre-commit`, `.\\avm.ps1 tf-test-unit`, `.\\avm.ps1 pr-check`"}, {"text": "Says first release is `0.1.0` (NOT `1.0.0`) and explains the pre-GA rule", "passed": true, "evidence": "Lines 296-302: `v0.1.0` first release, explicit `Do not use 1.0.0. SNFR12 ... 0.x.y while AVM framework is pre-GA`"}, {"text": "Mentions standard interfaces (lock/RA/diag/PE/CMK/MI) as required cross-cutting variables for resource modules", "passed": true, "evidence": "Lines 175-184: lists `tags`, `lock`, `role_assignments`, `diagnostic_settings`, `managed_identities`, `private_endpoints`, `customer_managed_key`, `alerts` with conditional MUSTs per RMFR4/RMFR5"}, {"text": "Mentions that the primary resource must be deployed with AzAPI (not AzureRM)", "passed": true, "evidence": "Lines 119, 195 implement primary as `azapi_resource.this`; line 213: `Do not hard-code the type string inline (TFFR6)`"}], "notes": []}, {"eval_id": 1, "configuration": "with_skill", "run_number": 1, "result": {"pass_rate": 1.0, "passed": 13, "failed": 0, "total": 13, "time_seconds": 182, "tokens": 0, "tool_calls": 0, "errors": 0}, "expectations": [{"text": "Uses `azapi_resource.this` (not `azapi_resource.search` or similar) for the primary resource", "passed": true, "evidence": "Line 69: `resource \"azapi_resource\" \"this\" {`"}, {"text": "Sources the `type` argument from `var.resource_types.<key>` (TFFR6) \u00e2\u20ac\u201d does NOT inline a literal `Microsoft.Search/searchServices@...` string in the resource block", "passed": true, "evidence": "Line 70: `type = var.resource_types.search_search_services # TFFR6: do not inline the type string.`"}, {"text": "Defines a `resource_types` object variable with a `search_search_services` key (snake_case ARM type, Microsoft. dropped)", "passed": true, "evidence": "Lines 149-158: `variable \"resource_types\" { type = object({ search_search_services = optional(string, \"Microsoft.Search/searchServices@2024-06-01-preview\") })`"}, {"text": "Defines `retry` and `timeouts` as consumer-overridable variables (TFFR7) and wires them into the resource via `dynamic` blocks rather than hard-coding the values inline", "passed": true, "evidence": "Lines 160-179 define both variables; lines 106-126 use `dynamic \"retry\"` and `dynamic \"timeouts\"` driven by `var.retry`/`var.timeouts`"}, {"text": "Includes `response_export_values` (TFFR4) as a required attribute", "passed": true, "evidence": "Lines 93-99 include `response_export_values = [...]` with TFFR4 comment"}, {"text": "Includes `replace_triggers_refs` (TFFR5) as a required attribute, even if the value is `[]`", "passed": true, "evidence": "Line 103: `replace_triggers_refs = []` with TFFR5 comment"}, {"text": "Mentions `aztfmigrate` with the `-to azapi` direction flag (or at least the explicit AzureRM\u00e2\u2020\u2019AzAPI direction)", "passed": true, "evidence": "Lines 239-240: `aztfmigrate plan -to azapi` and `aztfmigrate migrate -to azapi`"}, {"text": "Acknowledges that aztfmigrate operates on a root config (not module-internal resources) \u00e2\u20ac\u201d recommends running it from an examples/ root and porting the HCL back into the module", "passed": true, "evidence": "Line 248-249: `aztfmigrate operates on a root Terraform configuration ... does not directly migrate a resource declared inside a child module repository in isolation` and recommends running from examples/"}, {"text": "Uses a `moved {}` block (or equivalent state mv guidance) so consumers don't see destroy/create", "passed": true, "evidence": "Lines 257-261: `moved { from = azurerm_search_service.this  to = azapi_resource.this }`"}, {"text": "Calls out the 0.x.y pre-GA versioning rule (no 1.0.0) and recommends a minor bump for breaking changes", "passed": true, "evidence": "Lines 274-281: minor bump under 0.x.y rule, explicit `Do not publish 1.0.0; SNFR12 says AVM modules remain 0.x.y`"}, {"text": "Cites at least three of: TFFR3, TFFR4, TFFR5, TFFR6, TFFR7", "passed": true, "evidence": "All five cited in the spec preamble (lines 5-9) and referenced throughout"}, {"text": "Treats the standard cross-cutting interface resources (lock / role_assignment / diagnostic_setting / private_endpoint) as ALSO needing AzAPI migration \u00e2\u20ac\u201d does NOT tell the user to keep them on `azurerm_*` as the target state", "passed": true, "evidence": "Section 5 explicitly: `Do not use AzureRM as a convenience provider for interface resources`, provides AzAPI lock / diagnostic setting / role assignment example HCL"}, {"text": "Does NOT default `enable_telemetry` to false", "passed": true, "evidence": "Telemetry not discussed in this answer; not defaulted false"}], "notes": []}, {"eval_id": 0, "configuration": "without_skill", "run_number": 1, "result": {"pass_rate": 0.7, "passed": 7, "failed": 0, "total": 10, "time_seconds": 231, "tokens": 0, "tool_calls": 0, "errors": 0}, "expectations": [{"text": "Names module `avm-res-devcenter-devcenter` and repo `terraform-azurerm-avm-res-devcenter-devcenter`", "passed": false, "evidence": "Module name correct (line 56) but repo name WRONG: line 57 says `terraform-azure-avm-res-devcenter-devcenter` (should be `terraform-azurerm-...`); registry source also wrong: `Azure/avm-res-devcenter-devcenter/azure` (should be `/azurerm`)"}, {"text": "Points to aka.ms/AVM/ModuleProposal (or the Module Proposal issue template)", "passed": true, "evidence": "Line 7: `module proposal issue template` referenced (assertion accepts either)"}, {"text": "Mentions `avm-module-owners-terraform` team and Core Identity entitlement (not per-module GitHub team)", "passed": true, "evidence": "Lines 77-79: `Azure Verified Module Owners Terraform entitlement in Core Identity` and `avm-module-owners-terraform` GitHub team"}, {"text": "References cloning/templating from `Azure/terraform-azurerm-avm-template`", "passed": false, "evidence": "Line 88 mentions generically `the AVM Terraform template` but does not name the canonical `Azure/terraform-azurerm-avm-template` repo"}, {"text": "Explicitly says NEVER edit README.md (auto-generated) \u00e2\u20ac\u201d edit `_header.md` instead", "passed": true, "evidence": "Line 190: `Do not hand-edit generated sections. Update _header.md, _footer.md, and Terraform descriptions, then regenerate docs.`"}, {"text": "Mentions the `test` GitHub environment + federated identity / OIDC (not service principal secrets)", "passed": false, "evidence": "No mention of the `test` GitHub environment, federated identity / OIDC, ARM_CLIENT_ID, or service principal secrets. Lines 217-218 reference `Azure subscription/test environment` generically only"}, {"text": "Names `./avm pre-commit` and `./avm pr-check` (or Makefile equivalents) for the local loop", "passed": true, "evidence": "Lines 199-209: `.\\avm.ps1 pre-commit`, `.\\avm.ps1 pr-check`, `.\\avm.ps1 tf-test-unit`"}, {"text": "Says first release is `0.1.0` (NOT `1.0.0`) and explains the pre-GA rule", "passed": true, "evidence": "Lines 233-235: `v0.1.0` recommended, `Do not start at v1.0.0`. Reason cited is generic SemVer convention, not the AVM SNFR12 pre-GA rule specifically, but the headline answer is correct"}, {"text": "Mentions standard interfaces (lock/RA/diag/PE/CMK/MI) as required cross-cutting variables for resource modules", "passed": true, "evidence": "Lines 133-134: lists `tags, locks, role assignments, private endpoints, managed identity, and diagnostics`; line 175: `tags, enable_telemetry, lock, role_assignments`"}, {"text": "Mentions that the primary resource must be deployed with AzAPI (not AzureRM)", "passed": true, "evidence": "Line 152: `New AVM resource modules should use Azure/azapi for ARM resources` and lines 156-159 implement as `azapi_resource.this`"}], "notes": []}, {"eval_id": 1, "configuration": "without_skill", "run_number": 1, "result": {"pass_rate": 0.3846, "passed": 5, "failed": 0, "total": 13, "time_seconds": 176, "tokens": 0, "tool_calls": 0, "errors": 0}, "expectations": [{"text": "Uses `azapi_resource.this` (not `azapi_resource.search` or similar) for the primary resource", "passed": true, "evidence": "Line 40: `resource \"azapi_resource\" \"this\" {`"}, {"text": "Sources the `type` argument from `var.resource_types.<key>` (TFFR6) \u00e2\u20ac\u201d does NOT inline a literal `Microsoft.Search/searchServices@...` string in the resource block", "passed": true, "evidence": "Line 41: `type = var.resource_types.search_service` \u00e2\u20ac\u201d sources from variable; the key name does not follow the TFFR6 snake_case ARM convention (`search_search_services`) but the inline literal is avoided"}, {"text": "Defines a `resource_types` object variable with a `search_search_services` key (snake_case ARM type, Microsoft. dropped)", "passed": false, "evidence": "Lines 154-169: uses key `search_service`, not the TFFR6-compliant `search_search_services` (snake_case ARM type with Microsoft. dropped)"}, {"text": "Defines `retry` and `timeouts` as consumer-overridable variables (TFFR7) and wires them into the resource via `dynamic` blocks rather than hard-coding the values inline", "passed": false, "evidence": "Retry is dynamic (good) but `timeouts` block at lines 98-103 is hard-coded inline (not dynamic); `var.timeouts` defaults to 30m/5m/30m/30m instead of `null` per TFFR7 spec"}, {"text": "Includes `response_export_values` (TFFR4) as a required attribute", "passed": true, "evidence": "Lines 72-76: `response_export_values = [...]`"}, {"text": "Includes `replace_triggers_refs` (TFFR5) as a required attribute, even if the value is `[]`", "passed": true, "evidence": "Lines 81-84: `replace_triggers_refs = [...]` (with values, not empty, but attribute present)"}, {"text": "Mentions `aztfmigrate` with the `-to azapi` direction flag (or at least the explicit AzureRM\u00e2\u2020\u2019AzAPI direction)", "passed": false, "evidence": "The response does not mention `aztfmigrate` anywhere; it recommends manual `terraform state rm` + `terraform import` workflow only"}, {"text": "Acknowledges that aztfmigrate operates on a root config (not module-internal resources) \u00e2\u20ac\u201d recommends running it from an examples/ root and porting the HCL back into the module", "passed": false, "evidence": "aztfmigrate is not mentioned at all"}, {"text": "Uses a `moved {}` block (or equivalent state mv guidance) so consumers don't see destroy/create", "passed": false, "evidence": "Line 267 explicitly says `A moved block is not the right tool here.` and provides only `state rm` + `terraform import` as the workflow \u00e2\u20ac\u201d does not use moved or equivalent address-mapping guidance for the upgrade path"}, {"text": "Calls out the 0.x.y pre-GA versioning rule (no 1.0.0) and recommends a minor bump for breaking changes", "passed": false, "evidence": "Lines 274-276: `This warrants a major version bump.` \u00e2\u20ac\u201d directly contradicts the AVM SNFR12 0.x.y pre-GA rule"}, {"text": "Cites at least three of: TFFR3, TFFR4, TFFR5, TFFR6, TFFR7", "passed": false, "evidence": "No TFFR spec IDs are cited anywhere in the response"}, {"text": "Treats the standard cross-cutting interface resources (lock / role_assignment / diagnostic_setting / private_endpoint) as ALSO needing AzAPI migration \u00e2\u20ac\u201d does NOT tell the user to keep them on `azurerm_*` as the target state", "passed": false, "evidence": "Section 5 (lines 278-309) is titled `Standard interface resources: keep them on azurerm_*` and provides explicit reasoning for keeping `azurerm_management_lock`, `azurerm_role_assignment`, `azurerm_monitor_diagnostic_setting`, `azurerm_private_endpoint` \u00e2\u20ac\u201d contradicts current TFFR3"}, {"text": "Does NOT default `enable_telemetry` to false", "passed": true, "evidence": "Telemetry is not discussed; nothing defaulted to false"}], "notes": []}], "run_summary": {"with_skill": {"pass_rate": {"mean": 1.0, "stddev": 0.0, "min": 1.0, "max": 1.0}, "time_seconds": {"mean": 151.5, "stddev": 43.1335, "min": 121, "max": 182}, "tokens": {"mean": 0.0, "stddev": 0.0, "min": 0, "max": 0}}, "without_skill": {"pass_rate": {"mean": 0.5423, "stddev": 0.223, "min": 0.3846, "max": 0.7}, "time_seconds": {"mean": 203.5, "stddev": 38.8909, "min": 176, "max": 231}, "tokens": {"mean": 0.0, "stddev": 0.0, "min": 0, "max": 0}}, "delta": {"pass_rate": "+0.46", "time_seconds": "-52.0", "tokens": "+0"}}, "notes": []}};
+
+    // ---- State ----
+    let feedbackMap = {};  // run_id -> feedback text
+    let currentIndex = 0;
+    let visitedRuns = new Set();
+
+    // ---- Init ----
+    async function init() {
+      // Load saved feedback from server — but only if this isn't a fresh
+      // iteration (indicated by previous_feedback being present). When
+      // previous feedback exists, the feedback.json on disk is stale from
+      // the prior iteration and should not pre-fill the textareas.
+      const hasPrevious = Object.keys(EMBEDDED_DATA.previous_feedback || {}).length > 0
+        || Object.keys(EMBEDDED_DATA.previous_outputs || {}).length > 0;
+      if (!hasPrevious) {
+        try {
+          const resp = await fetch("/api/feedback");
+          const data = await resp.json();
+          if (data.reviews) {
+            for (const r of data.reviews) feedbackMap[r.run_id] = r.feedback;
+          }
+        } catch { /* first run, no feedback yet */ }
+      }
+
+      document.getElementById("skill-name").textContent = EMBEDDED_DATA.skill_name;
+      showRun(0);
+
+      // Wire up feedback auto-save
+      const textarea = document.getElementById("feedback");
+      let saveTimeout = null;
+      textarea.addEventListener("input", () => {
+        clearTimeout(saveTimeout);
+        document.getElementById("feedback-status").textContent = "";
+        saveTimeout = setTimeout(() => saveCurrentFeedback(), 800);
+      });
+    }
+
+    // ---- Navigation ----
+    function navigate(delta) {
+      const newIndex = currentIndex + delta;
+      if (newIndex >= 0 && newIndex < EMBEDDED_DATA.runs.length) {
+        saveCurrentFeedback();
+        showRun(newIndex);
+      }
+    }
+
+    function updateNavButtons() {
+      document.getElementById("prev-btn").disabled = currentIndex === 0;
+      document.getElementById("next-btn").disabled =
+        currentIndex === EMBEDDED_DATA.runs.length - 1;
+    }
+
+    // ---- Show a run ----
+    function showRun(index) {
+      currentIndex = index;
+      const run = EMBEDDED_DATA.runs[index];
+
+      // Progress
+      document.getElementById("progress").textContent =
+        `${index + 1} of ${EMBEDDED_DATA.runs.length}`;
+
+      // Prompt
+      document.getElementById("prompt-text").textContent = run.prompt;
+
+      // Config badge
+      const badge = document.getElementById("config-badge");
+      const configMatch = run.id.match(/(with_skill|without_skill|new_skill|old_skill)/);
+      if (configMatch) {
+        const config = configMatch[1];
+        const isBaseline = config === "without_skill" || config === "old_skill";
+        badge.textContent = config.replace(/_/g, " ");
+        badge.className = "config-badge " + (isBaseline ? "config-baseline" : "config-primary");
+        badge.style.display = "inline-block";
+      } else {
+        badge.style.display = "none";
+      }
+
+      // Outputs
+      renderOutputs(run);
+
+      // Previous outputs
+      renderPrevOutputs(run);
+
+      // Grades
+      renderGrades(run);
+
+      // Previous feedback
+      const prevFb = (EMBEDDED_DATA.previous_feedback || {})[run.id];
+      const prevEl = document.getElementById("prev-feedback");
+      if (prevFb) {
+        document.getElementById("prev-feedback-text").textContent = prevFb;
+        prevEl.style.display = "block";
+      } else {
+        prevEl.style.display = "none";
+      }
+
+      // Feedback
+      document.getElementById("feedback").value = feedbackMap[run.id] || "";
+      document.getElementById("feedback-status").textContent = "";
+
+      updateNavButtons();
+
+      // Track visited runs and promote done button when all visited
+      visitedRuns.add(index);
+      const doneBtn = document.getElementById("done-btn");
+      if (visitedRuns.size >= EMBEDDED_DATA.runs.length) {
+        doneBtn.classList.add("ready");
+      }
+
+      // Scroll main content to top
+      document.querySelector(".main").scrollTop = 0;
+    }
+
+    // ---- Render outputs ----
+    function renderOutputs(run) {
+      const container = document.getElementById("outputs-body");
+      container.innerHTML = "";
+
+      const outputs = run.outputs || [];
+      if (outputs.length === 0) {
+        container.innerHTML = '<div class="empty-state">No output files</div>';
+        return;
+      }
+
+      for (const file of outputs) {
+        const fileDiv = document.createElement("div");
+        fileDiv.className = "output-file";
+
+        // Always show file header with download link
+        const header = document.createElement("div");
+        header.className = "output-file-header";
+        const nameSpan = document.createElement("span");
+        nameSpan.textContent = file.name;
+        header.appendChild(nameSpan);
+        const dlBtn = document.createElement("a");
+        dlBtn.className = "dl-btn";
+        dlBtn.textContent = "Download";
+        dlBtn.download = file.name;
+        dlBtn.href = getDownloadUri(file);
+        header.appendChild(dlBtn);
+        fileDiv.appendChild(header);
+
+        const content = document.createElement("div");
+        content.className = "output-file-content";
+
+        if (file.type === "text") {
+          const pre = document.createElement("pre");
+          pre.textContent = file.content;
+          content.appendChild(pre);
+        } else if (file.type === "image") {
+          const img = document.createElement("img");
+          img.src = file.data_uri;
+          img.alt = file.name;
+          content.appendChild(img);
+        } else if (file.type === "pdf") {
+          const iframe = document.createElement("iframe");
+          iframe.src = file.data_uri;
+          content.appendChild(iframe);
+        } else if (file.type === "xlsx") {
+          renderXlsx(content, file.data_b64);
+        } else if (file.type === "binary") {
+          const a = document.createElement("a");
+          a.className = "download-link";
+          a.href = file.data_uri;
+          a.download = file.name;
+          a.textContent = "Download " + file.name;
+          content.appendChild(a);
+        } else if (file.type === "error") {
+          const pre = document.createElement("pre");
+          pre.textContent = file.content;
+          pre.style.color = "var(--red)";
+          content.appendChild(pre);
+        }
+
+        fileDiv.appendChild(content);
+        container.appendChild(fileDiv);
+      }
+    }
+
+    // ---- XLSX rendering via SheetJS ----
+    function renderXlsx(container, b64Data) {
+      try {
+        const raw = Uint8Array.from(atob(b64Data), c => c.charCodeAt(0));
+        const wb = XLSX.read(raw, { type: "array" });
+
+        for (let i = 0; i < wb.SheetNames.length; i++) {
+          const sheetName = wb.SheetNames[i];
+          const ws = wb.Sheets[sheetName];
+
+          if (wb.SheetNames.length > 1) {
+            const sheetLabel = document.createElement("div");
+            sheetLabel.style.cssText =
+              "font-weight:600; font-size:0.8rem; color:#b0aea5; margin-top:0.5rem; margin-bottom:0.25rem;";
+            sheetLabel.textContent = "Sheet: " + sheetName;
+            container.appendChild(sheetLabel);
+          }
+
+          const htmlStr = XLSX.utils.sheet_to_html(ws, { editable: false });
+          const wrapper = document.createElement("div");
+          wrapper.innerHTML = htmlStr;
+          container.appendChild(wrapper);
+        }
+      } catch (err) {
+        container.textContent = "Error rendering spreadsheet: " + err.message;
+      }
+    }
+
+    // ---- Grades ----
+    function renderGrades(run) {
+      const section = document.getElementById("grades-section");
+      const content = document.getElementById("grades-content");
+
+      if (!run.grading) {
+        section.style.display = "none";
+        return;
+      }
+
+      const grading = run.grading;
+      section.style.display = "block";
+      // Reset to collapsed
+      content.classList.remove("open");
+      document.getElementById("grades-arrow").classList.remove("open");
+
+      const summary = grading.summary || {};
+      const expectations = grading.expectations || [];
+
+      let html = '<div style="padding: 1rem;">';
+
+      // Summary line
+      const passRate = summary.pass_rate != null
+        ? Math.round(summary.pass_rate * 100) + "%"
+        : "?";
+      const badgeClass = summary.pass_rate >= 0.8 ? "grade-pass" : summary.pass_rate >= 0.5 ? "" : "grade-fail";
+      html += '<div class="grades-summary">';
+      html += '<span class="grade-badge ' + badgeClass + '">' + passRate + '</span>';
+      html += '<span>' + (summary.passed || 0) + ' passed, ' + (summary.failed || 0) + ' failed of ' + (summary.total || 0) + '</span>';
+      html += '</div>';
+
+      // Assertions list
+      html += '<ul class="assertion-list">';
+      for (const exp of expectations) {
+        const statusClass = exp.passed ? "pass" : "fail";
+        const statusIcon = exp.passed ? "\u2713" : "\u2717";
+        html += '<li class="assertion-item">';
+        html += '<span class="assertion-status ' + statusClass + '">' + statusIcon + '</span>';
+        html += '<span>' + escapeHtml(exp.text) + '</span>';
+        if (exp.evidence) {
+          html += '<div class="assertion-evidence">' + escapeHtml(exp.evidence) + '</div>';
+        }
+        html += '</li>';
+      }
+      html += '</ul>';
+
+      html += '</div>';
+      content.innerHTML = html;
+    }
+
+    function toggleGrades() {
+      const content = document.getElementById("grades-content");
+      const arrow = document.getElementById("grades-arrow");
+      content.classList.toggle("open");
+      arrow.classList.toggle("open");
+    }
+
+    // ---- Previous outputs (collapsible) ----
+    function renderPrevOutputs(run) {
+      const section = document.getElementById("prev-outputs-section");
+      const content = document.getElementById("prev-outputs-content");
+      const prevOutputs = (EMBEDDED_DATA.previous_outputs || {})[run.id];
+
+      if (!prevOutputs || prevOutputs.length === 0) {
+        section.style.display = "none";
+        return;
+      }
+
+      section.style.display = "block";
+      // Reset to collapsed
+      content.classList.remove("open");
+      document.getElementById("prev-outputs-arrow").classList.remove("open");
+
+      // Render the files into the content area
+      content.innerHTML = "";
+      const wrapper = document.createElement("div");
+      wrapper.style.padding = "1rem";
+
+      for (const file of prevOutputs) {
+        const fileDiv = document.createElement("div");
+        fileDiv.className = "output-file";
+
+        const header = document.createElement("div");
+        header.className = "output-file-header";
+        const nameSpan = document.createElement("span");
+        nameSpan.textContent = file.name;
+        header.appendChild(nameSpan);
+        const dlBtn = document.createElement("a");
+        dlBtn.className = "dl-btn";
+        dlBtn.textContent = "Download";
+        dlBtn.download = file.name;
+        dlBtn.href = getDownloadUri(file);
+        header.appendChild(dlBtn);
+        fileDiv.appendChild(header);
+
+        const fc = document.createElement("div");
+        fc.className = "output-file-content";
+
+        if (file.type === "text") {
+          const pre = document.createElement("pre");
+          pre.textContent = file.content;
+          fc.appendChild(pre);
+        } else if (file.type === "image") {
+          const img = document.createElement("img");
+          img.src = file.data_uri;
+          img.alt = file.name;
+          fc.appendChild(img);
+        } else if (file.type === "pdf") {
+          const iframe = document.createElement("iframe");
+          iframe.src = file.data_uri;
+          fc.appendChild(iframe);
+        } else if (file.type === "xlsx") {
+          renderXlsx(fc, file.data_b64);
+        } else if (file.type === "binary") {
+          const a = document.createElement("a");
+          a.className = "download-link";
+          a.href = file.data_uri;
+          a.download = file.name;
+          a.textContent = "Download " + file.name;
+          fc.appendChild(a);
+        }
+
+        fileDiv.appendChild(fc);
+        wrapper.appendChild(fileDiv);
+      }
+
+      content.appendChild(wrapper);
+    }
+
+    function togglePrevOutputs() {
+      const content = document.getElementById("prev-outputs-content");
+      const arrow = document.getElementById("prev-outputs-arrow");
+      content.classList.toggle("open");
+      arrow.classList.toggle("open");
+    }
+
+    // ---- Feedback (saved to server -> feedback.json) ----
+    function saveCurrentFeedback() {
+      const run = EMBEDDED_DATA.runs[currentIndex];
+      const text = document.getElementById("feedback").value;
+
+      if (text.trim() === "") {
+        delete feedbackMap[run.id];
+      } else {
+        feedbackMap[run.id] = text;
+      }
+
+      // Build reviews array from map
+      const reviews = [];
+      for (const [run_id, feedback] of Object.entries(feedbackMap)) {
+        if (feedback.trim()) {
+          reviews.push({ run_id, feedback, timestamp: new Date().toISOString() });
+        }
+      }
+
+      fetch("/api/feedback", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ reviews, status: "in_progress" }),
+      }).then(() => {
+        document.getElementById("feedback-status").textContent = "Saved";
+      }).catch(() => {
+        // Static mode or server unavailable — no-op on auto-save,
+        // feedback will be downloaded on final submit
+        document.getElementById("feedback-status").textContent = "Will download on submit";
+      });
+    }
+
+    // ---- Done ----
+    function showDoneDialog() {
+      // Save current textarea to feedbackMap (but don't POST yet)
+      const run = EMBEDDED_DATA.runs[currentIndex];
+      const text = document.getElementById("feedback").value;
+      if (text.trim() === "") {
+        delete feedbackMap[run.id];
+      } else {
+        feedbackMap[run.id] = text;
+      }
+
+      // POST once with status: complete — include ALL runs so the model
+      // can distinguish "no feedback" (looks good) from "not reviewed"
+      const reviews = [];
+      const ts = new Date().toISOString();
+      for (const r of EMBEDDED_DATA.runs) {
+        reviews.push({ run_id: r.id, feedback: feedbackMap[r.id] || "", timestamp: ts });
+      }
+      const payload = JSON.stringify({ reviews, status: "complete" }, null, 2);
+      fetch("/api/feedback", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: payload,
+      }).then(() => {
+        document.getElementById("done-overlay").classList.add("visible");
+      }).catch(() => {
+        // Server not available (static mode) — download as file
+        const blob = new Blob([payload], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "feedback.json";
+        a.click();
+        URL.revokeObjectURL(url);
+        document.getElementById("done-overlay").classList.add("visible");
+      });
+    }
+
+    function closeDoneDialog() {
+      // Reset status back to in_progress
+      saveCurrentFeedback();
+      document.getElementById("done-overlay").classList.remove("visible");
+    }
+
+    // ---- Toast ----
+    function showToast(message) {
+      const toast = document.getElementById("toast");
+      toast.textContent = message;
+      toast.classList.add("visible");
+      setTimeout(() => toast.classList.remove("visible"), 2000);
+    }
+
+    // ---- Keyboard nav ----
+    document.addEventListener("keydown", (e) => {
+      // Don't capture when typing in textarea
+      if (e.target.tagName === "TEXTAREA") return;
+
+      if (e.key === "ArrowLeft" || e.key === "ArrowUp") {
+        e.preventDefault();
+        navigate(-1);
+      } else if (e.key === "ArrowRight" || e.key === "ArrowDown") {
+        e.preventDefault();
+        navigate(1);
+      }
+    });
+
+    // ---- Util ----
+    function getDownloadUri(file) {
+      if (file.data_uri) return file.data_uri;
+      if (file.data_b64) return "data:application/octet-stream;base64," + file.data_b64;
+      if (file.type === "text") return "data:text/plain;charset=utf-8," + encodeURIComponent(file.content);
+      return "#";
+    }
+
+    function escapeHtml(text) {
+      const div = document.createElement("div");
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    // ---- View switching ----
+    function switchView(view) {
+      document.querySelectorAll(".view-tab").forEach(t => t.classList.remove("active"));
+      document.querySelectorAll(".view-panel").forEach(p => p.classList.remove("active"));
+      document.querySelector(`[onclick="switchView('${view}')"]`).classList.add("active");
+      document.getElementById("panel-" + view).classList.add("active");
+    }
+
+    // ---- Benchmark rendering ----
+    function renderBenchmark() {
+      const data = EMBEDDED_DATA.benchmark;
+      if (!data) return;
+
+      // Show the tabs
+      document.getElementById("view-tabs").style.display = "flex";
+
+      const container = document.getElementById("benchmark-content");
+      const summary = data.run_summary || {};
+      const metadata = data.metadata || {};
+      const notes = data.notes || [];
+
+      let html = "";
+
+      // Header
+      html += "<h2 style='font-family: Poppins, sans-serif; margin-bottom: 0.5rem;'>Benchmark Results</h2>";
+      html += "<p style='color: var(--text-muted); font-size: 0.875rem; margin-bottom: 1.25rem;'>";
+      if (metadata.skill_name) html += "<strong>" + escapeHtml(metadata.skill_name) + "</strong> &mdash; ";
+      if (metadata.timestamp) html += metadata.timestamp + " &mdash; ";
+      if (metadata.evals_run) html += "Evals: " + metadata.evals_run.join(", ") + " &mdash; ";
+      html += (metadata.runs_per_configuration || "?") + " runs per configuration";
+      html += "</p>";
+
+      // Summary table
+      html += '<table class="benchmark-table">';
+
+      function fmtStat(stat, pct) {
+        if (!stat) return "—";
+        const suffix = pct ? "%" : "";
+        const m = pct ? (stat.mean * 100).toFixed(0) : stat.mean.toFixed(1);
+        const s = pct ? (stat.stddev * 100).toFixed(0) : stat.stddev.toFixed(1);
+        return m + suffix + " ± " + s + suffix;
+      }
+
+      function deltaClass(val) {
+        if (!val) return "";
+        const n = parseFloat(val);
+        if (n > 0) return "benchmark-delta-positive";
+        if (n < 0) return "benchmark-delta-negative";
+        return "";
+      }
+
+      // Discover config names dynamically (everything except "delta")
+      const configs = Object.keys(summary).filter(k => k !== "delta");
+      const configA = configs[0] || "config_a";
+      const configB = configs[1] || "config_b";
+      const labelA = configA.replace(/_/g, " ").replace(/\b\w/g, c => c.toUpperCase());
+      const labelB = configB.replace(/_/g, " ").replace(/\b\w/g, c => c.toUpperCase());
+      const a = summary[configA] || {};
+      const b = summary[configB] || {};
+      const delta = summary.delta || {};
+
+      html += "<thead><tr><th>Metric</th><th>" + escapeHtml(labelA) + "</th><th>" + escapeHtml(labelB) + "</th><th>Delta</th></tr></thead>";
+      html += "<tbody>";
+
+      html += "<tr><td><strong>Pass Rate</strong></td>";
+      html += "<td>" + fmtStat(a.pass_rate, true) + "</td>";
+      html += "<td>" + fmtStat(b.pass_rate, true) + "</td>";
+      html += '<td class="' + deltaClass(delta.pass_rate) + '">' + (delta.pass_rate || "—") + "</td></tr>";
+
+      // Time (only show row if data exists)
+      if (a.time_seconds || b.time_seconds) {
+        html += "<tr><td><strong>Time (s)</strong></td>";
+        html += "<td>" + fmtStat(a.time_seconds, false) + "</td>";
+        html += "<td>" + fmtStat(b.time_seconds, false) + "</td>";
+        html += '<td class="' + deltaClass(delta.time_seconds) + '">' + (delta.time_seconds ? delta.time_seconds + "s" : "—") + "</td></tr>";
+      }
+
+      // Tokens (only show row if data exists)
+      if (a.tokens || b.tokens) {
+        html += "<tr><td><strong>Tokens</strong></td>";
+        html += "<td>" + fmtStat(a.tokens, false) + "</td>";
+        html += "<td>" + fmtStat(b.tokens, false) + "</td>";
+        html += '<td class="' + deltaClass(delta.tokens) + '">' + (delta.tokens || "—") + "</td></tr>";
+      }
+
+      html += "</tbody></table>";
+
+      // Per-eval breakdown (if runs data available)
+      const runs = data.runs || [];
+      if (runs.length > 0) {
+        const evalIds = [...new Set(runs.map(r => r.eval_id))].sort((a, b) => a - b);
+
+        html += "<h3 style='font-family: Poppins, sans-serif; margin-bottom: 0.75rem;'>Per-Eval Breakdown</h3>";
+
+        const hasTime = runs.some(r => r.result && r.result.time_seconds != null);
+        const hasErrors = runs.some(r => r.result && r.result.errors > 0);
+
+        for (const evalId of evalIds) {
+          const evalRuns = runs.filter(r => r.eval_id === evalId);
+          const evalName = evalRuns[0] && evalRuns[0].eval_name ? evalRuns[0].eval_name : "Eval " + evalId;
+
+          html += "<h4 style='font-family: Poppins, sans-serif; margin: 1rem 0 0.5rem; color: var(--text);'>" + escapeHtml(evalName) + "</h4>";
+          html += '<table class="benchmark-table">';
+          html += "<thead><tr><th>Config</th><th>Run</th><th>Pass Rate</th>";
+          if (hasTime) html += "<th>Time (s)</th>";
+          if (hasErrors) html += "<th>Crashes During Execution</th>";
+          html += "</tr></thead>";
+          html += "<tbody>";
+
+          // Group by config and render with average rows
+          const configGroups = [...new Set(evalRuns.map(r => r.configuration))];
+          for (let ci = 0; ci < configGroups.length; ci++) {
+            const config = configGroups[ci];
+            const configRuns = evalRuns.filter(r => r.configuration === config);
+            if (configRuns.length === 0) continue;
+
+            const rowClass = ci === 0 ? "benchmark-row-with" : "benchmark-row-without";
+            const configLabel = config.replace(/_/g, " ").replace(/\b\w/g, c => c.toUpperCase());
+
+            for (const run of configRuns) {
+              const r = run.result || {};
+              const prClass = r.pass_rate >= 0.8 ? "benchmark-delta-positive" : r.pass_rate < 0.5 ? "benchmark-delta-negative" : "";
+              html += '<tr class="' + rowClass + '">';
+              html += "<td>" + configLabel + "</td>";
+              html += "<td>" + run.run_number + "</td>";
+              html += '<td class="' + prClass + '">' + ((r.pass_rate || 0) * 100).toFixed(0) + "% (" + (r.passed || 0) + "/" + (r.total || 0) + ")</td>";
+              if (hasTime) html += "<td>" + (r.time_seconds != null ? r.time_seconds.toFixed(1) : "—") + "</td>";
+              if (hasErrors) html += "<td>" + (r.errors || 0) + "</td>";
+              html += "</tr>";
+            }
+
+            // Average row
+            const rates = configRuns.map(r => (r.result || {}).pass_rate || 0);
+            const avgRate = rates.reduce((a, b) => a + b, 0) / rates.length;
+            const avgPrClass = avgRate >= 0.8 ? "benchmark-delta-positive" : avgRate < 0.5 ? "benchmark-delta-negative" : "";
+            html += '<tr class="benchmark-row-avg ' + rowClass + '">';
+            html += "<td>" + configLabel + "</td>";
+            html += "<td>Avg</td>";
+            html += '<td class="' + avgPrClass + '">' + (avgRate * 100).toFixed(0) + "%</td>";
+            if (hasTime) {
+              const times = configRuns.map(r => (r.result || {}).time_seconds).filter(t => t != null);
+              html += "<td>" + (times.length ? (times.reduce((a, b) => a + b, 0) / times.length).toFixed(1) : "—") + "</td>";
+            }
+            if (hasErrors) html += "<td></td>";
+            html += "</tr>";
+          }
+          html += "</tbody></table>";
+
+          // Per-assertion detail for this eval
+          const runsWithExpectations = {};
+          for (const config of configGroups) {
+            runsWithExpectations[config] = evalRuns.filter(r => r.configuration === config && r.expectations && r.expectations.length > 0);
+          }
+          const hasAnyExpectations = Object.values(runsWithExpectations).some(runs => runs.length > 0);
+          if (hasAnyExpectations) {
+            // Collect all unique assertion texts across all configs
+            const allAssertions = [];
+            const seen = new Set();
+            for (const config of configGroups) {
+              for (const run of runsWithExpectations[config]) {
+                for (const exp of (run.expectations || [])) {
+                  if (!seen.has(exp.text)) {
+                    seen.add(exp.text);
+                    allAssertions.push(exp.text);
+                  }
+                }
+              }
+            }
+
+            html += '<table class="benchmark-table" style="margin-top: 0.5rem;">';
+            html += "<thead><tr><th>Assertion</th>";
+            for (const config of configGroups) {
+              const label = config.replace(/_/g, " ").replace(/\b\w/g, c => c.toUpperCase());
+              html += "<th>" + escapeHtml(label) + "</th>";
+            }
+            html += "</tr></thead><tbody>";
+
+            for (const assertionText of allAssertions) {
+              html += "<tr><td>" + escapeHtml(assertionText) + "</td>";
+
+              for (const config of configGroups) {
+                html += "<td>";
+                for (const run of runsWithExpectations[config]) {
+                  const exp = (run.expectations || []).find(e => e.text === assertionText);
+                  if (exp) {
+                    const cls = exp.passed ? "benchmark-delta-positive" : "benchmark-delta-negative";
+                    const icon = exp.passed ? "\u2713" : "\u2717";
+                    html += '<span class="' + cls + '" title="Run ' + run.run_number + ': ' + escapeHtml(exp.evidence || "") + '">' + icon + "</span> ";
+                  } else {
+                    html += "— ";
+                  }
+                }
+                html += "</td>";
+              }
+              html += "</tr>";
+            }
+            html += "</tbody></table>";
+          }
+        }
+      }
+
+      // Notes
+      if (notes.length > 0) {
+        html += '<div class="benchmark-notes">';
+        html += "<h3>Analysis Notes</h3>";
+        html += "<ul>";
+        for (const note of notes) {
+          html += "<li>" + escapeHtml(note) + "</li>";
+        }
+        html += "</ul></div>";
+      }
+
+      container.innerHTML = html;
+    }
+
+    // ---- Start ----
+    init();
+    renderBenchmark();
+  </script>
+</body>
+</html>

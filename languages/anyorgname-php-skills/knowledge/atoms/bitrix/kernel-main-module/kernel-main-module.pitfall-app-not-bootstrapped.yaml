@@ -1,0 +1,19 @@
+atomVersion: 3
+id: kernel-main-module.pitfall-app-not-bootstrapped
+title: Accessing Application before the kernel is bootstrapped
+type: pitfall
+layer: 2
+skill: bitrix/kernel-main-module
+rule: |
+  Calling `Application::getInstance()` in a script that has not required
+  `bitrix/modules/main/include/prolog_before.php` returns an uninitialized kernel.
+why: The Application singleton and Context are only populated after the prolog bootstraps them.
+remediation: |
+  Bootstrap the kernel (prolog for web, or the documented CLI bootstrap with
+  `define('NO_KEEP_STATISTIC', true)` and the agent/cron entry) before touching services.
+versions:
+  bitrix: ">=14.0"
+tags: [bitrix, kernel, bootstrap, cli]
+confidence: high
+human-reviewed: true
+compile-target: references/pitfalls.md

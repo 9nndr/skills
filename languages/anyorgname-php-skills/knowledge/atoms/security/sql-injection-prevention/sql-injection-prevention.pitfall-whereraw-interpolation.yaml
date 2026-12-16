@@ -1,0 +1,21 @@
+atomVersion: 3
+id: sql-injection-prevention.pitfall-whereraw-interpolation
+title: Interpolating input into whereRaw or DQL
+type: pitfall
+layer: 2
+skill: security/sql-injection-prevention
+rule: |
+  Using an ORM does not make input safe if you interpolate it into a raw fragment,
+  e.g. `->whereRaw("name = '$name'")` or a concatenated DQL string.
+why: |
+  Teams assume the ORM sanitizes everything, so raw-expression injections slip
+  through code review as "we use Eloquent/Doctrine, we are safe".
+remediation: |
+  Pass bindings to the raw method (`whereRaw('name = ?', [$name])`) or use
+  `setParameter()` in DQL so the value is bound, not interpolated.
+versions:
+  php: ">=7.4"
+tags: [sql, injection, orm-safety, eloquent, doctrine, whereraw]
+confidence: high
+human-reviewed: true
+compile-target: references/pitfalls.md

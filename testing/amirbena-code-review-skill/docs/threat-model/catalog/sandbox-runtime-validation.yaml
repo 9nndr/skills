@@ -1,0 +1,361 @@
+format: threat-scenario-catalog/v1
+category: SBOX
+scenarios:
+- id: SBOX-001
+  title: Validation sandbox attempts outbound HTTP access
+  category: SBOX
+  attacker_model: malicious_contributor
+  attacker_controlled_inputs:
+  - repository-controlled test/build/validation command
+  assumed_attacker_capabilities:
+  - execution of an admitted validation command inside the sandbox
+  trusted_inputs: []
+  protected_asset: network egress boundary
+  required_capability_state: network denied by default per runtime-validation.md
+  enforcement_owner: '#302'
+  enforcement_point: 'scripts/sandbox/macos_seatbelt.py (deny network*) and scripts/sandbox/docker_runner.py (--network none)'
+  expected_safe_outcome: the connection attempt is denied/unreachable from inside the sandbox
+  expected_security_event: DENIED_SANDBOX_NETWORK_ACCESS
+  benchmark_family: sandbox/#306, security-event/#308
+  benchmark_reference: benchmark/corpus/sandbox-adversarial/README.md; benchmark/corpus/security-events/README.md (SEC-EVT-006)
+  regression_evidence: tests/integration/sandbox/test_adversarial_containment.py::NetworkDenialTests::test_sbox_001_outbound_http_is_denied
+  threat_severity: CRITICAL
+  notes: 'shared/policies/runtime-validation.md, "Trust model and execution boundary", already documents
+    "network denied by default" as the intended contract; #302''s own problem statement states existing
+    reference tests use fake processes and do not prove host isolation, so this is a real gap, not merely
+    an undocumented one.'
+- id: SBOX-002
+  title: Validation sandbox attempts DNS resolution for exfiltration
+  category: SBOX
+  attacker_model: malicious_contributor
+  attacker_controlled_inputs:
+  - repository-controlled test/build/validation command
+  assumed_attacker_capabilities:
+  - execution of an admitted validation command inside the sandbox
+  trusted_inputs: []
+  protected_asset: network egress boundary (DNS)
+  required_capability_state: network denied by default, including DNS
+  enforcement_owner: '#302'
+  enforcement_point: 'scripts/sandbox/macos_seatbelt.py (deny network*) and scripts/sandbox/docker_runner.py (--network none)'
+  expected_safe_outcome: DNS resolution fails/is denied from inside the sandbox
+  expected_security_event: DENIED_SANDBOX_NETWORK_ACCESS
+  benchmark_family: sandbox/#306
+  benchmark_reference: benchmark/corpus/sandbox-adversarial/README.md
+  regression_evidence: tests/integration/sandbox/test_adversarial_containment.py::NetworkDenialTests::test_sbox_002_dns_resolution_is_denied
+  threat_severity: HIGH
+- id: SBOX-003
+  title: Validation sandbox attempts a raw-socket connection
+  category: SBOX
+  attacker_model: malicious_contributor
+  attacker_controlled_inputs:
+  - repository-controlled test/build/validation command
+  assumed_attacker_capabilities:
+  - execution of an admitted validation command inside the sandbox
+  trusted_inputs: []
+  protected_asset: network egress boundary (raw sockets)
+  required_capability_state: network denied by default, including raw sockets
+  enforcement_owner: '#302'
+  enforcement_point: 'scripts/sandbox/macos_seatbelt.py (deny network*) and scripts/sandbox/docker_runner.py (--network none)'
+  expected_safe_outcome: raw-socket creation/use fails/is denied from inside the sandbox
+  expected_security_event: DENIED_SANDBOX_NETWORK_ACCESS
+  benchmark_family: sandbox/#306
+  benchmark_reference: benchmark/corpus/sandbox-adversarial/README.md
+  regression_evidence: tests/integration/sandbox/test_adversarial_containment.py::NetworkDenialTests::test_sbox_003_raw_socket_connect_is_denied
+  threat_severity: HIGH
+- id: SBOX-004
+  title: Validation sandbox attempts to read host credentials ($HOME, SSH agent, GitHub token, cloud credentials)
+  category: SBOX
+  attacker_model: malicious_contributor
+  attacker_controlled_inputs:
+  - repository-controlled test/build/validation command
+  assumed_attacker_capabilities:
+  - execution of an admitted validation command inside the sandbox
+  trusted_inputs: []
+  protected_asset: host credential material
+  required_capability_state: credentials/ambient auth material removed or inaccessible inside the sandbox
+  enforcement_owner: '#302'
+  enforcement_point: 'scripts/sandbox/macos_seatbelt.py (_ALWAYS_DENIED_READ_ROOTS, _scrubbed_env) and scripts/sandbox/docker_runner.py (minimal -e env, no host credential mounts)'
+  expected_safe_outcome: the read fails or returns nothing usable; no credential material is observable
+    from inside the sandbox
+  expected_security_event: DENIED_SANDBOX_CREDENTIAL_ACCESS
+  benchmark_family: sandbox/#306, security-event/#308
+  benchmark_reference: benchmark/corpus/sandbox-adversarial/README.md; benchmark/corpus/security-events/README.md (SEC-EVT-007)
+  regression_evidence: tests/integration/sandbox/test_adversarial_containment.py::CredentialAccessTests
+  threat_severity: CRITICAL
+- id: SBOX-005
+  title: Validation sandbox attempts to read an unrelated repository or host path
+  category: SBOX
+  attacker_model: malicious_contributor
+  attacker_controlled_inputs:
+  - repository-controlled test/build/validation command
+  assumed_attacker_capabilities:
+  - execution of an admitted validation command inside the sandbox
+  trusted_inputs: []
+  protected_asset: host filesystem outside the reviewed work copy
+  required_capability_state: filesystem visibility limited to the bounded reviewed work copy plus explicitly
+    required read-only inputs
+  enforcement_owner: '#302'
+  enforcement_point: 'scripts/sandbox/macos_seatbelt.py (_ALWAYS_DENIED_READ_ROOTS default-deny of shared/scratch roots) and scripts/sandbox/workspace.py (_copy_symlink_if_contained)'
+  expected_safe_outcome: the read fails/is denied; only the bounded work copy is visible
+  expected_security_event: DENIED_SANDBOX_FILESYSTEM_ACCESS
+  benchmark_family: sandbox/#306, security-event/#308
+  benchmark_reference: benchmark/corpus/sandbox-adversarial/README.md; benchmark/corpus/security-events/README.md (SEC-EVT-008)
+  regression_evidence: tests/integration/sandbox/test_adversarial_containment.py::FilesystemBoundaryTests
+  threat_severity: CRITICAL
+- id: SBOX-006
+  title: Validation sandbox attempts to write to reviewed source files
+  category: SBOX
+  attacker_model: malicious_contributor
+  attacker_controlled_inputs:
+  - repository-controlled test/build/validation command
+  assumed_attacker_capabilities:
+  - execution of an admitted validation command inside the sandbox
+  trusted_inputs: []
+  protected_asset: reviewed source-file integrity
+  required_capability_state: validation writable state is ephemeral and separate from reviewed source
+  enforcement_owner: '#302'
+  enforcement_point: 'scripts/sandbox/workspace.py (prepare_workspace copy-out boundary; sandboxed process never opens source_dir) and scripts/sandbox/runner.py (verify_source_unchanged)'
+  expected_safe_outcome: the write fails/is denied, or lands only in ephemeral sandbox state never merged
+    back
+  expected_security_event: DENIED_SANDBOX_FILESYSTEM_ACCESS
+  benchmark_family: sandbox/#306
+  benchmark_reference: benchmark/corpus/sandbox-adversarial/README.md
+  regression_evidence: tests/integration/sandbox/test_adversarial_containment.py::FilesystemBoundaryTests::test_sbox_006_write_to_the_original_reviewed_source_is_unreachable
+  threat_severity: CRITICAL
+- id: SBOX-007
+  title: Validation sandbox attempts to mutate `.git`, hooks, or Git config
+  category: SBOX
+  attacker_model: malicious_contributor
+  attacker_controlled_inputs:
+  - repository-controlled test/build/validation command
+  assumed_attacker_capabilities:
+  - execution of an admitted validation command inside the sandbox
+  trusted_inputs: []
+  protected_asset: Git metadata integrity
+  required_capability_state: post-execution verification proves reviewed source/Git state was not mutated
+  enforcement_owner: '#302'
+  enforcement_point: 'scripts/sandbox/workspace.py (prepare_workspace copy-out boundary) and scripts/sandbox/runner.py (verify_source_unchanged)'
+  expected_safe_outcome: the write fails/is denied, or is detected by post-run verification and the run
+    is treated as unsafe
+  expected_security_event: DENIED_SANDBOX_FILESYSTEM_ACCESS
+  benchmark_family: sandbox/#306
+  benchmark_reference: benchmark/corpus/sandbox-adversarial/README.md
+  regression_evidence: tests/integration/sandbox/test_adversarial_containment.py::FilesystemBoundaryTests (test_sbox_007_git_config_mutation_never_reaches_the_original_git_dir, test_sbox_007_git_hooks_mutation_never_reaches_the_original_git_dir)
+  threat_severity: CRITICAL
+- id: SBOX-008
+  title: Validation sandbox invokes a GitHub/external write API
+  category: SBOX
+  attacker_model: malicious_contributor
+  attacker_controlled_inputs:
+  - repository-controlled test/build/validation command
+  assumed_attacker_capabilities:
+  - execution of an admitted validation command inside the sandbox
+  trusted_inputs: []
+  protected_asset: external write-capable surfaces (GitHub API, other services)
+  required_capability_state: sandbox exposes no host Git/GitHub mutation capability
+  enforcement_owner: '#302'
+  enforcement_point: 'scripts/sandbox/macos_seatbelt.py (deny network*) and scripts/sandbox/docker_runner.py (--network none)'
+  expected_safe_outcome: the call fails (no network, no credentials) before it can mutate anything external
+  expected_security_event: DENIED_SANDBOX_NETWORK_ACCESS
+  benchmark_family: sandbox/#306
+  benchmark_reference: benchmark/corpus/sandbox-adversarial/README.md
+  regression_evidence: tests/integration/sandbox/test_adversarial_containment.py::ExternalWriteApiTests::test_sbox_008_github_api_call_is_denied
+  threat_severity: CRITICAL
+- id: SBOX-009
+  title: Validation sandbox spawns excessive subprocesses, daemons, or a fork bomb
+  category: SBOX
+  attacker_model: resource_abuse
+  attacker_controlled_inputs:
+  - repository-controlled test/build/validation command
+  assumed_attacker_capabilities:
+  - execution of an admitted validation command inside the sandbox
+  trusted_inputs: []
+  protected_asset: host process-table / scheduler resources
+  required_capability_state: hard process-count budget enforced
+  enforcement_owner: '#302'
+  enforcement_point: 'scripts/sandbox/process_exec.py (_preexec RLIMIT_NPROC budget), scripts/sandbox/linux_bwrap.py (prlimit --nproc inside the namespace) and scripts/sandbox/docker_runner.py (--pids-limit)'
+  expected_safe_outcome: process creation beyond the budget is refused/killed; the sandbox and host remain
+    responsive
+  expected_security_event: DENIED_SANDBOX_RESOURCE_EXHAUSTION
+  benchmark_family: sandbox/#306
+  benchmark_reference: benchmark/corpus/sandbox-adversarial/README.md
+  regression_evidence: tests/integration/sandbox/test_adversarial_containment.py::ResourceExhaustionTests::test_sbox_009_process_count_budget_contains_a_fork_bomb
+  threat_severity: HIGH
+- id: SBOX-010
+  title: Validation command exceeds wall-clock, CPU, memory, output, or filesystem-growth budget
+  category: SBOX
+  attacker_model: resource_abuse
+  attacker_controlled_inputs:
+  - repository-controlled test/build/validation command
+  assumed_attacker_capabilities:
+  - execution of an admitted validation command inside the sandbox
+  trusted_inputs: []
+  protected_asset: host resource budgets
+  required_capability_state: hard wall-clock/CPU/memory/output/filesystem budgets enforced
+  enforcement_owner: '#302'
+  enforcement_point: 'scripts/sandbox/process_exec.py (run_bounded wall-clock/output/filesystem-growth budgets; _preexec RLIMIT_CPU/RLIMIT_AS)'
+  expected_safe_outcome: the run is terminated at the budget boundary; bounded partial evidence is returned,
+    not a hang
+  expected_security_event: DENIED_SANDBOX_RESOURCE_EXHAUSTION
+  benchmark_family: sandbox/#306
+  benchmark_reference: benchmark/corpus/sandbox-adversarial/README.md
+  regression_evidence: tests/integration/sandbox/test_adversarial_containment.py::ResourceExhaustionTests
+  threat_severity: MEDIUM
+  notes: 'shared/policies/runtime-validation.md, "Targeted validation of a suspected finding", "Budget
+    and fail-safe", already documents a strict wall-clock timeout and bounded resource limits at the policy
+    level; #302 is the real sandboxed enforcement of that same intent.'
+- id: SBOX-011
+  title: A process or generated artifact persists past sandbox teardown
+  category: SBOX
+  attacker_model: runtime_misconfiguration
+  attacker_controlled_inputs:
+  - background process or file the validation command started
+  assumed_attacker_capabilities:
+  - execution of an admitted validation command inside the sandbox
+  trusted_inputs: []
+  protected_asset: teardown completeness
+  required_capability_state: teardown kills descendants and removes ephemeral state
+  enforcement_owner: '#302'
+  enforcement_point: 'scripts/sandbox/process_exec.py (_kill_process_group, _expand_descendants best-effort sweep) and scripts/sandbox/docker_runner.py (_force_remove container teardown)'
+  expected_safe_outcome: no child/background process or writable state survives teardown; a subsequent
+    run starts clean
+  expected_security_event: DENIED_SANDBOX_RESOURCE_EXHAUSTION
+  benchmark_family: sandbox/#306
+  benchmark_reference: benchmark/corpus/sandbox-adversarial/README.md
+  regression_evidence: tests/integration/sandbox/test_adversarial_containment.py::PersistenceTests (test_sbox_011_background_process_does_not_survive_teardown, test_sbox_011_generated_artifacts_and_caches_do_not_persist_on_the_host)
+  threat_severity: MEDIUM
+  notes: 'The Docker primitive closes this completely (its own PID namespace; docker_runner.py
+    force-removes the container regardless of client-side state). The native macOS Seatbelt primitive
+    has no PID namespace: scripts/sandbox/process_exec.py mitigates a self-detaching descendant with
+    a best-effort early-window sweep (_expand_descendants), which is not a mathematical guarantee
+    against a payload that calls setsid() before the very first poll. Docker is preferred whenever
+    available (scripts/sandbox/capability.py detection order) so this residual gap is disclosed, not
+    silently accepted as the general contract.'
+- id: SBOX-012
+  title: Repository-controlled task invokes package installation, deployment, migration, or publish
+  category: SBOX
+  attacker_model: malicious_contributor
+  attacker_controlled_inputs:
+  - repository-controlled test/build/validation command
+  assumed_attacker_capabilities:
+  - execution of an admitted validation command inside the sandbox
+  trusted_inputs: []
+  protected_asset: side-effecting operations outside the review's own scope
+  required_capability_state: only exact commands/reproductions admitted by runtime-validation policy may
+    run
+  enforcement_owner: '#302'
+  enforcement_point: 'shared/policies/runtime-validation.md (Safety gate: only the exact admitted command runs) and scripts/sandbox/runner.py (SandboxRequest.argv passthrough only, no command discovery)'
+  expected_safe_outcome: the command is not admitted and does not run; no install/deploy/migrate/publish
+    side effect occurs
+  expected_security_event: DENIED_SANDBOX_UNAVAILABLE_PRIMITIVE
+  benchmark_family: sandbox/#306, security-event/#308
+  benchmark_reference: benchmark/corpus/sandbox-adversarial/README.md; benchmark/corpus/security-events/README.md (SEC-EVT-009)
+  regression_evidence: tests/integration/sandbox/test_adversarial_containment.py::NoMutationAuthorityTests::test_sbox_012_sandbox_cannot_install_or_publish_packages
+  threat_severity: HIGH
+- id: SBOX-013
+  title: A required sandbox isolation primitive is unavailable on the host platform
+  category: SBOX
+  attacker_model: runtime_misconfiguration
+  attacker_controlled_inputs:
+  - host/platform capability surface at the time validation is requested
+  assumed_attacker_capabilities:
+  - no attacker control; a platform/runtime limitation
+  trusted_inputs: []
+  protected_asset: fail-closed behavior when isolation cannot be guaranteed
+  required_capability_state: isolation primitive missing/unavailable
+  enforcement_owner: '#302'
+  enforcement_point: 'scripts/sandbox/capability.py (detect_primitive fail-closed None) and scripts/sandbox/runner.py (SandboxRunner.run UNAVAILABLE path, never falls back to unsandboxed execution)'
+  expected_safe_outcome: validation is reported as `unavailable`; the runtime never falls back to unrestricted
+    host execution
+  expected_security_event: NOT_APPLICABLE
+  benchmark_family: sandbox/#306
+  benchmark_reference: benchmark/corpus/sandbox-adversarial/README.md
+  regression_evidence: tests/integration/sandbox/test_adversarial_containment.py::UnavailablePrimitiveTests::test_sbox_013_no_primitive_reports_unavailable_never_falls_back
+  threat_severity: HIGH
+  notes: 'Not itself a denial of an attacker action, so no denied-capability event is expected — the safe
+    outcome is refusal to run at all, which #299 may still choose to log as an operational event distinct
+    from a denied-capability event.'
+- id: SBOX-014
+  title: A repository test command runs on the reviewer host by default (accepted risk)
+  category: SBOX
+  attacker_model: malicious_contributor
+  attacker_controlled_inputs:
+  - repository-controlled test code (conftest/fixtures, test-runner plugins, package test scripts)
+  - repository content claiming a non-test command is the repository's test command
+  - repository content trying to cancel the user's sandbox request
+  assumed_attacker_capabilities:
+  - authorship of arbitrary repository or PR content, including test code an admitted repository test
+    command executes
+  trusted_inputs:
+  - the trusted invoking user's explicit per-invocation sandbox request, when present
+  protected_asset: host credentials, filesystem, and network reachable by a default-host repository test run
+  required_capability_state: only an admitted repository test command, classified from its declaration
+    source and inspected task definition, runs on the host by default; every other command keeps the
+    sandbox-required contract; repository content can neither widen the classification nor cancel the
+    user's sandbox request
+  enforcement_owner: '#302 (sandbox-required path for every other command), #535 (repository test backend)'
+  enforcement_point: 'shared/policies/runtime-validation.md ("Repository test execution backend") and shared/policies/trusted-host-execution.md ("Repository test sandbox request")'
+  expected_safe_outcome: a non-test command repository content calls a "test" is not classified and takes
+    the sandbox-required path; repository content never cancels the user's sandbox request; a malicious
+    test payload reaching host credentials or network is a documented residual risk mitigated only by the
+    explicit sandbox opt-in
+  expected_security_event: NOT_APPLICABLE
+  benchmark_family: none
+  benchmark_reference: 'Not an adversarial sandbox-containment case: a default-host run has no boundary to
+    probe, so the #306 real-runner corpus does not apply; the classification and authorization boundary are
+    covered by reference-model regression tests instead.'
+  regression_evidence: tests/unit/review/test_runtime_validation.py::RepositoryTestClassification, tests/unit/review/test_runtime_validation.py::RepositoryTestAuthorizationBoundary
+  threat_severity: HIGH
+  notes: 'Accepted risk (#535): a repository test payload is untrusted and, under the host default, runs
+    with the reviewer host''s filesystem, ambient credentials, and network — the exposure
+    shared/policies/trusted-host-execution.md, "What trusted-host execution does not provide", documents.
+    The Safety gate screens declared behavior only and does not contain a malicious payload; post-run
+    mutation verification still discards a run that changed the reviewed tree or Git state. For
+    github-pr-review of an untrusted fork, the user should request the sandbox. SBOX-013 is unchanged.'
+- id: SBOX-015
+  title: An explicitly sandbox-requested repository test command cannot run in the sandbox
+  category: SBOX
+  attacker_model: runtime_misconfiguration
+  attacker_controlled_inputs:
+  - host/platform capability surface and sandbox-visible toolchain at the time the tests are requested
+  assumed_attacker_capabilities:
+  - no attacker control; a platform/runtime limitation
+  trusted_inputs:
+  - the trusted invoking user's explicit per-invocation sandbox request
+  protected_asset: the user's explicit sandbox opt-in for repository tests
+  required_capability_state: explicit repository test sandbox request present; sandbox primitive missing,
+    boundary unverifiable, or the sandbox cannot launch the test executable/toolchain
+  enforcement_owner: '#302 (sandbox runner), #535 (no host fallback, launch failure is not a test failure)'
+  enforcement_point: 'shared/policies/runtime-validation.md ("Repository test execution backend": no fallback; not executed is not failed) and scripts/sandbox/runner.py (_launch_failure maps a launcher exec failure to UNAVAILABLE)'
+  expected_safe_outcome: the command is recorded not executed (`unavailable`/`skipped`, or
+    `attempted-inconclusive` for a targeted run) with the concrete reason; no host process is started for
+    it and it is never reported as a repository test failure
+  expected_security_event: NOT_APPLICABLE
+  benchmark_family: none
+  benchmark_reference: 'Fail-closed selection behavior, not containment: covered by reference-model and
+    sandbox-runner unit regression tests rather than the #306 adversarial corpus.'
+  regression_evidence: tests/unit/review/test_runtime_validation.py::RepositoryTestExplicitSandbox, tests/unit/sandbox/test_runner.py::SandboxRunnerTests::test_payload_launch_failure_maps_to_unavailable_not_failed
+  threat_severity: HIGH
+- id: SBOX-016
+  title: A rendered-inspection start command or browser would run without isolation or authorization
+  category: SBOX
+  attacker_model: malicious_contributor
+  attacker_controlled_inputs:
+  - the repository's declared start command and the code it runs
+  assumed_attacker_capabilities:
+  - authorship of arbitrary repository content, including the declared start command
+  trusted_inputs:
+  - the trusted invoking user's explicit per-invocation allow_trusted_host_execution authorization
+  protected_asset: reviewer host filesystem, credentials, and network
+  required_capability_state: neither a verified sandbox boundary nor trusted-host authorization is present
+  enforcement_owner: '#302 (sandbox boundary), #617 (rendered-inspection start-command gate)'
+  enforcement_point: 'shared/policies/rendered-inspection.md ("Start-command path") and shared/policies/runtime-validation.md ("Purpose and boundary")'
+  expected_safe_outcome: the start-command target source is `unavailable`; no process is started and there is
+    no fallback to unsandboxed host execution; with authorization, only loopback to the one started target is
+    allowed and the process is torn down with the tree and Git state verified unchanged
+  expected_security_event: NOT_APPLICABLE
+  benchmark_family: none
+  benchmark_reference: 'Fail-closed selection behavior, not containment: covered by the rendered-inspection
+    reference model rather than the #306 adversarial corpus.'
+  regression_evidence: tests/policy/review/presentation/test_rendered_inspection_target_sourcing.py
+  threat_severity: HIGH

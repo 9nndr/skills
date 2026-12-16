@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>database-mongodb-guide — Manuel d'utilisation | Claude Skills Collection</title>
+<meta name="description" content="Modélisation et requêtes MongoDB.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0a0a0f;--bg-card:#12121a;--border:#1e1e30;--text:#e4e4ed;--text-muted:#8888a0;--text-dim:#555570;--accent:#7c5cfc;--accent-light:#9b7fff;--green:#34d399;--cyan:#22d3ee}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Inter',-apple-system,sans-serif;background:var(--bg);color:var(--text);line-height:1.7}
+a{color:var(--accent-light)}
+nav{position:sticky;top:0;z-index:50;padding:1rem 2rem;background:rgba(10,10,15,.85);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:1rem}
+.nav-brand{font-weight:800;color:var(--text);text-decoration:none}.nav-brand span{color:var(--accent-light)}
+.nav-links{display:flex;gap:1.5rem;list-style:none;flex-wrap:wrap}
+.nav-links a{color:var(--text-muted);text-decoration:none;font-size:.875rem;font-weight:500}.nav-links a:hover{color:var(--text)}
+main{max-width:880px;margin:0 auto;padding:2.5rem 1.5rem 5rem}
+.badge{display:inline-flex;align-items:center;gap:.4rem;font-size:.78rem;font-weight:600;padding:.25rem .7rem;border-radius:999px;border:1px solid var(--border);background:var(--bg-card);color:var(--text-muted)}
+h1.skill-title{font-size:2.2rem;font-weight:800;margin:.8rem 0 .4rem;font-family:'JetBrains Mono',monospace}
+.lead{color:var(--text-muted);font-size:1.05rem;margin-bottom:1.5rem}
+.panel{background:var(--bg-card);border:1px solid var(--border);border-radius:14px;padding:1.4rem 1.6rem;margin:1.2rem 0}
+.panel h2{font-size:1.05rem;margin-bottom:.8rem;color:var(--accent-light)}
+.triggers{display:flex;flex-wrap:wrap;gap:.5rem}
+.trigger{font-family:'JetBrains Mono',monospace;font-size:.78rem;padding:.3rem .65rem;border-radius:8px;background:rgba(124,92,252,.12);border:1px solid rgba(124,92,252,.3);color:var(--accent-light)}
+.invoke{font-family:'JetBrains Mono',monospace;background:#0d0d14;border:1px solid var(--border);border-radius:10px;padding:.8rem 1rem;color:var(--green);font-size:.9rem;overflow-x:auto}
+article.manual{margin-top:2.5rem}
+article.manual h1{font-size:1.7rem;margin:2rem 0 1rem;padding-bottom:.5rem;border-bottom:1px solid var(--border)}
+article.manual h2{font-size:1.35rem;margin:2rem 0 .8rem;color:var(--accent-light)}
+article.manual h3{font-size:1.1rem;margin:1.5rem 0 .6rem}
+article.manual p{margin:.8rem 0;color:var(--text)}
+article.manual ul,article.manual ol{margin:.8rem 0 .8rem 1.5rem}
+article.manual li{margin:.3rem 0}
+article.manual code{font-family:'JetBrains Mono',monospace;font-size:.85em;background:rgba(124,92,252,.12);padding:.15em .4em;border-radius:5px;color:var(--accent-light)}
+article.manual pre{background:#0d0d14;border:1px solid var(--border);border-radius:12px;padding:1.1rem 1.3rem;overflow-x:auto;margin:1rem 0}
+article.manual pre code{background:none;padding:0;color:#c8c8d8;font-size:.83rem;line-height:1.6}
+article.manual table{width:100%;border-collapse:collapse;margin:1rem 0;font-size:.9rem}
+article.manual th,article.manual td{border:1px solid var(--border);padding:.5rem .8rem;text-align:left}
+article.manual th{background:var(--bg-card);color:var(--accent-light)}
+article.manual blockquote{border-left:3px solid var(--accent);padding:.4rem 1rem;margin:1rem 0;color:var(--text-muted);background:var(--bg-card);border-radius:0 10px 10px 0}
+article.manual hr{border:none;border-top:1px solid var(--border);margin:2rem 0}
+footer{border-top:1px solid var(--border);padding:2rem;text-align:center;color:var(--text-dim);font-size:.85rem}
+/* catalogue */
+.search{width:100%;padding:.9rem 1.2rem;border-radius:12px;border:1px solid var(--border);background:var(--bg-card);color:var(--text);font-size:1rem;margin:1.5rem 0;outline:none}
+.search:focus{border-color:var(--accent)}
+.cat-section{margin:2.2rem 0}
+.cat-title{font-size:1.2rem;font-weight:700;margin-bottom:1rem;display:flex;align-items:center;gap:.5rem}
+.cat-count{font-size:.78rem;color:var(--text-dim);font-weight:500}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:.8rem}
+.card{display:block;background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:1rem 1.1rem;text-decoration:none;transition:all .15s}
+.card:hover{border-color:var(--accent);transform:translateY(-2px)}
+.card .name{font-family:'JetBrains Mono',monospace;font-size:.88rem;font-weight:600;color:var(--text);margin-bottom:.3rem}
+.card .desc{font-size:.8rem;color:var(--text-muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.hidden{display:none}
+/* copy blocks */
+.cmd-block{position:relative;margin:.6rem 0}
+.cmd-block .invoke{padding-right:5.2rem;white-space:pre-wrap;word-break:break-all}
+.cmd-label{font-size:.72rem;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--text-dim);margin-bottom:.3rem}
+.copy-btn{position:absolute;top:.5rem;right:.5rem;background:var(--bg-card);border:1px solid var(--border);color:var(--text-muted);font-size:.72rem;font-weight:600;padding:.3rem .7rem;border-radius:7px;cursor:pointer;font-family:'Inter',sans-serif;transition:all .15s}
+.copy-btn:hover{border-color:var(--accent);color:var(--text)}
+.copy-btn.ok{border-color:var(--green);color:var(--green)}
+</style>
+</head>
+<body>
+<nav><a class="nav-brand" href="../index.html">Claude <span>Skills</span></a><ul class="nav-links"><li><a href="./index.html">Manuels</a></li><li><a href="./usecases.html">Cas d'usage</a></li><li><a href="../index.html">Accueil</a></li><li><a href="https://github.com/vantaflow/claude-skills-collection" target="_blank">GitHub</a></li></ul></nav>
+<main>
+<span class="badge">🗄️ Bases de données</span>
+<h1 class="skill-title">database-mongodb-guide</h1>
+<p class="lead">Modélisation et requêtes MongoDB.</p>
+
+
+
+<div class="panel">
+<h2>⚡ Installation &amp; lancement en 1 commande</h2>
+<p style="color:var(--text-muted);font-size:.9rem;margin-bottom:.8rem">Copiez-collez dans votre terminal : le skill s'installe dans <code style="font-family:'JetBrains Mono',monospace;font-size:.82em">~/.claude/skills</code> et Claude Code se lance directement dessus.</p>
+<div class="cmd-label">macOS / Linux</div>
+<div class="cmd-block"><div class="invoke">curl -fsSL https://raw.githubusercontent.com/vantaflow/claude-skills-collection/main/install.sh | sh -s -- database-mongodb-guide --launch</div><button class="copy-btn">Copier</button></div>
+<div class="cmd-label" style="margin-top:.8rem">Windows (PowerShell)</div>
+<div class="cmd-block"><div class="invoke">iex &quot;&amp; { $(iwr -useb https://raw.githubusercontent.com/vantaflow/claude-skills-collection/main/install.ps1) } database-mongodb-guide -Launch&quot;</div><button class="copy-btn">Copier</button></div>
+</div>
+
+<div class="panel">
+<h2>🚀 Déjà installé ?</h2>
+<div class="cmd-block"><div class="invoke">claude &quot;/database-mongodb-guide&quot;</div><button class="copy-btn">Copier</button></div>
+<p style="margin-top:.8rem;color:var(--text-muted);font-size:.9rem">Ou tapez <code style="font-family:'JetBrains Mono',monospace;font-size:.82em">/database-mongodb-guide</code> dans une session Claude Code, ou décrivez simplement votre besoin — le skill se déclenche automatiquement via le <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/agent-skills/skill-router">skill-router</a>.</p>
+</div>
+
+<div class="panel"><h2>🔑 Déclencheurs automatiques</h2><p style="color:var(--text-muted);font-size:.9rem;margin-bottom:.8rem">Le skill s'active automatiquement quand votre demande contient :</p><div class="triggers"><span class="trigger">MongoDB</span><span class="trigger">Mongo</span><span class="trigger">NoSQL</span><span class="trigger">aggregation pipeline</span><span class="trigger">sharding</span><span class="trigger">replica set. Also triggers on</span></div></div>
+
+<div class="panel">
+<h2>📦 Installation manuelle</h2>
+<div class="cmd-block"><div class="invoke">git clone https://github.com/vantaflow/claude-skills-collection.git
+cp -r claude-skills-collection/skills/database-mongodb-guide ~/.claude/skills/</div><button class="copy-btn">Copier</button></div>
+<p style="margin-top:.8rem;color:var(--text-muted);font-size:.9rem">Payload du plugin : <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/skills/database-mongodb-guide" target="_blank">skills/database-mongodb-guide</a> · source éditable : <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/database-skills/mongodb-guide" target="_blank">database-skills/mongodb-guide</a></p>
+</div>
+
+<article class="manual">
+<h1 style="margin-top:2.5rem">📖 Manuel</h1>
+<h1>MongoDB Guide</h1>
+<h2>Workflow</h2>
+<h3>1. Analyser les patterns d'accès</h3>
+<p>Avant tout schéma, lister les requêtes réelles : quelles entités sont lues ensemble ? À quelle fréquence ? Ratio lecture/écriture ?</p>
+<p>Critères de décision <strong>embed vs reference</strong> :</p>
+<table><thead><tr><th>Critère</th><th>Embed</th><th>Reference</th></tr></thead><tbody><tr><td>Données toujours lues ensemble</td><td>✅</td><td>❌</td></tr><tr><td>Taille du tableau bornée (&lt;100 éléments)</td><td>✅</td><td>❌</td></tr><tr><td>Données partagées entre plusieurs parents</td><td>❌</td><td>✅</td></tr><tr><td>Mise à jour fréquente de sous-documents</td><td>❌</td><td>✅</td></tr><tr><td>Document proche de 16 Mo</td><td>❌</td><td>✅</td></tr></tbody></table>
+<h3>2. Concevoir le schéma</h3>
+<p><strong>Patterns courants :</strong></p>
+<ul>
+<li><strong>Subset</strong> : n'embarquer que les N derniers éléments (ex. 10 derniers avis)</li>
+<li><strong>Computed</strong> : stocker un agrégat précalculé (total, moyenne) mis à jour à l'écriture</li>
+<li><strong>Bucket</strong> : regrouper des séries temporelles par période (ex. mesures IoT par heure)</li>
+<li><strong>Extended Reference</strong> : dupliquer les champs les plus lus du document référencé</li>
+<li><strong>Outlier</strong> : gérer les documents « hors-norme » via un flag + collection overflow</li>
+</ul>
+<p>Exemple schéma <strong>Computed</strong> (compteur dénormalisé) :</p>
+<pre><code class="lang-js">// À l'écriture d'un avis :
+db.products.updateOne(
+  { _id: productId },
+  {
+    $push: { latestReviews: { $each: [review], $slice: -10 } },
+    $inc: { reviewCount: 1, ratingSum: review.rating }
+  }
+)
+// reviewCount et ratingSum toujours à jour, aucun $lookup nécessaire</code></pre>
+<h3>3. Construire les aggregation pipelines</h3>
+<p>Règles d'ordre obligatoires :</p>
+<ol>
+<li><code>$match</code> le plus tôt possible (utilise les index)</li>
+<li><code>$project</code> / <code>$unset</code> pour réduire la taille des documents en transit</li>
+<li><code>$sort</code> + <code>$limit</code> avant <code>$lookup</code> pour limiter les jointures</li>
+</ol>
+<pre><code class="lang-js">db.orders.aggregate([
+  { $match: { status: &quot;shipped&quot;, createdAt: { $gte: ISODate(&quot;2026-01-01&quot;) } } },
+  { $project: { customerId: 1, totalAmount: 1, _id: 0 } },
+  { $group: { _id: &quot;$customerId&quot;, totalSpent: { $sum: &quot;$totalAmount&quot; } } },
+  { $sort: { totalSpent: -1 } },
+  { $limit: 20 },
+  { $lookup: {
+      from: &quot;customers&quot;,
+      localField: &quot;_id&quot;,
+      foreignField: &quot;_id&quot;,
+      as: &quot;customer&quot;,
+      pipeline: [{ $project: { name: 1, email: 1 } }]
+  }},
+  { $unwind: &quot;$customer&quot; }
+])</code></pre>
+<p>Stages utiles souvent oubliés :</p>
+<ul>
+<li><code>$facet</code> : plusieurs agrégations en une passe</li>
+<li><code>$setWindowFields</code> : calculs de type window function (rang, cumul)</li>
+<li><code>$merge</code> : écriture du résultat dans une collection (matérialisation)</li>
+</ul>
+<h3>4. Créer les index (règle ESR)</h3>
+<p>Construire les index composés dans l'ordre <strong>Equality → Sort → Range</strong> :</p>
+<pre><code class="lang-js">// Requête : status = &quot;active&quot; AND createdAt &gt;= X ORDER BY score DESC
+db.users.createIndex({ status: 1, score: -1, createdAt: 1 })
+//                     ^Equality   ^Sort       ^Range</code></pre>
+<p>Types d'index et cas d'usage :</p>
+<pre><code class="lang-js">// Multikey (tableau) — index sur chaque élément du tableau
+db.products.createIndex({ tags: 1 })
+
+// Text — recherche full-text avec scoring
+db.articles.createIndex({ title: &quot;text&quot;, body: &quot;text&quot; }, { weights: { title: 3 } })
+
+// Partiel — indexer uniquement un sous-ensemble de documents
+db.orders.createIndex({ userId: 1 }, { partialFilterExpression: { status: &quot;active&quot; } })
+
+// TTL — suppression automatique après expiration
+db.sessions.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 })
+
+// Wildcard — champs dynamiques inconnus
+db.metrics.createIndex({ &quot;attributes.$**&quot;: 1 })</code></pre>
+<p>Valider avant déploiement :</p>
+<pre><code class="lang-js">db.orders.find({ status: &quot;shipped&quot; }).explain(&quot;executionStats&quot;)
+// Vérifier : IXSCAN (pas COLLSCAN), totalDocsExamined ≈ nReturned</code></pre>
+<h3>5. Configurer le replica set</h3>
+<pre><code class="lang-js">// Initialisation
+rs.initiate({
+  _id: &quot;rs0&quot;,
+  members: [
+    { _id: 0, host: &quot;mongo1:27017&quot;, priority: 2 },
+    { _id: 1, host: &quot;mongo2:27017&quot;, priority: 1 },
+    { _id: 2, host: &quot;mongo3:27017&quot;, priority: 0, hidden: true, votes: 1 }
+  ]
+})
+
+// Lecture depuis les secondaires (lecture éventuelle acceptable)
+db.getMongo().setReadPref(&quot;secondaryPreferred&quot;)
+
+// Write concern fort pour données critiques
+db.orders.insertOne(doc, { writeConcern: { w: &quot;majority&quot;, wtimeout: 5000 } })</code></pre>
+<h3>6. Configurer le sharding</h3>
+<p>Critères pour la shard key :</p>
+<ul>
+<li><strong>Cardinalité haute</strong> : éviter les clés booléennes ou à faible distribution</li>
+<li><strong>Distribution uniforme</strong> : éviter les hotspots (ex. timestamp seul)</li>
+<li><strong>Alignée avec les requêtes</strong> : la shard key doit être dans les filtres les plus fréquents</li>
+</ul>
+<pre><code class="lang-js">// Activer le sharding sur une base
+sh.enableSharding(&quot;mydb&quot;)
+
+// Shard key composée (userId + timestamp) — bonne distribution + requêtes ciblées
+sh.shardCollection(&quot;mydb.events&quot;, { userId: 1, createdAt: 1 })
+
+// Vérifier la distribution des chunks
+db.adminCommand({ listShards: 1 })
+sh.status()</code></pre>
+<h3>7. Monitorer et diagnostiquer</h3>
+<pre><code class="lang-bash"># Opérations en cours et verrous
+mongosh --eval &quot;db.currentOp({ active: true, secs_running: { \$gt: 5 } })&quot;
+
+# Statistiques temps réel
+mongostat --uri &quot;mongodb://user:pass@host:27017&quot;
+mongotop --uri &quot;mongodb://user:pass@host:27017&quot; 10
+
+# Activer le profiler (level 2 = toutes les ops, 1 = slow queries)
+db.setProfilingLevel(1, { slowms: 100 })
+db.system.profile.find().sort({ ts: -1 }).limit(5).pretty()</code></pre>
+<h2>Garde-fous et anti-patterns</h2>
+<p><strong>Pièges fréquents :</strong></p>
+<ul>
+<li><strong>Tableaux non bornés</strong> : un champ <code>comments: []</code> qui grandit à l'infini fait exploser la taille du document et dégrade les performances de mise à jour. Utiliser le pattern Subset ou une collection séparée.</li>
+<li><strong>$lookup systématique</strong> : en MongoDB, <code>$lookup</code> n'est pas gratuit. Si vous faites des jointures sur toutes les requêtes, remettre en question le schéma (embed les données).</li>
+<li><strong>Index sur champ de faible cardinalité seul</strong> : un index <code>{ isDeleted: 1 }</code> sur un booléen est inutile ; le combiner : <code>{ isDeleted: 1, createdAt: -1 }</code>.</li>
+<li><strong>Pas de writeConcern sur données critiques</strong> : le défaut <code>w: 1</code> ne garantit pas la durabilité sur un replica set. Utiliser <code>w: &quot;majority&quot;</code> pour les transactions financières.</li>
+<li><strong>Transactions trop larges</strong> : les transactions multi-documents ont un timeout de 60 s par défaut et génèrent des conflits sous charge. Réduire le périmètre ou repenser le modèle.</li>
+<li><strong>$where et $function en production</strong> : évaluation JavaScript côté serveur, pas d'index, injection possible. Utiliser les opérateurs natifs.</li>
+<li><strong>Absence de schema validation</strong> : sans JSON Schema, des documents malformés s'insèrent silencieusement. Définir des règles minimales.</li>
+</ul>
+<pre><code class="lang-js">// Schema validation — exemple
+db.createCollection(&quot;users&quot;, {
+  validator: {
+    $jsonSchema: {
+      bsonType: &quot;object&quot;,
+      required: [&quot;email&quot;, &quot;createdAt&quot;],
+      properties: {
+        email: { bsonType: &quot;string&quot;, pattern: &quot;^.+@.+$&quot; },
+        createdAt: { bsonType: &quot;date&quot; }
+      }
+    }
+  },
+  validationAction: &quot;error&quot;
+})</code></pre>
+<h2>Bonnes pratiques 2026</h2>
+<ul>
+<li><strong>Atlas Search</strong> : préférer aux index <code>text</code> natifs pour la recherche full-text — meilleure pertinence, fuzzy search, facets, highlighting.</li>
+<li><strong>Queryable Encryption</strong> : chiffrement côté client avec possibilité de requêter sur données chiffrées (MongoDB 8+) pour conformité PCI/HIPAA.</li>
+<li><strong>Time Series Collections</strong> : utiliser <code>timeseries: { timeField, metaField, granularity }</code> pour les séries temporelles ; compression automatique et index optimisé.</li>
+<li><strong>Versioning de schéma</strong> : ajouter un champ <code>schemaVersion: 1</code> dans chaque document et gérer la migration lazy (à la lecture) plutôt que batch.</li>
+<li><strong>Connection pooling</strong> : configurer <code>maxPoolSize</code> selon le nombre de workers applicatifs ; ne jamais créer un nouveau <code>MongoClient</code> par requête.</li>
+<li><strong>Aggregation <code>$merge</code> planifiée</strong> : matérialiser des vues complexes en collection pour éviter les re-calculs à chaque lecture (pattern CQRS léger).</li>
+</ul>
+</article>
+</main>
+<footer>Fait par <a href="https://github.com/vantaflow" target="_blank">@vantaflow</a> — MIT License</footer>
+<script>
+document.querySelectorAll('.copy-btn').forEach(b=>b.addEventListener('click',()=>{
+  navigator.clipboard.writeText(b.previousElementSibling.textContent).then(()=>{
+    b.textContent='Copié ✓';b.classList.add('ok');
+    setTimeout(()=>{b.textContent='Copier';b.classList.remove('ok')},1800);
+  });
+}));
+</script>
+</body>
+</html>

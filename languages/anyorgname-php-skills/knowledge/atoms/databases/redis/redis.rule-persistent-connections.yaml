@@ -1,0 +1,18 @@
+atomVersion: 3
+id: redis.rule-persistent-connections
+title: Reuse connections with pconnect or a pool
+type: decision-rule
+layer: 2
+skill: databases/redis
+rule: |
+  Under PHP-FPM, open persistent connections with `pconnect()` (or a pool in
+  long-running workers) so each request reuses a socket instead of a fresh handshake.
+why: |
+  A new TCP connect and AUTH per request adds latency and can exhaust the server's
+  connection limit under load; reuse amortizes that cost.
+versions:
+  php: ">=7.4"
+tags: [redis, connection-pooling, pconnect, performance]
+confidence: high
+human-reviewed: true
+compile-target: references/core.md

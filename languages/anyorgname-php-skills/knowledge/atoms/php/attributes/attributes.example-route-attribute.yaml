@@ -1,0 +1,61 @@
+atomVersion: 3
+id: php-attributes.example-route-attribute
+title: Declare and read a route attribute
+type: example
+canonical: true
+layer: 1
+skill: php/attributes
+context: A framework maps controller methods to routes using a native attribute read via Reflection.
+good: |
+  ```php version=8.1
+  #[Attribute(Attribute::TARGET_METHOD)]
+  final class Route
+  {
+      public function __construct(
+          public string $path,
+          public string $method = 'GET',
+      ) {}
+  }
+
+  final class UserController
+  {
+      #[Route('/users/{id}', method: 'GET')]
+      public function show(int $id): Response { /* ... */ }
+  }
+
+  // Read it back at boot:
+  $ref = new ReflectionMethod(UserController::class, 'show');
+  foreach ($ref->getAttributes(Route::class) as $attr) {
+      $route = $attr->newInstance(); // typed Route instance
+      $router->add($route->method, $route->path, [UserController::class, 'show']);
+  }
+  ```
+edge-cases:
+  - title: Repeatable attribute for multiple middleware
+    when: The same attribute may appear more than once on an element
+    code: |
+      ```php version=8.1
+      #[Attribute(Attribute::TARGET_METHOD | Attribute::IS_REPEATABLE)]
+      final class Middleware
+      {
+          public function __construct(public string $name) {}
+      }
+      ```
+wrong: |
+  ```php version=8.1
+  // Reads raw arguments and never runs the constructor — no defaults, no types
+  foreach ($ref->getAttributes(Route::class) as $attr) {
+      ['path' => $path] = $attr->getArguments(); // 'method' default is missing
+      $router->add('GET', $path, ...);
+  }
+  ```
+why: |
+  `getAttributes()` returns `ReflectionAttribute` reflectors; only `newInstance()`
+  runs the constructor so defaults like `method = 'GET'` and type coercion apply.
+  Reading `getArguments()` gives a loose array that silently drops defaults.
+versions:
+  php: ">=8.0"
+tags: [attributes, example, canonical, reflection, routing]
+confidence: high
+human-reviewed: true
+compile-target: references/examples.md

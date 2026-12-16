@@ -1,0 +1,19 @@
+atomVersion: 3
+id: transactions.rule-retry-deadlock
+title: Retry deadlock victims with backoff, do not swallow them
+type: decision-rule
+layer: 1
+skill: databases/transactions
+rule: |
+  Catch the deadlock/lock-wait error (MySQL 1213/1205), roll back, and retry the
+  whole transaction a bounded number of times with small backoff. Only give up
+  after the retry budget is exhausted.
+why: |
+  InnoDB deadlocks are normal under concurrency; the engine kills one victim, and
+  a clean retry usually succeeds where a swallowed error would corrupt state.
+versions:
+  php: ">=7.4"
+tags: [transactions, deadlock, retry, concurrency, performance]
+confidence: high
+human-reviewed: true
+compile-target: skill-md

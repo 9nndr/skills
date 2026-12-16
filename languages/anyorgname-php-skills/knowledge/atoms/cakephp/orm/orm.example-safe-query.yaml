@@ -1,0 +1,44 @@
+atomVersion: 3
+id: cakephp-orm.example-safe-query
+title: A parameter-safe, eager-loaded query vs an injectable N+1 one
+type: example
+canonical: true
+layer: 1
+skill: cakephp/orm
+context: List published articles filtered by a user-supplied status, with authors.
+good: |
+  ```php version=8.1
+  $articles = $this->fetchTable('Articles')
+      ->find()
+      ->where(['status' => $status])   // value bound as a parameter
+      ->contain(['Authors'])           // eager-load, no N+1
+      ->all();
+
+  foreach ($articles as $article) {
+      echo $article->title, ' by ', $article->author->name;
+  }
+  ```
+wrong: |
+  ```php version=8.1
+  // Interpolates input into SQL (injection) AND lazy-loads authors (N+1).
+  $articles = $this->fetchTable('Articles')
+      ->find()
+      ->where("status = '{$status}'")  // SQL injection
+      ->all();
+
+  foreach ($articles as $article) {
+      echo $article->author->name;     // one query per row
+  }
+  ```
+why: |
+  The good query passes an array condition so the status is bound as a parameter, and
+  `contain(['Authors'])` loads authors in a batched query. The wrong query interpolates
+  the raw input into a SQL string (an injection hole) and lazily loads `author` inside
+  the loop, firing one extra query per article.
+versions:
+  framework:
+    cakephp: ">=4.0"
+tags: [cakephp, orm, example, canonical, sql, input, performance]
+confidence: high
+human-reviewed: true
+compile-target: references/examples.md

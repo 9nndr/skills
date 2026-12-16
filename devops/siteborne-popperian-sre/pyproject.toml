@@ -1,0 +1,60 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "popperian_sre"
+version = "0.1.0"
+description = "OpenSearch Agent Skill for falsification-driven incident analysis"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "Apache-2.0"
+authors = [
+    { name = "MetaBorne" }
+]
+maintainers = [
+    { name = "MetaBorne" }
+]
+urls = { Repository = "https://github.com/siteborne/popperian-sre" }
+dependencies = [
+    "opensearch-py>=2.6.0",
+    "pydantic>=2.0.0",
+    "pyyaml>=6.0.0"
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.0.0",
+    "pytest-asyncio>=0.21.0"
+]
+# Tooling for scripts/mutation_test.py, scripts/context_efficiency_report.py, and
+# coverage reporting -- not needed to run the fast default test suite, so kept
+# out of `dev` to keep that install/sync path lean.
+analysis = [
+    "coverage>=7.0.0",
+    "mutmut>=3.0.0",
+    "tiktoken>=0.7.0"
+]
+
+# uv includes [dependency-groups] "dev" in `uv sync`/`uv run` by default (unlike
+# [project.optional-dependencies], which needs an explicit --extra). Mirrors the
+# convention used by opensearch-project/opensearch-agent-skills' own pyproject.toml
+# so `uv run pytest tests/ -v` works with zero extra flags, as their DEVELOPER_GUIDE
+# documents. Kept in sync with the dev extra above for pip-only users.
+[dependency-groups]
+dev = [
+    "pytest>=7.0.0",
+    "pytest-asyncio>=0.21.0"
+]
+analysis = [
+    "coverage>=7.0.0",
+    "mutmut>=3.0.0",
+    "tiktoken>=0.7.0"
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]

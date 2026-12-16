@@ -1,0 +1,19 @@
+atomVersion: 3
+id: opcache.antipattern-reset-on-every-request
+title: Calling opcache_reset() from application code per request
+type: anti-pattern
+layer: 1
+skill: performance/opcache
+rule: |
+  Do not call `opcache_reset()` or `opcache_invalidate()` inside normal request
+  handling; flushing the shared cache forces every worker to recompile.
+why: A mid-traffic reset triggers a global recompilation storm, spiking latency for all concurrent requests.
+remediation: |
+  Reset only from the deploy pipeline (or via FPM reload) exactly once per release,
+  never from application request code.
+versions:
+  php: ">=7.4"
+tags: [opcache, anti-pattern, deployment, performance]
+confidence: high
+human-reviewed: true
+compile-target: references/anti-patterns.md

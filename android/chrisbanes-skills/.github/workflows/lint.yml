@@ -1,0 +1,82 @@
+name: Lint Skills
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          python-version: "3.11"
+
+      - run: npm ci
+
+      - name: Validate manifests
+        run: |
+          jq . plugin.json package.json .claude-plugin/plugin.json .claude-plugin/marketplace.json \
+            .codex-plugin/plugin.json .agents/plugins/marketplace.json
+          version="$(jq -r .version plugin.json)"
+          uv run --locked python scripts/release.py validate-manifests "$version"
+
+      - run: npm run references:check
+
+      - run: npm run lint
+
+      - run: npm run evals:validate
+
+      - run: npm test
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - uses: gradle/actions/setup-gradle@v6.4.1
+        with:
+          cache-provider: basic
+
+      - name: Warm Gradle fixture dependencies
+        run: |
+          init_script="$RUNNER_TEMP/resolve-fixture-test-dependencies.gradle"
+          cat > "$init_script" <<'GRADLE'
+          gradle.projectsEvaluated {
+              rootProject.tasks.register('resolveFixtureTestDependencies') {
+                  doLast {
+                      rootProject.configurations.testCompileClasspath.resolve()
+                      rootProject.configurations.testRuntimeClasspath.resolve()
+                  }
+              }
+          }
+          GRADLE
+
+          compose_fixture="$RUNNER_TEMP/compose-jvm"
+          cp -R evals/fixtures/compose-jvm "$compose_fixture"
+          cp -R evals/cases/compose-ui-testing-patterns-direct/overlay/. "$compose_fixture/"
+          (cd "$compose_fixture" && ./gradlew --no-scan compileKotlin compileTestKotlin)
+          (cd evals/fixtures/kotlin-jvm && ./gradlew --no-scan --init-script "$init_script" \
+            compileKotlin resolveFixtureTestDependencies)
+
+      - run: npm run test:integration
+
+  shipped-python:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.9"
+
+      - run: python -m unittest skills/*/scripts/test_*.py

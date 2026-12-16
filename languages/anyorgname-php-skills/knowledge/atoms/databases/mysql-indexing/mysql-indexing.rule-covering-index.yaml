@@ -1,0 +1,19 @@
+atomVersion: 3
+id: mysql-indexing.rule-covering-index
+title: Use a covering index to skip the table read
+type: decision-rule
+layer: 1
+skill: databases/mysql-indexing
+rule: |
+  When a hot query selects only a few columns, add every selected and filtered
+  column to one index so the query is answered entirely from the index. EXPLAIN
+  shows `Using index` when the read is covered.
+why: |
+  A covering index avoids the second lookup into the clustered row (the bookmark
+  lookup), which is often the dominant cost on large InnoDB tables.
+versions:
+  php: ">=7.4"
+tags: [mysql, indexing, covering-index, performance, explain]
+confidence: high
+human-reviewed: true
+compile-target: references/core.md

@@ -1,0 +1,21 @@
+atomVersion: 3
+id: audit-performance.table-opcache-off
+title: Opcache is disabled in production
+type: decision-table-row
+layer: 2
+skill: audit/performance
+engine-id: audit-performance-engine
+condition: |
+  The production runtime reports opcache.enable=0 or opcache_get_status() returns false,
+  so PHP recompiles every file on every request.
+action: |
+  Raise an opcache AUD-PERF finding with the observed directive value, and recommend
+  opcache.enable=1 with adequate memory and validate_timestamps=0 in production.
+verify: |
+  The finding records the observed ini value and opcache_get_status() reports enabled
+  with a healthy hit rate after the change.
+rule: Disabled production opcache becomes a high-ROI runtime-config finding.
+tags: [audit, performance, opcache, configuration, table]
+confidence: high
+human-reviewed: true
+compile-target: references/decision-engine.md

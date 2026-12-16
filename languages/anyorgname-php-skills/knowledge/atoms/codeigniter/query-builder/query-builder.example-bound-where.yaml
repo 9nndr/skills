@@ -1,0 +1,44 @@
+atomVersion: 3
+id: codeigniter-query-builder.example-bound-where
+title: Filter by untrusted input with bound values
+type: example
+canonical: true
+layer: 1
+skill: codeigniter/query-builder
+context: A CodeIgniter 4 query filters users by a role supplied in the request.
+good: |
+  ```php version=8.1
+  $role = $this->request->getGet('role');
+  $rows = $db->table('users')
+      ->select('id, email, role')
+      ->where('role', $role)   // value is bound and escaped
+      ->limit(50)
+      ->get()
+      ->getResultArray();
+  ```
+edge-cases:
+  - title: Dynamic sort column
+    when: The sort column comes from input
+    code: |
+      ```php version=8.1
+      $allowed = ['email', 'created_at'];
+      $sort = in_array($input, $allowed, true) ? $input : 'email';
+      $builder->orderBy($sort, 'ASC');
+      ```
+wrong: |
+  ```php version=8.1
+  $role = $this->request->getGet('role');
+  // input interpolated into the SQL string — SQL injection
+  $rows = $db->query("SELECT * FROM users WHERE role = '$role'")->getResultArray();
+  ```
+why: |
+  The good version passes the value to `where()`, so the driver binds and escapes it,
+  and projects only needed columns with a limit. The wrong version interpolates input
+  into raw SQL, which lets `' OR '1'='1` dump the table.
+versions:
+  framework:
+    codeigniter: ">=4.0"
+tags: [codeigniter, example, canonical, query-builder, sql, escaping]
+confidence: high
+human-reviewed: true
+compile-target: references/examples.md

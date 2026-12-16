@@ -1,0 +1,21 @@
+atomVersion: 3
+id: laravel-queues.table-retry-after
+title: Job keeps retrying — retry_after shorter than runtime
+type: decision-table-row
+layer: 1
+skill: laravel/queues
+engine-id: laravel-queues-engine
+condition: |
+  A job runs longer than the connection's retry_after, so the queue keeps releasing
+  and re-running it (the job appears to retry forever or run in duplicate).
+action: |
+  Raise the connection's retry_after above the job's worst-case runtime and set the
+  worker --timeout below retry_after so the job is killed, not silently duplicated.
+verify: |
+  A long job runs exactly once; no duplicate processing appears in logs, and
+  retry_after in config/queue.php exceeds the observed max job duration.
+rule: Fix runaway retries by making retry_after exceed job runtime and timeout below it.
+tags: [queue, retries, retry-after, timeout, reliability]
+confidence: high
+human-reviewed: true
+compile-target: references/decision-engine.md

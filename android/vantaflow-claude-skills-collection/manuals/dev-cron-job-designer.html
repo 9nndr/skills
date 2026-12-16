@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>dev-cron-job-designer — Manuel d'utilisation | Claude Skills Collection</title>
+<meta name="description" content="Conception de tâches planifiées — cron expressions, scheduling patterns, monitoring et idempotence.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0a0a0f;--bg-card:#12121a;--border:#1e1e30;--text:#e4e4ed;--text-muted:#8888a0;--text-dim:#555570;--accent:#7c5cfc;--accent-light:#9b7fff;--green:#34d399;--cyan:#22d3ee}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Inter',-apple-system,sans-serif;background:var(--bg);color:var(--text);line-height:1.7}
+a{color:var(--accent-light)}
+nav{position:sticky;top:0;z-index:50;padding:1rem 2rem;background:rgba(10,10,15,.85);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:1rem}
+.nav-brand{font-weight:800;color:var(--text);text-decoration:none}.nav-brand span{color:var(--accent-light)}
+.nav-links{display:flex;gap:1.5rem;list-style:none;flex-wrap:wrap}
+.nav-links a{color:var(--text-muted);text-decoration:none;font-size:.875rem;font-weight:500}.nav-links a:hover{color:var(--text)}
+main{max-width:880px;margin:0 auto;padding:2.5rem 1.5rem 5rem}
+.badge{display:inline-flex;align-items:center;gap:.4rem;font-size:.78rem;font-weight:600;padding:.25rem .7rem;border-radius:999px;border:1px solid var(--border);background:var(--bg-card);color:var(--text-muted)}
+h1.skill-title{font-size:2.2rem;font-weight:800;margin:.8rem 0 .4rem;font-family:'JetBrains Mono',monospace}
+.lead{color:var(--text-muted);font-size:1.05rem;margin-bottom:1.5rem}
+.panel{background:var(--bg-card);border:1px solid var(--border);border-radius:14px;padding:1.4rem 1.6rem;margin:1.2rem 0}
+.panel h2{font-size:1.05rem;margin-bottom:.8rem;color:var(--accent-light)}
+.triggers{display:flex;flex-wrap:wrap;gap:.5rem}
+.trigger{font-family:'JetBrains Mono',monospace;font-size:.78rem;padding:.3rem .65rem;border-radius:8px;background:rgba(124,92,252,.12);border:1px solid rgba(124,92,252,.3);color:var(--accent-light)}
+.invoke{font-family:'JetBrains Mono',monospace;background:#0d0d14;border:1px solid var(--border);border-radius:10px;padding:.8rem 1rem;color:var(--green);font-size:.9rem;overflow-x:auto}
+article.manual{margin-top:2.5rem}
+article.manual h1{font-size:1.7rem;margin:2rem 0 1rem;padding-bottom:.5rem;border-bottom:1px solid var(--border)}
+article.manual h2{font-size:1.35rem;margin:2rem 0 .8rem;color:var(--accent-light)}
+article.manual h3{font-size:1.1rem;margin:1.5rem 0 .6rem}
+article.manual p{margin:.8rem 0;color:var(--text)}
+article.manual ul,article.manual ol{margin:.8rem 0 .8rem 1.5rem}
+article.manual li{margin:.3rem 0}
+article.manual code{font-family:'JetBrains Mono',monospace;font-size:.85em;background:rgba(124,92,252,.12);padding:.15em .4em;border-radius:5px;color:var(--accent-light)}
+article.manual pre{background:#0d0d14;border:1px solid var(--border);border-radius:12px;padding:1.1rem 1.3rem;overflow-x:auto;margin:1rem 0}
+article.manual pre code{background:none;padding:0;color:#c8c8d8;font-size:.83rem;line-height:1.6}
+article.manual table{width:100%;border-collapse:collapse;margin:1rem 0;font-size:.9rem}
+article.manual th,article.manual td{border:1px solid var(--border);padding:.5rem .8rem;text-align:left}
+article.manual th{background:var(--bg-card);color:var(--accent-light)}
+article.manual blockquote{border-left:3px solid var(--accent);padding:.4rem 1rem;margin:1rem 0;color:var(--text-muted);background:var(--bg-card);border-radius:0 10px 10px 0}
+article.manual hr{border:none;border-top:1px solid var(--border);margin:2rem 0}
+footer{border-top:1px solid var(--border);padding:2rem;text-align:center;color:var(--text-dim);font-size:.85rem}
+/* catalogue */
+.search{width:100%;padding:.9rem 1.2rem;border-radius:12px;border:1px solid var(--border);background:var(--bg-card);color:var(--text);font-size:1rem;margin:1.5rem 0;outline:none}
+.search:focus{border-color:var(--accent)}
+.cat-section{margin:2.2rem 0}
+.cat-title{font-size:1.2rem;font-weight:700;margin-bottom:1rem;display:flex;align-items:center;gap:.5rem}
+.cat-count{font-size:.78rem;color:var(--text-dim);font-weight:500}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:.8rem}
+.card{display:block;background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:1rem 1.1rem;text-decoration:none;transition:all .15s}
+.card:hover{border-color:var(--accent);transform:translateY(-2px)}
+.card .name{font-family:'JetBrains Mono',monospace;font-size:.88rem;font-weight:600;color:var(--text);margin-bottom:.3rem}
+.card .desc{font-size:.8rem;color:var(--text-muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.hidden{display:none}
+/* copy blocks */
+.cmd-block{position:relative;margin:.6rem 0}
+.cmd-block .invoke{padding-right:5.2rem;white-space:pre-wrap;word-break:break-all}
+.cmd-label{font-size:.72rem;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--text-dim);margin-bottom:.3rem}
+.copy-btn{position:absolute;top:.5rem;right:.5rem;background:var(--bg-card);border:1px solid var(--border);color:var(--text-muted);font-size:.72rem;font-weight:600;padding:.3rem .7rem;border-radius:7px;cursor:pointer;font-family:'Inter',sans-serif;transition:all .15s}
+.copy-btn:hover{border-color:var(--accent);color:var(--text)}
+.copy-btn.ok{border-color:var(--green);color:var(--green)}
+</style>
+</head>
+<body>
+<nav><a class="nav-brand" href="../index.html">Claude <span>Skills</span></a><ul class="nav-links"><li><a href="./index.html">Manuels</a></li><li><a href="./usecases.html">Cas d'usage</a></li><li><a href="../index.html">Accueil</a></li><li><a href="https://github.com/vantaflow/claude-skills-collection" target="_blank">GitHub</a></li></ul></nav>
+<main>
+<span class="badge">💻 Développement</span>
+<h1 class="skill-title">dev-cron-job-designer</h1>
+<p class="lead">Conception de tâches planifiées — cron expressions, scheduling patterns, monitoring et idempotence.</p>
+
+
+
+<div class="panel">
+<h2>⚡ Installation &amp; lancement en 1 commande</h2>
+<p style="color:var(--text-muted);font-size:.9rem;margin-bottom:.8rem">Copiez-collez dans votre terminal : le skill s'installe dans <code style="font-family:'JetBrains Mono',monospace;font-size:.82em">~/.claude/skills</code> et Claude Code se lance directement dessus.</p>
+<div class="cmd-label">macOS / Linux</div>
+<div class="cmd-block"><div class="invoke">curl -fsSL https://raw.githubusercontent.com/vantaflow/claude-skills-collection/main/install.sh | sh -s -- dev-cron-job-designer --launch</div><button class="copy-btn">Copier</button></div>
+<div class="cmd-label" style="margin-top:.8rem">Windows (PowerShell)</div>
+<div class="cmd-block"><div class="invoke">iex &quot;&amp; { $(iwr -useb https://raw.githubusercontent.com/vantaflow/claude-skills-collection/main/install.ps1) } dev-cron-job-designer -Launch&quot;</div><button class="copy-btn">Copier</button></div>
+</div>
+
+<div class="panel">
+<h2>🚀 Déjà installé ?</h2>
+<div class="cmd-block"><div class="invoke">claude &quot;/dev-cron-job-designer&quot;</div><button class="copy-btn">Copier</button></div>
+<p style="margin-top:.8rem;color:var(--text-muted);font-size:.9rem">Ou tapez <code style="font-family:'JetBrains Mono',monospace;font-size:.82em">/dev-cron-job-designer</code> dans une session Claude Code, ou décrivez simplement votre besoin — le skill se déclenche automatiquement via le <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/agent-skills/skill-router">skill-router</a>.</p>
+</div>
+
+<div class="panel"><h2>🔑 Déclencheurs automatiques</h2><p style="color:var(--text-muted);font-size:.9rem;margin-bottom:.8rem">Le skill s'active automatiquement quand votre demande contient :</p><div class="triggers"><span class="trigger">cron</span><span class="trigger">tâche planifiée</span><span class="trigger">scheduled task</span><span class="trigger">cron expression</span><span class="trigger">job scheduler</span><span class="trigger">crontab</span><span class="trigger">schedule a job</span><span class="trigger">recurring task design</span></div></div>
+
+<div class="panel">
+<h2>📦 Installation manuelle</h2>
+<div class="cmd-block"><div class="invoke">git clone https://github.com/vantaflow/claude-skills-collection.git
+cp -r claude-skills-collection/skills/dev-cron-job-designer ~/.claude/skills/</div><button class="copy-btn">Copier</button></div>
+<p style="margin-top:.8rem;color:var(--text-muted);font-size:.9rem">Payload du plugin : <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/skills/dev-cron-job-designer" target="_blank">skills/dev-cron-job-designer</a> · source éditable : <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/dev-skills/cron-job-designer" target="_blank">dev-skills/cron-job-designer</a></p>
+</div>
+
+<article class="manual">
+<h1 style="margin-top:2.5rem">📖 Manuel</h1>
+<h1>Cron Job Designer</h1>
+<h2>Workflow</h2>
+<h3>1. Qualifier le besoin</h3>
+<p>Avant d'écrire une expression cron, réponds à ces questions :</p>
+<table><thead><tr><th>Question</th><th>Impact</th></tr></thead><tbody><tr><td>Fenêtre d'exécution stricte (ex. avant 6h) ?</td><td>Timeout max à fixer</td></tr><tr><td>Idempotent par nature ou à construire ?</td><td>Stratégie de verrou</td></tr><tr><td>Exécution multi-instances (k8s, cloud) ?</td><td>Leader election</td></tr><tr><td>Dépendance externe (API, DB, SFTP) ?</td><td>Circuit breaker + retry</td></tr><tr><td>Fréquence &lt; 1 min ?</td><td>Cron inadapté → message queue</td></tr></tbody></table>
+<h3>2. Concevoir l'expression cron</h3>
+<p>Syntaxe standard (5 champs) :</p>
+<pre><code>┌── minute (0-59)
+│  ┌── heure (0-23)
+│  │  ┌── jour du mois (1-31)
+│  │  │  ┌── mois (1-12)
+│  │  │  │  ┌── jour de la semaine (0-6, 0=dim)
+│  │  │  │  │
+*  *  *  *  *</code></pre>
+<p>Exemples copiables :</p>
+<pre><code class="lang-bash"># Tous les jours à 2h07 (décalé pour éviter 2h00)
+7 2 * * *
+
+# Toutes les 15 min en heures ouvrables (8h-18h, lun-ven)
+*/15 8-18 * * 1-5
+
+# Premier lundi du mois à 3h30
+30 3 * * 1 [ $(date +\%d) -le 7 ] &amp;&amp; /path/to/script.sh
+# Alternative avec Quartz/Hangfire : &quot;0 30 3 ? * 2#1&quot;
+
+# Dernier jour du mois à minuit (approximation)
+55 23 28-31 * * [ $(date +\%d) -eq $(cal | awk 'NF{last=$NF} END{print last}') ]
+
+# Chaque heure, décalé de 17 min
+17 * * * *</code></pre>
+<p>Valideur en ligne : <strong>crontab.guru</strong> — toujours vérifier avant déploiement.</p>
+<p>Syntaxes étendues (systemd, cloud) :</p>
+<pre><code class="lang-bash"># systemd timer — OnCalendar
+OnCalendar=Mon *-*-* 03:17:00
+
+# AWS EventBridge (rate)
+rate(1 hour)
+# AWS EventBridge (cron, timezone UTC)
+cron(17 2 * * ? *)
+
+# Kubernetes CronJob
+schedule: &quot;17 2 * * *&quot;</code></pre>
+<h3>3. Choisir l'outil adapté</h3>
+<table><thead><tr><th>Contexte</th><th>Outil recommandé</th><th>Remarque</th></tr></thead><tbody><tr><td>Linux standalone</td><td><code>cron</code> / <code>systemd timer</code></td><td>systemd &gt; cron : logs journald, retry natif</td></tr><tr><td>.NET / ASP.NET Core</td><td><strong>Hangfire</strong> ou <strong>Quartz.NET</strong></td><td>Hangfire = dashboard UI intégré</td></tr><tr><td>Java / Spring</td><td><strong>Quartz</strong> ou <code>@Scheduled</code></td><td>Quartz pour clustering</td></tr><tr><td>Node.js</td><td><strong>node-cron</strong> ou <strong>Bull</strong></td><td>Bull si queue nécessaire</td></tr><tr><td>Python</td><td><strong>Celery Beat</strong> ou <strong>APScheduler</strong></td><td>APScheduler pour scripts simples</td></tr><tr><td>Kubernetes</td><td><strong>CronJob</strong> k8s</td><td><code>concurrencyPolicy: Forbid</code> par défaut</td></tr><tr><td>Azure</td><td><strong>Azure Functions Timer</strong> ou <strong>Logic Apps</strong></td><td>Timer Trigger = NCRONTAB (6 champs)</td></tr><tr><td>AWS</td><td><strong>EventBridge Scheduler</strong></td><td>Remplace CloudWatch Events</td></tr><tr><td>GCP</td><td><strong>Cloud Scheduler</strong></td><td>HTTP target ou Pub/Sub</td></tr></tbody></table>
+<h3>4. Garantir l'idempotence</h3>
+<p>Patterns selon le cas :</p>
+<p><strong>Marqueur en base (le plus simple) :</strong></p>
+<pre><code class="lang-sql">-- Avant traitement
+INSERT INTO job_executions (job_name, run_date, status)
+VALUES ('daily-report', CAST(GETDATE() AS DATE), 'running')
+-- Si PK violation → déjà en cours, skip
+
+-- Après traitement
+UPDATE job_executions SET status = 'done', ended_at = GETDATE()
+WHERE job_name = 'daily-report' AND run_date = CAST(GETDATE() AS DATE)</code></pre>
+<p><strong>Verrou Redis (multi-instances) :</strong></p>
+<pre><code class="lang-python">import redis
+r = redis.Redis()
+lock = r.set(&quot;job:daily-report&quot;, &quot;1&quot;, nx=True, ex=300)  # TTL = timeout max
+if not lock:
+    print(&quot;Job already running, skip&quot;)
+    exit(0)
+try:
+    run_job()
+finally:
+    r.delete(&quot;job:daily-report&quot;)</code></pre>
+<p><strong>Hangfire (.NET) — DisableConcurrentExecution :</strong></p>
+<pre><code class="lang-csharp">[DisableConcurrentExecution(timeoutInSeconds: 600)]
+public void DailyReport() { ... }</code></pre>
+<h3>5. Gérer les erreurs et les retries</h3>
+<p>Stratégie par défaut :</p>
+<ul>
+<li><strong>3 tentatives</strong> avec backoff exponentiel : 1 min → 5 min → 15 min</li>
+<li><strong>Alerte</strong> dès le 1er échec (ne pas attendre le 3e)</li>
+<li><strong>Dead letter</strong> : log détaillé + ticket automatique après épuisement des retries</li>
+</ul>
+<pre><code class="lang-python"># Celery
+@app.task(bind=True, max_retries=3, default_retry_delay=60)
+def daily_sync(self):
+    try:
+        sync()
+    except TemporaryError as exc:
+        raise self.retry(exc=exc, countdown=60 * (2 ** self.request.retries))</code></pre>
+<p>Décision circuit breaker : si le job dépend d'une API externe, ne pas reessayer indéfiniment — ouvrir le circuit après 3 échecs consécutifs et attendre 10 min.</p>
+<h3>6. Configurer le monitoring</h3>
+<p>Métriques minimales à collecter :</p>
+<ul>
+<li><code>job_started_at</code>, <code>job_ended_at</code>, durée d'exécution</li>
+<li>Statut : <code>success</code> / <code>failed</code> / <code>skipped</code></li>
+<li>Nombre d'enregistrements traités</li>
+</ul>
+<pre><code class="lang-bash"># Pattern de log structuré (JSON)
+{&quot;event&quot;:&quot;job_start&quot;,&quot;job&quot;:&quot;daily-report&quot;,&quot;ts&quot;:&quot;2026-06-24T02:17:00Z&quot;}
+{&quot;event&quot;:&quot;job_end&quot;,&quot;job&quot;:&quot;daily-report&quot;,&quot;ts&quot;:&quot;2026-06-24T02:19:43Z&quot;,&quot;status&quot;:&quot;success&quot;,&quot;records&quot;:1542,&quot;duration_s&quot;:163}</code></pre>
+<p><strong>Healthchecks.io / Cronitor</strong> : ping HTTP à la fin de chaque exécution réussie. Si le ping n'arrive pas dans la fenêtre attendue → alerte automatique.</p>
+<pre><code class="lang-bash"># Ping de fin (shell)
+curl -fsS --retry 3 https://hc-ping.com/UUID &gt; /dev/null</code></pre>
+<p>Alerte sur exécution manquée : configurer un timeout = <code>période × 1.5</code> (ex. job quotidien → alerte si pas de ping en 36h).</p>
+<h3>7. Mécanisme de déclenchement manuel</h3>
+<p>Chaque job doit pouvoir s'exécuter hors du scheduler :</p>
+<pre><code class="lang-bash"># Linux : wrapper avec flag
+./scripts/daily-report.sh --force
+
+# Hangfire : API ou dashboard
+BackgroundJob.Enqueue(() =&gt; new DailyReportJob().Run());
+
+# k8s : déclencher manuellement un CronJob
+kubectl create job daily-report-manual --from=cronjob/daily-report</code></pre>
+<h2>Anti-patterns et pièges</h2>
+<p><strong>Exécution aux heures rondes</strong> — <code>0 * * * <em></code> au lieu de <code>17 </em> * * *</code> : toutes les instances cloud redémarrent souvent en début d'heure → pics de charge.</p>
+<p><strong>Pas de timeout</strong> — un job bloqué occupe un slot indéfiniment et empêche le suivant de s'exécuter. Toujours fixer <code>activeDeadlineSeconds</code> (k8s) ou un <code>CancellationToken</code> avec timeout.</p>
+<p><strong>Skip silencieux</strong> — si <code>concurrencyPolicy: Forbid</code> et que le job précédent tourne encore, k8s skip sans alerte. Monitorer <code>kube_cronjob_missed_schedule_time</code>.</p>
+<p><strong>Tâche trop fine</strong> — des milliers de micro-crons pour traiter chaque ligne indépendamment. Préférer un batch unique qui parcourt les lignes en boucle.</p>
+<p><strong>Dépendance à l'heure locale</strong> — cron tourne en UTC sur la plupart des serveurs. Un job &quot;à 8h du matin&quot; en heure d'été Europe/Paris → <code>6 * * * *</code> en UTC. Documenter la timezone et utiliser <code>TZ=Europe/Paris</code> dans crontab ou le scheduler.</p>
+<p><strong>Accumulation de jobs en attente</strong> — si un job rate et que les retries s'accumulent, la queue explose. Mettre un <code>max_retries</code> + TTL sur chaque job.</p>
+<h2>Bonnes pratiques 2026</h2>
+<ul>
+<li>Préférer <strong>systemd timers</strong> à cron sur Linux : logs journald, <code>OnFailure=</code>, <code>RandomizedDelaySec</code> intégré.</li>
+<li>En environnement cloud-native, <strong>ne pas dockeriser un cron</strong> — utiliser un CronJob k8s ou le scheduler cloud natif.</li>
+<li>Stocker les expressions cron <strong>dans le code</strong> (Infrastructure as Code), pas dans une UI manuelle.</li>
+<li>Tester les expressions avec <code>--dry-run</code> ou en environnement de staging avec une fréquence augmentée temporairement.</li>
+<li>Documenter chaque job : expression cron, timezone, durée attendue, propriétaire, impact si manqué.</li>
+</ul>
+</article>
+</main>
+<footer>Fait par <a href="https://github.com/vantaflow" target="_blank">@vantaflow</a> — MIT License</footer>
+<script>
+document.querySelectorAll('.copy-btn').forEach(b=>b.addEventListener('click',()=>{
+  navigator.clipboard.writeText(b.previousElementSibling.textContent).then(()=>{
+    b.textContent='Copié ✓';b.classList.add('ok');
+    setTimeout(()=>{b.textContent='Copier';b.classList.remove('ok')},1800);
+  });
+}));
+</script>
+</body>
+</html>

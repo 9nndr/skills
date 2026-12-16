@@ -1,0 +1,19 @@
+atomVersion: 3
+id: connection-pooling.rule-validate-idle
+title: Bound idle lifetime and validate stale connections
+type: decision-rule
+layer: 1
+skill: databases/connection-pooling
+rule: |
+  Keep the connection idle timeout on the pooler shorter than the database's
+  `wait_timeout`, and validate or reconnect on a "server has gone away" error so a
+  request never inherits a dead persistent socket.
+why: |
+  A persistent connection can be killed server-side while the client still caches
+  it; the next request then fails on a stale handle unless it is validated or retried.
+versions:
+  php: ">=7.4"
+tags: [connection-pooling, idle-timeout, reliability, performance]
+confidence: high
+human-reviewed: true
+compile-target: references/core.md

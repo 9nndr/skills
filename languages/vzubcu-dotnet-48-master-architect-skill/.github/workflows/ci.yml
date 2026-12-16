@@ -1,0 +1,114 @@
+name: Skill CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+permissions:
+  contents: read
+jobs:
+  static:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Validate distribution
+        run: |
+          python3 scripts/sync_bundles.py --check
+          python3 scripts/validate_skill.py
+          python3 scripts/generate_fragments.py --check
+          python3 -m unittest discover -s tests -p 'test_*.py' -v
+          python3 scripts/inspect_framework.py tests --no-source
+          python3 scripts/package_skill.py
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: portable-skill
+          path: dist/*
+          if-no-files-found: error
+  windows:
+    runs-on: windows-2025
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - tfm: net48
+            classic: v4.8
+          - tfm: net481
+            classic: v4.8.1
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Target and runtime evidence
+        shell: pwsh
+        run: |
+          dotnet --info
+          $release = (Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\NET Framework Setup\NDP\v4\Full').Release
+          Write-Host "Installed .NET Framework Release key: $release"
+          if ($release -lt 533320) { throw 'The runner lacks a 4.8.1 runtime.' }
+      - name: Compile SDK fixture and run smoke checks
+        shell: pwsh
+        run: |
+          dotnet build tests/FrameworkSmoke/FrameworkSmoke.csproj -c Release -f ${{ matrix.tfm }}
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & "tests/FrameworkSmoke/bin/Release/${{ matrix.tfm }}/FrameworkSmoke.exe"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Compile test snippets and execute NUnit/Moq tests
+        shell: pwsh
+        run: |
+          dotnet test tests/FrameworkTests/FrameworkTests.csproj -c Release -f ${{ matrix.tfm }} --filter 'TestCategory!=Integration' --logger 'console;verbosity=normal'
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Compile classic fixture and execute
+        shell: pwsh
+        run: |
+          $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
+          $msbuild = & $vswhere -latest -requires Microsoft.Component.MSBuild -find 'MSBuild\**\Bin\MSBuild.exe' | Select-Object -First 1
+          if (-not $msbuild) { throw 'MSBuild not found' }
+          & $msbuild tests/ClassicSmoke/ClassicSmoke.csproj /t:Rebuild /p:Configuration=Release /p:TargetFrameworkVersion=${{ matrix.classic }}
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & "tests/ClassicSmoke/bin/Release/${{ matrix.classic }}/ClassicSmoke.exe"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Verify installer and backup
+        shell: pwsh
+        run: |
+          $dest = Join-Path $env:RUNNER_TEMP ('skill-' + [guid]::NewGuid())
+          ./scripts/install.ps1 -SkillsDirectory $dest
+          $installed = Join-Path $dest 'dotnet-48-master-architect'
+          if (-not (Test-Path (Join-Path $installed 'SKILL.md'))) { throw 'Missing skill' }
+          $refused = $false
+          try { ./scripts/install.ps1 -SkillsDirectory $dest } catch { $refused = $true }
+          if (-not $refused) { throw 'Installer overwrote without Force' }
+          ./scripts/install.ps1 -SkillsDirectory $dest -Force
+          if (@(Get-ChildItem $dest -Directory -Filter '*.backup-*').Count -ne 1) { throw 'Backup missing' }
+          python (Join-Path $installed 'scripts/inspect_framework.py') tests --no-source
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+  skills-cli:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-2025]
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Agent Skills reference validator
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          python3 -m venv "$RUNNER_TEMP/skills-ref-env"
+          "$RUNNER_TEMP/skills-ref-env/bin/pip" install 'git+https://github.com/agentskills/agentskills.git@83021e2be457a9b6679148719c1f6074f0ad975e#subdirectory=skills-ref'
+          for prefix in .agents .claude .codex .gemini .cline .github; do
+            "$RUNNER_TEMP/skills-ref-env/bin/skills-ref" validate "$prefix/skills/dotnet-48-master-architect"
+          done
+      - name: Actual CLI installation
+        env:
+          DISABLE_TELEMETRY: '1'
+          DO_NOT_TRACK: '1'
+        run: |
+          node --version
+          npm --version
+          python scripts/test_skills_cli.py --remote

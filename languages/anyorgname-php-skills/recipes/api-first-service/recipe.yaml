@@ -1,0 +1,40 @@
+recipeVersion: 1
+id: api-first-service
+title: API-first PHP service
+description: >-
+  Framework-agnostic API service built contract-first: OpenAPI spec, JWT auth, rate
+  limiting, and security tests. Use when the API contract drives development independent of
+  framework.
+license: MIT
+version: "1.0.0"
+status: stable
+review-by: "2027-06-01"
+layer: 2
+metadata:
+  php: ">=8.1"
+  tags: [api, openapi, jwt, rate-limiting, security]
+skills:
+  required:
+    - path: api/openapi
+      role: Contract-first OpenAPI 3 spec
+    - path: security/jwt-php
+      role: Stateless authentication
+    - path: security/rate-limiting
+      role: Abuse protection
+    - path: testing/security-testing
+      role: Contract + security tests
+load-order:
+  - api/openapi
+  - security/jwt-php
+  - security/rate-limiting
+  - testing/security-testing
+extends: null
+wiring:
+  - skills: [api/openapi, testing/security-testing]
+    integration: Validate requests/responses against the OpenAPI contract in tests.
+  - skills: [security/jwt-php, security/rate-limiting]
+    integration: Throttle token issuance to slow credential stuffing.
+checklist:
+  - Contract is the source of truth
+  - All mutating endpoints require auth
+  - Security tests cover 401/403/429

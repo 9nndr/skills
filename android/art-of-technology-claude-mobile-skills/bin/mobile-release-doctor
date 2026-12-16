@@ -1,0 +1,305 @@
+#!/bin/sh
+# mobile-release-doctor — report what is present for a mobile release run.
+#
+# Part of the `mobile-release` Claude Code plugin. Files in a plugin's bin/ are
+# added to the Bash tool's PATH, so this is invokable as a bare command:
+#
+#   mobile-release-doctor
+#   mobile-release-doctor --project-dir ~/src/myapp
+#   mobile-release-doctor --platform ios
+#
+# It reads. It does not build, upload, install, or write anything, and it never
+# prints the contents of a credential — only whether one is present. Every line
+# is prefixed OK / MISSING / WARN / INFO so an agent can parse it without
+# guessing.
+#
+# Exit status:
+#   0  at least one platform has a complete-looking local toolchain
+#   1  no platform is buildable here (still useful: the report says why)
+#   2  bad usage
+#
+# POSIX sh. No dependencies beyond coreutils. Deliberately dependency-light so
+# it runs on a bare CI image before anything is installed.
+
+set -u
+
+PROJECT_DIR="."
+PLATFORM="both"
+
+usage() {
+    cat <<'EOF'
+usage: mobile-release-doctor [--project-dir DIR] [--platform ios|android|both]
+
+Reports host, toolchain, project type, credential presence, and CI wiring for a
+mobile release. Read-only. Never prints secret values.
+EOF
+}
+
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --project-dir)
+            [ $# -ge 2 ] || { echo "error: --project-dir needs a value" >&2; exit 2; }
+            PROJECT_DIR="$2"; shift 2 ;;
+        --project-dir=*) PROJECT_DIR="${1#*=}"; shift ;;
+        --platform)
+            [ $# -ge 2 ] || { echo "error: --platform needs a value" >&2; exit 2; }
+            PLATFORM="$2"; shift 2 ;;
+        --platform=*) PLATFORM="${1#*=}"; shift ;;
+        -h|--help) usage; exit 0 ;;
+        *) echo "error: unknown argument: $1" >&2; usage >&2; exit 2 ;;
+    esac
+done
+
+case "$PLATFORM" in
+    ios|android|both) ;;
+    *) echo "error: --platform must be ios, android, or both" >&2; exit 2 ;;
+esac
+
+if [ ! -d "$PROJECT_DIR" ]; then
+    echo "error: not a directory: $PROJECT_DIR" >&2
+    exit 2
+fi
+
+ok()      { printf 'OK       %s\n' "$*"; }
+missing() { printf 'MISSING  %s\n' "$*"; }
+warn()    { printf 'WARN     %s\n' "$*"; }
+info()    { printf 'INFO     %s\n' "$*"; }
+head2()   { printf '\n== %s ==\n' "$*"; }
+
+have() { command -v "$1" >/dev/null 2>&1; }
+
+# tool NAME [note] — one line per tool, with its resolved path and version line.
+tool() {
+    _name="$1"; shift
+    _note="${*:-}"
+    if have "$_name"; then
+        ok "$_name — $(command -v "$_name")"
+    else
+        missing "$_name${_note:+ — $_note}"
+    fi
+}
+
+# present PATH_GLOB LABEL — presence only, never contents.
+present() {
+    _glob="$1"; _label="$2"
+    # shellcheck disable=SC2086
+    set -- $_glob
+    if [ -e "$1" ]; then
+        ok "$_label — found ($1)"
+        return 0
+    fi
+    missing "$_label — not found ($_glob)"
+    return 1
+}
+
+envset() {
+    _var="$1"; _label="$2"
+    eval "_val=\${$_var:-}"
+    if [ -n "$_val" ]; then
+        ok "\$$_var is set — $_label (value not shown)"
+    else
+        missing "\$$_var is unset — $_label"
+    fi
+}
+
+IOS_BUILDABLE=0
+ANDROID_BUILDABLE=0
+
+printf 'mobile-release-doctor\n'
+printf 'project-dir: %s\n' "$PROJECT_DIR"
+printf 'platform:    %s\n' "$PLATFORM"
+printf 'date:        %s\n' "$(date -u '+%Y-%m-%dT%H:%M:%SZ')"
+
+# ---------------------------------------------------------------------------
+head2 "Host"
+# ---------------------------------------------------------------------------
+UNAME_S=$(uname -s 2>/dev/null || echo unknown)
+info "uname -s: $UNAME_S"
+info "uname -m: $(uname -m 2>/dev/null || echo unknown)"
+if [ "$UNAME_S" = "Darwin" ]; then
+    ok "macOS host — an iOS release build is possible here"
+    have sw_vers && info "$(sw_vers -productName 2>/dev/null) $(sw_vers -productVersion 2>/dev/null) ($(sw_vers -buildVersion 2>/dev/null))"
+else
+    warn "not macOS — there is no Linux, Docker, or WSL path to a signed .ipa. iOS needs a macOS runner, Xcode Cloud, or a Mac over SSH."
+fi
+
+# ---------------------------------------------------------------------------
+head2 "Project"
+# ---------------------------------------------------------------------------
+FOUND_PROJECT=0
+if [ -n "$(find "$PROJECT_DIR" -maxdepth 2 -name '*.xcworkspace' -print -quit 2>/dev/null)" ]; then
+    ok "Xcode workspace: $(find "$PROJECT_DIR" -maxdepth 2 -name '*.xcworkspace' -print -quit 2>/dev/null) — build with -workspace"
+    FOUND_PROJECT=1
+elif [ -n "$(find "$PROJECT_DIR" -maxdepth 2 -name '*.xcodeproj' -print -quit 2>/dev/null)" ]; then
+    ok "Xcode project: $(find "$PROJECT_DIR" -maxdepth 2 -name '*.xcodeproj' -print -quit 2>/dev/null) — build with -project"
+    FOUND_PROJECT=1
+fi
+if [ -f "$PROJECT_DIR/settings.gradle" ] || [ -f "$PROJECT_DIR/settings.gradle.kts" ]; then
+    ok "Gradle project: settings.gradle[.kts] present"
+    FOUND_PROJECT=1
+    if [ -f "$PROJECT_DIR/gradlew" ]; then
+        if [ -x "$PROJECT_DIR/gradlew" ]; then
+            ok "./gradlew present and executable"
+        else
+            warn "./gradlew present but not executable — chmod +x ./gradlew (repo authored on Windows)"
+        fi
+    else
+        warn "no ./gradlew — a system gradle does not pin the project's Gradle version"
+    fi
+fi
+[ -f "$PROJECT_DIR/pubspec.yaml" ]   && { info "Flutter project (pubspec.yaml) — flutter build wraps the native builds"; FOUND_PROJECT=1; }
+[ -f "$PROJECT_DIR/app.json" ]       && info "app.json present — possible Expo/React Native project"
+if [ -f "$PROJECT_DIR/package.json" ] && grep -q '"react-native"' "$PROJECT_DIR/package.json" 2>/dev/null; then
+    info "React Native project — native release still goes through ios/ and android/"
+    FOUND_PROJECT=1
+fi
+[ -d "$PROJECT_DIR/fastlane" ]  && ok "fastlane/ directory present" || missing "no fastlane/ directory"
+[ -f "$PROJECT_DIR/fastlane/Fastfile" ] && ok "fastlane/Fastfile present"
+[ -f "$PROJECT_DIR/fastlane/Matchfile" ] && info "fastlane/Matchfile present — this project uses match for signing material"
+if [ -n "$(find "$PROJECT_DIR/.github/workflows" -maxdepth 1 -name '*.y*ml' -print -quit 2>/dev/null)" ]; then
+    ok ".github/workflows/ has workflow files"
+else
+    missing "no .github/workflows/*.yml — no CI release path"
+fi
+[ "$FOUND_PROJECT" -eq 0 ] && warn "no iOS or Android project detected under $PROJECT_DIR (searched 2 levels)"
+
+# ---------------------------------------------------------------------------
+if [ "$PLATFORM" = "ios" ] || [ "$PLATFORM" = "both" ]; then
+head2 "iOS toolchain"
+tool xcodebuild "Xcode not installed, or only the Command Line Tools"
+tool xcrun
+tool swift
+tool xcbeautify "optional — pretty xcodebuild logs"
+if have xcode-select; then
+    XCP=$(xcode-select -p 2>/dev/null || echo '')
+    case "$XCP" in
+        */Xcode*.app/*) ok "xcode-select -p: $XCP" ;;
+        /Library/Developer/CommandLineTools)
+            missing "xcode-select -p is $XCP — the Command Line Tools cannot archive. Point at an Xcode.app." ;;
+        '') missing "xcode-select -p returned nothing" ;;
+        *) warn "xcode-select -p: $XCP — not an Xcode.app path" ;;
+    esac
+fi
+have xcodebuild && info "$(xcodebuild -version 2>/dev/null | tr '\n' ' ')"
+if have xcodebuild && [ "$UNAME_S" = "Darwin" ]; then IOS_BUILDABLE=1; fi
+
+head2 "iOS credentials (presence only)"
+if have security; then
+    IDCOUNT=$(security find-identity -v -p codesigning 2>/dev/null | grep -c 'Apple Distribution' || true)
+    if [ "${IDCOUNT:-0}" -gt 0 ]; then
+        ok "$IDCOUNT Apple Distribution identity(ies) in the keychain"
+    else
+        missing "no Apple Distribution identity in the keychain — release signing will fail (Apple Development is not enough)"
+    fi
+else
+    info "no security(1) — keychain not inspectable on this host"
+fi
+FOUND_P8=0
+for d in "$HOME/private_keys" "$HOME/.private_keys" "$HOME/.appstoreconnect/private_keys"; do
+    if [ -d "$d" ] && [ -n "$(find "$d" -maxdepth 1 -name 'AuthKey_*.p8' -print -quit 2>/dev/null)" ]; then
+        ok "App Store Connect key file present in $d (name only: $(basename "$(find "$d" -maxdepth 1 -name 'AuthKey_*.p8' -print -quit)"))"
+        FOUND_P8=1
+    fi
+done
+[ "$FOUND_P8" -eq 0 ] && missing "no AuthKey_<KEYID>.p8 in ~/private_keys, ~/.private_keys, or ~/.appstoreconnect/private_keys — altool locates the key by ID from these directories only"
+envset ASC_KEY_ID "App Store Connect key ID"
+envset ASC_ISSUER_ID "App Store Connect issuer ID"
+envset APP_STORE_CONNECT_API_KEY_KEY_ID "fastlane key ID"
+envset APP_STORE_CONNECT_API_KEY_ISSUER_ID "fastlane issuer ID"
+envset APP_STORE_CONNECT_API_KEY_KEY "fastlane .p8 contents (base64)"
+envset MATCH_PASSWORD "match repo passphrase"
+envset APPLE_TEAM_ID "Apple team ID"
+fi
+
+# ---------------------------------------------------------------------------
+if [ "$PLATFORM" = "android" ] || [ "$PLATFORM" = "both" ]; then
+head2 "Android toolchain"
+tool java "a JDK is required by AGP"
+tool keytool "ships with the JDK — needed to create and inspect a keystore"
+tool jarsigner "ships with the JDK — signs an .aab"
+tool adb "Android SDK platform-tools"
+tool apksigner "Android SDK build-tools — verifies an .apk"
+tool zipalign "Android SDK build-tools"
+tool bundletool "verifies an .aab and reports download size"
+tool sdkmanager "Android SDK cmdline-tools"
+tool avdmanager "Android SDK cmdline-tools"
+tool emulator "Android SDK emulator"
+tool android "Google's android CLI 1.0 — see the android-cli skill"
+if have gradle; then info "system gradle at $(command -v gradle) — prefer ./gradlew, which pins the version"; fi
+info "ANDROID_HOME=${ANDROID_HOME:-<unset>}  ANDROID_SDK_ROOT=${ANDROID_SDK_ROOT:-<unset>}"
+if have java && { [ -f "$PROJECT_DIR/gradlew" ] || have gradle; }; then ANDROID_BUILDABLE=1; fi
+
+head2 "Android credentials (presence only)"
+KS=0
+present "$HOME/.android-keystores/*.jks" "upload keystore in ~/.android-keystores" && KS=1
+if [ "$KS" -eq 0 ]; then
+    present "$PROJECT_DIR/*.jks" "keystore in the project root (should NOT live here)" && \
+        warn "a keystore in the working tree is still a keystore on a shared machine — move it out of the repo"
+fi
+[ -f "$PROJECT_DIR/keystore.properties" ] && ok "keystore.properties present (contents not shown)" || missing "no keystore.properties"
+envset ANDROID_KEYSTORE_PASSWORD "keystore password"
+envset ANDROID_KEY_ALIAS "signing key alias"
+envset ANDROID_KEY_PASSWORD "signing key password"
+envset SUPPLY_JSON_KEY "path to the Play service-account JSON"
+envset SUPPLY_JSON_KEY_DATA "Play service-account JSON body"
+PSA=0
+for f in "$PROJECT_DIR"/fastlane/play-store-key.json "$PROJECT_DIR"/play-store-key.json; do
+    [ -f "$f" ] && { ok "Play service-account JSON present at $f (contents not shown)"; PSA=1; }
+done
+[ "$PSA" -eq 0 ] && missing "no play-store-key.json in the project root or fastlane/ — Play uploads need a service-account JSON"
+fi
+
+# ---------------------------------------------------------------------------
+head2 "Shared tooling"
+# ---------------------------------------------------------------------------
+tool fastlane "the Ruby release toolchain — optional but assumed by several skills"
+tool ruby
+tool python3 "runs skills/play-store-publish/references/upload_aab.py"
+tool curl
+tool jq "parses App Store Connect and Publishing API responses"
+tool ffmpeg "resizes screenshots and cuts preview videos"
+tool ffprobe "verifies a preview video against Apple's spec"
+tool gh "GitHub CLI — reads and writes repository secrets"
+tool gcloud "creates and rotates the Play service-account key"
+tool git
+
+head2 "CI secrets"
+if have gh; then
+    if gh auth status >/dev/null 2>&1; then
+        if SECRETS=$(gh secret list 2>/dev/null); then
+            if [ -n "$SECRETS" ]; then
+                ok "repository secrets (names only):"
+                printf '%s\n' "$SECRETS" | awk '{print "         - " $1}'
+            else
+                missing "gh secret list returned nothing — no repository secrets set"
+            fi
+        else
+            warn "gh secret list failed — not a GitHub repo, or the token lacks the secrets scope"
+        fi
+    else
+        warn "gh is installed but not authenticated (gh auth login) — cannot read repository secrets"
+    fi
+else
+    info "gh not installed — cannot enumerate repository secrets"
+fi
+
+# ---------------------------------------------------------------------------
+head2 "Verdict"
+# ---------------------------------------------------------------------------
+[ "$FOUND_PROJECT" -eq 0 ] && warn "no mobile project under $PROJECT_DIR — the verdict below describes the host toolchain only"
+if [ "$PLATFORM" = "ios" ] || [ "$PLATFORM" = "both" ]; then
+    [ "$IOS_BUILDABLE" -eq 1 ] && ok "iOS: this host can produce an .ipa" \
+                               || missing "iOS: this host cannot produce an .ipa"
+fi
+if [ "$PLATFORM" = "android" ] || [ "$PLATFORM" = "both" ]; then
+    [ "$ANDROID_BUILDABLE" -eq 1 ] && ok "Android: this host can run a Gradle release build" \
+                                   || missing "Android: this host cannot run a Gradle release build"
+fi
+info "Presence is not validity. A key that exists can still be revoked, wrong-scoped, or"
+info "un-invited. Run the per-credential verification commands in"
+info "skills/release-automation/references/credentials.md §3 before trusting any OK above."
+
+if [ "$IOS_BUILDABLE" -eq 1 ] || [ "$ANDROID_BUILDABLE" -eq 1 ]; then
+    exit 0
+fi
+exit 1

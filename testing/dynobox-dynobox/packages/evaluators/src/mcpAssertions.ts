@@ -1,0 +1,55 @@
+import type {IrAssertion, McpObservation} from '@dynobox/sdk/ir';
+
+import {matchesPartialJson} from './jsonMatcher.js';
+import type {AssertionResult} from './types.js';
+
+export {matchesPartialJson as matchesMcpInput} from './jsonMatcher.js';
+
+type McpAssertion = Extract<
+  IrAssertion,
+  {type: 'mcp.called' | 'mcp.notCalled'}
+>;
+
+/** Results contain logical identities and counts only, never raw arguments. */
+export function evaluateMcpAssertion(
+  assertion: McpAssertion,
+  observation?: McpObservation,
+): AssertionResult {
+  const available =
+    observation !== undefined &&
+    observation.finalized &&
+    observation.ready &&
+    observation.failures.length === 0 &&
+    Object.hasOwn(observation.tools, assertion.server) &&
+    observation.tools[assertion.server]!.includes(assertion.tool);
+  const calls =
+    observation?.calls.filter(
+      (call) =>
+        call.server === assertion.server && call.tool === assertion.tool,
+    ) ?? [];
+  const matchCount = calls.filter(
+    (call) =>
+      assertion.input === undefined ||
+      matchesPartialJson(call.input, assertion.input),
+  ).length;
+  const passed =
+    available &&
+    (assertion.type === 'mcp.called' ? matchCount > 0 : matchCount === 0);
+  return {
+    assertionId: assertion.id,
+    type: assertion.type,
+    passed,
+    message: !available
+      ? 'MCP mock observation is not ready, successfully finalized, or declared for this tool.'
+      : `${assertion.server}.${assertion.tool}: ${matchCount} matching call(s); expected ${assertion.type === 'mcp.called' ? 'at least one' : 'none'}.`,
+    evidence: {
+      kind: 'mcp',
+      server: assertion.server,
+      tool: assertion.tool,
+      hasInput: assertion.input !== undefined,
+      callCount: calls.length,
+      matchCount,
+      ...(!available ? {failure: 'observation_unavailable'} : {}),
+    },
+  };
+}

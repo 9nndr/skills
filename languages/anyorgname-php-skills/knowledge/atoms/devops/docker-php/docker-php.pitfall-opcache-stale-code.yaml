@@ -1,0 +1,17 @@
+atomVersion: 3
+id: devops-docker-php.pitfall-opcache-stale-code
+title: validate_timestamps=0 serves stale code after a deploy
+type: pitfall
+layer: 1
+skill: devops/docker-php
+rule: With `opcache.validate_timestamps=0`, editing files in a running container has no effect — PHP keeps serving the cached bytecode.
+why: Teams patch a live container, see no change, and lose hours; opcache only reloads on process restart or a new image.
+remediation: |
+  Treat the image as immutable — build a new image per release and restart the
+  container; never hot-edit files in a `validate_timestamps=0` production container.
+versions:
+  php: ">=7.4"
+tags: [docker, opcache, deploy, stale]
+confidence: high
+human-reviewed: true
+compile-target: references/pitfalls.md

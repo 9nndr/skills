@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>dev-oauth2-oidc-advisor — Manuel d'utilisation | Claude Skills Collection</title>
+<meta name="description" content="Implémentation d'OAuth2, OpenID Connect, JWT et gestion des tokens pour sécuriser des APIs et applications web.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0a0a0f;--bg-card:#12121a;--border:#1e1e30;--text:#e4e4ed;--text-muted:#8888a0;--text-dim:#555570;--accent:#7c5cfc;--accent-light:#9b7fff;--green:#34d399;--cyan:#22d3ee}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Inter',-apple-system,sans-serif;background:var(--bg);color:var(--text);line-height:1.7}
+a{color:var(--accent-light)}
+nav{position:sticky;top:0;z-index:50;padding:1rem 2rem;background:rgba(10,10,15,.85);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:1rem}
+.nav-brand{font-weight:800;color:var(--text);text-decoration:none}.nav-brand span{color:var(--accent-light)}
+.nav-links{display:flex;gap:1.5rem;list-style:none;flex-wrap:wrap}
+.nav-links a{color:var(--text-muted);text-decoration:none;font-size:.875rem;font-weight:500}.nav-links a:hover{color:var(--text)}
+main{max-width:880px;margin:0 auto;padding:2.5rem 1.5rem 5rem}
+.badge{display:inline-flex;align-items:center;gap:.4rem;font-size:.78rem;font-weight:600;padding:.25rem .7rem;border-radius:999px;border:1px solid var(--border);background:var(--bg-card);color:var(--text-muted)}
+h1.skill-title{font-size:2.2rem;font-weight:800;margin:.8rem 0 .4rem;font-family:'JetBrains Mono',monospace}
+.lead{color:var(--text-muted);font-size:1.05rem;margin-bottom:1.5rem}
+.panel{background:var(--bg-card);border:1px solid var(--border);border-radius:14px;padding:1.4rem 1.6rem;margin:1.2rem 0}
+.panel h2{font-size:1.05rem;margin-bottom:.8rem;color:var(--accent-light)}
+.triggers{display:flex;flex-wrap:wrap;gap:.5rem}
+.trigger{font-family:'JetBrains Mono',monospace;font-size:.78rem;padding:.3rem .65rem;border-radius:8px;background:rgba(124,92,252,.12);border:1px solid rgba(124,92,252,.3);color:var(--accent-light)}
+.invoke{font-family:'JetBrains Mono',monospace;background:#0d0d14;border:1px solid var(--border);border-radius:10px;padding:.8rem 1rem;color:var(--green);font-size:.9rem;overflow-x:auto}
+article.manual{margin-top:2.5rem}
+article.manual h1{font-size:1.7rem;margin:2rem 0 1rem;padding-bottom:.5rem;border-bottom:1px solid var(--border)}
+article.manual h2{font-size:1.35rem;margin:2rem 0 .8rem;color:var(--accent-light)}
+article.manual h3{font-size:1.1rem;margin:1.5rem 0 .6rem}
+article.manual p{margin:.8rem 0;color:var(--text)}
+article.manual ul,article.manual ol{margin:.8rem 0 .8rem 1.5rem}
+article.manual li{margin:.3rem 0}
+article.manual code{font-family:'JetBrains Mono',monospace;font-size:.85em;background:rgba(124,92,252,.12);padding:.15em .4em;border-radius:5px;color:var(--accent-light)}
+article.manual pre{background:#0d0d14;border:1px solid var(--border);border-radius:12px;padding:1.1rem 1.3rem;overflow-x:auto;margin:1rem 0}
+article.manual pre code{background:none;padding:0;color:#c8c8d8;font-size:.83rem;line-height:1.6}
+article.manual table{width:100%;border-collapse:collapse;margin:1rem 0;font-size:.9rem}
+article.manual th,article.manual td{border:1px solid var(--border);padding:.5rem .8rem;text-align:left}
+article.manual th{background:var(--bg-card);color:var(--accent-light)}
+article.manual blockquote{border-left:3px solid var(--accent);padding:.4rem 1rem;margin:1rem 0;color:var(--text-muted);background:var(--bg-card);border-radius:0 10px 10px 0}
+article.manual hr{border:none;border-top:1px solid var(--border);margin:2rem 0}
+footer{border-top:1px solid var(--border);padding:2rem;text-align:center;color:var(--text-dim);font-size:.85rem}
+/* catalogue */
+.search{width:100%;padding:.9rem 1.2rem;border-radius:12px;border:1px solid var(--border);background:var(--bg-card);color:var(--text);font-size:1rem;margin:1.5rem 0;outline:none}
+.search:focus{border-color:var(--accent)}
+.cat-section{margin:2.2rem 0}
+.cat-title{font-size:1.2rem;font-weight:700;margin-bottom:1rem;display:flex;align-items:center;gap:.5rem}
+.cat-count{font-size:.78rem;color:var(--text-dim);font-weight:500}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:.8rem}
+.card{display:block;background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:1rem 1.1rem;text-decoration:none;transition:all .15s}
+.card:hover{border-color:var(--accent);transform:translateY(-2px)}
+.card .name{font-family:'JetBrains Mono',monospace;font-size:.88rem;font-weight:600;color:var(--text);margin-bottom:.3rem}
+.card .desc{font-size:.8rem;color:var(--text-muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.hidden{display:none}
+/* copy blocks */
+.cmd-block{position:relative;margin:.6rem 0}
+.cmd-block .invoke{padding-right:5.2rem;white-space:pre-wrap;word-break:break-all}
+.cmd-label{font-size:.72rem;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--text-dim);margin-bottom:.3rem}
+.copy-btn{position:absolute;top:.5rem;right:.5rem;background:var(--bg-card);border:1px solid var(--border);color:var(--text-muted);font-size:.72rem;font-weight:600;padding:.3rem .7rem;border-radius:7px;cursor:pointer;font-family:'Inter',sans-serif;transition:all .15s}
+.copy-btn:hover{border-color:var(--accent);color:var(--text)}
+.copy-btn.ok{border-color:var(--green);color:var(--green)}
+</style>
+</head>
+<body>
+<nav><a class="nav-brand" href="../index.html">Claude <span>Skills</span></a><ul class="nav-links"><li><a href="./index.html">Manuels</a></li><li><a href="./usecases.html">Cas d'usage</a></li><li><a href="../index.html">Accueil</a></li><li><a href="https://github.com/vantaflow/claude-skills-collection" target="_blank">GitHub</a></li></ul></nav>
+<main>
+<span class="badge">💻 Développement</span>
+<h1 class="skill-title">dev-oauth2-oidc-advisor</h1>
+<p class="lead">Implémentation d'OAuth2, OpenID Connect, JWT et gestion des tokens pour sécuriser des APIs et applications web.</p>
+
+
+
+<div class="panel">
+<h2>⚡ Installation &amp; lancement en 1 commande</h2>
+<p style="color:var(--text-muted);font-size:.9rem;margin-bottom:.8rem">Copiez-collez dans votre terminal : le skill s'installe dans <code style="font-family:'JetBrains Mono',monospace;font-size:.82em">~/.claude/skills</code> et Claude Code se lance directement dessus.</p>
+<div class="cmd-label">macOS / Linux</div>
+<div class="cmd-block"><div class="invoke">curl -fsSL https://raw.githubusercontent.com/vantaflow/claude-skills-collection/main/install.sh | sh -s -- dev-oauth2-oidc-advisor --launch</div><button class="copy-btn">Copier</button></div>
+<div class="cmd-label" style="margin-top:.8rem">Windows (PowerShell)</div>
+<div class="cmd-block"><div class="invoke">iex &quot;&amp; { $(iwr -useb https://raw.githubusercontent.com/vantaflow/claude-skills-collection/main/install.ps1) } dev-oauth2-oidc-advisor -Launch&quot;</div><button class="copy-btn">Copier</button></div>
+</div>
+
+<div class="panel">
+<h2>🚀 Déjà installé ?</h2>
+<div class="cmd-block"><div class="invoke">claude &quot;/dev-oauth2-oidc-advisor&quot;</div><button class="copy-btn">Copier</button></div>
+<p style="margin-top:.8rem;color:var(--text-muted);font-size:.9rem">Ou tapez <code style="font-family:'JetBrains Mono',monospace;font-size:.82em">/dev-oauth2-oidc-advisor</code> dans une session Claude Code, ou décrivez simplement votre besoin — le skill se déclenche automatiquement via le <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/agent-skills/skill-router">skill-router</a>.</p>
+</div>
+
+<div class="panel"><h2>🔑 Déclencheurs automatiques</h2><p style="color:var(--text-muted);font-size:.9rem;margin-bottom:.8rem">Le skill s'active automatiquement quand votre demande contient :</p><div class="triggers"><span class="trigger">OAuth2</span><span class="trigger">OIDC</span><span class="trigger">OpenID Connect</span><span class="trigger">JWT</span><span class="trigger">token</span><span class="trigger">refresh token</span><span class="trigger">identity provider</span><span class="trigger">Keycloak</span><span class="trigger">Azure AD</span><span class="trigger">Auth0</span><span class="trigger">OAuth2 flow</span><span class="trigger">JWT validation</span></div></div>
+
+<div class="panel">
+<h2>📦 Installation manuelle</h2>
+<div class="cmd-block"><div class="invoke">git clone https://github.com/vantaflow/claude-skills-collection.git
+cp -r claude-skills-collection/skills/dev-oauth2-oidc-advisor ~/.claude/skills/</div><button class="copy-btn">Copier</button></div>
+<p style="margin-top:.8rem;color:var(--text-muted);font-size:.9rem">Payload du plugin : <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/skills/dev-oauth2-oidc-advisor" target="_blank">skills/dev-oauth2-oidc-advisor</a> · source éditable : <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/dev-skills/oauth2-oidc-advisor" target="_blank">dev-skills/oauth2-oidc-advisor</a></p>
+</div>
+
+<article class="manual">
+<h1 style="margin-top:2.5rem">📖 Manuel</h1>
+<h1>Conseiller OAuth2 / OIDC</h1>
+<h2>Workflow en 5 étapes</h2>
+<ol>
+<li><strong>Qualifier le contexte</strong> : type de client (SPA, mobile, service, CLI), confidentialité du secret, présence d'un utilisateur humain ou non.</li>
+<li><strong>Choisir le flow</strong> : voir tableau ci-dessous — la mauvaise sélection est la source d'erreur #1.</li>
+<li><strong>Configurer l'IdP</strong> : clients, redirect URIs, scopes, claims mapping.</li>
+<li><strong>Implémenter côté serveur</strong> : middleware de validation JWT, politiques d'autorisation.</li>
+<li><strong>Durcir</strong> : rotation des secrets, expiration courte, révocation, PKCE obligatoire.</li>
+</ol>
+<hr>
+<h2>Choisir le bon flow</h2>
+<table><thead><tr><th>Flow</th><th>Quand l'utiliser</th><th>Type client</th></tr></thead><tbody><tr><td><strong>Authorization Code + PKCE</strong></td><td>App web, SPA, mobile — utilisateur présent</td><td>Public ou confidentiel</td></tr><tr><td><strong>Client Credentials</strong></td><td>Service-to-service, daemon, batch</td><td>Confidentiel uniquement</td></tr><tr><td><strong>Device Code</strong></td><td>IoT, CLI, smart TV — pas de navigateur</td><td>Public</td></tr><tr><td><strong>Refresh Token</strong></td><td>Renouvellement silencieux de l'access token</td><td>Tous</td></tr></tbody></table>
+<p><strong>Règle décisive</strong> : y a-t-il un utilisateur humain qui s'authentifie ?</p>
+<ul>
+<li>Oui → Authorization Code + PKCE (toujours)</li>
+<li>Non → Client Credentials</li>
+</ul>
+<p><strong>Flows à bannir définitivement</strong></p>
+<ul>
+<li>~~Implicit Flow~~ → remplacé par Authorization Code + PKCE</li>
+<li>~~Resource Owner Password Credentials~~ → expose le mot de passe au client, impossible à MFA</li>
+</ul>
+<hr>
+<h2>Implémentation ASP.NET Core</h2>
+<h3>API protégée par JWT Bearer</h3>
+<pre><code class="lang-csharp">// Program.cs
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(options =&gt;
+    {
+        options.Authority = &quot;https://auth.company.com&quot;;      // Auto-découverte OIDC
+        options.Audience  = &quot;payment-api&quot;;
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer    = true,
+            ValidateAudience  = true,
+            ValidateLifetime  = true,
+            ClockSkew         = TimeSpan.FromSeconds(30),    // Tolérance horaire minimale
+            ValidIssuers      = [&quot;https://auth.company.com&quot;] // Whitelist explicite
+        };
+        // Événement de débogage pratique
+        options.Events = new JwtBearerEvents
+        {
+            OnAuthenticationFailed = ctx =&gt;
+            {
+                ctx.Response.Headers.Append(&quot;WWW-Authenticate-Detail&quot;, ctx.Exception.Message);
+                return Task.CompletedTask;
+            }
+        };
+    });
+
+builder.Services.AddAuthorization(options =&gt;
+{
+    options.AddPolicy(&quot;PaymentAdmin&quot;, p =&gt; p.RequireClaim(&quot;role&quot;, &quot;payment-admin&quot;));
+    options.AddPolicy(&quot;ReadPayments&quot;,  p =&gt; p.RequireClaim(&quot;scope&quot;, &quot;payments:read&quot;));
+});</code></pre>
+<h3>Client Credentials — appel service-to-service</h3>
+<pre><code class="lang-csharp">// Avec Duende.AccessTokenManagement ou Microsoft.Extensions.Http.OAuth2
+builder.Services.AddClientCredentialsTokenManagement()
+    .AddClient(&quot;payment-api&quot;, client =&gt;
+    {
+        client.TokenEndpoint = &quot;https://auth.company.com/connect/token&quot;;
+        client.ClientId      = &quot;order-service&quot;;
+        client.ClientSecret  = config[&quot;Auth:ClientSecret&quot;]; // Depuis Key Vault, pas appsettings
+        client.Scope         = &quot;payments:write&quot;;
+    });
+
+builder.Services.AddHttpClient&lt;IPaymentClient, PaymentClient&gt;()
+    .AddClientCredentialsTokenHandler(&quot;payment-api&quot;);</code></pre>
+<h3>Extraction de claims dans un controller</h3>
+<pre><code class="lang-csharp">[Authorize(Policy = &quot;PaymentAdmin&quot;)]
+[HttpPost(&quot;payments&quot;)]
+public IActionResult CreatePayment(CreatePaymentRequest request)
+{
+    var sub      = User.FindFirstValue(ClaimTypes.NameIdentifier); // &quot;sub&quot;
+    var roles    = User.FindAll(ClaimTypes.Role).Select(c =&gt; c.Value);
+    var tenantId = User.FindFirstValue(&quot;tenant_id&quot;);               // Claim custom
+    var scopes   = User.FindFirstValue(&quot;scope&quot;)?.Split(' ') ?? [];
+    // ...
+}</code></pre>
+<hr>
+<h2>Structure d'un JWT — anatomie rapide</h2>
+<pre><code>eyJhbGciOiJSUzI1NiIsImtpZCI6ImtleS0xMjMifQ   ← Header (Base64url)
+.eyJpc3MiOiJodHRwczovL2F1dGguY29tcGFueS5jb20iLCAic3ViIjoidXNlci0xMjMiLCAiYXVkIjoicGF5bWVudC1hcGkiLCAiZXhwIjoxNzAwMDAwMDAwLCAiaWF0IjoxNjk5OTk2NDAwLCAic2NvcGUiOiJwYXltZW50czpyZWFkIiwicm9sZSI6InBheW1lbnQtYWRtaW4iLCJ0ZW5hbnRfaWQiOiJ0ZW5hbnQtYWJjIn0=   ← Payload
+.SIGNATURE   ← Signature RS256 (vérifiée avec la clé publique de l'IdP via JWKS)</code></pre>
+<p>Claims obligatoires à valider : <code>iss</code>, <code>aud</code>, <code>exp</code>, <code>iat</code>, <code>nbf</code> (si présent). <code>kid</code> permet la rotation de clés sans downtime (JWKS endpoint).</p>
+<hr>
+<h2>Gestion des tokens</h2>
+<table><thead><tr><th>Token</th><th>Durée recommandée</th><th>Stockage côté client</th></tr></thead><tbody><tr><td><strong>Access Token</strong></td><td>5–15 min</td><td>Mémoire JS (SPA) ou cookie HttpOnly Secure SameSite=Strict</td></tr><tr><td><strong>Refresh Token</strong></td><td>7–30 jours</td><td>Cookie HttpOnly Secure SameSite=Strict <strong>uniquement</strong></td></tr><tr><td><strong>ID Token</strong></td><td>5–15 min</td><td>Mémoire — jamais envoyé à une API tierce</td></tr></tbody></table>
+<h3>Rotation des refresh tokens (Keycloak / Auth0 / Entra)</h3>
+<pre><code>Flux : Client → POST /token (grant_type=refresh_token, token=RT1)
+               ← { access_token, refresh_token: RT2, expires_in }
+
+RT1 est immédiatement invalidé.
+Si RT1 est réutilisé → détection de vol → révocation de toute la famille de tokens.</code></pre>
+<p>Activer dans Keycloak : <em>Realm Settings → Tokens → Revoke Refresh Token = ON</em>.</p>
+<hr>
+<h2>Intégration Identity Providers</h2>
+<h3>Keycloak — déclarer un client confidentiel (CLI)</h3>
+<pre><code class="lang-bash">kcadm.sh create clients -r myrealm \
+  -s clientId=order-service \
+  -s 'protocol=openid-connect' \
+  -s 'publicClient=false' \
+  -s 'serviceAccountsEnabled=true' \
+  -s 'standardFlowEnabled=false' \
+  -s 'directAccessGrantsEnabled=false'</code></pre>
+<h3>Azure Entra ID — token via Client Credentials</h3>
+<pre><code class="lang-bash">curl -X POST https://login.microsoftonline.com/{tenant}/oauth2/v2.0/token \
+  -d &quot;grant_type=client_credentials&quot; \
+  -d &quot;client_id={clientId}&quot; \
+  -d &quot;client_secret={secret}&quot; \
+  -d &quot;scope=https://api.company.com/.default&quot;</code></pre>
+<h3>Déboguer un JWT immédiatement</h3>
+<pre><code class="lang-bash"># Décoder sans vérifier la signature (debug uniquement)
+echo &quot;{JWT}&quot; | cut -d. -f2 | base64 -d 2&gt;/dev/null | jq .
+
+# Vérifier la signature via JWKS
+jwt decode --jwks https://auth.company.com/.well-known/jwks.json {JWT}</code></pre>
+<hr>
+<h2>Garde-fous / Anti-patterns / Pièges</h2>
+<h3>Pièges courants</h3>
+<table><thead><tr><th>Piège</th><th>Symptôme</th><th>Correction</th></tr></thead><tbody><tr><td><code>ClockSkew</code> trop large (&gt; 5 min)</td><td>Tokens expirés acceptés</td><td>Garder ≤ 30 secondes</td></tr><tr><td>Audience non validée</td><td>N'importe quelle API accepte le token</td><td><code>ValidateAudience = true</code> + <code>Audience</code> explicite</td></tr><tr><td>Secret partagé entre envs</td><td>Compromis prod via dev</td><td>Secrets distincts par environnement, rotation trimestrielle</td></tr><tr><td>Token dans localStorage</td><td>Exfiltrable via XSS</td><td>Cookie HttpOnly obligatoire</td></tr><tr><td>Données sensibles dans le payload</td><td>PII exposée (Base64 ≠ chiffrement)</td><td>Ne mettre que des identifiants opaques dans le JWT</td></tr><tr><td>RS256 → HS256 downgrade</td><td>Validation contournée si secret devinable</td><td>Forcer l'algorithme côté serveur, refuser <code>alg:none</code></td></tr><tr><td>Access token de longue durée</td><td>Surface d'attaque élevée</td><td>Max 15 min, refresh token pour la durée de session</td></tr><tr><td>Pas de révocation</td><td>Token volé valide jusqu'à expiration</td><td>Implémenter token introspection ou liste de révocation</td></tr></tbody></table>
+<h3>Checklist sécurité avant mise en production</h3>
+<ul>
+<li>[ ] HTTPS strict sur toutes les redirect URIs</li>
+<li>[ ] PKCE activé pour tous les clients publics</li>
+<li>[ ] <code>state</code> et <code>nonce</code> validés (protection CSRF/replay)</li>
+<li>[ ] Rotation refresh tokens activée</li>
+<li>[ ] Scopes granulaires (principe du moindre privilège)</li>
+<li>[ ] RS256 ou ES256 — jamais HS256 pour APIs multi-services</li>
+<li>[ ] JWKS endpoint utilisé (rotation de clés sans redéploiement)</li>
+<li>[ ] Secrets stockés en Key Vault (pas en appsettings.json)</li>
+<li>[ ] Logging des événements d'authentification (échecs inclus)</li>
+</ul>
+<hr>
+<h2>Bonnes pratiques 2026</h2>
+<ul>
+<li><strong>DPoP (Demonstrating Proof of Possession)</strong> : lier l'access token à une clé privée côté client — standard RFC 9449, supporté par Entra ID et Keycloak 24+. Protège contre le vol de token Bearer.</li>
+<li><strong>PAR (Pushed Authorization Requests)</strong> : envoyer les paramètres d'autorisation via POST avant la redirection — protège contre la falsification d'URL (RFC 9126).</li>
+<li><strong>FAPI 2.0</strong> : profil de sécurité renforcé pour open banking / fintech — impose PAR + DPoP + MTLS.</li>
+<li><strong>Token Exchange (RFC 8693)</strong> : impersonation ou délégation entre services sans exposer le token original.</li>
+<li>Préférer <strong>opaque tokens + introspection</strong> si révocation immédiate requise ; préférer <strong>JWT</strong> si performance critique et révocation tolérée.</li>
+</ul>
+</article>
+</main>
+<footer>Fait par <a href="https://github.com/vantaflow" target="_blank">@vantaflow</a> — MIT License</footer>
+<script>
+document.querySelectorAll('.copy-btn').forEach(b=>b.addEventListener('click',()=>{
+  navigator.clipboard.writeText(b.previousElementSibling.textContent).then(()=>{
+    b.textContent='Copié ✓';b.classList.add('ok');
+    setTimeout(()=>{b.textContent='Copier';b.classList.remove('ok')},1800);
+  });
+}));
+</script>
+</body>
+</html>

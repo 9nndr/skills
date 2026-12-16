@@ -1,0 +1,19 @@
+atomVersion: 3
+id: transactions.rule-isolation-choice
+title: Match the isolation level to the anomaly you must prevent
+type: decision-rule
+layer: 1
+skill: databases/transactions
+rule: |
+  Default to READ COMMITTED or REPEATABLE READ for OLTP; raise to SERIALIZABLE
+  only for invariants that must never see phantoms, and use `SELECT ... FOR UPDATE`
+  to lock specific rows instead of escalating isolation globally.
+why: |
+  Higher isolation prevents more anomalies but takes more locks and raises
+  deadlock and contention; row-level locking targets the exact rows at risk.
+versions:
+  php: ">=7.4"
+tags: [transactions, isolation-levels, locking, performance]
+confidence: high
+human-reviewed: true
+compile-target: references/core.md

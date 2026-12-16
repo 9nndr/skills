@@ -1,0 +1,98 @@
+[
+  {
+    "query_ID": "aggregation",
+    "scenario": "db_lock",
+    "exact_PPL": "source=traces-* | stats avg(duration_ms) by service",
+    "HTTP_endpoint": "/_plugins/_ppl",
+    "start_time": 1785817342.768873,
+    "latency": 0.02342510223388672,
+    "HTTP_status": 200,
+    "row_count": 1,
+    "response_hash": "b12e6da5a8fc17f9d03cd2d26f233ac928cd769533e7de2f76f8e9e7dbd267c3",
+    "normalized_result": "{\"datarows\": [[2770.8376623376626, \"checkout-service\"]], \"schema\": [{\"name\": \"avg(duration_ms)\", \"type\": \"double\"}, {\"name\": \"service\", \"type\": \"string\"}], \"size\": 1, \"total\": 1}"
+  },
+  {
+    "query_ID": "time_window",
+    "scenario": "db_lock",
+    "exact_PPL": "source=traces-* | where `@timestamp` > '2026-08-01 02:00:00'",
+    "HTTP_endpoint": "/_plugins/_ppl",
+    "start_time": 1785817342.792299,
+    "latency": 0.016522884368896484,
+    "HTTP_status": 200,
+    "row_count": 147,
+    "response_hash": "0d6d3483420c5ae52094a9e31f913f1cc125da56c9e41dcf5ed6eb772e92fc75",
+    "normalized_result": "{\"datarows\": [[99, \"t-base-1\", \"2026-08-01 02:01:00\", null, \"checkout-service\", null, null], [103, \"t-base-2\", \"2026-08-01 02:02:00\", null, \"checkout-service\", null, null], [92, \"t-base-3\", \"2026-08-0..."
+  },
+  {
+    "query_ID": "logs",
+    "scenario": "db_lock",
+    "exact_PPL": "source=logs-* | head 10",
+    "HTTP_endpoint": "/_plugins/_ppl",
+    "start_time": 1785817342.808824,
+    "latency": 0.006696939468383789,
+    "HTTP_status": 200,
+    "row_count": 7,
+    "response_hash": "7f839d0e684c3cf3dcd0ee8985dc1bf86d3d1a1e3949ccd82e9da69d310ecad1",
+    "normalized_result": "{\"datarows\": [[\"2026-08-01 02:15:00\", \"Connection pool approaching capacity due to blocked threads.\", \"WARN\", \"checkout-service\"], [\"2026-08-01 02:17:00\", \"Network timeout calling external provider.\",..."
+  },
+  {
+    "query_ID": "metrics",
+    "scenario": "cpu_saturation",
+    "exact_PPL": "source=metrics-* | where cpu_usage_percent > 90",
+    "HTTP_endpoint": "/_plugins/_ppl",
+    "start_time": 1785817342.8155231,
+    "latency": 0.008044719696044922,
+    "HTTP_status": 200,
+    "row_count": 14,
+    "response_hash": "f5256a7089010e486455cf65220bedb73c16934111b580b6e630d7896d2f03e8",
+    "normalized_result": "{\"datarows\": [[97, \"checkout-service\", \"2026-08-01 02:13:00\"], [100, \"checkout-service\", \"2026-08-01 02:14:00\"], [98, \"checkout-service\", \"2026-08-01 02:15:00\"], [95, \"checkout-service\", \"2026-08-01 0..."
+  },
+  {
+    "query_ID": "traces",
+    "scenario": "dependency_latency",
+    "exact_PPL": "source=traces-* | where external_call_ms > 1000",
+    "HTTP_endpoint": "/_plugins/_ppl",
+    "start_time": 1785817342.8235688,
+    "latency": 0.008461236953735352,
+    "HTTP_status": 200,
+    "row_count": 12,
+    "response_hash": "c3da73b071ebb9578c4797b788d388245103a655452ed9bcc648fda1bd75d322",
+    "normalized_result": "{\"datarows\": [[4819, \"t-inc-13\", \"2026-08-01 02:13:00\", null, \"checkout-service\", null, 5055], [5052, \"t-inc-14\", \"2026-08-01 02:14:00\", null, \"checkout-service\", null, 5095], [4882, \"t-inc-15\", \"2026..."
+  },
+  {
+    "query_ID": "deployments",
+    "scenario": "deployment_regression",
+    "exact_PPL": "source=deployments-* | head 10",
+    "HTTP_endpoint": "/_plugins/_ppl",
+    "start_time": 1785817342.832031,
+    "latency": 0.006081104278564453,
+    "HTTP_status": 200,
+    "row_count": 2,
+    "response_hash": "d01f73867b31af1cba9c8ec0a43d2c976cb308d042cd15c86f9b8bc52454c93f",
+    "normalized_result": "{\"datarows\": [[\"2026-08-01 02:12:00\", \"deployment_completed\", \"v2.3.0\", \"checkout-service\"], [\"2026-08-01 02:10:00\", \"deployment_completed\", \"v1.4.2\", \"checkout-service\"]], \"schema\": [{\"name\": \"@times..."
+  },
+  {
+    "query_ID": "missing_field",
+    "scenario": "insufficient_telemetry",
+    "exact_PPL": "source=traces-* | where nonexistent_field = 'foo'",
+    "HTTP_endpoint": "/_plugins/_ppl",
+    "start_time": 1785817342.838113,
+    "latency": 0.003062009811401367,
+    "HTTP_status": 500,
+    "row_count": 0,
+    "response_hash": "failed",
+    "normalized_result": "RequestError(400, '{\\n  \"error\": {\\n    \"context\": {\\n      \"stage\": \"analyzing\",\\n      \"stage_description\": \"Parsing and validating the query\"\\n    },\\n    \"reason\": \"Field [nonexistent_field] not f..."
+  },
+  {
+    "query_ID": "timeout",
+    "scenario": "timeout_case",
+    "exact_PPL": "source=traces-* | sleep 10000",
+    "HTTP_endpoint": "/_plugins/_ppl",
+    "start_time": 1785817342.841176,
+    "latency": 0.0016558170318603516,
+    "HTTP_status": 500,
+    "row_count": 0,
+    "response_hash": "failed",
+    "normalized_result": "RequestError(400, '{\\n  \"error\": {\\n    \"reason\": \"Invalid Query\",\\n    \"details\": \"[sleep] is not a valid term at this part of the query: \\'source=traces-* | sleep\\' <-- HERE. Expecting one of 56 pos..."
+  }
+]

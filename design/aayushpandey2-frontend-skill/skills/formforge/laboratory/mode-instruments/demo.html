@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Same silhouette, distinct instrument modes</title>
+  <link rel="stylesheet" href="../examples.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <header><h1>Shoreline sampler</h1><p>Compare the gate positions on the same fictional instrument.</p></header>
+    <div class="samples">
+      <figure><div class="instrument open" aria-hidden="true"></div><figcaption><strong>Open</strong><p>The gate lifts clear so a sample can enter.</p></figcaption></figure>
+      <figure><div class="instrument meter" aria-hidden="true"></div><figcaption><strong>Metered</strong><p>A diagonal gate narrows the path into the chamber.</p></figcaption></figure>
+      <figure><div class="instrument sealed" aria-hidden="true"></div><figcaption><strong>Sealed</strong><p>A horizontal gate closes the chamber for transport.</p></figcaption></figure>
+    </div>
+    <section class="note"><h2>Reading the specimen</h2><p>The housing and viewing angle stay fixed. The gate position shows what has changed, and the caption names its effect.</p></section>
+
+    <section class="lab-ui lab-extra" id="action-states" aria-labelledby="action-states-title">
+      <div class="example-intro"><h2 id="action-states-title">Action states</h2><p>Change a view, mark an item, and check how controls signal a busy or disabled state.</p></div>
+      <section class="sample" aria-labelledby="display">
+        <h3 id="display">View controls</h3>
+        <fieldset>
+          <legend>Spacing</legend>
+          <div class="cluster segmented">
+            <label class="check"><input type="radio" name="density" value="comfortable" checked> Comfortable</label>
+            <label class="check"><input type="radio" name="density" value="compact"> Compact</label>
+          </div>
+        </fieldset>
+        <label class="check switch">
+          <input type="checkbox" name="ready-only" role="switch">
+          <span class="track" aria-hidden="true"></span>
+          Ready items only
+        </label>
+        <ul class="view">
+          <li>North ridge <span>Ready</span></li>
+          <li data-queued>River station <span>Queued</span></li>
+          <li>East delta <span>Ready</span></li>
+        </ul>
+      </section>
+      <section class="sample" aria-labelledby="buttons">
+        <h3 id="buttons">Buttons and feedback</h3>
+        <div class="cluster" id="commands" hidden>
+          <button type="button" class="primary" id="check-queue">Check queue</button>
+          <button type="button" aria-pressed="false" id="pin">Pin snapshot</button>
+          <button type="button" class="plain" id="clear">Reset result</button>
+          <button type="button" disabled>Export report</button>
+        </div>
+        <p class="help">Export is unavailable in this sample.</p>
+        <p class="result" id="queue-result" role="status">Queue check has not run.</p>
+      </section>
+    </section>
+  </main>
+  <script>
+    const commands = document.querySelector('#commands');
+    const run = document.querySelector('#check-queue');
+    const pin = document.querySelector('#pin');
+    const status = document.querySelector('#queue-result');
+    let timer;
+
+    run.addEventListener('click', () => {
+      if (run.getAttribute('aria-disabled') === 'true') return;
+      run.setAttribute('aria-disabled', 'true');
+      status.textContent = 'Checking queue…';
+      timer = setTimeout(() => {
+        status.textContent = '2 of 3 items are ready.';
+        run.removeAttribute('aria-disabled');
+      }, 550);
+    });
+    pin.addEventListener('click', () => {
+      const pinned = pin.getAttribute('aria-pressed') !== 'true';
+      pin.setAttribute('aria-pressed', pinned);
+      status.textContent = pinned ? 'Snapshot pinned.' : 'Snapshot unpinned.';
+    });
+    document.querySelector('#clear').addEventListener('click', () => {
+      clearTimeout(timer);
+      run.removeAttribute('aria-disabled');
+      pin.setAttribute('aria-pressed', 'false');
+      status.textContent = 'Queue check has not run.';
+    });
+    commands.hidden = false;
+  </script>
+</body>
+</html>

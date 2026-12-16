@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>testing-mock-designer — Manuel d'utilisation | Claude Skills Collection</title>
+<meta name="description" content="Conception de mocks, stubs et fakes pour les tests unitaires et d'intégration avec les principaux frameworks de mocking.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0a0a0f;--bg-card:#12121a;--border:#1e1e30;--text:#e4e4ed;--text-muted:#8888a0;--text-dim:#555570;--accent:#7c5cfc;--accent-light:#9b7fff;--green:#34d399;--cyan:#22d3ee}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Inter',-apple-system,sans-serif;background:var(--bg);color:var(--text);line-height:1.7}
+a{color:var(--accent-light)}
+nav{position:sticky;top:0;z-index:50;padding:1rem 2rem;background:rgba(10,10,15,.85);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:1rem}
+.nav-brand{font-weight:800;color:var(--text);text-decoration:none}.nav-brand span{color:var(--accent-light)}
+.nav-links{display:flex;gap:1.5rem;list-style:none;flex-wrap:wrap}
+.nav-links a{color:var(--text-muted);text-decoration:none;font-size:.875rem;font-weight:500}.nav-links a:hover{color:var(--text)}
+main{max-width:880px;margin:0 auto;padding:2.5rem 1.5rem 5rem}
+.badge{display:inline-flex;align-items:center;gap:.4rem;font-size:.78rem;font-weight:600;padding:.25rem .7rem;border-radius:999px;border:1px solid var(--border);background:var(--bg-card);color:var(--text-muted)}
+h1.skill-title{font-size:2.2rem;font-weight:800;margin:.8rem 0 .4rem;font-family:'JetBrains Mono',monospace}
+.lead{color:var(--text-muted);font-size:1.05rem;margin-bottom:1.5rem}
+.panel{background:var(--bg-card);border:1px solid var(--border);border-radius:14px;padding:1.4rem 1.6rem;margin:1.2rem 0}
+.panel h2{font-size:1.05rem;margin-bottom:.8rem;color:var(--accent-light)}
+.triggers{display:flex;flex-wrap:wrap;gap:.5rem}
+.trigger{font-family:'JetBrains Mono',monospace;font-size:.78rem;padding:.3rem .65rem;border-radius:8px;background:rgba(124,92,252,.12);border:1px solid rgba(124,92,252,.3);color:var(--accent-light)}
+.invoke{font-family:'JetBrains Mono',monospace;background:#0d0d14;border:1px solid var(--border);border-radius:10px;padding:.8rem 1rem;color:var(--green);font-size:.9rem;overflow-x:auto}
+article.manual{margin-top:2.5rem}
+article.manual h1{font-size:1.7rem;margin:2rem 0 1rem;padding-bottom:.5rem;border-bottom:1px solid var(--border)}
+article.manual h2{font-size:1.35rem;margin:2rem 0 .8rem;color:var(--accent-light)}
+article.manual h3{font-size:1.1rem;margin:1.5rem 0 .6rem}
+article.manual p{margin:.8rem 0;color:var(--text)}
+article.manual ul,article.manual ol{margin:.8rem 0 .8rem 1.5rem}
+article.manual li{margin:.3rem 0}
+article.manual code{font-family:'JetBrains Mono',monospace;font-size:.85em;background:rgba(124,92,252,.12);padding:.15em .4em;border-radius:5px;color:var(--accent-light)}
+article.manual pre{background:#0d0d14;border:1px solid var(--border);border-radius:12px;padding:1.1rem 1.3rem;overflow-x:auto;margin:1rem 0}
+article.manual pre code{background:none;padding:0;color:#c8c8d8;font-size:.83rem;line-height:1.6}
+article.manual table{width:100%;border-collapse:collapse;margin:1rem 0;font-size:.9rem}
+article.manual th,article.manual td{border:1px solid var(--border);padding:.5rem .8rem;text-align:left}
+article.manual th{background:var(--bg-card);color:var(--accent-light)}
+article.manual blockquote{border-left:3px solid var(--accent);padding:.4rem 1rem;margin:1rem 0;color:var(--text-muted);background:var(--bg-card);border-radius:0 10px 10px 0}
+article.manual hr{border:none;border-top:1px solid var(--border);margin:2rem 0}
+footer{border-top:1px solid var(--border);padding:2rem;text-align:center;color:var(--text-dim);font-size:.85rem}
+/* catalogue */
+.search{width:100%;padding:.9rem 1.2rem;border-radius:12px;border:1px solid var(--border);background:var(--bg-card);color:var(--text);font-size:1rem;margin:1.5rem 0;outline:none}
+.search:focus{border-color:var(--accent)}
+.cat-section{margin:2.2rem 0}
+.cat-title{font-size:1.2rem;font-weight:700;margin-bottom:1rem;display:flex;align-items:center;gap:.5rem}
+.cat-count{font-size:.78rem;color:var(--text-dim);font-weight:500}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:.8rem}
+.card{display:block;background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:1rem 1.1rem;text-decoration:none;transition:all .15s}
+.card:hover{border-color:var(--accent);transform:translateY(-2px)}
+.card .name{font-family:'JetBrains Mono',monospace;font-size:.88rem;font-weight:600;color:var(--text);margin-bottom:.3rem}
+.card .desc{font-size:.8rem;color:var(--text-muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.hidden{display:none}
+/* copy blocks */
+.cmd-block{position:relative;margin:.6rem 0}
+.cmd-block .invoke{padding-right:5.2rem;white-space:pre-wrap;word-break:break-all}
+.cmd-label{font-size:.72rem;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--text-dim);margin-bottom:.3rem}
+.copy-btn{position:absolute;top:.5rem;right:.5rem;background:var(--bg-card);border:1px solid var(--border);color:var(--text-muted);font-size:.72rem;font-weight:600;padding:.3rem .7rem;border-radius:7px;cursor:pointer;font-family:'Inter',sans-serif;transition:all .15s}
+.copy-btn:hover{border-color:var(--accent);color:var(--text)}
+.copy-btn.ok{border-color:var(--green);color:var(--green)}
+</style>
+</head>
+<body>
+<nav><a class="nav-brand" href="../index.html">Claude <span>Skills</span></a><ul class="nav-links"><li><a href="./index.html">Manuels</a></li><li><a href="./usecases.html">Cas d'usage</a></li><li><a href="../index.html">Accueil</a></li><li><a href="https://github.com/vantaflow/claude-skills-collection" target="_blank">GitHub</a></li></ul></nav>
+<main>
+<span class="badge">🧪 Tests</span>
+<h1 class="skill-title">testing-mock-designer</h1>
+<p class="lead">Conception de mocks, stubs et fakes pour les tests unitaires et d'intégration avec les principaux frameworks de mocking.</p>
+
+
+
+<div class="panel">
+<h2>⚡ Installation &amp; lancement en 1 commande</h2>
+<p style="color:var(--text-muted);font-size:.9rem;margin-bottom:.8rem">Copiez-collez dans votre terminal : le skill s'installe dans <code style="font-family:'JetBrains Mono',monospace;font-size:.82em">~/.claude/skills</code> et Claude Code se lance directement dessus.</p>
+<div class="cmd-label">macOS / Linux</div>
+<div class="cmd-block"><div class="invoke">curl -fsSL https://raw.githubusercontent.com/vantaflow/claude-skills-collection/main/install.sh | sh -s -- testing-mock-designer --launch</div><button class="copy-btn">Copier</button></div>
+<div class="cmd-label" style="margin-top:.8rem">Windows (PowerShell)</div>
+<div class="cmd-block"><div class="invoke">iex &quot;&amp; { $(iwr -useb https://raw.githubusercontent.com/vantaflow/claude-skills-collection/main/install.ps1) } testing-mock-designer -Launch&quot;</div><button class="copy-btn">Copier</button></div>
+</div>
+
+<div class="panel">
+<h2>🚀 Déjà installé ?</h2>
+<div class="cmd-block"><div class="invoke">claude &quot;/testing-mock-designer&quot;</div><button class="copy-btn">Copier</button></div>
+<p style="margin-top:.8rem;color:var(--text-muted);font-size:.9rem">Ou tapez <code style="font-family:'JetBrains Mono',monospace;font-size:.82em">/testing-mock-designer</code> dans une session Claude Code, ou décrivez simplement votre besoin — le skill se déclenche automatiquement via le <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/agent-skills/skill-router">skill-router</a>.</p>
+</div>
+
+<div class="panel"><h2>🔑 Déclencheurs automatiques</h2><p style="color:var(--text-muted);font-size:.9rem;margin-bottom:.8rem">Le skill s'active automatiquement quand votre demande contient :</p><div class="triggers"><span class="trigger">mock</span><span class="trigger">stub</span><span class="trigger">fake</span><span class="trigger">Moq</span><span class="trigger">NSubstitute</span><span class="trigger">Mockito</span><span class="trigger">jest.mock</span><span class="trigger">test double. Also triggers on</span></div></div>
+
+<div class="panel">
+<h2>📦 Installation manuelle</h2>
+<div class="cmd-block"><div class="invoke">git clone https://github.com/vantaflow/claude-skills-collection.git
+cp -r claude-skills-collection/skills/testing-mock-designer ~/.claude/skills/</div><button class="copy-btn">Copier</button></div>
+<p style="margin-top:.8rem;color:var(--text-muted);font-size:.9rem">Payload du plugin : <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/skills/testing-mock-designer" target="_blank">skills/testing-mock-designer</a> · source éditable : <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/testing-skills/mock-designer" target="_blank">testing-skills/mock-designer</a></p>
+</div>
+
+<article class="manual">
+<h1 style="margin-top:2.5rem">📖 Manuel</h1>
+<h1>Mock Designer</h1>
+<h2>Critères de décision — quel test double choisir ?</h2>
+<table><thead><tr><th>Besoin</th><th>Type</th><th>Exemple</th></tr></thead><tbody><tr><td>Fournir une valeur de retour fixe</td><td><strong>Stub</strong></td><td><code>repo.GetById()</code> retourne un objet préconfiguré</td></tr><tr><td>Vérifier qu'un appel a eu lieu</td><td><strong>Mock</strong></td><td><code>emailSender.Send()</code> appelé exactement 1 fois</td></tr><tr><td>Remplacer une dépendance lourde</td><td><strong>Fake</strong></td><td><code>InMemoryRepository</code> à la place d'une vraie BDD</td></tr><tr><td>Capturer les arguments d'un appel</td><td><strong>Spy</strong></td><td>Logger — lire le message qui a été loggué</td></tr><tr><td>Remplacer une fonction globale</td><td><strong>Monkey patch</strong></td><td><code>Date.now</code>, <code>Math.random</code> en JS</td></tr></tbody></table>
+<p>Règle simple : <strong>stub si tu consommes, mock si tu produis un effet observable.</strong></p>
+<hr>
+<h2>Workflow en étapes</h2>
+<h3>1. Identifier les dépendances à simuler</h3>
+<ul>
+<li>Lister toutes les dépendances injectées dans le constructeur / méthode sous test.</li>
+<li>Ne cibler que les <strong>frontières du système</strong> : I/O, BDD, HTTP, horloge, générateur d'ID.</li>
+<li>Ignorer les value objects, DTOs, services purement fonctionnels (pas d'état, pas d'I/O).</li>
+</ul>
+<pre><code>Code sous test : OrderService(IOrderRepository, IPaymentGateway, IClock)
+→ mocker : IOrderRepository, IPaymentGateway, IClock
+→ NE PAS mocker : Money, OrderId, OrderStatus</code></pre>
+<h3>2. Choisir le framework et configurer</h3>
+<p><strong>.NET — Moq</strong></p>
+<pre><code class="lang-csharp">// Installer : dotnet add package Moq
+var repo = new Mock&lt;IOrderRepository&gt;();
+repo.Setup(r =&gt; r.GetById(42)).ReturnsAsync(new Order { Id = 42 });</code></pre>
+<p><strong>.NET — NSubstitute</strong> (plus lisible, préféré en Arrange/Act/Assert pur)</p>
+<pre><code class="lang-csharp">// Installer : dotnet add package NSubstitute
+var repo = Substitute.For&lt;IOrderRepository&gt;();
+repo.GetById(42).Returns(new Order { Id = 42 });</code></pre>
+<p><strong>Java — Mockito</strong></p>
+<pre><code class="lang-java">// Maven : org.mockito:mockito-core
+OrderRepository repo = mock(OrderRepository.class);
+when(repo.findById(42L)).thenReturn(Optional.of(new Order(42L)));</code></pre>
+<p><strong>JavaScript/TypeScript — Jest</strong></p>
+<pre><code class="lang-ts">jest.mock('../services/emailService');
+const emailService = emailService as jest.Mocked&lt;typeof emailService&gt;;
+emailService.send.mockResolvedValue({ messageId: 'abc' });</code></pre>
+<p><strong>Python — unittest.mock</strong></p>
+<pre><code class="lang-python">from unittest.mock import MagicMock, patch
+
+repo = MagicMock()
+repo.get_by_id.return_value = Order(id=42)</code></pre>
+<h3>3. Configurer les stubs (données)</h3>
+<p>Couvrir systématiquement <strong>trois scénarios</strong> :</p>
+<pre><code class="lang-csharp">// Succès nominal
+repo.Setup(r =&gt; r.GetById(1)).ReturnsAsync(ValidOrder());
+
+// Cas limite (entité inexistante)
+repo.Setup(r =&gt; r.GetById(0)).ReturnsAsync((Order?)null);
+
+// Erreur infrastructure
+repo.Setup(r =&gt; r.GetById(99)).ThrowsAsync(new DbException(&quot;timeout&quot;));</code></pre>
+<p>Utiliser un <strong>Object Mother</strong> pour factoriser les données de test :</p>
+<pre><code class="lang-csharp">public static class OrderMother
+{
+    public static Order Valid() =&gt; new Order { Id = 1, Amount = 100m, Status = OrderStatus.Pending };
+    public static Order Expired() =&gt; Valid() with { CreatedAt = DateTime.UtcNow.AddDays(-31) };
+}</code></pre>
+<h3>4. Implémenter les mocks avec vérifications d'interaction</h3>
+<p>Ne vérifier les interactions <strong>que si l'interaction est le comportement à tester</strong> (effet de bord observable).</p>
+<pre><code class="lang-csharp">// Moq — vérifier qu'un email a été envoyé exactement une fois
+emailSender.Verify(e =&gt; e.Send(It.Is&lt;Email&gt;(m =&gt; m.To == &quot;user@example.com&quot;)), Times.Once);
+
+// NSubstitute
+emailSender.Received(1).Send(Arg.Is&lt;Email&gt;(m =&gt; m.To == &quot;user@example.com&quot;));</code></pre>
+<pre><code class="lang-java">// Mockito
+verify(emailSender, times(1)).send(argThat(e -&gt; e.getTo().equals(&quot;user@example.com&quot;)));</code></pre>
+<pre><code class="lang-ts">// Jest
+expect(emailService.send).toHaveBeenCalledTimes(1);
+expect(emailService.send).toHaveBeenCalledWith(expect.objectContaining({ to: 'user@example.com' }));</code></pre>
+<h3>5. Créer des fakes pour tests d'intégration légers</h3>
+<p>Un fake est une vraie implémentation simplifiée, préférable aux mocks pour les tests qui couvrent plusieurs couches.</p>
+<pre><code class="lang-csharp">public class InMemoryOrderRepository : IOrderRepository
+{
+    private readonly Dictionary&lt;int, Order&gt; _store = new();
+
+    public Task&lt;Order?&gt; GetById(int id) =&gt;
+        Task.FromResult(_store.TryGetValue(id, out var o) ? o : null);
+
+    public Task Save(Order order) { _store[order.Id] = order; return Task.CompletedTask; }
+}</code></pre>
+<pre><code class="lang-python">class FakeEmailService:
+    def __init__(self):
+        self.sent: list[Email] = []
+
+    def send(self, email: Email) -&gt; None:
+        self.sent.append(email)</code></pre>
+<h3>6. Pattern Builder pour mocks réutilisables</h3>
+<pre><code class="lang-csharp">public class OrderRepositoryMockBuilder
+{
+    private readonly Mock&lt;IOrderRepository&gt; _mock = new();
+
+    public OrderRepositoryMockBuilder WithOrder(Order order)
+    {
+        _mock.Setup(r =&gt; r.GetById(order.Id)).ReturnsAsync(order);
+        return this;
+    }
+
+    public OrderRepositoryMockBuilder ThatThrowsOnSave()
+    {
+        _mock.Setup(r =&gt; r.Save(It.IsAny&lt;Order&gt;())).ThrowsAsync(new DbException());
+        return this;
+    }
+
+    public Mock&lt;IOrderRepository&gt; Build() =&gt; _mock;
+}
+
+// Usage dans le test
+var repo = new OrderRepositoryMockBuilder().WithOrder(OrderMother.Valid()).Build();</code></pre>
+<hr>
+<h2>Anti-patterns et pièges</h2>
+<table><thead><tr><th>Anti-pattern</th><th>Problème</th><th>Correction</th></tr></thead><tbody><tr><td>Mocker le code sous test</td><td>Test circulaire, aucune valeur</td><td>Ne tester que les dépendances</td></tr><tr><td>Plus de 3 mocks par test</td><td>Couplage excessif, test fragile</td><td>Refactorer le SUT (ex: Facade)</td></tr><tr><td><code>It.IsAny&lt;T&gt;()</code> partout</td><td>Assertions trop laxistes</td><td>Matcher sur les valeurs pertinentes</td></tr><tr><td>Partial mock (Spy sur classe concrète)</td><td>Mélange réel/simulé → faux positifs</td><td>Extraire une interface</td></tr><tr><td>Mock sans <code>Verify</code></td><td>Interaction non testée, mock inutile</td><td>Supprimer ou ajouter <code>Verify</code></td></tr><tr><td>Setup non utilisé</td><td>Test trompeur</td><td>Activer <code>MockBehavior.Strict</code> (Moq)</td></tr><tr><td>Fake avec logique complexe</td><td>Le fake devient un bug en lui-même</td><td>Tester le fake séparément</td></tr></tbody></table>
+<hr>
+<h2>Bonnes pratiques 2026</h2>
+<ul>
+<li><strong>Préférer les fakes aux mocks</strong> pour les repositories : plus stables, moins de fragmentation setup/verify.</li>
+<li><strong>MockBehavior.Strict</strong> (Moq) ou <code>NSubstitute.CheckCallsFor</code> : faire échouer les appels non configurés — évite les silences trompeurs.</li>
+<li><strong>Contract tests</strong> : valider que les fakes respectent le même contrat que les vraies implémentations (ex: Pact, Spring Contract).</li>
+<li><strong>Horloge injectable</strong> : ne jamais appeler <code>DateTime.UtcNow</code> en direct ; injecter <code>IClock</code> / <code>TimeProvider</code> (.NET 8+) pour contrôler le temps dans les tests.</li>
+<li><strong>Éviter <code>Thread.Sleep</code> / délais réels</strong> : mocker les timers, utiliser <code>FakeTimeProvider</code> (.NET 8).</li>
+<li><strong>Un fichier de mocks partagé par domaine</strong> : <code>Mocks/OrderMocks.cs</code>, pas de setup inline dupliqué dans chaque test.</li>
+<li><strong>Réinitialiser les mocks entre les tests</strong> : <code>MockRepository.VerifyAll()</code> dans <code>TearDown</code>, ou <code>jest.clearAllMocks()</code> dans <code>afterEach</code>.</li>
+</ul>
+</article>
+</main>
+<footer>Fait par <a href="https://github.com/vantaflow" target="_blank">@vantaflow</a> — MIT License</footer>
+<script>
+document.querySelectorAll('.copy-btn').forEach(b=>b.addEventListener('click',()=>{
+  navigator.clipboard.writeText(b.previousElementSibling.textContent).then(()=>{
+    b.textContent='Copié ✓';b.classList.add('ok');
+    setTimeout(()=>{b.textContent='Copier';b.classList.remove('ok')},1800);
+  });
+}));
+</script>
+</body>
+</html>

@@ -1,0 +1,100 @@
+# This repo's skill is deprecated (see SUCCESSOR_HANDOFF.md and issue #147),
+# but is retained as a compatibility/regression suite, not archived — these
+# gates stay active during the freeze window.
+name: CI
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - name: Run tests (excluding Bedrock eval scenarios)
+        working-directory: evals
+        run: |
+          uv sync
+          uv run pytest -m "not eval" -q
+
+  drift-guard:
+    # The Kiro Power at powers/aws-well-architected-framework-review/ ships hand-copied mirrors of two things
+    # that MUST stay byte-identical to their source, or a stale copy silently
+    # ships (this is the #110/#118 drift class):
+    #   1. the whole skills/aws-well-architected-framework-review/references/ tree (pillars, playbooks, lenses,
+    #      manifest, wa-questions), and
+    #   2. the well-architected.md steering body.
+    # steering/aws-well-architected-framework-review.md is deliberately NOT mirrored — the Power's aws-well-architected-framework-review.md
+    # diverges by design — so it is intentionally excluded here.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: skills/ vs powers/ reference trees must match
+        run: diff -rq skills/aws-well-architected-framework-review/references powers/aws-well-architected-framework-review/steering/references
+      - name: well-architected.md steering body must match its Power mirror
+        run: diff -q steering/well-architected.md powers/aws-well-architected-framework-review/steering/well-architected.md
+
+  metrics-guard:
+    # This repository ships the measurement tooling, not its results: no F1
+    # score, skill-lift delta, per-run cost, wall-clock figure, token or speed
+    # multiplier, throughput number, or model-vs-model table may enter a tracked
+    # file. Readers measure in their own environment, on their own models and
+    # prompts, which is the only comparison that describes what they will get.
+    # Methodology stays — metric definitions, the run recipe, the ground-truth
+    # rule and the known limitations all belong here. See CONTRIBUTING.md,
+    # "Measurement results stay local".
+    # The check reads `git ls-files` only: local result files stay gitignored and
+    # unscanned, so contributors can measure freely.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: No published measurement results in tracked files
+        run: bash scripts/check-no-published-metrics.sh
+
+  link-check:
+    # Gating: fails the build on broken relative links in authored Markdown and
+    # in llms.txt, which is the first file most crawlers read and therefore the
+    # worst place for a dead path.
+    # (Generated crawler corpora are excluded below — their .md files carry
+    # intentional relative .html cross-links that resolve on the AWS docs site,
+    # not on disk.)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: lycheeverse/lychee-action@v2
+        with:
+          # Exclude the generated crawler corpora: their .md files carry intentional
+          # relative .html cross-links that resolve on the AWS docs site, not on disk.
+          # Links FROM authored docs INTO these dirs are still verified.
+          args: >-
+            --offline --no-progress
+            --root-dir "${{ github.workspace }}"
+            --exclude-path skills/aws-well-architected-framework-review/references
+            --exclude-path skills/wa-builder/references
+            --exclude-path skills/example-skill/references
+            --exclude-path powers/aws-well-architected-framework-review/steering/references
+            "./**/*.md"
+            "./llms.txt"
+          fail: true
+
+  secret-scan:
+    # Enforces the intent behind the existing .gitleaksignore. CLI (not the action) avoids the org-license requirement.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: gitleaks detect
+        # --no-git scans the working tree (what this PR ships), not full history.
+        # A PR gate should fail on secrets a change INTRODUCES, not on unrelated
+        # historical commits. Honors .gitleaksignore.
+        run: |
+          curl -sSL https://github.com/gitleaks/gitleaks/releases/download/v8.18.4/gitleaks_8.18.4_linux_x64.tar.gz | tar xz gitleaks
+          ./gitleaks detect --no-git --source . --redact --no-banner

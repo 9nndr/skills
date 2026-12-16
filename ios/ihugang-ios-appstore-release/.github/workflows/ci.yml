@@ -1,0 +1,45 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  shellcheck:
+    name: ShellCheck
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Run ShellCheck
+        uses: ludeeus/action-shellcheck@master
+        with:
+          severity: warning
+          additional_files: templates/release.sh
+          ignore_paths: tests
+
+  actionlint:
+    name: Actionlint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install actionlint
+        run: |
+          set -euo pipefail
+          # Download the latest actionlint binary
+          bash <(curl -s https://raw.githubusercontent.com/rhysd/actionlint/main/scripts/download-actionlint.bash)
+      - name: Run actionlint
+        run: |
+          set -euo pipefail
+          ./actionlint -color
+
+  test-suite:
+    name: Test Suite
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v5
+      - name: Run tests
+        run: |
+          set -euo pipefail
+          bash tests/run.sh

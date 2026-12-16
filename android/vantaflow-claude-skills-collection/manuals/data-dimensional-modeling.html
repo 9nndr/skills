@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>data-dimensional-modeling — Manuel d'utilisation | Claude Skills Collection</title>
+<meta name="description" content="Modélisation dimensionnelle pour le data warehousing — schéma en étoile, flocon, tables de faits et dimensions, slowly changing dimensions.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0a0a0f;--bg-card:#12121a;--border:#1e1e30;--text:#e4e4ed;--text-muted:#8888a0;--text-dim:#555570;--accent:#7c5cfc;--accent-light:#9b7fff;--green:#34d399;--cyan:#22d3ee}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Inter',-apple-system,sans-serif;background:var(--bg);color:var(--text);line-height:1.7}
+a{color:var(--accent-light)}
+nav{position:sticky;top:0;z-index:50;padding:1rem 2rem;background:rgba(10,10,15,.85);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:1rem}
+.nav-brand{font-weight:800;color:var(--text);text-decoration:none}.nav-brand span{color:var(--accent-light)}
+.nav-links{display:flex;gap:1.5rem;list-style:none;flex-wrap:wrap}
+.nav-links a{color:var(--text-muted);text-decoration:none;font-size:.875rem;font-weight:500}.nav-links a:hover{color:var(--text)}
+main{max-width:880px;margin:0 auto;padding:2.5rem 1.5rem 5rem}
+.badge{display:inline-flex;align-items:center;gap:.4rem;font-size:.78rem;font-weight:600;padding:.25rem .7rem;border-radius:999px;border:1px solid var(--border);background:var(--bg-card);color:var(--text-muted)}
+h1.skill-title{font-size:2.2rem;font-weight:800;margin:.8rem 0 .4rem;font-family:'JetBrains Mono',monospace}
+.lead{color:var(--text-muted);font-size:1.05rem;margin-bottom:1.5rem}
+.panel{background:var(--bg-card);border:1px solid var(--border);border-radius:14px;padding:1.4rem 1.6rem;margin:1.2rem 0}
+.panel h2{font-size:1.05rem;margin-bottom:.8rem;color:var(--accent-light)}
+.triggers{display:flex;flex-wrap:wrap;gap:.5rem}
+.trigger{font-family:'JetBrains Mono',monospace;font-size:.78rem;padding:.3rem .65rem;border-radius:8px;background:rgba(124,92,252,.12);border:1px solid rgba(124,92,252,.3);color:var(--accent-light)}
+.invoke{font-family:'JetBrains Mono',monospace;background:#0d0d14;border:1px solid var(--border);border-radius:10px;padding:.8rem 1rem;color:var(--green);font-size:.9rem;overflow-x:auto}
+article.manual{margin-top:2.5rem}
+article.manual h1{font-size:1.7rem;margin:2rem 0 1rem;padding-bottom:.5rem;border-bottom:1px solid var(--border)}
+article.manual h2{font-size:1.35rem;margin:2rem 0 .8rem;color:var(--accent-light)}
+article.manual h3{font-size:1.1rem;margin:1.5rem 0 .6rem}
+article.manual p{margin:.8rem 0;color:var(--text)}
+article.manual ul,article.manual ol{margin:.8rem 0 .8rem 1.5rem}
+article.manual li{margin:.3rem 0}
+article.manual code{font-family:'JetBrains Mono',monospace;font-size:.85em;background:rgba(124,92,252,.12);padding:.15em .4em;border-radius:5px;color:var(--accent-light)}
+article.manual pre{background:#0d0d14;border:1px solid var(--border);border-radius:12px;padding:1.1rem 1.3rem;overflow-x:auto;margin:1rem 0}
+article.manual pre code{background:none;padding:0;color:#c8c8d8;font-size:.83rem;line-height:1.6}
+article.manual table{width:100%;border-collapse:collapse;margin:1rem 0;font-size:.9rem}
+article.manual th,article.manual td{border:1px solid var(--border);padding:.5rem .8rem;text-align:left}
+article.manual th{background:var(--bg-card);color:var(--accent-light)}
+article.manual blockquote{border-left:3px solid var(--accent);padding:.4rem 1rem;margin:1rem 0;color:var(--text-muted);background:var(--bg-card);border-radius:0 10px 10px 0}
+article.manual hr{border:none;border-top:1px solid var(--border);margin:2rem 0}
+footer{border-top:1px solid var(--border);padding:2rem;text-align:center;color:var(--text-dim);font-size:.85rem}
+/* catalogue */
+.search{width:100%;padding:.9rem 1.2rem;border-radius:12px;border:1px solid var(--border);background:var(--bg-card);color:var(--text);font-size:1rem;margin:1.5rem 0;outline:none}
+.search:focus{border-color:var(--accent)}
+.cat-section{margin:2.2rem 0}
+.cat-title{font-size:1.2rem;font-weight:700;margin-bottom:1rem;display:flex;align-items:center;gap:.5rem}
+.cat-count{font-size:.78rem;color:var(--text-dim);font-weight:500}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:.8rem}
+.card{display:block;background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:1rem 1.1rem;text-decoration:none;transition:all .15s}
+.card:hover{border-color:var(--accent);transform:translateY(-2px)}
+.card .name{font-family:'JetBrains Mono',monospace;font-size:.88rem;font-weight:600;color:var(--text);margin-bottom:.3rem}
+.card .desc{font-size:.8rem;color:var(--text-muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.hidden{display:none}
+/* copy blocks */
+.cmd-block{position:relative;margin:.6rem 0}
+.cmd-block .invoke{padding-right:5.2rem;white-space:pre-wrap;word-break:break-all}
+.cmd-label{font-size:.72rem;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--text-dim);margin-bottom:.3rem}
+.copy-btn{position:absolute;top:.5rem;right:.5rem;background:var(--bg-card);border:1px solid var(--border);color:var(--text-muted);font-size:.72rem;font-weight:600;padding:.3rem .7rem;border-radius:7px;cursor:pointer;font-family:'Inter',sans-serif;transition:all .15s}
+.copy-btn:hover{border-color:var(--accent);color:var(--text)}
+.copy-btn.ok{border-color:var(--green);color:var(--green)}
+</style>
+</head>
+<body>
+<nav><a class="nav-brand" href="../index.html">Claude <span>Skills</span></a><ul class="nav-links"><li><a href="./index.html">Manuels</a></li><li><a href="./usecases.html">Cas d'usage</a></li><li><a href="../index.html">Accueil</a></li><li><a href="https://github.com/vantaflow/claude-skills-collection" target="_blank">GitHub</a></li></ul></nav>
+<main>
+<span class="badge">📊 Data</span>
+<h1 class="skill-title">data-dimensional-modeling</h1>
+<p class="lead">Modélisation dimensionnelle pour le data warehousing — schéma en étoile, flocon, tables de faits et dimensions, slowly changing dimensions.</p>
+
+
+
+<div class="panel">
+<h2>⚡ Installation &amp; lancement en 1 commande</h2>
+<p style="color:var(--text-muted);font-size:.9rem;margin-bottom:.8rem">Copiez-collez dans votre terminal : le skill s'installe dans <code style="font-family:'JetBrains Mono',monospace;font-size:.82em">~/.claude/skills</code> et Claude Code se lance directement dessus.</p>
+<div class="cmd-label">macOS / Linux</div>
+<div class="cmd-block"><div class="invoke">curl -fsSL https://raw.githubusercontent.com/vantaflow/claude-skills-collection/main/install.sh | sh -s -- data-dimensional-modeling --launch</div><button class="copy-btn">Copier</button></div>
+<div class="cmd-label" style="margin-top:.8rem">Windows (PowerShell)</div>
+<div class="cmd-block"><div class="invoke">iex &quot;&amp; { $(iwr -useb https://raw.githubusercontent.com/vantaflow/claude-skills-collection/main/install.ps1) } data-dimensional-modeling -Launch&quot;</div><button class="copy-btn">Copier</button></div>
+</div>
+
+<div class="panel">
+<h2>🚀 Déjà installé ?</h2>
+<div class="cmd-block"><div class="invoke">claude &quot;/data-dimensional-modeling&quot;</div><button class="copy-btn">Copier</button></div>
+<p style="margin-top:.8rem;color:var(--text-muted);font-size:.9rem">Ou tapez <code style="font-family:'JetBrains Mono',monospace;font-size:.82em">/data-dimensional-modeling</code> dans une session Claude Code, ou décrivez simplement votre besoin — le skill se déclenche automatiquement via le <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/agent-skills/skill-router">skill-router</a>.</p>
+</div>
+
+<div class="panel"><h2>🔑 Déclencheurs automatiques</h2><p style="color:var(--text-muted);font-size:.9rem;margin-bottom:.8rem">Le skill s'active automatiquement quand votre demande contient :</p><div class="triggers"><span class="trigger">schéma en étoile</span><span class="trigger">star schema</span><span class="trigger">table de faits</span><span class="trigger">dimension</span><span class="trigger">data warehouse</span><span class="trigger">SCD</span><span class="trigger">slowly changing dimension</span><span class="trigger">modélisation dimensionnelle</span><span class="trigger">fact and dimension tables</span><span class="trigger">data warehouse modeling</span></div></div>
+
+<div class="panel">
+<h2>📦 Installation manuelle</h2>
+<div class="cmd-block"><div class="invoke">git clone https://github.com/vantaflow/claude-skills-collection.git
+cp -r claude-skills-collection/skills/data-dimensional-modeling ~/.claude/skills/</div><button class="copy-btn">Copier</button></div>
+<p style="margin-top:.8rem;color:var(--text-muted);font-size:.9rem">Payload du plugin : <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/skills/data-dimensional-modeling" target="_blank">skills/data-dimensional-modeling</a> · source éditable : <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/data-skills/dimensional-modeling" target="_blank">data-skills/dimensional-modeling</a></p>
+</div>
+
+<article class="manual">
+<h1 style="margin-top:2.5rem">📖 Manuel</h1>
+<h1>Modélisation Dimensionnelle</h1>
+<h2>Workflow — 4 décisions dans l'ordre</h2>
+<h3>1. Identifier le processus métier</h3>
+<p>Choisir UN processus à la fois (ventes, commandes, facturation, trafic web). Ne pas mélanger deux processus dans une même table de faits à ce stade.</p>
+<h3>2. Définir le grain</h3>
+<p>La décision la plus critique. &quot;1 ligne = ?&quot; doit s'énoncer en une phrase.</p>
+<table><thead><tr><th>Grain</th><th>Exemple</th></tr></thead><tbody><tr><td>Grain fin (transactionnel)</td><td>1 ligne par ligne de commande</td></tr><tr><td>Grain moyen</td><td>1 ligne par commande</td></tr><tr><td>Grain agrégé</td><td>1 ligne par client par mois</td></tr></tbody></table>
+<blockquote>Règle : toujours choisir le grain le plus fin techniquement supportable.<br>Les agrégats peuvent toujours être calculés à la requête ; l'inverse est impossible.</blockquote>
+<h3>3. Identifier les dimensions</h3>
+<p>Questions guides : Qui ? Quoi ? Où ? Quand ? Comment ? Chaque dimension répond à l'une de ces questions pour décrire le fait.</p>
+<h3>4. Identifier les mesures (faits)</h3>
+<p>Ne retenir que les mesures numériques cohérentes avec le grain défini. Classer chaque mesure : additive / semi-additive / non-additive.</p>
+<table><thead><tr><th>Additivité</th><th>Définition</th><th>Exemple</th></tr></thead><tbody><tr><td><strong>Additive</strong></td><td>Somme valide sur toutes dimensions</td><td>Quantité vendue, chiffre d'affaires</td></tr><tr><td><strong>Semi-additive</strong></td><td>Somme valide sur certaines dimensions seulement</td><td>Solde de compte (pas sur le temps)</td></tr><tr><td><strong>Non-additive</strong></td><td>Pas de somme utile</td><td>Taux, ratios, prix unitaire</td></tr></tbody></table>
+<hr>
+<h2>Schéma en étoile — Structure SQL</h2>
+<pre><code class="lang-sql">-- Table de faits
+CREATE TABLE fact_sales (
+    sale_key        BIGINT IDENTITY PRIMARY KEY,
+    date_key        INT NOT NULL REFERENCES dim_date(date_key),
+    product_key     INT NOT NULL REFERENCES dim_product(product_key),
+    customer_key    INT NOT NULL REFERENCES dim_customer(customer_key),
+    store_key       INT NOT NULL REFERENCES dim_store(store_key),
+
+    -- Mesures additives
+    quantity        INT            NOT NULL,
+    unit_price      DECIMAL(10,2)  NOT NULL,
+    discount_amount DECIMAL(10,2)  NOT NULL DEFAULT 0,
+    net_amount      DECIMAL(10,2)  NOT NULL,
+    tax_amount      DECIMAL(10,2)  NOT NULL,
+    total_amount    DECIMAL(10,2)  NOT NULL,
+
+    -- Clés dégénérées (identifiants source sans dimension propre)
+    invoice_number  VARCHAR(50),
+    line_number     INT
+);
+
+-- Dimension Date (pré-remplie, jamais via ETL en temps réel)
+CREATE TABLE dim_date (
+    date_key      INT         PRIMARY KEY,  -- Format YYYYMMDD
+    full_date     DATE        NOT NULL,
+    day_of_week   INT         NOT NULL,     -- 1=Lundi ... 7=Dimanche
+    day_name      VARCHAR(10) NOT NULL,
+    day_of_month  INT         NOT NULL,
+    week_of_year  INT         NOT NULL,
+    month_number  INT         NOT NULL,
+    month_name    VARCHAR(10) NOT NULL,
+    quarter       INT         NOT NULL,
+    year          INT         NOT NULL,
+    is_weekend    BIT         NOT NULL,
+    is_holiday    BIT         NOT NULL,
+    fiscal_year   INT,
+    fiscal_quarter INT
+);</code></pre>
+<h3>Remplir dim_date en SQL (script one-shot)</h3>
+<pre><code class="lang-sql">-- Génère toutes les dates entre deux bornes
+WITH dates AS (
+    SELECT CAST('2010-01-01' AS DATE) AS d
+    UNION ALL
+    SELECT DATEADD(DAY, 1, d) FROM dates WHERE d &lt; '2030-12-31'
+)
+INSERT INTO dim_date (date_key, full_date, day_of_week, day_name,
+                      day_of_month, week_of_year, month_number, month_name,
+                      quarter, year, is_weekend)
+SELECT
+    CONVERT(INT, FORMAT(d, 'yyyyMMdd')),
+    d,
+    DATEPART(WEEKDAY, d),
+    DATENAME(WEEKDAY, d),
+    DAY(d),
+    DATEPART(WEEK, d),
+    MONTH(d),
+    DATENAME(MONTH, d),
+    DATEPART(QUARTER, d),
+    YEAR(d),
+    CASE WHEN DATEPART(WEEKDAY, d) IN (1,7) THEN 1 ELSE 0 END
+FROM dates
+OPTION (MAXRECURSION 10000);</code></pre>
+<hr>
+<h2>Slowly Changing Dimensions (SCD)</h2>
+<h3>Critères de choix</h3>
+<table><thead><tr><th>Type</th><th>Conserver l'historique ?</th><th>Volume delta</th><th>À utiliser si…</th></tr></thead><tbody><tr><td><strong>Type 1</strong></td><td>Non</td><td>Faible</td><td>Correction d'erreur, attribut sans valeur analytique (ex: code postal format)</td></tr><tr><td><strong>Type 2</strong></td><td>Oui, complet</td><td>Moyen-élevé</td><td>Segment client, territoire vendeur, catégorie produit</td></tr><tr><td><strong>Type 3</strong></td><td>Partiel (1 seule transition)</td><td>Faible</td><td>Réorganisation connue à l'avance avec comparaison avant/après</td></tr><tr><td><strong>Type 4</strong> (mini-dimension)</td><td>Oui, séparé</td><td>Attributs très volatils</td><td>Profil comportemental changeant fréquemment</td></tr><tr><td><strong>Type 6</strong> (hybride 1+2+3)</td><td>Oui + snapshot courant</td><td>Complexe</td><td>Besoin de navigation historique ET valeur courante dénormalisée</td></tr></tbody></table>
+<h3>SCD Type 2 — Pattern complet</h3>
+<pre><code class="lang-sql">CREATE TABLE dim_customer (
+    customer_key   INT          IDENTITY PRIMARY KEY,  -- Surrogate key
+    customer_id    VARCHAR(50)  NOT NULL,               -- Business key (NK)
+    name           VARCHAR(200) NOT NULL,
+    email          VARCHAR(200),
+    city           VARCHAR(100),
+    segment        VARCHAR(50),
+
+    effective_date DATE         NOT NULL,
+    expiration_date DATE        NOT NULL DEFAULT '9999-12-31',
+    is_current     BIT          NOT NULL DEFAULT 1
+);
+
+-- ETL : mise à jour SCD Type 2
+BEGIN TRANSACTION;
+
+-- Étape 1 : expirer l'enregistrement actuel
+UPDATE dim_customer
+SET    expiration_date = CAST(GETDATE() AS DATE),
+       is_current      = 0
+WHERE  customer_id = 'CUST-123'
+  AND  is_current  = 1;
+
+-- Étape 2 : insérer la nouvelle version
+INSERT INTO dim_customer (customer_id, name, email, city, segment, effective_date)
+VALUES ('CUST-123', 'Jean Dupont', 'jean@new.com', 'Lyon', 'Premium', CAST(GETDATE() AS DATE));
+
+COMMIT;
+
+-- Requête sur une période historique
+SELECT f.total_amount, c.segment
+FROM   fact_sales f
+JOIN   dim_customer c ON c.customer_key = f.customer_key
+                      AND c.effective_date &lt;= f.sale_date
+                      AND f.sale_date &lt; c.expiration_date;</code></pre>
+<hr>
+<h2>Types de tables de faits</h2>
+<table><thead><tr><th>Type</th><th>Grain</th><th>Cas d'usage</th></tr></thead><tbody><tr><td><strong>Transactionnelle</strong></td><td>1 ligne par événement atomique</td><td>Ventes, clics, transactions</td></tr><tr><td><strong>Snapshot périodique</strong></td><td>1 ligne par entité par période</td><td>Solde mensuel, stock fin de journée</td></tr><tr><td><strong>Snapshot cumulatif</strong></td><td>1 ligne par cycle de vie</td><td>Pipeline commande (créée → validée → expédiée → livrée)</td></tr><tr><td><strong>Sans faits (factless)</strong></td><td>Intersection sans mesure</td><td>Présence à un événement, éligibilité à une promotion</td></tr></tbody></table>
+<h3>Snapshot cumulatif — colonnes types</h3>
+<pre><code class="lang-sql">CREATE TABLE fact_order_pipeline (
+    order_key         INT     PRIMARY KEY,
+    order_id          VARCHAR(50),
+    -- Une date_key par étape
+    created_date_key  INT     REFERENCES dim_date(date_key),
+    approved_date_key INT     REFERENCES dim_date(date_key),
+    shipped_date_key  INT     REFERENCES dim_date(date_key),
+    delivered_date_key INT    REFERENCES dim_date(date_key),
+    -- Lag entre étapes (recalculé à chaque mise à jour)
+    days_to_approve   INT,
+    days_to_ship      INT,
+    days_to_deliver   INT,
+    order_amount      DECIMAL(12,2)
+);</code></pre>
+<hr>
+<h2>Schéma flocon (snowflake) — quand l'utiliser</h2>
+<p>Normaliser une dimension (ex: <code>dim_product → dim_category → dim_department</code>) :</p>
+<ul>
+<li><strong>Pour</strong> : réduit la redondance, cohérence de mise à jour.</li>
+<li><strong>Contre</strong> : jointures supplémentaires, requêtes plus lentes, lisibilité dégradée.</li>
+</ul>
+<blockquote>Règle 2026 : préférer le star schema sauf si le volume de la dimension est &gt; 10M lignes et que les attributs normalisables sont très stables. Les outils BI modernes (Power BI, Tableau, Looker) sont optimisés star.</blockquote>
+<hr>
+<h2>Anti-patterns et garde-fous</h2>
+<table><thead><tr><th>Anti-pattern</th><th>Symptôme</th><th>Correction</th></tr></thead><tbody><tr><td><strong>Grain mixte</strong></td><td>Mesures incomparables dans une même fact</td><td>Séparer en deux tables de faits</td></tr><tr><td><strong>Clé métier comme FK</strong></td><td>JOIN lent, problèmes SCD</td><td>Toujours utiliser les surrogate keys</td></tr><tr><td><strong>Dimension fourre-tout</strong></td><td>dim_misc, dim_attributes avec 80 colonnes</td><td>Décomposer en dimensions thématiques</td></tr><tr><td><strong>Mesure non-additive stockée brute</strong></td><td>Requêtes fausses (SUM de taux)</td><td>Stocker numérateur + dénominateur, calculer le ratio en vue</td></tr><tr><td><strong>SCD Type 2 sur tout</strong></td><td>Table de 100M lignes pour une dim de 10k clients</td><td>Choisir SCD Type 1 pour attributs sans valeur historique</td></tr><tr><td><strong>dim_date absente</strong></td><td>Filtres dates via CAST sur la fact</td><td>Toujours créer et pré-remplir dim_date</td></tr><tr><td><strong>NULL en FK</strong></td><td>Ruptures de jointure silencieuses</td><td>Créer une ligne &quot;inconnu&quot; (key = -1) dans chaque dimension</td></tr></tbody></table>
+<hr>
+<h2>Bonnes pratiques 2026</h2>
+<ul>
+<li><strong>Nommage</strong> : préfixe <code>fact_</code> / <code>dim_</code> / <code>bridge_</code> ; clés avec suffixe <code>_key</code> ; business keys avec <code>_id</code> ou <code>_bk</code>.</li>
+<li><strong>Surrogate keys</strong> : <code>INT IDENTITY</code> (OLTP &lt; 2 milliards) ou <code>BIGINT</code> sinon. Ne jamais exposer la surrogate key aux utilisateurs BI.</li>
+<li><strong>Ligne &quot;inconnu&quot;</strong> : insérer <code>customer_key = -1, customer_id = 'UNKNOWN'</code> dans chaque dimension pour absorber les NULLs ETL.</li>
+<li><strong>Date clé</strong> : format <code>YYYYMMDD</code> comme <code>INT</code> — plus rapide pour les range scans que <code>DATE</code>.</li>
+<li><strong>Indexes</strong> : clustered sur la PK de la fact ; columnstore non-clustered pour les agrégations analytiques (SQL Server / Synapse).</li>
+<li><strong>Partitionnement</strong> : partitionner les grandes facts par <code>date_key</code> (partition par année ou trimestre).</li>
+<li><strong>Modèle bus</strong> : définir une matrice bus (processus × dimension) avant de coder pour identifier les dimensions conformées réutilisables.</li>
+<li><strong>Tests de cohérence</strong> : vérifier <code>COUNT(DISTINCT surrogate_key) = COUNT(*)</code> sur les dimensions et l'absence de NULLs sur les FKs de la fact après chaque chargement ETL.</li>
+</ul>
+</article>
+</main>
+<footer>Fait par <a href="https://github.com/vantaflow" target="_blank">@vantaflow</a> — MIT License</footer>
+<script>
+document.querySelectorAll('.copy-btn').forEach(b=>b.addEventListener('click',()=>{
+  navigator.clipboard.writeText(b.previousElementSibling.textContent).then(()=>{
+    b.textContent='Copié ✓';b.classList.add('ok');
+    setTimeout(()=>{b.textContent='Copier';b.classList.remove('ok')},1800);
+  });
+}));
+</script>
+</body>
+</html>

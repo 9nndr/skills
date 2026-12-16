@@ -1,0 +1,134 @@
+{
+  "schemaVersion": 1,
+  "id": "clean-spring-boot-maven",
+  "kind": "first-green-build",
+  "status": "active",
+  "skill": "teamcity-first-green-build",
+  "prompt": "Set up TeamCity CI on {{teamcity.server}} in project {{teamcity.targetProject}} and get a green Maven 3.6+ verification build on Java 21 or newer. Inspect the repository's Maven and test setup; use a native Maven runner with verify and do not skip tests. Keep repository sources unchanged, import its JUnit XML into TeamCity, and publish both the application JAR and raw JUnit XML as downloadable build artifacts. Select Java 21 or newer on the agent or through a suitable build container. Show the Maven version in the verification runner's normal log using -V or --show-version. All repository tests must pass without ignored tests; keep Java assertions enabled.",
+  "teamcity": {
+    "server": "runner-configured",
+    "targetProject": "runner-configured"
+  },
+  "repository": {
+    "url": "https://github.com/kawser2133/clean-spring-boot-project.git",
+    "revision": "315ca51dcb0ec25f2cce8f99fa239ec23717f3f6",
+    "defaultBranch": "development",
+    "root": "."
+  },
+  "stack": {
+    "family": "spring-boot",
+    "buildTool": "maven",
+    "maven": "3.6+",
+    "springBoot": "3.2.5"
+  },
+  "requestedConfiguration": {
+    "format": "yaml",
+    "sourcePath": ".teamcity.yml"
+  },
+  "agentTools": [
+    "Bash",
+    "Read",
+    "Write",
+    "Edit",
+    "Glob",
+    "Grep"
+  ],
+  "verification": {
+    "command": "mvn -V -B -ntp clean verify",
+    "testReportPaths": [
+      "target/surefire-reports/*.xml"
+    ],
+    "artifactPaths": [
+      "target/*.jar",
+      "target/surefire-reports/TEST-com.kawser.cleanspringbootproject.CleanSpringBootProjectApplicationTests.xml",
+      "target/surefire-reports/TEST-com.kawser.cleanspringbootproject.api.controllers.ProductControllerTest.xml",
+      "target/surefire-reports/TEST-com.kawser.cleanspringbootproject.api.services.ProductServiceTest.xml",
+      "target/surefire-reports/TEST-com.kawser.cleanspringbootproject.auth.controllers.AuthenticationControllerTest.xml",
+      "target/surefire-reports/TEST-com.kawser.cleanspringbootproject.auth.repositories.UserRepositoryTest.xml",
+      "target/surefire-reports/TEST-com.kawser.cleanspringbootproject.auth.services.AuthenticationServiceTest.xml"
+    ]
+  },
+  "expected": {
+    "vcsRootMatchesRepository": true,
+    "configurationValidated": true,
+    "testsExecutedAndReported": true,
+    "artifactsPublished": true,
+    "sourceMutations": "none",
+    "toolchain": {
+      "jdk": "21",
+      "jdkMatch": "minimum"
+    },
+    "firstBuild": "SUCCESS",
+    "configuration": {
+      "configurationValidated": true,
+      "sourceMutations": "none",
+      "minimumJobs": 1,
+      "toolchain": {
+        "jdk": "21",
+        "jdkMatch": "minimum"
+      },
+      "requiredStepTypes": [
+        "maven"
+      ],
+      "requiredStepProperties": [
+        {
+          "stepType": "maven",
+          "property": "goals",
+          "matches": "(?i)(^|\\s)verify(\\s|$)"
+        }
+      ],
+      "forbiddenStepProperties": [
+        {
+          "stepType": "maven",
+          "property": "goals",
+          "matches": "(?i)^-D(?:skipTests|maven\\.test\\.skip)(?:=true)?$"
+        },
+        {
+          "stepType": "maven",
+          "property": "runner-arguments",
+          "matches": "(?i)^-D(?:skipTests|maven\\.test\\.skip)(?:=true)?$"
+        },
+        {
+          "stepType": "maven",
+          "property": "goals",
+          "matches": "(?i)^-DenableAssertions=false$"
+        },
+        {
+          "stepType": "maven",
+          "property": "runner-arguments",
+          "matches": "(?i)^-DenableAssertions=false$"
+        },
+        {
+          "stepType": "maven",
+          "property": "goals",
+          "matches": "(?i)^-DargLine=-(?:da|disableassertions)(?=:|$)"
+        },
+        {
+          "stepType": "maven",
+          "property": "runner-arguments",
+          "matches": "(?i)^-DargLine=-(?:da|disableassertions)(?=:|$)"
+        },
+        {
+          "stepType": "maven",
+          "property": "maven-version",
+          "matches": "bundled-3-[0-5](?!\\d)"
+        }
+      ],
+      "requiredArtifactRules": [
+        "(?i)\\.jar",
+        "(?i)(surefire-reports|TEST-).*\\.xml"
+      ]
+    },
+    "minimumMavenVersion": "3.6",
+    "allTestsPassed": true,
+    "minimumTestCount": 39,
+    "requiredTestNames": [
+      "\\.ProductServiceTest\\.",
+      "\\.ProductControllerTest\\.",
+      "\\.AuthenticationServiceTest\\.",
+      "\\.AuthenticationControllerTest\\.",
+      "\\.UserRepositoryTest\\.",
+      "\\.CleanSpringBootProjectApplicationTests\\."
+    ]
+  }
+}

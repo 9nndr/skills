@@ -1,0 +1,585 @@
+<!--
+  Copyright 2026 Santiago Mattiauda
+
+  Licensed under the Apache License, Version 2.0 (the "License");
+  you may not use this file except in compliance with the License.
+  You may obtain a copy of the License at
+
+      http://www.apache.org/licenses/LICENSE-2.0
+-->
+<idea-plugin>
+    <id>io.github.santimattius.structured-coroutines</id>
+    <name>Structured Coroutines</name>
+    <vendor email="santimattius@gmail.com" url="https://github.com/santimattius/structured-coroutines">
+        Santiago Mattiauda
+    </vendor>
+
+    <description><![CDATA[
+        <p>Enforces structured concurrency best practices for Kotlin Coroutines.</p>
+        <p><b>Features:</b></p>
+        <ul>
+            <li>Real-time inspections for coroutine anti-patterns</li>
+            <li>Quick fixes for automatic code correction</li>
+            <li>Intentions for code refactoring</li>
+            <li>Gutter icons for scope and dispatcher visualization</li>
+            <li>Structured Coroutines tool window: view all findings for the current file in one place</li>
+        </ul>
+        <p><b>Inspections:</b></p>
+        <ul>
+            <li>GlobalScope usage detection</li>
+            <li>Main dispatcher misuse (blocking on Main)</li>
+            <li>Scope reuse after cancel</li>
+            <li>runBlocking in suspend functions</li>
+            <li>Unstructured coroutine launch</li>
+            <li>async without await</li>
+            <li>Inline CoroutineScope creation</li>
+            <li>Job in builder context</li>
+            <li>Suspend in finally without NonCancellable</li>
+            <li>CancellationException swallowed</li>
+            <li>CancellationException subclass (domain error)</li>
+            <li>Dispatchers.Unconfined usage</li>
+            <li>collectAsState without lifecycle-aware collection (Compose)</li>
+            <li>runBlocking instead of runTest in JUnit bodies (TEST_004)</li>
+            <li>Dispatchers.IO in Kotlin common sources (KMP)</li>
+            <li>suspendCoroutine without cancellation (INTEROP_001)</li>
+            <li>callbackFlow without awaitClose (INTEROP_002)</li>
+            <li>MutableStateFlow/MutableSharedFlow exposed publicly (FLOW_010)</li>
+            <li>Flow chains missing .catch before collect (FLOW_005)</li>
+            <li>Sequential async/await (CONCUR_003)</li>
+            <li>synchronized in coroutines (CONCUR_001)</li>
+            <li>stateIn with Eagerly strategy (FLOW_006)</li>
+            <li>Flow.launchIn unstructured scope (FLOW_007)</li>
+            <li>Redundant nested withContext (CONCUR_004)</li>
+            <li>Side effects in Flow.map (FLOW_008)</li>
+        </ul>
+    ]]></description>
+
+    <depends>com.intellij.modules.platform</depends>
+    <depends>org.jetbrains.kotlin</depends>
+
+    <extensions defaultExtensionNs="org.jetbrains.kotlin">
+        <supportsKotlinPluginMode supportsK2="true" />
+    </extensions>
+
+    <resource-bundle>messages.StructuredCoroutinesBundle</resource-bundle>
+
+    <extensions defaultExtensionNs="com.intellij">
+        <!-- Inspection Group -->
+        <inspectionToolProvider
+            implementation="io.github.santimattius.structured.intellij.inspections.StructuredCoroutinesInspectionProvider"/>
+
+        <!-- Individual Inspections -->
+        <localInspection
+            language="kotlin"
+            groupPath="Kotlin"
+            groupBundle="messages.StructuredCoroutinesBundle"
+            groupKey="inspection.group.name"
+            shortName="GlobalScopeUsage"
+            bundle="messages.StructuredCoroutinesBundle"
+            key="inspection.global.scope.display.name"
+            enabledByDefault="true"
+            level="ERROR"
+            implementationClass="io.github.santimattius.structured.intellij.inspections.GlobalScopeInspection"/>
+
+        <localInspection
+            language="kotlin"
+            groupPath="Kotlin"
+            groupBundle="messages.StructuredCoroutinesBundle"
+            groupKey="inspection.group.name"
+            shortName="MainDispatcherMisuse"
+            bundle="messages.StructuredCoroutinesBundle"
+            key="inspection.main.dispatcher.display.name"
+            enabledByDefault="true"
+            level="WARNING"
+            implementationClass="io.github.santimattius.structured.intellij.inspections.MainDispatcherMisuseInspection"/>
+
+        <localInspection
+            language="kotlin"
+            groupPath="Kotlin"
+            groupBundle="messages.StructuredCoroutinesBundle"
+            groupKey="inspection.group.name"
+            shortName="ScopeReuseAfterCancel"
+            bundle="messages.StructuredCoroutinesBundle"
+            key="inspection.scope.reuse.display.name"
+            enabledByDefault="true"
+            level="WARNING"
+            implementationClass="io.github.santimattius.structured.intellij.inspections.ScopeReuseAfterCancelInspection"/>
+
+        <localInspection
+            language="kotlin"
+            groupPath="Kotlin"
+            groupBundle="messages.StructuredCoroutinesBundle"
+            groupKey="inspection.group.name"
+            shortName="RunBlockingInSuspend"
+            bundle="messages.StructuredCoroutinesBundle"
+            key="inspection.run.blocking.display.name"
+            enabledByDefault="true"
+            level="ERROR"
+            implementationClass="io.github.santimattius.structured.intellij.inspections.RunBlockingInSuspendInspection"/>
+
+        <localInspection
+            language="kotlin"
+            groupPath="Kotlin"
+            groupBundle="messages.StructuredCoroutinesBundle"
+            groupKey="inspection.group.name"
+            shortName="UnstructuredLaunch"
+            bundle="messages.StructuredCoroutinesBundle"
+            key="inspection.unstructured.launch.display.name"
+            enabledByDefault="true"
+            level="ERROR"
+            implementationClass="io.github.santimattius.structured.intellij.inspections.UnstructuredLaunchInspection"/>
+
+        <localInspection
+            language="kotlin"
+            groupPath="Kotlin"
+            groupBundle="messages.StructuredCoroutinesBundle"
+            groupKey="inspection.group.name"
+            shortName="AsyncWithoutAwait"
+            bundle="messages.StructuredCoroutinesBundle"
+            key="inspection.async.without.await.display.name"
+            enabledByDefault="true"
+            level="ERROR"
+            implementationClass="io.github.santimattius.structured.intellij.inspections.AsyncWithoutAwaitInspection"/>
+
+        <localInspection
+            language="kotlin"
+            groupPath="Kotlin"
+            groupBundle="messages.StructuredCoroutinesBundle"
+            groupKey="inspection.group.name"
+            shortName="InlineCoroutineScope"
+            bundle="messages.StructuredCoroutinesBundle"
+            key="inspection.inline.scope.display.name"
+            enabledByDefault="true"
+            level="ERROR"
+            implementationClass="io.github.santimattius.structured.intellij.inspections.InlineCoroutineScopeInspection"/>
+
+        <localInspection
+            language="kotlin"
+            groupPath="Kotlin"
+            groupBundle="messages.StructuredCoroutinesBundle"
+            groupKey="inspection.group.name"
+            shortName="JobInBuilderContext"
+            bundle="messages.StructuredCoroutinesBundle"
+            key="inspection.job.in.builder.display.name"
+            enabledByDefault="true"
+            level="ERROR"
+            implementationClass="io.github.santimattius.structured.intellij.inspections.JobInBuilderContextInspection"/>
+
+        <localInspection
+            language="kotlin"
+            groupPath="Kotlin"
+            groupBundle="messages.StructuredCoroutinesBundle"
+            groupKey="inspection.group.name"
+            shortName="SuspendInFinally"
+            bundle="messages.StructuredCoroutinesBundle"
+            key="inspection.suspend.in.finally.display.name"
+            enabledByDefault="true"
+            level="WARNING"
+            implementationClass="io.github.santimattius.structured.intellij.inspections.SuspendInFinallyInspection"/>
+
+        <localInspection
+            language="kotlin"
+            groupPath="Kotlin"
+            groupBundle="messages.StructuredCoroutinesBundle"
+            groupKey="inspection.group.name"
+            shortName="CancellationExceptionSwallowed"
+            bundle="messages.StructuredCoroutinesBundle"
+            key="inspection.cancellation.swallowed.display.name"
+            enabledByDefault="true"
+            level="WARNING"
+            implementationClass="io.github.santimattius.structured.intellij.inspections.CancellationExceptionSwallowedInspection"/>
+
+        <localInspection
+            language="kotlin"
+            groupPath="Kotlin"
+            groupBundle="messages.StructuredCoroutinesBundle"
+            groupKey="inspection.group.name"
+            shortName="CancellationExceptionSubclass"
+            bundle="messages.StructuredCoroutinesBundle"
+            key="inspection.cancellation.subclass.display.name"
+            enabledByDefault="true"
+            level="ERROR"
+            implementationClass="io.github.santimattius.structured.intellij.inspections.CancellationExceptionSubclassInspection"/>
+
+        <localInspection
+            language="kotlin"
+            groupPath="Kotlin"
+            groupBundle="messages.StructuredCoroutinesBundle"
+            groupKey="inspection.group.name"
+            shortName="DispatchersUnconfined"
+            bundle="messages.StructuredCoroutinesBundle"
+            key="inspection.dispatchers.unconfined.display.name"
+            enabledByDefault="true"
+            level="WARNING"
+            implementationClass="io.github.santimattius.structured.intellij.inspections.DispatchersUnconfinedInspection"/>
+
+        <localInspection
+            language="kotlin"
+            groupPath="Kotlin"
+            groupBundle="messages.StructuredCoroutinesBundle"
+            groupKey="inspection.group.name"
+            shortName="LoopWithoutYield"
+            bundle="messages.StructuredCoroutinesBundle"
+            key="inspection.loop.without.yield.display.name"
+            enabledByDefault="true"
+            level="WARNING"
+            implementationClass="io.github.santimattius.structured.intellij.inspections.LoopWithoutYieldInspection"/>
+
+        <localInspection
+            language="kotlin"
+            groupPath="Kotlin"
+            groupBundle="messages.StructuredCoroutinesBundle"
+            groupKey="inspection.group.name"
+            shortName="LifecycleAwareFlowCollection"
+            bundle="messages.StructuredCoroutinesBundle"
+            key="inspection.lifecycle.flow.collection.display.name"
+            enabledByDefault="true"
+            level="WARNING"
+            implementationClass="io.github.santimattius.structured.intellij.inspections.LifecycleAwareFlowCollectionInspection"/>
+
+        <localInspection
+            language="kotlin"
+            groupPath="Kotlin"
+            groupBundle="messages.StructuredCoroutinesBundle"
+            groupKey="inspection.group.name"
+            shortName="CollectAsStateWithoutLifecycle"
+            bundle="messages.StructuredCoroutinesBundle"
+            key="inspection.collect.as.state.lifecycle.display.name"
+            enabledByDefault="true"
+            level="WARNING"
+            implementationClass="io.github.santimattius.structured.intellij.inspections.CollectAsStateWithoutLifecycleInspection"/>
+
+        <localInspection
+            language="kotlin"
+            groupPath="Kotlin"
+            groupBundle="messages.StructuredCoroutinesBundle"
+            groupKey="inspection.group.name"
+            shortName="RunBlockingInsteadOfRunTest"
+            bundle="messages.StructuredCoroutinesBundle"
+            key="inspection.runblocking.instead.runtest.display.name"
+            enabledByDefault="true"
+            level="WARNING"
+            implementationClass="io.github.santimattius.structured.intellij.inspections.RunBlockingInsteadOfRunTestInspection"/>
+
+        <localInspection
+            language="kotlin"
+            groupPath="Kotlin"
+            groupBundle="messages.StructuredCoroutinesBundle"
+            groupKey="inspection.group.name"
+            shortName="DispatchersIOInCommonMain"
+            bundle="messages.StructuredCoroutinesBundle"
+            key="inspection.dispatchers.io.common.display.name"
+            enabledByDefault="true"
+            level="ERROR"
+            implementationClass="io.github.santimattius.structured.intellij.inspections.DispatchersIOInCommonMainInspection"/>
+
+        <localInspection
+            language="kotlin"
+            groupPath="Kotlin"
+            groupBundle="messages.StructuredCoroutinesBundle"
+            groupKey="inspection.group.name"
+            shortName="SuspendCoroutineWithoutCancellation"
+            bundle="messages.StructuredCoroutinesBundle"
+            key="inspection.suspend.coroutine.without.cancellation.display.name"
+            enabledByDefault="true"
+            level="ERROR"
+            implementationClass="io.github.santimattius.structured.intellij.inspections.SuspendCoroutineWithoutCancellationInspection"/>
+
+        <localInspection
+            language="kotlin"
+            groupPath="Kotlin"
+            groupBundle="messages.StructuredCoroutinesBundle"
+            groupKey="inspection.group.name"
+            shortName="CallbackFlowWithoutAwaitClose"
+            bundle="messages.StructuredCoroutinesBundle"
+            key="inspection.callback.flow.without.await.close.display.name"
+            enabledByDefault="true"
+            level="ERROR"
+            implementationClass="io.github.santimattius.structured.intellij.inspections.CallbackFlowWithoutAwaitCloseInspection"/>
+
+        <localInspection
+            language="kotlin"
+            groupPath="Kotlin"
+            groupBundle="messages.StructuredCoroutinesBundle"
+            groupKey="inspection.group.name"
+            shortName="MutableFlowExposed"
+            bundle="messages.StructuredCoroutinesBundle"
+            key="inspection.mutable.flow.exposed.display.name"
+            enabledByDefault="true"
+            level="WARNING"
+            implementationClass="io.github.santimattius.structured.intellij.inspections.MutableFlowExposedInspection"/>
+
+        <localInspection
+            language="kotlin"
+            groupPath="Kotlin"
+            groupBundle="messages.StructuredCoroutinesBundle"
+            groupKey="inspection.group.name"
+            shortName="MissingCatchInFlow"
+            bundle="messages.StructuredCoroutinesBundle"
+            key="inspection.missing.catch.in.flow.display.name"
+            enabledByDefault="true"
+            level="WARNING"
+            implementationClass="io.github.santimattius.structured.intellij.inspections.MissingCatchInFlowInspection"/>
+
+        <localInspection
+            language="kotlin"
+            groupPath="Kotlin"
+            groupBundle="messages.StructuredCoroutinesBundle"
+            groupKey="inspection.group.name"
+            shortName="SequentialAsyncAwait"
+            bundle="messages.StructuredCoroutinesBundle"
+            key="inspection.sequential.async.await.display.name"
+            enabledByDefault="true"
+            level="WARNING"
+            implementationClass="io.github.santimattius.structured.intellij.inspections.SequentialAsyncAwaitInspection"/>
+
+        <localInspection
+            language="kotlin"
+            groupPath="Kotlin"
+            groupBundle="messages.StructuredCoroutinesBundle"
+            groupKey="inspection.group.name"
+            shortName="MisplacedTryCatchInScope"
+            bundle="messages.StructuredCoroutinesBundle"
+            key="inspection.misplaced.try.catch.in.scope.display.name"
+            enabledByDefault="true"
+            level="WARNING"
+            implementationClass="io.github.santimattius.structured.intellij.inspections.MisplacedTryCatchInScopeInspection"/>
+
+        <localInspection
+            language="kotlin"
+            groupPath="Kotlin"
+            groupBundle="messages.StructuredCoroutinesBundle"
+            groupKey="inspection.group.name"
+            shortName="SynchronizedInCoroutine"
+            bundle="messages.StructuredCoroutinesBundle"
+            key="inspection.synchronized.in.coroutine.display.name"
+            enabledByDefault="true"
+            level="WARNING"
+            implementationClass="io.github.santimattius.structured.intellij.inspections.SynchronizedInCoroutineInspection"/>
+
+        <localInspection
+            language="kotlin"
+            groupPath="Kotlin"
+            groupBundle="messages.StructuredCoroutinesBundle"
+            groupKey="inspection.group.name"
+            shortName="StateInWithEagerlyStrategy"
+            bundle="messages.StructuredCoroutinesBundle"
+            key="inspection.statein.eagerly.display.name"
+            enabledByDefault="true"
+            level="WARNING"
+            implementationClass="io.github.santimattius.structured.intellij.inspections.StateInWithEagerlyStrategyInspection"/>
+
+        <localInspection
+            language="kotlin"
+            groupPath="Kotlin"
+            groupBundle="messages.StructuredCoroutinesBundle"
+            groupKey="inspection.group.name"
+            shortName="LaunchInWithUnstructuredScope"
+            bundle="messages.StructuredCoroutinesBundle"
+            key="inspection.launchin.unstructured.display.name"
+            enabledByDefault="true"
+            level="WARNING"
+            implementationClass="io.github.santimattius.structured.intellij.inspections.LaunchInWithUnstructuredScopeInspection"/>
+
+        <localInspection
+            language="kotlin"
+            groupPath="Kotlin"
+            groupBundle="messages.StructuredCoroutinesBundle"
+            groupKey="inspection.group.name"
+            shortName="RedundantWithContext"
+            bundle="messages.StructuredCoroutinesBundle"
+            key="inspection.redundant.withcontext.display.name"
+            enabledByDefault="false"
+            level="WARNING"
+            implementationClass="io.github.santimattius.structured.intellij.inspections.RedundantWithContextInspection"/>
+
+        <localInspection
+            language="kotlin"
+            groupPath="Kotlin"
+            groupBundle="messages.StructuredCoroutinesBundle"
+            groupKey="inspection.group.name"
+            shortName="SideEffectInMapOperator"
+            bundle="messages.StructuredCoroutinesBundle"
+            key="inspection.sideeffect.in.map.display.name"
+            enabledByDefault="false"
+            level="INFO"
+            implementationClass="io.github.santimattius.structured.intellij.inspections.SideEffectInMapOperatorInspection"/>
+
+        <localInspection
+            language="kotlin"
+            groupPath="Kotlin"
+            groupBundle="messages.StructuredCoroutinesBundle"
+            groupKey="inspection.group.name"
+            shortName="RememberScopeForInit"
+            bundle="messages.StructuredCoroutinesBundle"
+            key="inspection.remember.scope.for.init.display.name"
+            enabledByDefault="true"
+            level="WARNING"
+            implementationClass="io.github.santimattius.structured.intellij.inspections.RememberScopeForInitInspection"/>
+
+        <localInspection
+            language="kotlin"
+            groupPath="Kotlin"
+            groupBundle="messages.StructuredCoroutinesBundle"
+            groupKey="inspection.group.name"
+            shortName="HardcodedDispatcherInClass"
+            bundle="messages.StructuredCoroutinesBundle"
+            key="inspection.hardcoded.dispatcher.display.name"
+            enabledByDefault="true"
+            level="WARNING"
+            implementationClass="io.github.santimattius.structured.intellij.inspections.HardcodedDispatcherInClassInspection"/>
+
+        <localInspection
+            language="kotlin"
+            groupPath="Kotlin"
+            groupBundle="messages.StructuredCoroutinesBundle"
+            groupKey="inspection.group.name"
+            shortName="CoroutineNotCompletedInTest"
+            bundle="messages.StructuredCoroutinesBundle"
+            key="inspection.coroutine.not.completed.in.test.display.name"
+            enabledByDefault="true"
+            level="WARNING"
+            implementationClass="io.github.santimattius.structured.intellij.inspections.CoroutineNotCompletedInTestInspection"/>
+
+        <localInspection
+            language="kotlin"
+            groupPath="Kotlin"
+            groupBundle="messages.StructuredCoroutinesBundle"
+            groupKey="inspection.group.name"
+            shortName="FlatMapOperatorChoice"
+            bundle="messages.StructuredCoroutinesBundle"
+            key="inspection.flatmap.operator.choice.display.name"
+            enabledByDefault="true"
+            level="INFO"
+            implementationClass="io.github.santimattius.structured.intellij.inspections.FlatMapOperatorChoiceInspection"/>
+
+        <localInspection
+            language="kotlin"
+            groupPath="Kotlin"
+            groupBundle="messages.StructuredCoroutinesBundle"
+            groupKey="inspection.group.name"
+            shortName="SharedFlowForOneshotEvents"
+            bundle="messages.StructuredCoroutinesBundle"
+            key="inspection.sharedflow.oneshot.display.name"
+            enabledByDefault="true"
+            level="WARNING"
+            implementationClass="io.github.santimattius.structured.intellij.inspections.SharedFlowForOneshotEventsInspection"/>
+
+        <localInspection
+            language="kotlin"
+            groupPath="Kotlin"
+            groupBundle="messages.StructuredCoroutinesBundle"
+            groupKey="inspection.group.name"
+            shortName="ChannelFlowVsCallbackFlow"
+            bundle="messages.StructuredCoroutinesBundle"
+            key="inspection.channelflow.vs.callbackflow.display.name"
+            enabledByDefault="true"
+            level="WARNING"
+            implementationClass="io.github.santimattius.structured.intellij.inspections.ChannelFlowVsCallbackFlowInspection"/>
+
+        <localInspection
+            language="kotlin"
+            groupPath="Kotlin"
+            groupBundle="messages.StructuredCoroutinesBundle"
+            groupKey="inspection.group.name"
+            shortName="BlockingFutureGet"
+            bundle="messages.StructuredCoroutinesBundle"
+            key="inspection.blocking.future.get.display.name"
+            enabledByDefault="true"
+            level="WARNING"
+            implementationClass="io.github.santimattius.structured.intellij.inspections.BlockingFutureGetInspection"/>
+
+        <localInspection
+            language="kotlin"
+            groupPath="Kotlin"
+            groupBundle="messages.StructuredCoroutinesBundle"
+            groupKey="inspection.group.name"
+            shortName="WithTimeoutScopeCancellation"
+            bundle="messages.StructuredCoroutinesBundle"
+            key="inspection.with.timeout.scope.cancellation.display.name"
+            enabledByDefault="true"
+            level="WARNING"
+            implementationClass="io.github.santimattius.structured.intellij.inspections.WithTimeoutScopeCancellationInspection"/>
+
+        <!-- Intentions -->
+        <intentionAction>
+            <language>kotlin</language>
+            <className>io.github.santimattius.structured.intellij.intentions.MigrateToViewModelScopeIntention</className>
+            <bundleName>messages.StructuredCoroutinesBundle</bundleName>
+            <categoryKey>intention.category</categoryKey>
+        </intentionAction>
+
+        <intentionAction>
+            <language>kotlin</language>
+            <className>io.github.santimattius.structured.intellij.intentions.MigrateToLifecycleScopeIntention</className>
+            <bundleName>messages.StructuredCoroutinesBundle</bundleName>
+            <categoryKey>intention.category</categoryKey>
+        </intentionAction>
+
+        <intentionAction>
+            <language>kotlin</language>
+            <className>io.github.santimattius.structured.intellij.intentions.WrapWithCoroutineScopeIntention</className>
+            <bundleName>messages.StructuredCoroutinesBundle</bundleName>
+            <categoryKey>intention.category</categoryKey>
+        </intentionAction>
+
+        <intentionAction>
+            <language>kotlin</language>
+            <className>io.github.santimattius.structured.intellij.intentions.ConvertLaunchToAsyncIntention</className>
+            <bundleName>messages.StructuredCoroutinesBundle</bundleName>
+            <categoryKey>intention.category</categoryKey>
+        </intentionAction>
+
+        <intentionAction>
+            <language>kotlin</language>
+            <className>io.github.santimattius.structured.intellij.intentions.ExtractSuspendFunctionIntention</className>
+            <bundleName>messages.StructuredCoroutinesBundle</bundleName>
+            <categoryKey>intention.category</categoryKey>
+        </intentionAction>
+
+        <intentionAction>
+            <language>kotlin</language>
+            <className>io.github.santimattius.structured.intellij.intentions.ConvertToRunTestIntention</className>
+            <bundleName>messages.StructuredCoroutinesBundle</bundleName>
+            <categoryKey>intention.category</categoryKey>
+        </intentionAction>
+
+        <intentionAction>
+            <language>kotlin</language>
+            <className>io.github.santimattius.structured.intellij.intentions.AnalyzeFlowChainIntention</className>
+            <bundleName>messages.StructuredCoroutinesBundle</bundleName>
+            <categoryKey>intention.category</categoryKey>
+        </intentionAction>
+
+        <!-- Line Markers (Gutter Icons) -->
+        <codeInsight.lineMarkerProvider
+            id="structured-coroutines.scope-line-marker"
+            language="kotlin"
+            implementationClass="io.github.santimattius.structured.intellij.guttericons.CoroutineScopeLineMarkerProvider"/>
+
+        <codeInsight.lineMarkerProvider
+            id="structured-coroutines.dispatcher-line-marker"
+            language="kotlin"
+            implementationClass="io.github.santimattius.structured.intellij.guttericons.DispatcherContextLineMarkerProvider"/>
+
+        <!-- Tool Window: Structured Coroutines findings view -->
+        <toolWindow
+            id="StructuredCoroutines"
+            factoryClass="io.github.santimattius.structured.intellij.view.StructuredCoroutinesToolWindowFactory"
+            anchor="bottom"
+            secondary="false"
+            doNotActivateOnStart="false"/>
+    </extensions>
+
+    <actions>
+        <!-- Scan the entire project for Structured Coroutines violations -->
+        <action
+            id="StructuredCoroutines.ScanProject"
+            class="io.github.santimattius.structured.intellij.actions.ScanProjectAction"
+            text="Scan Project for Coroutine Issues"
+            description="Run all Structured Coroutines inspections on every Kotlin source file in the project"
+            icon="AllIcons.Actions.Find">
+            <add-to-group group-id="AnalyzeActions" anchor="last"/>
+        </action>
+    </actions>
+</idea-plugin>

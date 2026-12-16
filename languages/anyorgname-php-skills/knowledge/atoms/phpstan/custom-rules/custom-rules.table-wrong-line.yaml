@@ -1,0 +1,19 @@
+atomVersion: 3
+id: phpstan-custom-rules.table-wrong-line
+title: Error reported on the wrong line
+type: decision-table-row
+layer: 1
+skill: phpstan/custom-rules
+engine-id: phpstan-custom-rules-engine
+condition: |
+  The error attaches to the top of the statement rather than the sub-expression that
+  is actually at fault, making the message confusing.
+action: |
+  Call ->line($subNode->getLine()) on the RuleErrorBuilder using the specific child
+  node's line, instead of relying on the outer node's line.
+verify: RuleTestCase asserts the error on the expected inner line number.
+rule: Point the error at the culpable node via ->line() on the builder.
+tags: [phpstan, custom-rules, rule-error-builder, line]
+confidence: medium
+human-reviewed: true
+compile-target: references/decision-engine.md

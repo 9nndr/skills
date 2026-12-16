@@ -1,0 +1,19 @@
+atomVersion: 3
+id: security-jwt-php.table-untrusted-token
+title: A token arrives from the client
+type: decision-table-row
+layer: 2
+skill: security/jwt-php
+engine-id: jwt-choice
+condition: An incoming request carries a bearer JWT to authenticate
+action: |
+  Verify the signature with a pinned algorithm and validate `exp`/`nbf` before
+  reading any claim; treat unverified payload bytes as untrusted input.
+verify: |
+  Claims are read only from the verified object, and an expired or tampered token is
+  rejected.
+rule: Verify signature and time claims before trusting any claim.
+tags: [jwt, auth, token, signature, exp, input, table]
+confidence: high
+human-reviewed: true
+compile-target: references/decision-engine.md

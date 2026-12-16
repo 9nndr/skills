@@ -1,0 +1,61 @@
+atomVersion: 3
+id: dependency-injection.example-autowire-vs-container
+title: Constructor autowiring instead of container access
+type: example
+canonical: true
+layer: 2
+skill: symfony/dependency-injection
+context: A service needs a mailer and an API key; wire them via the container the idiomatic way.
+good: |
+  ```php version=8.2
+  final class NotificationService
+  {
+      public function __construct(
+          private readonly MailerInterface $mailer,
+          #[Autowire('%env(NOTIFY_API_KEY)%')] private readonly string $apiKey,
+      ) {}
+  }
+  // services.yaml only needs autowiring defaults — no per-service block.
+  ```
+edge-cases:
+  - title: Interface with several implementations
+    when: Two services implement the same interface and you need a specific one
+    code: |
+      ```php version=8.2
+      public function __construct(
+          #[Autowire(service: 'app.notifier.sms')] private readonly Notifier $notifier,
+      ) {}
+      ```
+  - title: Collecting every implementation
+    when: You want all strategies, not one
+    code: |
+      ```php version=8.2
+      public function __construct(
+          #[AutowireIterator(Notifier::class)] private readonly iterable $notifiers,
+      ) {}
+      ```
+wrong: |
+  ```php version=8.2
+  final class NotificationService
+  {
+      public function __construct(private readonly ContainerInterface $container) {}
+
+      public function send(): void
+      {
+          // hidden dependency, no compile-time check, breaks autowiring
+          $mailer = $this->container->get(MailerInterface::class);
+      }
+  }
+  ```
+why: |
+  Constructor autowiring makes dependencies explicit, type-checked at compile time, and
+  testable with a plain mock. Injecting the container hides what the class needs, defeats
+  container compilation checks, and cannot fetch private services by id.
+versions:
+  php: ">=8.1"
+  framework:
+    symfony: ">=6.4"
+tags: [dependency-injection, example, canonical, autowiring]
+confidence: high
+human-reviewed: true
+compile-target: references/examples.md

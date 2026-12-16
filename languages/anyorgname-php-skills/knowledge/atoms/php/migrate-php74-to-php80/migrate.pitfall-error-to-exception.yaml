@@ -1,0 +1,21 @@
+atomVersion: 3
+id: migrate-php74-to-php80.pitfall-error-to-exception
+title: Warnings promoted to errors take down requests
+type: pitfall
+layer: 2
+skill: php/migrate-php74-to-php80
+rule: |
+  PHP 8.0 promotes many former warnings and notices (undefined array keys, some type
+  mismatches) to `Error` or `TypeError`, which can abort a request that used to limp along.
+why: |
+  Code that quietly tolerated a warning on 7.4 now throws, so a page that rendered before
+  can start returning a fatal error after the bump.
+remediation: |
+  Run the suite with `error_reporting(E_ALL)` on 8.0, fix the newly fatal notices, and add
+  null-safe access or explicit defaults where arrays or types were assumed.
+versions:
+  php: ">=8.0"
+tags: [migrate, error-handling, semantics]
+confidence: high
+human-reviewed: true
+compile-target: references/pitfalls.md

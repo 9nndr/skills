@@ -1,0 +1,15 @@
+atomVersion: 3
+id: associations.pitfall-n-plus-1
+title: Iterating a lazy collection fires one query per row
+type: pitfall
+layer: 1
+skill: doctrine/associations
+rule: Looping over parents and touching a lazy association inside the loop issues one extra query per parent — the N+1 problem.
+why: Each lazy proxy loads on first access, so a list of 100 orders that reads each order's customer runs 101 queries instead of 1 or 2.
+remediation: Fetch-join the association in the list query (`->leftJoin('o.customer', 'c')->addSelect('c')`), or enable Doctrine batch fetching for the association.
+versions:
+  php: ">=8.1"
+tags: [doctrine, n+1, fetch, performance, pitfall]
+confidence: high
+human-reviewed: true
+compile-target: references/pitfalls.md

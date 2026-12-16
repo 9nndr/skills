@@ -1,0 +1,19 @@
+atomVersion: 3
+id: laravel-rate-limiting.table-per-node-multiplied
+title: Limit is exceeded by roughly the server count
+type: decision-table-row
+layer: 1
+skill: laravel/rate-limiting
+engine-id: laravel-rate-limiting-engine
+condition: |
+  Callers get through at roughly N times the configured limit on an N-server
+  deployment because the limiter uses a per-node file or array cache store.
+action: |
+  Switch the cache (or a dedicated limiter store) to Redis so all servers share one
+  atomic counter, then re-test across nodes.
+verify: The limit trips at the same total across all servers, not once per node.
+rule: Fix an inflated limit by moving the limiter store to shared Redis.
+tags: [rate-limiting, redis, cache, performance, troubleshooting]
+confidence: high
+human-reviewed: true
+compile-target: references/decision-engine.md

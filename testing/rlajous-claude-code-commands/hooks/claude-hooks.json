@@ -1,0 +1,52 @@
+{
+  "description": "Git Workflow — safe rm guard, optional background review, and desktop notifications",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/safe-rm.py\"",
+            "timeout": 10,
+            "statusMessage": "Checking rm paths for unguarded variables"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/review-commit.sh\" --host claude",
+            "if": "Bash(git commit:*)",
+            "asyncRewake": true,
+            "rewakeMessage": "Background review of the just-committed changes. Review the diff below, delegate non-trivial analysis to pr-reviewer, surface real issues, then continue the user's request:",
+            "rewakeSummary": "Reviewing new commit"
+          },
+          {
+            "type": "command",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/review-commit.sh\" --host claude",
+            "if": "Bash(git push:*)",
+            "asyncRewake": true,
+            "rewakeMessage": "Background review of the commits about to be shared. Review the diff below, delegate non-trivial analysis to pr-reviewer, surface real issues, then continue the user's request:",
+            "rewakeSummary": "Reviewing pushed commits"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/skills/notifications/scripts/agent-complete.py\" --host claude",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,20 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  knowledge-core:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - run: npm install --no-audit --no-fund
+      - name: full pipeline (atoms → contracts → recipes → graph → compile → score → validate → eval → resolver → plugins → golden)
+        run: node packages/cli/bin/php-skills.mjs build
+      - name: fail on generated drift
+        run: git diff --exit-code -- skills graph quality knowledge/index.json contracts recipes execution/plans telemetry/rollups telemetry/health telemetry/eval-history.json factory/metrics

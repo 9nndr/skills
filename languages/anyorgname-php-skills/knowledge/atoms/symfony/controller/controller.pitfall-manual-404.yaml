@@ -1,0 +1,23 @@
+atomVersion: 3
+id: controller.pitfall-manual-404
+title: Returning a hand-built 404 instead of throwing
+type: pitfall
+layer: 2
+skill: symfony/controller
+rule: |
+  Returning `new Response('', 404)` for a missing resource skips Symfony's
+  exception handling, so error pages, logging, and the profiler do not fire.
+why: |
+  The framework wires 404 behavior to `NotFoundHttpException`; a bare Response
+  bypasses that pipeline and produces inconsistent error output.
+remediation: |
+  Throw `$this->createNotFoundException('Order not found')` (or let the
+  `EntityValueResolver` throw it) so the kernel renders the proper error response.
+versions:
+  php: ">=8.1"
+  framework:
+    symfony: ">=6.4"
+tags: [controller, response, error-handling]
+confidence: high
+human-reviewed: true
+compile-target: references/pitfalls.md

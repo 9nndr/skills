@@ -1,0 +1,46 @@
+atomVersion: 3
+id: strategy-framework-conventions.example-idiomatic-controller
+title: Add an endpoint the framework way, not a bespoke one
+type: example
+canonical: true
+layer: 1
+skill: ai-rules/strategy-framework-conventions
+context: |
+  The task is to add a JSON endpoint to an existing Laravel app that already uses
+  controllers, the router, and Eloquent everywhere.
+good: |
+  ```php version=8.2
+  // Conventional: controller in app/Http/Controllers, injected via the container,
+  // route registered through the framework router.
+  final class InvoiceController extends Controller
+  {
+      public function show(int $id, InvoiceRepository $repo): JsonResponse
+      {
+          return response()->json($repo->find($id));
+      }
+  }
+  // routes/api.php
+  Route::get('/invoices/{id}', [InvoiceController::class, 'show']);
+  ```
+wrong: |
+  ```php version=8.2
+  // Bespoke: a hand-rolled dispatcher, global singleton, and raw PDO — none of it
+  // matches how the rest of the app is built.
+  $GLOBALS['db'] = new PDO($dsn);
+  if ($_SERVER['REQUEST_URI'] === '/invoices') {
+      $stmt = $GLOBALS['db']->query('SELECT * FROM invoices');
+      echo json_encode($stmt->fetchAll());
+  }
+  ```
+why: |
+  The idiomatic version places the controller where the framework expects, resolves
+  its repository through the container, and registers the route with the router, so
+  it inherits middleware, testing, and tooling. The bespoke version reinvents
+  routing, data access, and shared state, diverging from every other file and
+  forfeiting the framework's guarantees.
+versions:
+  php: ">=7.4"
+tags: [strategy, framework, conventions, example, canonical]
+confidence: high
+human-reviewed: true
+compile-target: references/examples.md

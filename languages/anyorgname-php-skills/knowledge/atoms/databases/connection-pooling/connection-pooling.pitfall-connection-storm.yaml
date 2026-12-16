@@ -1,0 +1,20 @@
+atomVersion: 3
+id: connection-pooling.pitfall-connection-storm
+title: Persistent connections turn a scale-out into a connection storm
+type: pitfall
+layer: 1
+skill: databases/connection-pooling
+rule: |
+  Enabling persistent connections and then scaling out FPM workers multiplies open
+  connections (workers x hosts), which can blow past `max_connections` and lock
+  everyone out.
+why: Each worker pins its own connection, so horizontal scaling scales connections, not just throughput.
+remediation: |
+  Cap `pm.max_children`, put an external pooler in front so app scale is decoupled
+  from backend connections, and monitor `Threads_connected` against the limit.
+versions:
+  php: ">=7.4"
+tags: [connection-pooling, max-connections, php-fpm, performance]
+confidence: high
+human-reviewed: true
+compile-target: references/pitfalls.md

@@ -1,0 +1,21 @@
+atomVersion: 3
+id: audit-bitrix.table-cache-misuse
+title: Detecting cache misuse
+type: decision-table-row
+layer: 1
+skill: audit/bitrix
+engine-id: audit-bitrix-engine
+condition: |
+  Hot iblock or ORM data is fetched every request with no managed cache, or cache keys omit
+  the varying inputs, or tagged cache is written without `registerTag` / never invalidated.
+action: |
+  Emit an AUD-BITRIX finding citing the query or cache call as evidence; remediation is wrap
+  the read in managed cache with a key covering all inputs and register tags for invalidation.
+verify: |
+  The data is served from cache on repeat requests, the key varies with its inputs, and a
+  content change invalidates the tagged entry.
+rule: Cache misuse becomes a finding remediated by managed cache with correct keys and tags.
+tags: [audit, bitrix, cache, performance, findings, decision-engine, кеш]
+confidence: high
+human-reviewed: true
+compile-target: references/decision-engine.md

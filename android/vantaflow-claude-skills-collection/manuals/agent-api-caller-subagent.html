@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>agent-api-caller-subagent — Manuel d'utilisation | Claude Skills Collection</title>
+<meta name="description" content="Sous-agent spécialisé dans les appels API REST/GraphQL avec retry, auth et transformation de données.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0a0a0f;--bg-card:#12121a;--border:#1e1e30;--text:#e4e4ed;--text-muted:#8888a0;--text-dim:#555570;--accent:#7c5cfc;--accent-light:#9b7fff;--green:#34d399;--cyan:#22d3ee}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Inter',-apple-system,sans-serif;background:var(--bg);color:var(--text);line-height:1.7}
+a{color:var(--accent-light)}
+nav{position:sticky;top:0;z-index:50;padding:1rem 2rem;background:rgba(10,10,15,.85);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:1rem}
+.nav-brand{font-weight:800;color:var(--text);text-decoration:none}.nav-brand span{color:var(--accent-light)}
+.nav-links{display:flex;gap:1.5rem;list-style:none;flex-wrap:wrap}
+.nav-links a{color:var(--text-muted);text-decoration:none;font-size:.875rem;font-weight:500}.nav-links a:hover{color:var(--text)}
+main{max-width:880px;margin:0 auto;padding:2.5rem 1.5rem 5rem}
+.badge{display:inline-flex;align-items:center;gap:.4rem;font-size:.78rem;font-weight:600;padding:.25rem .7rem;border-radius:999px;border:1px solid var(--border);background:var(--bg-card);color:var(--text-muted)}
+h1.skill-title{font-size:2.2rem;font-weight:800;margin:.8rem 0 .4rem;font-family:'JetBrains Mono',monospace}
+.lead{color:var(--text-muted);font-size:1.05rem;margin-bottom:1.5rem}
+.panel{background:var(--bg-card);border:1px solid var(--border);border-radius:14px;padding:1.4rem 1.6rem;margin:1.2rem 0}
+.panel h2{font-size:1.05rem;margin-bottom:.8rem;color:var(--accent-light)}
+.triggers{display:flex;flex-wrap:wrap;gap:.5rem}
+.trigger{font-family:'JetBrains Mono',monospace;font-size:.78rem;padding:.3rem .65rem;border-radius:8px;background:rgba(124,92,252,.12);border:1px solid rgba(124,92,252,.3);color:var(--accent-light)}
+.invoke{font-family:'JetBrains Mono',monospace;background:#0d0d14;border:1px solid var(--border);border-radius:10px;padding:.8rem 1rem;color:var(--green);font-size:.9rem;overflow-x:auto}
+article.manual{margin-top:2.5rem}
+article.manual h1{font-size:1.7rem;margin:2rem 0 1rem;padding-bottom:.5rem;border-bottom:1px solid var(--border)}
+article.manual h2{font-size:1.35rem;margin:2rem 0 .8rem;color:var(--accent-light)}
+article.manual h3{font-size:1.1rem;margin:1.5rem 0 .6rem}
+article.manual p{margin:.8rem 0;color:var(--text)}
+article.manual ul,article.manual ol{margin:.8rem 0 .8rem 1.5rem}
+article.manual li{margin:.3rem 0}
+article.manual code{font-family:'JetBrains Mono',monospace;font-size:.85em;background:rgba(124,92,252,.12);padding:.15em .4em;border-radius:5px;color:var(--accent-light)}
+article.manual pre{background:#0d0d14;border:1px solid var(--border);border-radius:12px;padding:1.1rem 1.3rem;overflow-x:auto;margin:1rem 0}
+article.manual pre code{background:none;padding:0;color:#c8c8d8;font-size:.83rem;line-height:1.6}
+article.manual table{width:100%;border-collapse:collapse;margin:1rem 0;font-size:.9rem}
+article.manual th,article.manual td{border:1px solid var(--border);padding:.5rem .8rem;text-align:left}
+article.manual th{background:var(--bg-card);color:var(--accent-light)}
+article.manual blockquote{border-left:3px solid var(--accent);padding:.4rem 1rem;margin:1rem 0;color:var(--text-muted);background:var(--bg-card);border-radius:0 10px 10px 0}
+article.manual hr{border:none;border-top:1px solid var(--border);margin:2rem 0}
+footer{border-top:1px solid var(--border);padding:2rem;text-align:center;color:var(--text-dim);font-size:.85rem}
+/* catalogue */
+.search{width:100%;padding:.9rem 1.2rem;border-radius:12px;border:1px solid var(--border);background:var(--bg-card);color:var(--text);font-size:1rem;margin:1.5rem 0;outline:none}
+.search:focus{border-color:var(--accent)}
+.cat-section{margin:2.2rem 0}
+.cat-title{font-size:1.2rem;font-weight:700;margin-bottom:1rem;display:flex;align-items:center;gap:.5rem}
+.cat-count{font-size:.78rem;color:var(--text-dim);font-weight:500}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:.8rem}
+.card{display:block;background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:1rem 1.1rem;text-decoration:none;transition:all .15s}
+.card:hover{border-color:var(--accent);transform:translateY(-2px)}
+.card .name{font-family:'JetBrains Mono',monospace;font-size:.88rem;font-weight:600;color:var(--text);margin-bottom:.3rem}
+.card .desc{font-size:.8rem;color:var(--text-muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.hidden{display:none}
+/* copy blocks */
+.cmd-block{position:relative;margin:.6rem 0}
+.cmd-block .invoke{padding-right:5.2rem;white-space:pre-wrap;word-break:break-all}
+.cmd-label{font-size:.72rem;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--text-dim);margin-bottom:.3rem}
+.copy-btn{position:absolute;top:.5rem;right:.5rem;background:var(--bg-card);border:1px solid var(--border);color:var(--text-muted);font-size:.72rem;font-weight:600;padding:.3rem .7rem;border-radius:7px;cursor:pointer;font-family:'Inter',sans-serif;transition:all .15s}
+.copy-btn:hover{border-color:var(--accent);color:var(--text)}
+.copy-btn.ok{border-color:var(--green);color:var(--green)}
+</style>
+</head>
+<body>
+<nav><a class="nav-brand" href="../index.html">Claude <span>Skills</span></a><ul class="nav-links"><li><a href="./index.html">Manuels</a></li><li><a href="./usecases.html">Cas d'usage</a></li><li><a href="../index.html">Accueil</a></li><li><a href="https://github.com/vantaflow/claude-skills-collection" target="_blank">GitHub</a></li></ul></nav>
+<main>
+<span class="badge">🤖 Agents IA</span>
+<h1 class="skill-title">agent-api-caller-subagent</h1>
+<p class="lead">Sous-agent spécialisé dans les appels API REST/GraphQL avec retry, auth et transformation de données.</p>
+
+
+
+<div class="panel">
+<h2>⚡ Installation &amp; lancement en 1 commande</h2>
+<p style="color:var(--text-muted);font-size:.9rem;margin-bottom:.8rem">Copiez-collez dans votre terminal : le skill s'installe dans <code style="font-family:'JetBrains Mono',monospace;font-size:.82em">~/.claude/skills</code> et Claude Code se lance directement dessus.</p>
+<div class="cmd-label">macOS / Linux</div>
+<div class="cmd-block"><div class="invoke">curl -fsSL https://raw.githubusercontent.com/vantaflow/claude-skills-collection/main/install.sh | sh -s -- agent-api-caller-subagent --launch</div><button class="copy-btn">Copier</button></div>
+<div class="cmd-label" style="margin-top:.8rem">Windows (PowerShell)</div>
+<div class="cmd-block"><div class="invoke">iex &quot;&amp; { $(iwr -useb https://raw.githubusercontent.com/vantaflow/claude-skills-collection/main/install.ps1) } agent-api-caller-subagent -Launch&quot;</div><button class="copy-btn">Copier</button></div>
+</div>
+
+<div class="panel">
+<h2>🚀 Déjà installé ?</h2>
+<div class="cmd-block"><div class="invoke">claude &quot;/agent-api-caller-subagent&quot;</div><button class="copy-btn">Copier</button></div>
+<p style="margin-top:.8rem;color:var(--text-muted);font-size:.9rem">Ou tapez <code style="font-family:'JetBrains Mono',monospace;font-size:.82em">/agent-api-caller-subagent</code> dans une session Claude Code, ou décrivez simplement votre besoin — le skill se déclenche automatiquement via le <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/agent-skills/skill-router">skill-router</a>.</p>
+</div>
+
+<div class="panel"><h2>🔑 Déclencheurs automatiques</h2><p style="color:var(--text-muted);font-size:.9rem;margin-bottom:.8rem">Le skill s'active automatiquement quand votre demande contient :</p><div class="triggers"><span class="trigger">sous-agent API</span><span class="trigger">API caller agent</span><span class="trigger">agent qui appelle une API</span><span class="trigger">REST agent</span><span class="trigger">HTTP agent</span><span class="trigger">API integration subagent</span><span class="trigger">external API agent</span><span class="trigger">subagent that calls an API</span><span class="trigger">API calling agent</span><span class="trigger">agent HTTP requests</span></div></div>
+
+<div class="panel">
+<h2>📦 Installation manuelle</h2>
+<div class="cmd-block"><div class="invoke">git clone https://github.com/vantaflow/claude-skills-collection.git
+cp -r claude-skills-collection/skills/agent-api-caller-subagent ~/.claude/skills/</div><button class="copy-btn">Copier</button></div>
+<p style="margin-top:.8rem;color:var(--text-muted);font-size:.9rem">Payload du plugin : <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/skills/agent-api-caller-subagent" target="_blank">skills/agent-api-caller-subagent</a> · source éditable : <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/agent-skills/api-caller-subagent" target="_blank">agent-skills/api-caller-subagent</a></p>
+</div>
+
+<article class="manual">
+<h1 style="margin-top:2.5rem">📖 Manuel</h1>
+<h1>API Caller Sub-Agent</h1>
+<h2>Quand utiliser ce skill</h2>
+<p>Déléguer à ce sous-agent tout appel réseau sortant depuis un agent parent : intégration d'APIs tierces, scraping structuré via API, agrégation multi-sources, synchronisation de données.</p>
+<p><strong>Critères de décision :</strong></p>
+<ul>
+<li>Plusieurs APIs différentes dans le même workflow → sous-agent par API ou sous-agent unique réutilisé</li>
+<li>Auth complexe (OAuth2, rotation de token) → toujours isoler dans ce sous-agent</li>
+<li>Pagination ou rate limiting → laisser le sous-agent gérer, l'agent parent ne voit qu'un tableau plat</li>
+<li>Requête unique simple GET sans auth → acceptable en direct si le contexte est simple</li>
+</ul>
+<hr>
+<h2>Workflow en 10 étapes</h2>
+<h3>1. Validation des inputs</h3>
+<p>Avant toute connexion réseau, valider :</p>
+<pre><code class="lang-python">from urllib.parse import urlparse
+
+def validate_input(inp: dict) -&gt; None:
+    parsed = urlparse(inp[&quot;url&quot;])
+    assert parsed.scheme in (&quot;https&quot;, &quot;http&quot;), &quot;Schéma invalide&quot;
+    assert parsed.netloc, &quot;URL sans hôte&quot;
+    assert inp[&quot;method&quot;].upper() in (
+        &quot;GET&quot;,&quot;POST&quot;,&quot;PUT&quot;,&quot;PATCH&quot;,&quot;DELETE&quot;,&quot;HEAD&quot;,&quot;GRAPHQL&quot;
+    ), f&quot;Méthode inconnue: {inp['method']}&quot;
+    if inp.get(&quot;auth&quot;, {}).get(&quot;type&quot;) not in (
+        None,&quot;none&quot;,&quot;api_key&quot;,&quot;bearer&quot;,&quot;oauth2&quot;,&quot;jwt&quot;,&quot;basic&quot;
+    ):
+        raise ValueError(&quot;auth.type non supporté&quot;)</code></pre>
+<p>Retourner immédiatement un output d'erreur formaté sans lever d'exception non catchée.</p>
+<hr>
+<h3>2. Résolution de l'authentification</h3>
+<p>Choisir le handler selon <code>auth.type</code> :</p>
+<table><thead><tr><th>Type</th><th>Implémentation</th></tr></thead><tbody><tr><td><code>api_key</code></td><td>Header <code>X-Api-Key</code> ou query param <code>?api_key=</code></td></tr><tr><td><code>bearer</code></td><td><code>Authorization: Bearer {token}</code></td></tr><tr><td><code>basic</code></td><td><code>Authorization: Basic {b64(user:pass)}</code></td></tr><tr><td><code>oauth2</code></td><td>Client Credentials : POST <code>/token</code>, stocker + rafraîchir</td></tr><tr><td><code>jwt</code></td><td><code>PyJWT.encode(payload, secret, algorithm=&quot;HS256&quot;)</code></td></tr></tbody></table>
+<pre><code class="lang-python">import base64, httpx, jwt, time
+
+def build_auth_headers(auth: dict) -&gt; dict:
+    t = auth.get(&quot;type&quot;, &quot;none&quot;)
+    c = auth.get(&quot;credentials&quot;, {})
+    if t == &quot;bearer&quot;:
+        return {&quot;Authorization&quot;: f&quot;Bearer {c['token']}&quot;}
+    if t == &quot;basic&quot;:
+        raw = base64.b64encode(f&quot;{c['username']}:{c['password']}&quot;.encode()).decode()
+        return {&quot;Authorization&quot;: f&quot;Basic {raw}&quot;}
+    if t == &quot;api_key&quot;:
+        return {c.get(&quot;header_name&quot;, &quot;X-Api-Key&quot;): c[&quot;key&quot;]}
+    if t == &quot;jwt&quot;:
+        token = jwt.encode(
+            {&quot;sub&quot;: c.get(&quot;sub&quot;,&quot;agent&quot;), &quot;exp&quot;: int(time.time()) + 3600},
+            c[&quot;secret&quot;], algorithm=&quot;HS256&quot;
+        )
+        return {&quot;Authorization&quot;: f&quot;Bearer {token}&quot;}
+    return {}</code></pre>
+<p><strong>Refresh OAuth2 :</strong> stocker <code>(access_token, expires_at)</code> en mémoire ; re-demander un token si <code>expires_at - now &lt; 60s</code>.</p>
+<hr>
+<h3>3. Construction de la requête</h3>
+<pre><code class="lang-python">import httpx
+
+def build_request(inp: dict, auth_headers: dict) -&gt; dict:
+    headers = {
+        &quot;Content-Type&quot;: &quot;application/json&quot;,
+        &quot;Accept&quot;: &quot;application/json&quot;,
+        &quot;User-Agent&quot;: &quot;APICallerSubAgent/1.0&quot;,
+        &quot;X-Request-ID&quot;: str(uuid.uuid4()),
+        **auth_headers,
+        **(inp.get(&quot;params&quot;, {}).get(&quot;headers&quot;, {})),
+    }
+    method = inp[&quot;method&quot;].upper()
+    if method == &quot;GRAPHQL&quot;:
+        method = &quot;POST&quot;
+        body = {&quot;query&quot;: inp[&quot;graphql_query&quot;], &quot;variables&quot;: inp.get(&quot;params&quot;, {}).get(&quot;body&quot;, {})}
+    else:
+        body = inp.get(&quot;params&quot;, {}).get(&quot;body&quot;)
+
+    return dict(
+        method=method, url=inp[&quot;url&quot;],
+        params=inp.get(&quot;params&quot;, {}).get(&quot;query&quot;),
+        json=body, headers=headers,
+        timeout=inp.get(&quot;timeout&quot;, 30),
+    )</code></pre>
+<hr>
+<h3>4. Exécution avec retry et circuit breaker</h3>
+<pre><code class="lang-python">from tenacity import retry, stop_after_attempt, wait_exponential, retry_if_exception_type
+
+RETRYABLE = (httpx.TimeoutException, httpx.ConnectError)
+
+@retry(
+    stop=stop_after_attempt(3),
+    wait=wait_exponential(multiplier=1, min=1, max=8),
+    retry=retry_if_exception_type(RETRYABLE),
+    reraise=True,
+)
+def execute(req: dict) -&gt; httpx.Response:
+    with httpx.Client() as client:
+        resp = client.request(**req)
+    if resp.status_code &gt;= 500:
+        resp.raise_for_status()   # force un retry via tenacity
+    return resp</code></pre>
+<p><strong>Circuit breaker</strong> : utiliser <code>circuitbreaker</code> (pip) ou un compteur local ; ouvrir après 5 erreurs 5xx consécutives, demi-ouverture après 60s.</p>
+<hr>
+<h3>5. Rate limiting proactif</h3>
+<pre><code class="lang-python">import time
+
+def respect_rate_limit(resp: httpx.Response) -&gt; None:
+    remaining = int(resp.headers.get(&quot;X-RateLimit-Remaining&quot;, 1))
+    reset_ts   = int(resp.headers.get(&quot;X-RateLimit-Reset&quot;, 0))
+    retry_after = int(resp.headers.get(&quot;Retry-After&quot;, 0))
+
+    if resp.status_code == 429 or remaining == 0:
+        wait = max(retry_after, reset_ts - int(time.time()), 1)
+        time.sleep(wait)</code></pre>
+<hr>
+<h3>6. Pagination automatique</h3>
+<pre><code class="lang-python">def paginate(inp: dict, first_resp: dict) -&gt; list:
+    results = first_resp.get(&quot;data&quot;, [])
+    cursor = first_resp.get(&quot;next_cursor&quot;) or first_resp.get(&quot;meta&quot;, {}).get(&quot;next&quot;)
+    page = 2
+    max_r = inp.get(&quot;max_records&quot;, 1000)
+
+    while cursor and len(results) &lt; max_r:
+        paged_inp = dict(inp)
+        q = dict(inp.get(&quot;params&quot;, {}).get(&quot;query&quot;) or {})
+        q[&quot;cursor&quot;] = cursor  # adapter selon l'API : page=page, offset=len(results)
+        paged_inp.setdefault(&quot;params&quot;, {})[&quot;query&quot;] = q
+        resp = execute(build_request(paged_inp, {}))
+        body = resp.json()
+        results.extend(body.get(&quot;data&quot;, []))
+        cursor = body.get(&quot;next_cursor&quot;)
+        page += 1
+
+    return results[:max_r]</code></pre>
+<p>Stratégies supportées : <code>offset/limit</code>, <code>cursor</code>, <code>page</code>, <code>Link header</code> (RFC 5988).</p>
+<hr>
+<h3>7. Parsing de la réponse</h3>
+<pre><code class="lang-python">import json
+from lxml import etree
+
+def parse_response(resp: httpx.Response) -&gt; any:
+    ct = resp.headers.get(&quot;Content-Type&quot;, &quot;&quot;)
+    if &quot;json&quot; in ct:
+        return resp.json()
+    if &quot;xml&quot; in ct:
+        root = etree.fromstring(resp.content)
+        return etree.tostring(root, method=&quot;text&quot;).decode()
+    if &quot;csv&quot; in ct:
+        import io, pandas as pd
+        return pd.read_csv(io.StringIO(resp.text)).to_dict(orient=&quot;records&quot;)
+    return resp.text</code></pre>
+<hr>
+<h3>8. Transformation et mapping</h3>
+<pre><code class="lang-python">def transform(data: any, schema: dict) -&gt; any:
+    &quot;&quot;&quot;schema = {&quot;field_map&quot;: {&quot;old&quot;: &quot;new&quot;}, &quot;drop&quot;: [...], &quot;cast&quot;: {&quot;field&quot;: &quot;int&quot;}}&quot;&quot;&quot;
+    if not schema or not isinstance(data, (list, dict)):
+        return data
+    rows = data if isinstance(data, list) else [data]
+    field_map = schema.get(&quot;field_map&quot;, {})
+    drop = set(schema.get(&quot;drop&quot;, []))
+    cast = schema.get(&quot;cast&quot;, {})
+    out = []
+    for row in rows:
+        r = {field_map.get(k, k): v for k, v in row.items() if k not in drop}
+        for f, typ in cast.items():
+            if f in r:
+                r[f] = __builtins__[typ](r[f]) if isinstance(__builtins__, dict) \
+                       else getattr(__builtins__, typ, lambda x: x)(r[f])
+        out.append(r)
+    return out if isinstance(data, list) else out[0]</code></pre>
+<hr>
+<h3>9. Mapping des erreurs HTTP</h3>
+<table><thead><tr><th>Code</th><th>Sémantique</th><th>Retryable</th></tr></thead><tbody><tr><td>400</td><td>Requête malformée — inspecter <code>errors</code> dans le corps</td><td>Non</td></tr><tr><td>401</td><td>Token expiré — tenter un refresh, puis échouer</td><td>1 fois</td></tr><tr><td>403</td><td>Permissions insuffisantes</td><td>Non</td></tr><tr><td>404</td><td>Ressource absente</td><td>Non</td></tr><tr><td>422</td><td>Validation métier</td><td>Non</td></tr><tr><td>429</td><td>Rate limit — lire <code>Retry-After</code></td><td>Oui (après attente)</td></tr><tr><td>5xx</td><td>Erreur serveur transitoire</td><td>Oui (backoff)</td></tr></tbody></table>
+<hr>
+<h3>10. Output normalisé vers l'agent parent</h3>
+<pre><code class="lang-python">{
+  &quot;data&quot;: [...],              # Données transformées
+  &quot;status&quot;: 200,
+  &quot;pagination&quot;: {
+    &quot;total_records&quot;: 342,
+    &quot;pages_fetched&quot;: 4,
+    &quot;has_more&quot;: False,
+    &quot;next_cursor&quot;: None
+  },
+  &quot;errors&quot;: [],               # [{&quot;attempt&quot;: 1, &quot;status&quot;: 503, &quot;message&quot;: &quot;...&quot;}]
+  &quot;rate_limit_info&quot;: {&quot;remaining&quot;: 98, &quot;reset_at&quot;: &quot;2026-06-24T12:00:00Z&quot;, &quot;limit&quot;: 100},
+  &quot;cached&quot;: False,
+  &quot;execution_time_s&quot;: 1.23
+}</code></pre>
+<hr>
+<h2>Schéma d'entrée complet</h2>
+<pre><code class="lang-python">{
+  &quot;url&quot;: str,            # HTTPS recommandé, obligatoire
+  &quot;method&quot;: str,         # GET | POST | PUT | PATCH | DELETE | GRAPHQL
+  &quot;auth&quot;: {
+    &quot;type&quot;: str,         # api_key | bearer | oauth2 | jwt | basic | none
+    &quot;credentials&quot;: dict  # token / key / client_id+secret / username+password
+  },
+  &quot;params&quot;: {
+    &quot;query&quot;: dict,       # Query string
+    &quot;body&quot;: dict,        # Corps JSON / form-data
+    &quot;headers&quot;: dict      # Headers additionnels
+  },
+  &quot;graphql_query&quot;: str,  # Si method=GRAPHQL
+  &quot;expected_schema&quot;: dict,
+  &quot;paginate&quot;: bool,      # défaut: False
+  &quot;max_records&quot;: int,    # défaut: 1000
+  &quot;timeout&quot;: int,        # défaut: 30s
+  &quot;max_retries&quot;: int,    # défaut: 3
+  &quot;cache_ttl&quot;: int       # défaut: 0 (désactivé)
+}</code></pre>
+<hr>
+<h2>Garde-fous &amp; anti-patterns</h2>
+<table><thead><tr><th>Anti-pattern</th><th>Conséquence</th><th>Remède</th></tr></thead><tbody><tr><td>Retrier un POST sans <code>Idempotency-Key</code></td><td>Doublon côté API</td><td>Envoyer <code>Idempotency-Key: {uuid}</code> à chaque POST</td></tr><tr><td>Logger le token en clair</td><td>Fuite de credentials</td><td>Masquer : <code>sk-***...</code> dans tous les logs</td></tr><tr><td>Timeout infini (pas de timeout)</td><td>Blocage agent parent</td><td>Toujours définir <code>timeout=30</code></td></tr><tr><td>Ignorer <code>Retry-After</code> sur 429</td><td>Ban IP immédiat</td><td>Lire l'en-tête, dormir exactement ce délai</td></tr><tr><td>Agréger sans limite de pages</td><td>OOM sur API volumineuse</td><td>Respecter <code>max_records</code>, retourner <code>has_more: True</code></td></tr><tr><td>Hardcoder l'URL de token OAuth2</td><td>Non réutilisable</td><td>Passer <code>credentials.token_url</code> dans le schéma</td></tr><tr><td>Retry sur 4xx</td><td>Requêtes inutiles</td><td>Ne retrier QUE 5xx, 429 et erreurs réseau</td></tr><tr><td>Renvoyer une exception Python à l'agent parent</td><td>Crash orchestrateur</td><td>Toujours retourner le schéma de sortie, <code>data: null</code> si erreur totale</td></tr></tbody></table>
+<hr>
+<h2>Librairies Python recommandées</h2>
+<pre><code>httpx&gt;=0.27.0        # HTTP async/sync, HTTP/2
+tenacity&gt;=8.3.0      # Retry déclaratif
+circuitbreaker&gt;=2.0  # Circuit breaker
+PyJWT&gt;=2.8.0         # Tokens JWT
+jsonschema&gt;=4.22.0   # Validation schéma réponse
+lxml&gt;=5.2.0          # Parsing XML
+pandas&gt;=2.2.0        # Parsing CSV</code></pre>
+<hr>
+<h2>Exemple d'orchestration multi-APIs</h2>
+<pre><code class="lang-python">import asyncio, httpx
+from typing import Any
+
+async def fetch_one(inp: dict) -&gt; dict:
+    # Instancier APICallerSubAgent et appeler .run(inp)
+    agent = APICallerSubAgent()
+    return await agent.run(inp)
+
+async def main():
+    tasks = [
+        fetch_one({&quot;url&quot;: &quot;https://api.service-a.com/users&quot;, &quot;method&quot;: &quot;GET&quot;,
+                   &quot;auth&quot;: {&quot;type&quot;: &quot;bearer&quot;, &quot;credentials&quot;: {&quot;token&quot;: &quot;...&quot;}},
+                   &quot;paginate&quot;: True, &quot;max_records&quot;: 500}),
+        fetch_one({&quot;url&quot;: &quot;https://api.service-b.com/products&quot;, &quot;method&quot;: &quot;GET&quot;,
+                   &quot;auth&quot;: {&quot;type&quot;: &quot;api_key&quot;, &quot;credentials&quot;: {&quot;key&quot;: &quot;...&quot;}}}),
+    ]
+    results = await asyncio.gather(*tasks, return_exceptions=True)
+    users    = results[0][&quot;data&quot;] if not isinstance(results[0], Exception) else []
+    products = results[1][&quot;data&quot;] if not isinstance(results[1], Exception) else []
+    # Fusionner, enrichir, renvoyer à l'agent parent
+    return {&quot;users&quot;: users, &quot;products&quot;: products}</code></pre>
+</article>
+</main>
+<footer>Fait par <a href="https://github.com/vantaflow" target="_blank">@vantaflow</a> — MIT License</footer>
+<script>
+document.querySelectorAll('.copy-btn').forEach(b=>b.addEventListener('click',()=>{
+  navigator.clipboard.writeText(b.previousElementSibling.textContent).then(()=>{
+    b.textContent='Copié ✓';b.classList.add('ok');
+    setTimeout(()=>{b.textContent='Copier';b.classList.remove('ok')},1800);
+  });
+}));
+</script>
+</body>
+</html>

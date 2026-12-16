@@ -1,0 +1,19 @@
+atomVersion: 3
+id: testing-security-testing.table-403-leaks-data
+title: Endpoint returns 403 but still leaks the record
+type: decision-table-row
+layer: 1
+skill: testing/security-testing
+engine-id: testing-security-testing-engine
+condition: |
+  A forbidden request returns 403 yet the JSON body still contains the protected
+  record, so a status-only test passes while data leaks.
+action: |
+  Assert both the 403 status and that the body omits the sensitive fields, using a
+  second actor who must not see the resource.
+verify: The test fails if the body regains the protected fields even when the status stays 403.
+rule: For leak-behind-403, assert status and absence of protected data in the body.
+tags: [security, authorization, input, status-codes, troubleshooting]
+confidence: high
+human-reviewed: true
+compile-target: references/decision-engine.md

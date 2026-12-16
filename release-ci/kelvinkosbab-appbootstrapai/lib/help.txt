@@ -1,0 +1,316 @@
+# AppBootstrapAI installer — copies the Claude Code bundle into a target repo.
+#
+# Usage:
+#   ./install.sh setup                               # guided: create / adopt / update
+#   ./install.sh install [TARGET_DIR] [--platform apple|android|both]
+#                                     [--apple-language swift|objc|both]
+#                                     [--apple-platforms ios,macos,tvos,watchos,visionos|all]
+#                                     [--android-platforms phone,tablet,wear,tv,auto|all]
+#                                     [--features all|recommended|<csv>]
+#                                     [--agents claude,copilot,cursor,gemini,codex,kiro,android-studio|all]
+#                                     [--with-mcps <csv>] [--new] [--force] [--dry-run]
+#   ./install.sh recommend [TARGET_DIR] [--json]     # analyze a dir → suggested command
+#   ./install.sh audit [TARGET_DIR] [--json] [--fail-on high|medium|low]
+#                      [--write-baseline [--baseline-reason TEXT] | --no-baseline]
+#                      [--no-install-check] [--steering-only] [--topic NAME]
+#   ./install.sh upgrade TARGET_DIR [--apply ...]    # update a prior install
+#   ./install.sh uninstall TARGET_DIR [...]          # remove a prior install
+#   ./install.sh list [--json] [--features ...] [--platform ...]
+#   ./install.sh list-mcps
+#   ./install.sh help
+#
+# Commands (the verb is optional; install is the default):
+#   install      Copy the bundle into TARGET_DIR. The default action — the verb
+#                may be omitted, so `./install.sh .` == `./install.sh install .`.
+#   recommend    Analyze TARGET_DIR (read-only) and print the exact command to
+#                run — detects managed-state, platform, Apple-language, and
+#                framework usage (FoundationModels → ai, Core Data/SwiftData →
+#                persistence, Room → persistence, R8 → shrinking, …). Add --json
+#                for a machine-readable object. Built for agents. Alias: --recommend.
+#   audit        Scan TARGET_DIR (read-only) for code that breaks the bundle's
+#                rules (try!, GlobalScope, print, AI brand names in UI, missing
+#                privacy manifest, …) and list the skills to run next. Add
+#                --json for agents; --fail-on SEVERITY exits 2 when a finding at
+#                or above it exists (for CI). Agents: playbooks/sync-and-audit.md.
+#                Findings accepted in .claude/appbootstrap-audit-baseline.json
+#                (override with --baseline PATH) are reported separately and
+#                never trip --fail-on. --write-baseline accepts the current
+#                findings (keeping existing reasons); --no-baseline shows all.
+#                --no-install-check audits a repo you don't want to install
+#                into (no "not installed" finding). Agents: playbooks/audit.md.
+#                It also checks the repo's own AI steering files (CLAUDE.md,
+#                AGENTS.md, GEMINI.md, Copilot/Cursor/Kiro rules, skills,
+#                settings) for stale paths and commands, placeholders, copies
+#                across agents, oversized or unscoped files, broad permissions,
+#                and secrets (steering-* findings). --steering-only skips the
+#                code checks. --topic NAME audits one area and lists only its
+#                rules and skills to read: concurrency, architecture,
+#                accessibility, ui, localization, testing, compliance,
+#                logging, docs, deployment, linting, memory, storage,
+#                intents, security, performance, motion, library, github
+#                (see lib/topics.json).
+#   upgrade      3-way diff a prior install vs. the current bundle (plan-only;
+#                add --apply to write). Alias: the --upgrade flag.
+#   uninstall    Reverse a prior install. Alias: the --uninstall flag.
+#   list         Preview the catalog for a selection. Alias: the --list flag.
+#   list-mcps    List available MCP-server recipes. Alias: the --list-mcps flag.
+#   setup        Guided, prompt-driven flow. Alias: -i / --interactive.
+#   help         Print this help. Alias: -h / --help.
+#
+#   The legacy flag forms (--upgrade / --uninstall / --list / --list-mcps /
+#   -i / -h) remain fully supported, so existing scripts keep working. A
+#   directory whose name collides with a verb can be targeted via an explicit
+#   path (./upgrade) or the equivalent --flag form.
+#
+# Three common starting points:
+#   New project:       ./install.sh install ./my-app --platform apple --new
+#   Existing project:  cd my-repo && /path/to/install.sh .        (adopts; never overwrites)
+#   Update later:      cd my-repo && /path/to/install.sh upgrade . --apply
+#   Not sure?          ./install.sh setup                          (it figures out which)
+#
+# Defaults: TARGET_DIR=.  --platform <auto-detected>  --apple-language swift
+#           --features recommended  --agents claude
+#
+# Flags:
+#   --platform           Which platform's rules and skills to install.
+#                        - apple   → install apple-* rules + Apple skills
+#                        - android → install android-* rules + Android skills
+#                        - both    → install everything (intersected with --features),
+#                                    plus the cross-platform rule + skill
+#                                    (cross-platform-development.md,
+#                                    cross-platform-parity-pro)
+#                        If unset, the installer auto-detects from the TARGET_DIR:
+#                          - Package.swift / *.xcodeproj / *.xcworkspace → apple
+#                          - build.gradle* / settings.gradle* / gradlew  → android
+#                          - both present                                → both
+#                          - neither (fresh / empty dir)                 → both (fallback)
+#                        The detection result + which signals matched are
+#                        printed in the install header so you can verify.
+#
+#   --apple-language     When --platform is apple or both, narrows the Apple
+#                        side to a specific language:
+#                        - swift (default) → all apple- rules except apple-objc-*
+#                                            + Apple skills (skills are Swift-tied)
+#                        - objc            → apple-objc-* only, no Apple skills
+#                        - both            → all apple- rules + Apple skills
+#
+#   --apple-platforms    Which Apple sub-platforms you target, CSV of:
+#                          ios, macos, tvos, watchos, visionos   (or `all`)
+#                        Default: ios,macos,tvos,watchos (every platform except
+#                        visionOS — the lean default for typical app projects).
+#                        Only meaningful when Apple is in scope. `visionos` is
+#                        kept in sync with the `spatial` feature: naming it
+#                        installs the visionOS rule; omitting it keeps it out.
+#                        (`--features ...,spatial` is the equivalent older form.)
+#                        `macos` (in the default) gates the touch-on-Mac rule
+#                        (apple-mac-touch.md) — drop it for an iOS-only app.
+#                        Other tokens are recorded for the manifest + future use.
+#
+#   --android-platforms  Which Android form factors you target, CSV of:
+#                          phone, tablet, wear, tv, auto   (or `all`)
+#                        Default: phone,tablet. Only meaningful when Android is
+#                        in scope. `tablet` gates the large-screen / foldable
+#                        rule (android-large-screen-best-practices.md) and the
+#                        android-adaptive-layout-pro skill — drop it for a
+#                        phone-only app. Other tokens are recorded in the
+#                        manifest for future form-factor rules (Wear OS / TV / Auto).
+#
+#   --features           Comma-separated list of feature categories, or one of:
+#                        - recommended (default) → curated subset for most apps:
+#                            core, concurrency, ui, testing, docs,
+#                            error-handling, packaging, logging, localization, linting,
+#                            compliance, memory-storage, performance, github
+#                        - all                   → every category
+#                        - custom CSV, e.g. --features core,testing,docs
+#                        - composable, e.g. --features recommended,ai,persistence
+#                          (each token expands independently; preset + extras OK)
+#
+#                        Available categories (each spans Apple + Android where applicable):
+#                          core             project-level README/CHANGELOG/ADR patterns
+#                                           (+ cross-platform steering with --platform both)
+#                          concurrency      Swift concurrency / Kotlin coroutines
+#                          ui               SwiftUI/MVVM / Jetpack Compose + accessibility
+#                                           + iconography / design system + motion design
+#                          testing          test strategy + coverage gates
+#                          docs             DocC / KDoc documentation strategy
+#                          error-handling   Swift typed throws / Result / LocalizedError
+#                          packaging        Package.swift / Gradle authoring, modular app structure
+#                          logging          os.Logger discipline
+#                          localization     String Catalogs / strings.xml / RTL
+#                          linting          SwiftLint+formatter / ktlint+detekt+Android Lint
+#                          compliance       Region-specific store rules: storefront availability,
+#                                           China ICP / generative-AI filings, AI brand mentions,
+#                                           EU trader status, storefront-based feature gating
+#                          memory-storage   Memory + on-device storage: retain cycles / Context
+#                                           leaks, image decode size, bounded caches, memory
+#                                           pressure, file locations, backup rules, secrets,
+#                                           free space, app size
+#                          performance      Instruments / xctrace profiling and hang triage
+#                          github           GitHub workflow: PRs (template, assignee, reviewers,
+#                                           labels), review and failed-check triage, issues,
+#                                           releases, repo setup, secure Actions workflows
+#                          persistence      Core Data under Swift 6
+#                          ai               In-app AI models: Apple Foundation Models (iOS 26+)
+#                                           + Android Gemini Nano / ML Kit GenAI / Firebase AI Logic
+#                          migration        XML/Fragment → Compose migration
+#                          shrinking        R8 / ProGuard
+#                          spatial          visionOS: scene types, immersion styles,
+#                                           spatial gestures, RealityKit / ECS, USDZ
+#                          deployment       TestFlight (Apple) + Play beta tracks (Android):
+#                                           versioning, signing, CI patterns, gotchas
+#                          architecture     Android MVVM/UDF + repository pattern
+#                                           (Apple + Android data layer)
+#                          intents          App Intents, App Shortcuts, Siri tools (27.3),
+#                                           AppIntentsTesting, SiriEvaluations
+#                          security         Xcode security warnings, Enhanced Security,
+#                                           hardened-process entitlements, C bounds safety
+#                          library          Authoring libraries apps consume: Swift packages,
+#                                           Apple frameworks / XCFrameworks, Android + Kotlin
+#                                           library modules: public API, SemVer, breaking-change
+#                                           and ABI checks, binary distribution, Maven Central
+#
+#                        Note: apple-objc-best-practices.md is gated solely by
+#                        --apple-language, not --features.
+#
+#   -i, --interactive    Guided, prompt-driven flow. Detects whether you're
+#                        creating a new project, adopting into an existing repo,
+#                        or updating a prior install, then walks through
+#                        platform / features / agents / MCPs with sensible
+#                        defaults and a preview before writing. Accepts Enter
+#                        for each default; reads piped answers too. The easiest
+#                        way to start if you don't know the flags.
+#
+#   --new                Create TARGET_DIR (and parents) if it doesn't exist,
+#                        and `git init` it when it isn't already a git repo.
+#                        Turns the bootstrap into a one-liner for a brand-new
+#                        project: `install.sh ./my-app --platform apple --new`.
+#                        Without --new, a missing TARGET_DIR is an error (so a
+#                        typo'd path doesn't silently create a stray directory).
+#
+#   --force              Re-install over a target that already has an
+#                        AppBootstrapAI install. By default, install refuses on
+#                        a managed target and points you at --upgrade (re-running
+#                        install only adds missing files AND resets the upgrade
+#                        baseline). Use --force only when you specifically want a
+#                        plain re-install.
+#
+#   --dry-run            Show what would be installed without writing any files.
+#                        Useful for previewing an upgrade or auditing a re-run on
+#                        an existing adopter site.
+#
+#   --list               Print the catalog of available rules and skills with
+#                        one-line descriptions and category tags, and exit.
+#                        Use this to preview what a given flag combo would install.
+#
+#   --json               Only valid with --list. Produce a machine-readable
+#                        catalog (stable schema for the MCP server and any
+#                        other automation that wants to consume the catalog).
+#
+#   --list-mcps          List available MCP-server recipes (name, platform,
+#                        description, homepage) that --with-mcps can install.
+#                        Exits after printing.
+#
+#   --agents <csv>       Comma-separated list of AI agents to install for.
+#                        Default: claude. Additive — pass multiple to cover a
+#                        mixed team in one install. Accepted tokens:
+#                          claude   → .claude/rules/, .claude/skills/, CLAUDE.md  (today's default)
+#                          copilot  → .github/instructions/<name>.instructions.md (per-rule; applyTo)
+#                          cursor   → .cursor/rules/<name>.mdc          (per-rule files)
+#                          gemini   → GEMINI.md + .claude/rules/          (index of in-scope rules)
+#                          codex    → AGENTS.md + .claude/rules/          (index of in-scope rules)
+#                          kiro     → .kiro/steering/<name>.md           (per-rule; fileMatch frontmatter)
+#                          android-studio → AGENTS.md + .claude/rules/ (index), Android +
+#                                     cross-platform skills in .agents/skills/, .aiexclude
+#                          all      → every agent above
+#                        Skills go to Claude and Android Studio; other agents
+#                        get rules only. Existing agent files are NEVER overwritten by
+#                        install; --upgrade does 3-way diff like any other
+#                        tracked file. Generated files are deterministic for
+#                        the same --platform / --apple-language / --features.
+#
+#   --with-mcps <csv>    Comma-separated list of MCP recipes to add to the
+#                        target's .claude/settings.local.json. Each recipe
+#                        contributes one entry under "mcpServers". Existing
+#                        entries with the same name are NEVER overwritten —
+#                        skipped entries are listed in the install output.
+#                        Setup steps for each newly-added MCP (auth, env vars,
+#                        prerequisite binaries) print at the end of install.
+#                        Recipe names come from --list-mcps; unknown names
+#                        fail cleanly. Requires python3 on PATH (JSON merge is
+#                        done in Python to avoid bash fragility).
+#
+#   --upgrade            Compare an existing install against the current bundle
+#                        and print an upgrade plan. By default writes nothing —
+#                        pair with --apply to execute. Reads the manifest at
+#                        .claude/.appbootstrap-manifest.json and classifies
+#                        every tracked file into one of:
+#                          - up to date (installed hash matches bundle)
+#                          - safe update (no local edits, bundle has new content)
+#                          - local edits (file modified after install — left alone)
+#                          - conflict (both local and bundle changed)
+#                          - retired (file removed upstream — orphan)
+#                          - addition (new in bundle, fits --features)
+#                          - out-of-scope (manifest tracks, current --features doesn't include)
+#                          - renamed (via RENAMES.md)
+#                        Requires schema_version 2 manifest; v1 manifests
+#                        (older installs without hashes) get a migration hint
+#                        unless --migrate-manifest is also passed.
+#
+#   --apply              Execute the upgrade plan. Only valid with --upgrade.
+#                        Writes safe updates, copies in additions, refreshes
+#                        the manifest with fresh hashes + bundle_commit. By
+#                        default, conflicts are SKIPPED with a warning and
+#                        orphans/out-of-scope files are LEFT ALONE — opt into
+#                        more aggressive behavior with --force-conflicts /
+#                        --prune. Combine with --dry-run to preview without
+#                        writing.
+#
+#   --force-conflicts    Only valid with --upgrade --apply. Overwrite files
+#                        that were locally edited AND changed upstream. Your
+#                        local changes are lost — do this only when you've
+#                        already preserved what you wanted (diff against
+#                        git history, save a copy, etc.).
+#
+#   --prune              Only valid with --upgrade --apply. Delete files
+#                        that are listed as orphans (retired upstream) or
+#                        out-of-scope (under the current --features). The
+#                        manifest entries are also dropped.
+#
+#   --migrate-manifest   Only valid with --upgrade --apply. Rewrites a v1
+#                        manifest (older install, no hashes recorded) as a v2
+#                        manifest using current disk contents as the installed
+#                        baseline. No file content is touched. After migration,
+#                        future --upgrade runs can do real 3-way diffs.
+#
+#   --uninstall          Reverse of install — removes everything AppBootstrapAI
+#                        wrote into the target, based on the manifest. By default:
+#                          - Tracked files whose current hash matches what we
+#                            wrote are DELETED.
+#                          - Tracked files the user edited (current hash differs)
+#                            are SKIPPED with a warning. Pass --force to delete
+#                            them anyway.
+#                          - CLAUDE.md and settings.json are SKIPPED unconditionally
+#                            (user-owned by then). Pass --purge to delete them too.
+#                          - MCP entries in settings.local.json that match what
+#                            we installed are removed; modified ones are skipped
+#                            unless --force. Pass --keep-mcps to leave them all.
+#                        Combine with --dry-run to preview without writing.
+#                        Final step removes the .gitignore block and the
+#                        manifest itself.
+#
+#   -h, --help           Print this help and exit.
+#
+# What it does:
+#   - Copies skills matching the platform/language/features intersection.
+#   - Copies rules matching the same intersection.
+#   - Copies .claude/settings.json if none exists in TARGET_DIR.
+#   - Renders the platform-appropriate CLAUDE template into TARGET_DIR/CLAUDE.md
+#     (apple → CLAUDE.template.apple.md, android → CLAUDE.template.android.md,
+#      both → CLAUDE.template.md). Only if CLAUDE.md does not already exist —
+#      it never overwrites.
+#   - Appends recommended .gitignore entries for the chosen platform(s).
+#   - Writes a manifest at .claude/.appbootstrap-manifest.json listing every
+#     file that was installed (used by future --upgrade / --uninstall flows).
+#
+# It never overwrites an existing CLAUDE.md or settings.json; it prints what
+# it skipped so you can merge manually.

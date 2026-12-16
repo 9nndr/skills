@@ -1,0 +1,19 @@
+atomVersion: 3
+id: query-optimization.rule-explain-then-index
+title: EXPLAIN the query, then add the index it needs
+type: decision-rule
+layer: 1
+skill: performance/query-optimization
+rule: |
+  Run EXPLAIN on the slow query; if `type` is `ALL` or `rows` is large, add a
+  composite index covering the WHERE, JOIN, and ORDER BY columns in leftmost-prefix
+  order, then re-EXPLAIN to confirm the plan improved.
+why: |
+  A missing or wrong index is the most common cause of a slow query; EXPLAIN both
+  diagnoses it and verifies the fix.
+versions:
+  php: ">=7.4"
+tags: [query-optimization, explain, indexing, performance, sql]
+confidence: high
+human-reviewed: true
+compile-target: skill-md

@@ -1,0 +1,19 @@
+atomVersion: 3
+id: query-optimization.rule-keyset-pagination
+title: Use keyset pagination for deep pages
+type: decision-rule
+layer: 1
+skill: performance/query-optimization
+rule: |
+  Replace `LIMIT ? OFFSET N` on large tables with keyset (seek) pagination —
+  `WHERE id < ? ORDER BY id DESC LIMIT ?` — so deep pages do not scan and discard
+  N rows.
+why: |
+  `OFFSET N` still reads and throws away the first N rows, so latency grows with
+  page depth; keyset paging seeks straight to the next slice.
+versions:
+  php: ">=7.4"
+tags: [query-optimization, pagination, performance, sql]
+confidence: high
+human-reviewed: true
+compile-target: references/core.md

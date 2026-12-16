@@ -1,0 +1,19 @@
+atomVersion: 3
+id: n-plus-one.pitfall-in-clause-limit
+title: A huge IN() batch is its own performance problem
+type: pitfall
+layer: 1
+skill: performance/n-plus-one
+rule: |
+  Eager loading tens of thousands of parents builds one `WHERE id IN (...)` with a
+  massive list that can blow query-size limits or plan poorly.
+why: Collapsing N+1 into a single query helps, but an unbounded IN list becomes a slow or rejected query of its own.
+remediation: |
+  Chunk the parents (`chunk`/`lazy`) so each batch eager loads a bounded slice, and
+  page large result sets instead of loading them all at once.
+versions:
+  php: ">=7.4"
+tags: [n-plus-one, batching, chunking, performance, sql]
+confidence: medium
+human-reviewed: true
+compile-target: references/pitfalls.md

@@ -1,0 +1,907 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JavaFX 技能库使用说明书</title>
+<style>
+:root {
+  --primary: #3b82f6;
+  --primary-dark: #2563eb;
+  --bg: #f8fafc;
+  --card: #ffffff;
+  --text: #1e293b;
+  --text-light: #64748b;
+  --border: #e2e8f0;
+  --code-bg: #0f172a;
+  --code-text: #e2e8f0;
+  --success: #10b981;
+  --warning: #f59e0b;
+  --danger: #ef4444;
+  --purple: #8b5cf6;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.7;
+  display: flex;
+}
+
+/* 侧边导航 */
+.sidebar {
+  position: fixed;
+  top: 0; left: 0; bottom: 0;
+  width: 280px;
+  background: var(--code-bg);
+  color: var(--code-text);
+  overflow-y: auto;
+  padding: 24px 0;
+  z-index: 10;
+}
+.sidebar::-webkit-scrollbar { width: 6px; }
+.sidebar::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
+.sidebar .logo {
+  padding: 0 24px 20px;
+  border-bottom: 1px solid #1e293b;
+  margin-bottom: 16px;
+}
+.sidebar .logo h1 { font-size: 18px; color: #fff; margin-bottom: 4px; }
+.sidebar .logo p { font-size: 12px; color: #94a3b8; }
+.sidebar a {
+  display: block;
+  padding: 8px 24px;
+  color: #cbd5e1;
+  text-decoration: none;
+  font-size: 14px;
+  border-left: 3px solid transparent;
+  transition: all .15s;
+}
+.sidebar a:hover { background: #1e293b; color: #fff; }
+.sidebar a.active { background: #1e293b; color: #fff; border-left-color: var(--primary); }
+.sidebar .nav-group {
+  padding: 12px 24px 4px;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: #64748b;
+  font-weight: 600;
+}
+
+/* 主内容 */
+.main {
+  margin-left: 280px;
+  flex: 1;
+  padding: 40px 48px 80px;
+  max-width: 1100px;
+}
+.main h2 {
+  font-size: 28px;
+  margin: 8px 0 16px;
+  padding-bottom: 12px;
+  border-bottom: 3px solid var(--primary);
+  display: inline-block;
+}
+.main h3 { font-size: 20px; margin: 32px 0 12px; color: var(--primary-dark); }
+.main h4 { font-size: 16px; margin: 20px 0 8px; }
+.main p { margin: 8px 0; }
+.main ul, .main ol { margin: 8px 0 8px 24px; }
+.main li { margin: 4px 0; }
+
+/* 卡片 */
+.card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 24px;
+  margin: 20px 0;
+  box-shadow: 0 1px 3px rgba(0,0,0,.04);
+}
+.card.skill-header { border-top: 4px solid var(--primary); }
+.card.warning-card { border-left: 4px solid var(--warning); }
+.card.success-card { border-left: 4px solid var(--success); }
+.card.danger-card { border-left: 4px solid var(--danger); }
+.card.purple-card { border-left: 4px solid var(--purple); }
+
+/* 表格 */
+table { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 14px; }
+th, td { border: 1px solid var(--border); padding: 8px 12px; text-align: left; vertical-align: top; }
+th { background: #f1f5f9; font-weight: 600; white-space: nowrap; }
+tr:nth-child(even) td { background: #f8fafc; }
+
+/* 代码 */
+pre {
+  background: var(--code-bg);
+  color: var(--code-text);
+  padding: 16px 20px;
+  border-radius: 8px;
+  overflow-x: auto;
+  font-size: 13px;
+  line-height: 1.6;
+  margin: 12px 0;
+  font-family: "JetBrains Mono", "Fira Code", Consolas, monospace;
+}
+code {
+  background: #e2e8f0;
+  color: #0f172a;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 13px;
+  font-family: "JetBrains Mono", Consolas, monospace;
+}
+pre code { background: none; color: inherit; padding: 0; }
+code.tag { background: #dbeafe; color: #1d4ed8; font-weight: 600; }
+
+/* 徽章 */
+.badge {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+  margin: 0 4px 4px 0;
+}
+.badge-blue { background: #dbeafe; color: #1d4ed8; }
+.badge-green { background: #d1fae5; color: #047857; }
+.badge-orange { background: #fef3c7; color: #b45309; }
+.badge-red { background: #fee2e2; color: #b91c1c; }
+.badge-purple { background: #ede9fe; color: #6d28d9; }
+.badge-gray { background: #e2e8f0; color: #475569; }
+
+/* 流程 */
+.flow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 16px 0;
+}
+.flow-step {
+  background: var(--primary);
+  color: #fff;
+  padding: 6px 14px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.flow-step.alt { background: var(--purple); }
+.flow-step.gray { background: var(--text-light); }
+.flow-step.green { background: var(--success); }
+.flow-arrow { color: var(--text-light); font-weight: 700; }
+
+/* 提示块 */
+.tip, .warn, .important {
+  padding: 12px 16px;
+  border-radius: 8px;
+  margin: 12px 0;
+  font-size: 14px;
+}
+.tip { background: #ecfdf5; border-left: 4px solid var(--success); }
+.warn { background: #fffbeb; border-left: 4px solid var(--warning); }
+.important { background: #fef2f2; border-left: 4px solid var(--danger); }
+
+/* 锚点滚动偏移 */
+.anchor { scroll-margin-top: 20px; }
+
+/* 目录 */
+.toc-card { background: #f1f5f9; }
+.toc-card a { color: var(--primary-dark); text-decoration: none; }
+.toc-card a:hover { text-decoration: underline; }
+.toc-card ol { margin-left: 20px; }
+
+/* 响应式 */
+@media (max-width: 900px) {
+  .sidebar { display: none; }
+  .main { margin-left: 0; padding: 20px; }
+  .flow { flex-direction: column; align-items: flex-start; }
+}
+
+/* 顶部返回按钮 */
+.back-top {
+  position: fixed;
+  right: 24px; bottom: 24px;
+  background: var(--primary);
+  color: #fff;
+  width: 44px; height: 44px;
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 20px;
+  text-decoration: none;
+  box-shadow: 0 4px 12px rgba(59,130,246,.4);
+  z-index: 20;
+}
+.back-top:hover { background: var(--primary-dark); }
+</style>
+</head>
+<body>
+
+<!-- ===================== 侧边导航 ===================== -->
+<nav class="sidebar" id="sidebar">
+  <div class="logo">
+    <h1>JavaFX 技能库</h1>
+    <p>使用说明书 · v1.0</p>
+  </div>
+  <div class="nav-group">概览</div>
+  <a href="#overview">技能库总览</a>
+  <a href="#pipeline">整体流水线</a>
+  <a href="#quickstart">快速开始</a>
+  <div class="nav-group">七项技能</div>
+  <a href="#skill-requirements">1. 需求工程</a>
+  <a href="#skill-architect">2. 架构设计</a>
+  <a href="#skill-designer">3. UI/UX 设计</a>
+  <a href="#skill-developer">4. 代码生成</a>
+  <a href="#skill-reviewer">5. 代码审查</a>
+  <a href="#skill-refactorer">6. 代码重构</a>
+  <a href="#skill-aligner">7. RuoYi UI 对齐</a>
+  <div class="nav-group">协作机制</div>
+  <a href="#handoff">Handoff 衔接</a>
+  <a href="#trigger">触发消歧规则</a>
+  <a href="#fix-loop">Fix 修复闭环</a>
+  <a href="#loop-config">Loop 配置</a>
+  <div class="nav-group">实战示例</div>
+  <a href="#example-full">完整全流程示例</a>
+  <a href="#example-common">常见组合示例</a>
+  <a href="#example-standalone">独立使用示例</a>
+  <a href="#example-fix">审查修复示例</a>
+  <a href="#example-ruoyi">RuoYi 对齐示例</a>
+</nav>
+
+<!-- ===================== 主内容 ===================== -->
+<div class="main">
+
+<h2 id="overview">技能库总览</h2>
+<p>本技能库是一套面向 <strong>JavaFX 桌面应用开发</strong>的完整技能集，包含 <strong>7 项技能</strong>与 1 个共享目录，覆盖从需求分析、架构设计、UI 设计、代码生成、代码审查、代码重构到领域特化对齐的完整生命周期。</p>
+
+<div class="card">
+  <h4>技能清单</h4>
+  <table>
+    <tr><th>技能</th><th>版本</th><th>一句话定位</th><th>核心触发词</th></tr>
+    <tr>
+      <td><a href="#skill-requirements"><code>javafx-requirements</code></a></td>
+      <td>1.0</td>
+      <td>需求工程：用户故事、验收标准、NFR、追溯基线</td>
+      <td><span class="badge badge-blue">requirements</span><span class="badge badge-blue">user stories</span><span class="badge badge-blue">acceptance criteria</span></td>
+    </tr>
+    <tr>
+      <td><a href="#skill-architect"><code>javafx-architect</code></a></td>
+      <td>1.0</td>
+      <td>架构设计：技术选型、UML、ADR、威胁建模、原型验证</td>
+      <td><span class="badge badge-blue">architecture</span><span class="badge badge-blue">UML</span><span class="badge badge-blue">ADR</span><span class="badge badge-blue">threat modeling</span></td>
+    </tr>
+    <tr>
+      <td><a href="#skill-designer"><code>javafx-designer</code></a></td>
+      <td>1.0</td>
+      <td>UI/UX 设计：FXML 原型、CSS 明暗主题、交互流程、图标</td>
+      <td><span class="badge badge-purple">design</span><span class="badge badge-purple">prototype</span><span class="badge badge-purple">theme</span><span class="badge badge-purple">FXML prototype</span></td>
+    </tr>
+    <tr>
+      <td><a href="#skill-developer"><code>javafx-developer</code></a></td>
+      <td>1.0</td>
+      <td>代码生成主力：脚手架、MVC/MVVM/MVP、打包、修复消费</td>
+      <td><span class="badge badge-green">create</span><span class="badge badge-green">generate</span><span class="badge badge-green">build</span><span class="badge badge-green">fix</span></td>
+    </tr>
+    <tr>
+      <td><a href="#skill-reviewer"><code>javafx-code-reviewer</code></a></td>
+      <td>1.0</td>
+      <td>代码审查：10 维静态审查，输出可自动修复的报告</td>
+      <td><span class="badge badge-red">review</span><span class="badge badge-red">audit</span><span class="badge badge-red">compliance</span><span class="badge badge-red">health check</span></td>
+    </tr>
+    <tr>
+      <td><a href="#skill-refactorer"><code>javafx-refactorer</code></a></td>
+      <td>1.0</td>
+      <td>代码重构：坏味道检测、重构建议、技术债管理</td>
+      <td><span class="badge badge-orange">refactor</span><span class="badge badge-orange">code smells</span><span class="badge badge-orange">tech debt</span></td>
+    </tr>
+    <tr>
+      <td><a href="#skill-aligner"><code>ruoyi-javafx-ui-aligner</code></a></td>
+      <td>1.0</td>
+      <td>RuoYi 领域特化：桌面 UI 与 Web 端像素级对齐</td>
+      <td><span class="badge badge-gray">对齐 ruoyi-ui</span><span class="badge badge-gray">像素级还原</span><span class="badge badge-gray">UI 一致</span></td>
+    </tr>
+  </table>
+</div>
+
+<div class="card">
+  <h4>兼容性要求</h4>
+  <ul>
+    <li>JDK 17+；支持 JavaFX 17 / 21 / 24 / 25 / 26</li>
+    <li>推荐新项目使用 <strong>JavaFX 25 LTS</strong>（JDK 23+），保守选择 <strong>JavaFX 21 LTS</strong>（JDK 17+）</li>
+    <li>JavaFX 24+ 需要 JVM 参数 <code>--enable-native-access=javafx.graphics</code></li>
+    <li>构建工具：Maven（默认，javafx-maven-plugin 0.0.8）或 Gradle（org.openjfx.javafxplugin 0.1.0）</li>
+  </ul>
+</div>
+
+<h2 id="pipeline" class="anchor">整体流水线</h2>
+<p>技能按"需求 → 架构 → 设计 → 生成 → 审查 → 重构"组织成一条开发流水线，其中 <code>code-reviewer</code> 审查发现的问题通过 <strong>Fix Handoff 报告</strong>回传给 <code>developer</code> 自动修复，形成闭环：</p>
+
+<div class="flow">
+  <span class="flow-step">requirements 需求</span><span class="flow-arrow">→</span>
+  <span class="flow-step alt">architect 架构</span><span class="flow-arrow">→</span>
+  <span class="flow-step alt">designer 设计</span><span class="flow-arrow">→</span>
+  <span class="flow-step green">developer 生成</span><span class="flow-arrow">→</span>
+  <span class="flow-step gray">code-reviewer 审查</span><span class="flow-arrow">→</span>
+  <span class="flow-step">refactorer 重构</span><span class="flow-arrow">→</span>
+  <span class="flow-step green">完成</span>
+</div>
+<div class="flow">
+  <span class="flow-step gray">code-reviewer</span><span class="flow-arrow">⟲ Fix Handoff 报告</span><span class="flow-step green">developer（修复模式）</span><span class="flow-arrow">→</span><span class="flow-step gray">再次审查</span>
+</div>
+
+<div class="card purple-card">
+  <h4>第七项技能：ruoyi-javafx-ui-aligner</h4>
+  <p>这是一项<strong>领域特化的横切技能</strong>（仅适用于 RuoYi 项目），不参与通用流水线，而是在 RuoYi 项目中任何 UI 修改前作为<strong>强制校准前置步骤</strong>，或作为修改后的 UI 一致性验收。</p>
+</div>
+
+<h2 id="quickstart" class="anchor">快速开始</h2>
+
+<h3>方式一：全流程（推荐新项目）</h3>
+<pre><code>我想开发一个 JavaFX 库存管理应用：需要 TableView 展示库存、表单添加物品、
+SQLite 数据库存储。请依次完成需求分析、架构设计、UI 设计、代码生成，最后审查代码。</code></pre>
+<p>将按顺序触发 <code>requirements → architect → designer → developer → code-reviewer</code>。</p>
+
+<h3>方式二：生成 + 审查（最常用）</h3>
+<pre><code>创建一个带登录表单和仪表盘的 JavaFX 应用，然后审查生成的代码。</code></pre>
+<p>触发 <code>developer → code-reviewer</code>。</p>
+
+<h3>方式三：独立使用单项技能</h3>
+<pre><code># 只要架构设计
+为带 REST API 和 SQLite 的 JavaFX 应用设计架构，包含威胁建模。
+
+# 只要代码审查
+审查我的 JavaFX 代码，重点检查线程安全和内存泄漏。
+
+# 只要重构
+重构我的 JavaFX 代码，消除坏味道和技术债。</code></pre>
+
+<hr style="margin:40px 0;border:none;border-top:2px solid var(--border);">
+
+<!-- ================================================== -->
+<!-- ==================== 技能1 需求 =================== -->
+<!-- ================================================== -->
+<h2 id="skill-requirements" class="anchor">技能 1：javafx-requirements（需求工程）</h2>
+
+<div class="card skill-header">
+  <h3 style="margin-top:0">功能定位</h3>
+  <p>从自然语言描述中产出<strong>结构化需求工件</strong>：干系人分析、用户故事（INVEST 验证 + Given-When-Then 验收标准）、量化的非功能需求（NFR）、变更影响分析，以及需求追溯基线（RTM）。最终生成机器可读的 <code>requirements-handoff.json</code> 供下游技能消费。</p>
+  <p><span class="badge badge-blue">上游</span> 输入：用户描述 <span class="badge badge-green">下游</span> 输出：<code>requirements-handoff.json</code> → architect / developer / code-reviewer</p>
+</div>
+
+<h3>逻辑模式（工作流）</h3>
+<table>
+  <tr><th>步骤</th><th>动作</th><th>产出物</th></tr>
+  <tr><td>Step 1</td><td>解析请求 → 识别干系人 → 确定需求范围（Full / 仅用户故事 / 仅 NFR / 仅变更影响）</td><td><code>requirements/stakeholders.md</code></td></tr>
+  <tr><td>Step 2</td><td>拆解 Epic → 编写用户故事（INVEST）→ 编写验收标准（Given-When-Then）</td><td><code>requirements/user-stories.md</code></td></tr>
+  <tr><td>Step 3</td><td>识别并量化非功能需求（性能/安全/兼容性，含测量方法）</td><td><code>requirements/nfr.md</code></td></tr>
+  <tr><td>Step 4</td><td>建立追溯基线：需求编号（FR-xxx / NFR-xxx）→ 来源干系人 → 验证方法</td><td><code>requirements/requirements-handoff.json</code></td></tr>
+  <tr><td>Step 5</td><td>（可选）需求变更影响分析：评估对架构/代码/测试的冲击</td><td><code>requirements/change-impact/{id}.md</code></td></tr>
+</table>
+
+<h3>核心示例：用户故事与验收标准</h3>
+<pre><code>## Epic 1: 用户管理
+
+### US-001: 创建新用户
+**作为** 系统管理员
+**我想** 创建带姓名、邮箱和角色的新用户账号
+**以便** 用户能按角色登录并访问系统
+
+**INVEST 检查**: Independent ✓  Negotiable ✓  Valuable ✓  Estimable ✓  Small ✓  Testable ✓
+
+**验收标准**
+#### AC-001.1: 有效创建
+- Given 管理员位于"新建用户"表单
+- When 输入有效姓名、邮箱并选择角色，点击"保存"
+- Then 数据库中创建新用户账号，并显示成功提示</code></pre>
+
+<h3>使用示例</h3>
+<pre><code>帮我收集需求：一个面向诊所的预约系统，需要处理医生、患者、预约记录，
+包含登录与权限。请输出用户故事、验收标准和性能/安全 NFR。</code></pre>
+
+<div class="tip"><strong>提示：</strong>需求阶段与架构阶段的消歧——含 "requirements / user stories / acceptance criteria" 关键词时优先进入需求技能；含 "architecture / system design / UML" 时优先进入架构技能；两者都有则顺序执行。</div>
+
+<!-- ================================================== -->
+<!-- ==================== 技能2 架构 =================== -->
+<!-- ================================================== -->
+<h2 id="skill-architect" class="anchor">技能 2：javafx-architect（架构设计）</h2>
+
+<div class="card skill-header">
+  <h3 style="margin-top:0">功能定位</h3>
+  <p>产出<strong>技术选型决策、PlantUML 图（类图/时序图/部署图/ER 图）、ADR 架构决策记录、数据库 Schema 设计、STRIDE 威胁建模、关键技术路径原型验证</strong>，生成 <code>architecture-handoff.json</code>，其中内嵌的 <code>developer_instructions</code> 直接驱动 developer 的代码生成。</p>
+  <p><span class="badge badge-blue">上游</span> <code>requirements-handoff.json</code>（可选） <span class="badge badge-green">下游</span> <code>architecture-handoff.json</code> → developer / designer / code-reviewer</p>
+</div>
+
+<h3>逻辑模式（工作流）</h3>
+<table>
+  <tr><th>维度</th><th>动作</th><th>产出物</th></tr>
+  <tr><td>系统设计</td><td>架构模式选型（分层 / MVVM+Service / 事件驱动 / 插件化）、技术选型矩阵、模块划分</td><td>技术选型矩阵、分层策略</td></tr>
+  <tr><td>UML 生成</td><td>基于需求与领域模型生成类图/时序图/部署图</td><td><code>architecture/uml/*.puml</code></td></tr>
+  <tr><td>数据库设计</td><td>ER 图、迁移文件、Schema 定义</td><td><code>database_schema</code>（写入 handoff）</td></tr>
+  <tr><td>ADR 管理</td><td>每个技术决策生成一条 ADR（Nygard 格式）</td><td><code>architecture/adr/ADR-xxx.md</code></td></tr>
+  <tr><td>威胁建模</td><td>STRIDE 分析（桌面攻击面：FXML 注入/WebView/SQLite/jpackage）</td><td><code>threat_model</code>（写入 handoff）</td></tr>
+  <tr><td>原型验证</td><td>对关键技术风险写 PoC（如 TableView 10K 行、后台线程）</td><td><code>architecture/prototype/</code></td></tr>
+</table>
+
+<h3>核心示例：技术选型矩阵</h3>
+<pre><code>| 类别      | 候选                          | 推荐            | 理由                          |
+|-----------|-------------------------------|-----------------|-------------------------------|
+| JavaFX    | 17 LTS / 21 LTS / 25 LTS / 26 | 25 LTS          | 新特性 + LTS 稳定             |
+| 构建工具  | Maven / Gradle                | Maven           | javafx-maven-plugin 成熟      |
+| 数据库    | SQLite / H2 / PostgreSQL      | SQLite          | 单机桌面场景，零运维          |
+| ORM       | JPA / MyBatis / JDBC          | JPA(Hibernate)  | 与 JavaFX Property 集成模板   |
+| DI        | 无 / Guice / Spring Context   | 无              | 简单应用无需 DI               |
+| 测试      | JUnit5+TestFX / Mockito       | JUnit5+TestFX   | 支持无头 UI 测试              |</code></pre>
+
+<h3>使用示例</h3>
+<pre><code>为我的 JavaFX 进销存应用设计架构：包含 REST API 调用和 SQLite 数据库。
+请输出类图、时序图、ADR，并做 STRIDE 威胁建模。</code></pre>
+
+<div class="tip"><strong>提示：</strong>架构与开发者的消歧——"architecture / system design / UML / ADR / feasibility" 关键词 → 架构技能；"create / generate / build / scaffold" → developer。可顺序执行（architecture → build）。</div>
+
+<!-- ================================================== -->
+<!-- ==================== 技能3 设计 =================== -->
+<!-- ================================================== -->
+<h2 id="skill-designer" class="anchor">技能 3：javafx-designer（UI/UX 设计）</h2>
+
+<div class="card skill-header">
+  <h3 style="margin-top:0">功能定位</h3>
+  <p>产出<strong>FXML 布局原型、CSS 明暗主题系统、Mermaid 交互流程图、响应式布局规范、Ikonli 图标配置</strong>，生成设计工件供 developer 在 Step 4 直接复用（当存在 <code>design-handoff.json</code> 时优先于内置模板）。</p>
+  <p><span class="badge badge-blue">上游</span> <code>architecture-handoff.json</code>（可选） <span class="badge badge-green">下游</span> <code>design-handoff.json</code> → developer</p>
+</div>
+
+<h3>逻辑模式（工作流）</h3>
+<table>
+  <tr><th>维度</th><th>动作</th><th>产出物</th></tr>
+  <tr><td>FXML 原型</td><td>容器选型决策树（BorderPane/VBox/GridPane/SplitPane/TabPane/StackPane）、控件树</td><td><code>design/fxml/*.fxml</code></td></tr>
+  <tr><td>主题系统</td><td>looked-up color 变量、明/暗主题、组件样式</td><td><code>design/css/light-theme.css</code>、<code>dark-theme.css</code></td></tr>
+  <tr><td>交互流程</td><td>Mermaid 流程图：屏幕转换、决策点、用户操作</td><td><code>design/flow/interaction-flow.mmd</code></td></tr>
+  <tr><td>响应式布局</td><td>目标屏幕尺寸、窗口缩放行为规范</td><td>嵌入 FXML 的响应式规范</td></tr>
+  <tr><td>图标管理</td><td>Ikonli 图标映射、Maven 依赖片段</td><td><code>design/icons/icon-config.json</code></td></tr>
+</table>
+
+<h3>核心示例：交互流程图（Mermaid）</h3>
+<pre><code>graph TD
+    A[App Start] --> B{Logged in?}
+    B -- No --> C[Login Screen]
+    C --> D[Authenticate]
+    D -- Success --> E[Main Dashboard]
+    D -- Failure --> C
+    B -- Yes --> E
+    E --> F[View Data Table]
+    F --> G[Click Edit]
+    G --> H[Edit Form]
+    H --> I{Save?}
+    I -- Yes --> J[Validate Input]
+    J -- Valid --> K[Save to DB]
+    K --> E</code></pre>
+
+<h3>使用示例</h3>
+<pre><code>设计一个暗色主题的库存管理界面：主界面用 BorderPane，
+左侧导航、中间 TableView、右上角工具栏，配 Material 风格图标。</code></pre>
+
+<div class="warn"><strong>注意：</strong>designer 与 developer 存在功能重叠（developer 自带 FXML/CSS 内置模板）。designer 仅在需要<strong>自定义视觉风格 / 原型先行确认</strong>时使用；快速出可运行骨架可只用 developer。</div>
+
+<!-- ================================================== -->
+<!-- ==================== 技能4 开发 =================== -->
+<!-- ================================================== -->
+<h2 id="skill-developer" class="anchor">技能 4：javafx-developer（代码生成）★ 核心</h2>
+
+<div class="card skill-header">
+  <h3 style="margin-top:0">功能定位</h3>
+  <p>技能库的<strong>代码生成主力</strong>：项目脚手架（Maven/Gradle、module-info）、MVC / MVVM / MVP 三种架构代码、数据绑定、CSS、测试脚手架（TestFX）、CI/CD、jpackage 打包、Retrofit 网络、自定义控件（Control/Skin）。同时承担 <strong>Fix Consumption 模式</strong>——消费审查/重构报告并自动修复。</p>
+  <p><span class="badge badge-blue">上游</span> 三层 handoff（requirements / architecture / design，均可选） + <code>fix_handoff</code> 报告 <span class="badge badge-green">下游</span> 完整可运行项目 + <code>@req</code> 标注 + RTM 更新</p>
+</div>
+
+<h3>逻辑模式（工作流）</h3>
+<table>
+  <tr><th>步骤</th><th>动作</th></tr>
+  <tr><td>Step 1</td><td>需求分析：优先消费 <code>requirements-handoff.json</code>（用户故事→功能清单、NFR、RTM 种子、<code>@req</code> 编号规范）；否则自行推断。产出 <code>requirements.md</code></td></tr>
+  <tr><td>Step 2</td><td>版本与工具链选择：JDK 检测 → JavaFX LTS 推荐 → 构建工具 → 模块需求。JavaFX 24+ 需 <code>--enable-native-access</code></td></tr>
+  <tr><td>Step 3</td><td>架构设计：MVC（简单应用）/ MVVM（复杂业务）/ MVP（高可测性）选型，分层与文件结构规划</td></tr>
+  <tr><td>Step 4</td><td>代码生成：消费 architecture/design handoff（包结构、分层规则、命名约定、数据库 Schema、威胁模型、FXML/CSS 设计）→ 模板填充（占位符替换）→ 业务逻辑 → <code>@req</code> 追溯标注 → 测试脚手架 → RTM 更新</td></tr>
+  <tr><td>Step 5</td><td>质量检查：语法/命名/module-info/安全/最佳实践</td></tr>
+  <tr><td>Step 5.5</td><td><strong>Fix Consumption</strong>：当输入是 Fix Handoff 报告时激活（详见下文"Fix 修复闭环"）</td></tr>
+  <tr><td>Step 6</td><td>交付：文件清单、依赖说明、运行命令、下一步建议</td></tr>
+</table>
+
+<h3>架构模式选型（Step 3 决策）</h3>
+<table>
+  <tr><th>模式</th><th>适用</th><th>特点</th></tr>
+  <tr><td><strong>MVC</strong></td><td>简单 CRUD、后台管理、小工具</td><td>Controller 直接操作 UI，结构最简</td></tr>
+  <tr><td><strong>MVVM</strong></td><td>复杂业务逻辑、多视图应用</td><td>ViewModel 暴露 Property，View 数据绑定</td></tr>
+  <tr><td><strong>MVP</strong></td><td>高可测性、避免数据绑定</td><td>Presenter 通过 View 接口显式控制 UI</td></tr>
+</table>
+
+<h3>核心示例：MVVM 数据绑定（ViewModel）</h3>
+<pre><code>public class UserViewModel {
+    private final StringProperty name = new SimpleStringProperty("");
+    private final StringProperty email = new SimpleStringProperty("");
+    private final BooleanProperty saveDisabled = new SimpleBooleanProperty(true);
+
+    public UserViewModel() {
+        // 姓名或邮箱为空时禁用保存按钮
+        saveDisabled.bind(
+            name.isEmpty().or(email.isEmpty())
+        );
+    }
+
+    public void handleSave() {
+        // 委托给 Service 层
+    }
+}</code></pre>
+
+<h3>核心示例：JPA + JavaFX Property 集成（Entity）</h3>
+<pre><code>@Entity
+@Table(name = "users")
+@Access(AccessType.PROPERTY)        // 让 Hibernate 走 getter/setter 读未包装值
+public class User {
+
+    private Long id;
+    private final LongProperty idProperty = new SimpleLongProperty();
+    private final StringProperty name = new SimpleStringProperty();
+
+    public Long getId() { return idProperty.get(); }
+    public void setId(Long value) {
+        if (value != null) { idProperty.set(value); }   // null 安全
+    }
+
+    @Transient                           // Property 对象不持久化
+    public LongProperty idProperty() { return idProperty; }
+}</code></pre>
+
+<h3>使用示例</h3>
+<pre><code>创建一个 JavaFX 用户管理应用：Maven 项目，JavaFX 25 LTS，
+MVVM 架构，用户增删改查 + TableView，SQLite 存储，生成测试脚手架。</code></pre>
+
+<div class="tip"><strong>模板体系：</strong>内置 14 个模板目录（controller / model / service / dao / viewmodel / presenter / test / fxml / css / maven / gradle / packaging / ci / docs），统一使用 <code>{{占位符}}</code> 变量替换（如 <code>{{packageBase}}</code>、<code>{{mainClass}}</code>）。</div>
+
+<!-- ================================================== -->
+<!-- ==================== 技能5 审查 =================== -->
+<!-- ================================================== -->
+<h2 id="skill-reviewer" class="anchor">技能 5：javafx-code-reviewer（代码审查）</h2>
+
+<div class="card skill-header">
+  <h3 style="margin-top:0">功能定位</h3>
+  <p>对 JavaFX 代码执行<strong>10 维静态审查</strong>，每个检查项有明确的 pass/fail 判定标准与默认严重度基线，输出 <strong>Fix Handoff 7 字段报告</strong>（含 <code>fix_priority</code>）驱动 developer 自动修复，是流水线的<strong>质量门禁</strong>。</p>
+  <p><span class="badge badge-blue">上游</span> developer 源码 + architect 的 <code>database_schema</code>（数据库维度） <span class="badge badge-green">下游</span> <code>fix_handoff</code> 报告 → developer</p>
+</div>
+
+<h3>10 个审查维度</h3>
+<table>
+  <tr><th>维度</th><th>审查内容</th><th>默认严重度</th></tr>
+  <tr><td>1. 代码结构</td><td>分层是否清晰、单一职责、包结构、module-info 完整性、依赖方向</td><td><span class="badge badge-orange">Major</span></td></tr>
+  <tr><td>2. UI 线程安全</td><td>FX Application Thread、Task/Service 封装、Platform.runLater、阻塞调用、ObservableList 线程</td><td><span class="badge badge-red">Critical</span></td></tr>
+  <tr><td>3. FXML 标准</td><td>fx:id 匹配、fx:controller 路径、禁用 fx:script、onAction 方法签名、资源加载、controllerFactory</td><td><span class="badge badge-orange">Major</span></td></tr>
+  <tr><td>4. 内存泄漏</td><td>Listener 移除、Binding dispose、WeakReference、静态引用 UI、Stage 泄漏</td><td><span class="badge badge-red">Critical</span></td></tr>
+  <tr><td>5. 性能</td><td>TableView 虚拟化、setAll 批量更新、ScheduledService vs Timer、过度绑定</td><td><span class="badge badge-orange">Major</span></td></tr>
+  <tr><td>6. 深度合规审计</td><td>编码规范、安全清单、CSS 合规（var() 禁用、looked-up color）</td><td><span class="badge badge-blue">Minor</span></td></tr>
+  <tr><td>7. 数据库安全</td><td>SQL 注入、连接管理、Flyway 迁移命名、JPA+Property 集成陷阱</td><td><span class="badge badge-red">Critical</span></td></tr>
+  <tr><td>8. 需求覆盖</td><td><code>@req</code> 标注追溯、孤儿代码检测、未实现需求</td><td><span class="badge badge-orange">Major</span></td></tr>
+  <tr><td>9. 重构验证</td><td>消费 refactorer 的 refactoring-patterns，验证重构前后行为等价</td><td><span class="badge badge-blue">Minor</span></td></tr>
+</table>
+
+<h3>核心示例：典型违规检测</h3>
+<pre><code>// Critical 违规：后台线程直接更新 UI
+new Thread(() -> label.setText("done")).start();
+// 将抛出 IllegalStateException: Not on FX application thread
+// 正确做法：
+Task&lt;String&gt; task = new Task&lt;&gt;() {
+    @Override protected String call() { return doWork(); }
+};
+label.textProperty().bind(task.valueProperty());</code></pre>
+
+<h3>使用示例</h3>
+<pre><code>审查我的 JavaFX 代码，重点检查线程安全、内存泄漏和 FXML 规范，
+按严重度输出问题清单并给出修复建议。</code></pre>
+
+<div class="tip"><strong>Fix Handoff 7 字段：</strong><code>target_file</code>（目标文件）、<code>target_lines</code>（行范围）、<code>fix_type</code>（replace/insert/delete）、<code>fix_priority</code>（1 最高）、<code>code_fingerprint</code>（SHA-256 防漂移）、<code>anchor_pattern</code>（上下文锚点）、<code>ast_node_signature</code>（AST 签名，抗重构）。</div>
+
+<!-- ================================================== -->
+<!-- ==================== 技能6 重构 =================== -->
+<!-- ================================================== -->
+<h2 id="skill-refactorer" class="anchor">技能 6：javafx-refactorer（代码重构）</h2>
+
+<div class="card skill-header">
+  <h3 style="margin-top:0">功能定位</h3>
+  <p>检测代码坏味道（19 种：10 通用 + 7 JavaFX 特有 + 2 结构）、生成重构建议（12 标准 + 6 JavaFX 特有模式）、管理技术债（识别/优先级/偿还计划），产出 <code>refactor-handoff.json</code> 交 developer 应用，并通过 code-reviewer 验证行为等价。</p>
+  <p><span class="badge badge-blue">上游</span> 既有源码 <span class="badge badge-green">下游</span> <code>refactor-handoff.json</code> → developer；行为等价验证 → code-reviewer</p>
+</div>
+
+<h3>逻辑模式（工作流）</h3>
+<table>
+  <tr><th>步骤</th><th>动作</th></tr>
+  <tr><td>Step 1</td><td>项目分析：扫描 pom.xml / module-info / 源码树，确定重构范围（全项目 / 指定包 / 指定文件 / 坏味道驱动）</td></tr>
+  <tr><td>Step 2</td><td>坏味道检测：God Class（&gt;500 行）、Long Method（&gt;50 行）、重复代码（&gt;6 行）、循环依赖、Feature Envy、Shotgun Surgery、JavaFX 特有坏味道（FXML God File、CSS 爆炸、阻塞 UI 线程等）</td></tr>
+  <tr><td>Step 3</td><td>重构建议：每类坏味道对应标准模式（Extract Method / Extract Class / Pull Up Method…），附 before/after 示例与 effort/risk 评估</td></tr>
+  <tr><td>Step 4</td><td>技术债管理：债务清单、优先级、偿还计划</td></tr>
+  <tr><td>Step 5</td><td>行为等价验证：与 code-reviewer 协作，重构前后对比 + 测试结果</td></tr>
+</table>
+
+<h3>核心示例：坏味道 → 重构建议</h3>
+<pre><code># 坏味道：God Class
+UserController.java（830 行，25 个方法）→ 建议 Extract Class
+  · LCOM 分析识别内聚字段/方法组
+  · 拆分候选：UserValidation / UserExport / UserDashboardData
+  · 风险：中等，建议按安全顺序分步执行
+
+# 坏味道：Long Method
+handleSave()（95 行，圈复杂度 14）→ 建议 Extract Method
+  · validateInput() / persistUser() / showResult() 三个子方法</code></pre>
+
+<h3>使用示例</h3>
+<pre><code>重构 UserController.java：它太大了，请检测坏味道，
+给出拆分方案并评估技术债优先级。</code></pre>
+
+<!-- ================================================== -->
+<!-- ==================== 技能7 对齐 =================== -->
+<!-- ================================================== -->
+<h2 id="skill-aligner" class="anchor">技能 7：ruoyi-javafx-ui-aligner（RuoYi UI 对齐）</h2>
+
+<div class="card skill-header">
+  <h3 style="margin-top:0">功能定位</h3>
+  <p>让 <code>ruoyi-javafx</code> 桌面端的 UI 与 <code>ruoyi-ui</code>（Vue + Element UI）Web 端的视觉与交互表现<strong>完全一致</strong>。作为 RuoYi 项目中任何 UI 修改前的<strong>强制校准前置步骤</strong>，也可作修改后的 UI 一致性验收。</p>
+  <p><span class="badge badge-red">铁律</span> 三步前置不可跳过：<strong>① 读 ruoyi-ui 基准源码 → ② 输出理解确认清单并等用户确认 → ③ 才能修改 ruoyi-javafx</strong></p>
+</div>
+
+<h3>逻辑模式（工作流）</h3>
+<table>
+  <tr><th>步骤</th><th>动作</th><th>完成判据（当且仅当）</th></tr>
+  <tr><td>Step 1</td><td>定位并读取 ruoyi-ui 基准源码（.vue + .scss + 图标）与当前 JavaFX 实现</td><td>已实际读取至少一个基准文件 + 一个当前实现文件，并列出路径</td></tr>
+  <tr><td>Step 2</td><td>输出<strong>理解确认清单</strong>（目标/基准位置/当前实现/计划改动点/预期效果/排除项）并停止等待确认</td><td>已输出完整清单且收到明确确认</td></tr>
+  <tr><td>Step 3</td><td>11 维对齐差异分析（颜色四态/字号/间距/圆角/阴影/边框/图标/文案/交互/动画/响应式），Vue 组件→JavaFX 控件映射</td><td>差异表覆盖所有相关维度，每条差异有修复策略</td></tr>
+  <tr><td>Step 4</td><td>执行对齐修改（CSS 变量优先、遵循 project_memory 硬约束、Platform.runLater 包装）</td><td>确认范围内差异全部修复，未触碰范围外文件</td></tr>
+  <tr><td>Step 5</td><td>自验收 + 更新差异台账 + 生成对齐报告</td><td>台账已追加条目，报告 conclusion 为 Pass 或列出未对齐原因</td></tr>
+</table>
+
+<h3>核心示例：差异分析表</h3>
+<pre><code>| 维度   | ruoyi-ui 基准         | ruoyi-javafx 当前    | 差异            | 修复策略                    |
+|--------|----------------------|---------------------|-----------------|-----------------------------|
+| 颜色   | #409EFF (el-button)  | #3b82f6             | 色值不一致      | light.css 增加 --primary     |
+| 字号   | 14px                 | 13px                | 偏小            | .root 调整 -fx-font-size    |
+| 圆角   | 4px                  | 6px                 | 偏大            | 改为 4px                    |
+| 图标   | el-icon-edit        | FontAwesome edit    | 图标体系不同    | 换 Ikonli Material 图标     |</code></pre>
+
+<h3>使用示例</h3>
+<pre><code>把 ruoyi-javafx 的用户管理列表页对齐到 ruoyi-ui：
+表头颜色、行高、分页组件样式、编辑按钮图标都要一致。</code></pre>
+
+<div class="warn"><strong>重要：</strong>本技能只做 UI 对齐，不生成业务代码、不改 API、不改数据模型。非 UI 任务请直接使用 developer。</div>
+
+<!-- ================================================== -->
+<!-- ==================== 协作机制 ===================== -->
+<!-- ================================================== -->
+<h2 id="handoff" class="anchor">协作机制一：Handoff 衔接</h2>
+<p>技能之间通过 <strong>机器可读的 handoff JSON 文件</strong>传递上下文，实现"前一技能的输出 = 后一技能的输入"：</p>
+
+<div class="card">
+  <table>
+    <tr><th>Handoff 文件</th><th>生产方</th><th>消费方</th><th>关键内容</th></tr>
+    <tr><td><code>requirements-handoff.json</code></td><td>requirements</td><td>architect / developer / reviewer</td><td>用户故事、NFR、追溯矩阵、<code>@req</code> 编号规范</td></tr>
+    <tr><td><code>architecture-handoff.json</code></td><td>architect</td><td>developer / designer / reviewer</td><td><code>developer_instructions</code>（包结构/分层/命名/约束）、<code>database_schema</code>、<code>threat_model</code></td></tr>
+    <tr><td><code>design-handoff.json</code></td><td>designer</td><td>developer</td><td>FXML 原型路径、CSS 主题、图标配置、交互流程</td></tr>
+    <tr><td><code>refactor-handoff.json</code></td><td>refactorer</td><td>developer（Fix 模式）</td><td><code>refactoring_plan[]</code>（内嵌 Fix Handoff 7 字段）</td></tr>
+    <tr><td><code>fix_handoff</code> 报告</td><td>reviewer</td><td>developer（Fix 模式）</td><td>7 字段修复指令 + severity</td></tr>
+  </table>
+</div>
+
+<div class="tip"><strong>优先原则：</strong>developer 在 Step 4 生成代码前依次检查三层 handoff 是否存在——architecture 存在则按其包结构/分层/技术栈生成；design 存在则用设计工件替换内置 FXML/CSS 模板；requirements 存在则以其为需求来源而非重新推断。</div>
+
+<h2 id="trigger" class="anchor">协作机制二：触发消歧规则</h2>
+<p>当用户请求同时匹配多个技能的触发词时，按以下结构化规则消歧（这是技能库最大的方法论特点）：</p>
+
+<div class="card">
+  <table>
+    <tr><th>技能对</th><th>路由规则</th></tr>
+    <tr><td>requirements vs architect</td><td>需求意图（requirements/user stories/acceptance criteria）→ requirements；架构意图（architecture/UML/ADR）→ architect；两者都有 → 顺序执行</td></tr>
+    <tr><td>requirements vs developer</td><td>理解"做什么" → requirements；"怎么构建" → developer；"分析需求并生成代码" → requirements → developer</td></tr>
+    <tr><td>architect vs developer</td><td>architecture/system design/UML/ADR → architect；create/generate/build/scaffold → developer；"设计架构并生成代码" → 顺序执行</td></tr>
+    <tr><td>architect vs designer</td><td>系统结构/技术选型 → architect；视觉布局/主题/图标/界面流程 → designer；"先架构后设计" → 顺序执行</td></tr>
+    <tr><td>designer vs developer</td><td>design/prototype/theme/layout → designer；create/generate/build → developer；"先设计后生成" → 顺序执行</td></tr>
+    <tr><td>reviewer vs developer</td><td>review/check/audit/health check → reviewer；create/build/package → developer；"生成并审查" → 两步顺序执行</td></tr>
+    <tr><td>refactorer vs reviewer</td><td>refactor/clean up/smells/debt → refactorer；review/audit/compliance → reviewer；"重构后验证" → refactorer → reviewer</td></tr>
+    <tr><td>refactorer vs developer</td><td>改善既有代码 → refactorer；创建新代码 → developer；"重构代码" → refactorer 产出 plan → developer 应用</td></tr>
+    <tr><td>prototype 歧义</td><td>"prototype/UI prototype" → designer（UI 原型）；"prototype validation/technical prototype" → architect（技术可行性验证）</td></tr>
+    <tr><td>任何歧义</td><td>无法判断时 <strong>询问用户</strong>（如 "fix this app" 可能是审查/运行修复/重构）</td></tr>
+  </table>
+</div>
+
+<h2 id="fix-loop" class="anchor">协作机制三：Fix 修复闭环（Step 5.5）</h2>
+<p>这是技能库工程化程度最高的机制：reviewer 发现问题后，developer 进入 <strong>Fix Consumption 模式</strong>（自动跳过 Steps 1–5），实现"修复 → 再审查"的无人值守闭环：</p>
+
+<div class="flow">
+  <span class="flow-step gray">reviewer 审查</span><span class="flow-arrow">→</span>
+  <span class="flow-step">生成 7 字段报告</span><span class="flow-arrow">→</span>
+  <span class="flow-step green">developer 修复模式</span><span class="flow-arrow">→</span>
+  <span class="flow-step gray">交叉影响检查</span><span class="flow-arrow">→</span>
+  <span class="flow-step gray">mvn compile 验证</span><span class="flow-arrow">→</span>
+  <span class="flow-step green">失败回滚</span><span class="flow-arrow">→</span>
+  <span class="flow-step gray">再次审查</span>
+</div>
+
+<div class="card">
+  <h4>关键机制</h4>
+  <ul>
+    <li><strong>状态恢复</strong>：读取 <code>.loop-state.json</code> 从上次检查点续跑（轮次、历史、收敛趋势）</li>
+    <li><strong>并发分组</strong>：按文件分组，不同文件组并行执行（最多 4 组），同文件内按行号倒序串行</li>
+    <li><strong>4 级定位匹配</strong>：fingerprint（SHA-256）→ anchor（上下文锚点）→ content（内容）→ AST signature（抗重构）</li>
+    <li><strong>修复前备份</strong>：<code>.fix-backup/{timestamp}/</code> + manifest.json</li>
+    <li><strong>交叉影响检查</strong>：Controller-FXML 一致性、module-info 完整性、CSS 引用解析、FXML-Controller 绑定（4 项并行）</li>
+    <li><strong>编译验证与回滚</strong>：<code>mvn compile -q</code> 失败则自动从备份恢复全部文件，标记 <code>rolled_back</code></li>
+    <li><strong>多源去重</strong>：reviewer 与 refactorer 同文件重叠行 → 保留高严重度/高优先级，记录 <code>dedup_merged_from</code></li>
+    <li><strong>RTM 联动</strong>：修复涉及 <code>@req</code> 文件时同步更新需求追溯矩阵</li>
+  </ul>
+</div>
+
+<h2 id="loop-config" class="anchor">协作机制四：Loop 配置</h2>
+<p>在项目根目录创建 <code>.loop-config.json</code> 可定制闭环行为：</p>
+
+<pre><code>{
+  "output_format": "both",        // both | json | markdown
+  "requirements_phase": false,    // 是否先跑需求阶段
+  "architect_phase": false,       // 是否先跑架构阶段
+  "design_phase": false,          // 是否先跑设计阶段
+  "max_rounds": 3,                // 最大修复-重审轮次
+  "clean_compile": false,         // true 时用 mvn clean compile
+  "coverage_threshold": 0.60,     // JaCoCo 行覆盖率阈值
+  "refactor_phase": false         // 审查通过后是否跑重构阶段
+}</code></pre>
+
+<table>
+  <tr><th>配置</th><th>默认</th><th>说明</th></tr>
+  <tr><td><code>output_format</code></td><td><code>"both"</code></td><td>报告输出格式（Markdown + JSON 双格式）</td></tr>
+  <tr><td><code>requirements_phase</code></td><td><code>false</code></td><td>是否在架构/生成前运行需求工程</td></tr>
+  <tr><td><code>architect_phase</code></td><td><code>false</code></td><td>是否在代码生成前运行架构设计</td></tr>
+  <tr><td><code>design_phase</code></td><td><code>false</code></td><td>是否在代码生成前运行 UI 设计</td></tr>
+  <tr><td><code>max_rounds</code></td><td><code>3</code></td><td>最大修复-重审轮次，超出后需人工介入</td></tr>
+  <tr><td><code>clean_compile</code></td><td><code>false</code></td><td>审查时是否执行 <code>mvn clean compile</code> 全量重建</td></tr>
+  <tr><td><code>coverage_threshold</code></td><td><code>0.60</code></td><td>关键路径（Controller/ViewModel）覆盖率阈值</td></tr>
+  <tr><td><code>refactor_phase</code></td><td><code>false</code></td><td>审查门禁通过后是否运行重构阶段</td></tr>
+</table>
+
+<div class="card">
+  <h4>共享权威文档（_shared/）</h4>
+  <p>技能间共享的"单一真相源"定义，由各技能指针引用，技能正文不复制：</p>
+  <table>
+    <tr><th>文档</th><th>定义内容</th></tr>
+    <tr><td><code>fix-handoff-format.md</code></td><td>Fix Handoff 7 字段格式与 Fix Status 枚举</td></tr>
+    <tr><td><code>severity-classification.md</code></td><td>4 级严重度（Critical/Major/Minor/Info）→ fix_priority 映射与升降级规则</td></tr>
+    <tr><td><code>output-format-convention.md</code></td><td>报告双格式（Markdown + JSON）命名约定</td></tr>
+    <tr><td><code>packaging-reference.md</code></td><td>jpackage 三平台打包约束与 Toolchain 验证</td></tr>
+    <tr><td><code>tech-stack-decisions.md</code></td><td>技术栈决策清单（A–K 决策项）与约束矩阵</td></tr>
+    <tr><td><code>internal-artifacts-cleanup.md</code></td><td>内部文件分类、清理时机与清理规则</td></tr>
+    <tr><td><code>loop-protocol-pointer.md</code></td><td>Loop 编排协议权威定义（状态机、序列化、恢复）</td></tr>
+  </table>
+</div>
+
+<!-- ================================================== -->
+<!-- ==================== 实战示例 ===================== -->
+<!-- ================================================== -->
+<h2 id="example-full" class="anchor">实战示例一：完整全流程</h2>
+<div class="card">
+  <h4>场景</h4>
+  <p>从零开发一个带需求追溯与质量门禁的 JavaFX 桌面应用。</p>
+  <h4>用户指令</h4>
+  <pre><code>开发一个 JavaFX 图书管理系统。功能包括：图书增删改查、分类管理、
+借阅记录、SQLite 存储。请走完整流程：需求分析 → 架构设计（含威胁建模）
+→ UI 设计（暗色主题）→ 代码生成 → 代码审查，审查后自动修复直到通过。</code></pre>
+  <h4>执行过程</h4>
+  <table>
+    <tr><th>阶段</th><th>技能</th><th>产出</th></tr>
+    <tr><td>1. 需求</td><td>requirements</td><td>用户故事、验收标准、NFR、<code>requirements-handoff.json</code></td></tr>
+    <tr><td>2. 架构</td><td>architect</td><td>MVVM 选型、类图/时序图、ER 图、ADR、STRIDE 威胁建模、<code>architecture-handoff.json</code></td></tr>
+    <tr><td>3. 设计</td><td>designer</td><td>FXML 原型、暗色主题 CSS、交互流程图、图标配置、<code>design-handoff.json</code></td></tr>
+    <tr><td>4. 生成</td><td>developer</td><td>完整项目 + <code>@req</code> 标注 + TestFX 测试脚手架 + RTM</td></tr>
+    <tr><td>5. 审查</td><td>reviewer</td><td>10 维审查报告 + Fix Handoff</td></tr>
+    <tr><td>6. 修复</td><td>developer（Fix 模式）</td><td>自动修复 → 编译验证 → 回滚保护</td></tr>
+    <tr><td>7. 复审</td><td>reviewer</td><td>确认所有 Critical/Major 清除 → 通过质量门禁</td></tr>
+  </table>
+</div>
+
+<h2 id="example-common" class="anchor">实战示例二：常见组合</h2>
+<div class="card">
+  <table>
+    <tr><th>组合</th><th>指令示例</th><th>触发链路</th></tr>
+    <tr><td>快速出应用</td><td>帮我创建一个 JavaFX 便签应用，支持增删改和搜索。</td><td>developer（独立）</td></tr>
+    <tr><td>设计先行</td><td>先设计 UI（亮色+暗色主题），再生成代码。</td><td>designer → developer</td></tr>
+    <tr><td>架构先行</td><td>设计架构（含 UML 和 ADR），然后生成代码。</td><td>architect → developer</td></tr>
+    <tr><td>质量门禁</td><td>生成应用并审查，修复到全部通过。</td><td>developer → reviewer → developer(Fix) → reviewer</td></tr>
+    <tr><td>重构治理</td><td>重构我的 Controller 包，消除 God Class，然后验证行为不变。</td><td>refactorer → developer(Fix) → reviewer</td></tr>
+    <tr><td>需求先行</td><td>收集需求并生成带追溯标注的代码。</td><td>requirements → developer</td></tr>
+  </table>
+</div>
+
+<h2 id="example-standalone" class="anchor">实战示例三：独立使用</h2>
+<div class="card">
+  <table>
+    <tr><th>场景</th><th>指令示例</th></tr>
+    <tr><td>既有项目健康检查</td><td>审计我的 JavaFX 项目，输出安全与性能风险清单。</td></tr>
+    <tr><td>既有项目重构</td><td>帮我评估 UserService 的技术债，给出偿还计划。</td></tr>
+    <tr><td>只想设计主题</td><td>给现有项目设计一套 Material 风格暗色主题 CSS。</td></tr>
+    <tr><td>只想画交互流程</td><td>规划购物车结算的交互流程，输出 Mermaid 图。</td></tr>
+    <tr><td>只想验证可行性</td><td>验证 JavaFX TableView 加载 10 万行数据的性能方案。</td></tr>
+  </table>
+</div>
+
+<h2 id="example-fix" class="anchor">实战示例四：审查-修复闭环</h2>
+<div class="card">
+  <h4>审查发现</h4>
+  <pre><code>{
+  "fix_handoff": {
+    "target_file": "src/main/java/com/example/controller/UserController.java",
+    "target_lines": [42, 46],
+    "fix_type": "replace",
+    "fix_priority": 1,
+    "severity": "Critical",
+    "issue_title": "后台线程直接更新 UI",
+    "code_fingerprint": "a1b2c3...",
+    "anchor_pattern": "new Thread(() -> statusLabel.setText",
+    "ast_node_signature": "UserController.refreshData():void"
+  }
+}</code></pre>
+  <h4>developer 自动处理</h4>
+  <ol>
+    <li>恢复 <code>.loop-state.json</code>（Round 1）</li>
+    <li>按 fix_priority=1 排序，按文件分组</li>
+    <li>备份到 <code>.fix-backup/20260804-100000/</code></li>
+    <li>fingerprint 匹配 → 定位代码段 → 替换为 Task 封装</li>
+    <li>交叉影响检查（FXML-Controller 绑定等）</li>
+    <li><code>mvn compile -q</code> 验证通过</li>
+    <li>更新 RTM 与 loop-state</li>
+    <li>输出 fix summary，建议再次审查确认</li>
+  </ol>
+</div>
+
+<h2 id="example-ruoyi" class="anchor">实战示例五：RuoYi 对齐</h2>
+<div class="card">
+  <h4>场景</h4>
+  <p>ruoyi-javafx 桌面端的"用户管理"页面与 web 端 ruoyi-ui 视觉不一致。</p>
+  <h4>用户指令</h4>
+  <pre><code>ruoyi-javafx 的用户管理页和 web 端不一致，请对齐到 ruoyi-ui。</code></pre>
+  <h4>执行过程（含强制确认协议）</h4>
+  <ol>
+    <li>读取 <code>ruoyi-ui/src/views/system/user/index.vue</code> + <code>index.scss</code> 提取基准值</li>
+    <li>输出理解确认清单（目标/基准位置/当前实现/计划改动/预期效果/排除项），<strong>停止等待确认</strong></li>
+    <li>用户确认后 → 11 维差异分析（颜色/字号/间距/图标/分页样式…）</li>
+    <li>修改 FXML/CSS（CSS 变量优先，不硬编码）</li>
+    <li>更新差异台账 <code>ui-alignment-ledger.md</code> + 输出对齐报告</li>
+  </ol>
+  <div class="important"><strong>铁律提醒：</strong>三步前置（读源码 → 确认清单 → 等确认）缺一不可；以 ruoyi-ui 源码为唯一基准；不得以"JavaFX 做不到"跳过视觉细节。</div>
+</div>
+
+<hr style="margin:40px 0;border:none;border-top:2px solid var(--border);">
+
+<div class="card success-card">
+  <h3 style="margin-top:0">附：技能选择速查表</h3>
+  <table>
+    <tr><th>我想…</th><th>选用技能</th></tr>
+    <tr><td>明确需求 / 写用户故事 / 定验收标准 / 分析变更影响</td><td><strong>requirements</strong></td></tr>
+    <tr><td>选技术栈 / 画 UML / 记录 ADR / 威胁建模 / 验证可行性</td><td><strong>architect</strong></td></tr>
+    <tr><td>设计界面 / 主题 / 交互流程 / 图标 / 响应式</td><td><strong>designer</strong></td></tr>
+    <tr><td>创建 / 生成 / 构建 JavaFX 应用 / 打包 / 集成三方库</td><td><strong>developer</strong></td></tr>
+    <tr><td>审查代码质量 / 线程安全 / 内存泄漏 / 合规审计</td><td><strong>code-reviewer</strong></td></tr>
+    <tr><td>重构代码 / 消除坏味道 / 管理技术债</td><td><strong>refactorer</strong></td></tr>
+    <tr><td>RuoYi 项目 UI 与 web 端保持一致</td><td><strong>ruoyi-javafx-ui-aligner</strong></td></tr>
+    <tr><td>不确定该用哪个</td><td>按触发消歧规则判断；仍歧义则<strong>询问用户</strong></td></tr>
+  </table>
+</div>
+
+</div>
+
+<a href="#" class="back-top" title="回到顶部">↑</a>
+
+<script>
+// 滚动高亮侧边导航
+const links = document.querySelectorAll('.sidebar a');
+const sections = document.querySelectorAll('h2');
+window.addEventListener('scroll', () => {
+  let current = '';
+  sections.forEach(s => { if (window.scrollY >= s.offsetTop - 100) current = s.id; });
+  links.forEach(l => {
+    l.classList.toggle('active', l.getAttribute('href') === '#' + current);
+  });
+});
+</script>
+
+</body>
+</html>

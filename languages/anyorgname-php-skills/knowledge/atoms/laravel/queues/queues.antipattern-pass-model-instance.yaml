@@ -1,0 +1,18 @@
+atomVersion: 3
+id: laravel-queues.antipattern-pass-eloquent-blob
+title: Serializing heavy state into the job payload
+type: anti-pattern
+layer: 2
+skill: laravel/queues
+rule: Do not stuff large arrays, closures, or hydrated object graphs into a job's constructor to be serialized onto the queue.
+why: Bloated payloads slow enqueue and dequeue, blow size limits (SQS caps at 256 KB), and can capture stale data.
+remediation: |
+  Pass identifiers (or use `SerializesModels`, which stores only the model key) and
+  reload fresh state inside `handle()`.
+versions:
+  framework:
+    laravel: ">=10.0"
+tags: [queue, serialization, payload, anti-pattern]
+confidence: high
+human-reviewed: true
+compile-target: references/anti-patterns.md

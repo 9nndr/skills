@@ -1,0 +1,24 @@
+atomVersion: 3
+id: rate-limiter.pitfall-store-outage
+title: Redis outage silently disables throttling
+type: pitfall
+layer: 2
+skill: symfony/rate-limiter
+rule: |
+  If the storage backend throws when unreachable and the exception is swallowed, the
+  limiter can effectively fail open, leaving a login or API endpoint unthrottled
+  during a Redis outage.
+why: |
+  The limiter depends on the store to read and write counts; when the store is down the
+  default behavior may not match the fail mode you actually want.
+remediation: |
+  Choose the fail mode deliberately — fail closed for security-critical endpoints —
+  and add monitoring so a store outage is visible rather than a silent bypass.
+versions:
+  php: ">=8.1"
+  framework:
+    symfony: ">=6.4"
+tags: [rate-limiter, redis, resilience, error-handling]
+confidence: medium
+human-reviewed: true
+compile-target: references/pitfalls.md

@@ -1,0 +1,50 @@
+atomVersion: 3
+id: drupal-module-development.example-service
+skill: drupal/module-development
+title: Register and inject a Drupal service
+type: example
+canonical: true
+layer: 1
+context: A custom module needs a reusable service with the logger injected via the container.
+good: |
+  ```php version=8.1
+  # my_module.services.yml
+  services:
+    my_module.greeter:
+      class: Drupal\my_module\Greeter
+      arguments: ['@logger.channel.default']
+
+  // src/Greeter.php
+  namespace Drupal\my_module;
+  use Psr\Log\LoggerInterface;
+
+  final class Greeter {
+      public function __construct(private LoggerInterface $logger) {}
+      public function greet(string $name): string {
+          $this->logger->info('greeted @n', ['@n' => $name]);
+          return "Hello $name";
+      }
+  }
+  ```
+wrong: |
+  ```php version=8.1
+  // Greeter pulls the logger from the global container — hidden dependency, untestable.
+  final class Greeter {
+      public function greet(string $name): string {
+          \Drupal::logger('my_module')->info('greeted');
+          return "Hello $name";
+      }
+  }
+  ```
+why: |
+  Injecting `LoggerInterface` via `arguments` in .services.yml makes the dependency explicit and unit-testable. The \Drupal static accessor hides the dependency and couples the class to the global container. Remember to run `drush cr` after adding the service.
+versions:
+  php: '>=8.1'
+tags:
+  - drupal
+  - example
+  - canonical
+  - dependency-injection
+confidence: high
+human-reviewed: true
+compile-target: references/examples.md

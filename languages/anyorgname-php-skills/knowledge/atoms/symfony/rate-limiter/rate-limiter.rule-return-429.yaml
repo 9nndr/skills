@@ -1,0 +1,21 @@
+atomVersion: 3
+id: rate-limiter.rule-return-429
+title: Reject over-limit requests with 429 and Retry-After
+type: decision-rule
+layer: 2
+skill: symfony/rate-limiter
+rule: |
+  When `consume()` reports the limit is not accepted, return HTTP 429 and set a
+  `Retry-After` header from the limit's `getRetryAfter()`, rather than silently
+  dropping or delaying the request.
+why: |
+  A clear 429 with retry timing lets well-behaved clients back off correctly and makes
+  the throttling contract explicit instead of appearing as random failures.
+versions:
+  php: ">=8.1"
+  framework:
+    symfony: ">=6.4"
+tags: [rate-limiter, throttling, http]
+confidence: high
+human-reviewed: true
+compile-target: references/core.md

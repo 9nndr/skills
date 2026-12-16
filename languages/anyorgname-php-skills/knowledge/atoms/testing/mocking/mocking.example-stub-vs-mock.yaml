@@ -1,0 +1,52 @@
+atomVersion: 3
+id: testing-mocking.example-stub-vs-mock
+title: Stub a return value, mock a verified interaction
+type: example
+canonical: true
+layer: 1
+skill: testing/mocking
+context: Testing a checkout service that reads from a repository (stub) and must notify a mailer (mock).
+good: |
+  ```php version=8.2
+  $repo = $this->createStub(OrderRepository::class);
+  $repo->method('find')->willReturn($order);          // stub: canned input
+
+  $mailer = $this->createMock(Mailer::class);
+  $mailer->expects($this->once())                     // mock: verified interaction
+         ->method('sendReceipt')
+         ->with($order);
+
+  $service = new Checkout($repo, $mailer);
+  $service->completeOrder($order->id);
+  ```
+edge-cases:
+  - title: Stub an error path with willThrowException
+    when: The unit must handle a failing collaborator
+    code: |
+      ```php version=8.2
+      $repo->method('find')->willThrowException(new NotFoundException());
+      ```
+  - title: Mockery equivalent
+    when: The project standardizes on Mockery
+    code: |
+      ```php version=8.2
+      $mailer = Mockery::mock(Mailer::class);
+      $mailer->shouldReceive('sendReceipt')->once()->with($order);
+      ```
+wrong: |
+  ```php version=8.2
+  // Over-mocking: expects() on a call we only need as a return value
+  $repo = $this->createMock(OrderRepository::class);
+  $repo->expects($this->once())->method('find')->willReturn($order);
+  ```
+why: |
+  The good version stubs `find()` (we only need its return) and mocks `sendReceipt()` (the
+  interaction we care about), so a refactor of read paths does not break the test. The wrong
+  version attaches an interaction assertion to `find()`, making the test fail if the read
+  happens twice or not at all — an incidental detail it should not police.
+versions:
+  php: ">=8.1"
+tags: [mocking, stubs, mocks, example, canonical]
+confidence: high
+human-reviewed: true
+compile-target: references/examples.md

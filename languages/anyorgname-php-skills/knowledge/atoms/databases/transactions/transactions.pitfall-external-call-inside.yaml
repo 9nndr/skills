@@ -1,0 +1,20 @@
+atomVersion: 3
+id: transactions.pitfall-external-call-inside
+title: External calls inside a transaction hold locks for seconds
+type: pitfall
+layer: 1
+skill: databases/transactions
+rule: |
+  Making an HTTP request, calling a payment API, or dispatching a job while a
+  transaction is open keeps its row locks held for the entire network round-trip.
+why: Locks live until commit, so slow I/O inside the transaction serializes other writers and multiplies deadlocks.
+remediation: |
+  Do the DB writes and commit first, then perform external work; if the external
+  result must persist, use an outbox row committed in the same transaction and
+  processed afterward.
+versions:
+  php: ">=7.4"
+tags: [transactions, locking, performance, io]
+confidence: high
+human-reviewed: true
+compile-target: references/pitfalls.md

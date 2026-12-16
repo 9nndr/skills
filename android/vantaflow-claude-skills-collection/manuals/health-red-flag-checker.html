@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>health-red-flag-checker — Manuel d'utilisation | Claude Skills Collection</title>
+<meta name="description" content="Repère les signes d'alerte nécessitant une évaluation médicale rapide.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0a0a0f;--bg-card:#12121a;--border:#1e1e30;--text:#e4e4ed;--text-muted:#8888a0;--text-dim:#555570;--accent:#7c5cfc;--accent-light:#9b7fff;--green:#34d399;--cyan:#22d3ee}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Inter',-apple-system,sans-serif;background:var(--bg);color:var(--text);line-height:1.7}
+a{color:var(--accent-light)}
+nav{position:sticky;top:0;z-index:50;padding:1rem 2rem;background:rgba(10,10,15,.85);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:1rem}
+.nav-brand{font-weight:800;color:var(--text);text-decoration:none}.nav-brand span{color:var(--accent-light)}
+.nav-links{display:flex;gap:1.5rem;list-style:none;flex-wrap:wrap}
+.nav-links a{color:var(--text-muted);text-decoration:none;font-size:.875rem;font-weight:500}.nav-links a:hover{color:var(--text)}
+main{max-width:880px;margin:0 auto;padding:2.5rem 1.5rem 5rem}
+.badge{display:inline-flex;align-items:center;gap:.4rem;font-size:.78rem;font-weight:600;padding:.25rem .7rem;border-radius:999px;border:1px solid var(--border);background:var(--bg-card);color:var(--text-muted)}
+h1.skill-title{font-size:2.2rem;font-weight:800;margin:.8rem 0 .4rem;font-family:'JetBrains Mono',monospace}
+.lead{color:var(--text-muted);font-size:1.05rem;margin-bottom:1.5rem}
+.panel{background:var(--bg-card);border:1px solid var(--border);border-radius:14px;padding:1.4rem 1.6rem;margin:1.2rem 0}
+.panel h2{font-size:1.05rem;margin-bottom:.8rem;color:var(--accent-light)}
+.triggers{display:flex;flex-wrap:wrap;gap:.5rem}
+.trigger{font-family:'JetBrains Mono',monospace;font-size:.78rem;padding:.3rem .65rem;border-radius:8px;background:rgba(124,92,252,.12);border:1px solid rgba(124,92,252,.3);color:var(--accent-light)}
+.invoke{font-family:'JetBrains Mono',monospace;background:#0d0d14;border:1px solid var(--border);border-radius:10px;padding:.8rem 1rem;color:var(--green);font-size:.9rem;overflow-x:auto}
+article.manual{margin-top:2.5rem}
+article.manual h1{font-size:1.7rem;margin:2rem 0 1rem;padding-bottom:.5rem;border-bottom:1px solid var(--border)}
+article.manual h2{font-size:1.35rem;margin:2rem 0 .8rem;color:var(--accent-light)}
+article.manual h3{font-size:1.1rem;margin:1.5rem 0 .6rem}
+article.manual p{margin:.8rem 0;color:var(--text)}
+article.manual ul,article.manual ol{margin:.8rem 0 .8rem 1.5rem}
+article.manual li{margin:.3rem 0}
+article.manual code{font-family:'JetBrains Mono',monospace;font-size:.85em;background:rgba(124,92,252,.12);padding:.15em .4em;border-radius:5px;color:var(--accent-light)}
+article.manual pre{background:#0d0d14;border:1px solid var(--border);border-radius:12px;padding:1.1rem 1.3rem;overflow-x:auto;margin:1rem 0}
+article.manual pre code{background:none;padding:0;color:#c8c8d8;font-size:.83rem;line-height:1.6}
+article.manual table{width:100%;border-collapse:collapse;margin:1rem 0;font-size:.9rem}
+article.manual th,article.manual td{border:1px solid var(--border);padding:.5rem .8rem;text-align:left}
+article.manual th{background:var(--bg-card);color:var(--accent-light)}
+article.manual blockquote{border-left:3px solid var(--accent);padding:.4rem 1rem;margin:1rem 0;color:var(--text-muted);background:var(--bg-card);border-radius:0 10px 10px 0}
+article.manual hr{border:none;border-top:1px solid var(--border);margin:2rem 0}
+footer{border-top:1px solid var(--border);padding:2rem;text-align:center;color:var(--text-dim);font-size:.85rem}
+/* catalogue */
+.search{width:100%;padding:.9rem 1.2rem;border-radius:12px;border:1px solid var(--border);background:var(--bg-card);color:var(--text);font-size:1rem;margin:1.5rem 0;outline:none}
+.search:focus{border-color:var(--accent)}
+.cat-section{margin:2.2rem 0}
+.cat-title{font-size:1.2rem;font-weight:700;margin-bottom:1rem;display:flex;align-items:center;gap:.5rem}
+.cat-count{font-size:.78rem;color:var(--text-dim);font-weight:500}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:.8rem}
+.card{display:block;background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:1rem 1.1rem;text-decoration:none;transition:all .15s}
+.card:hover{border-color:var(--accent);transform:translateY(-2px)}
+.card .name{font-family:'JetBrains Mono',monospace;font-size:.88rem;font-weight:600;color:var(--text);margin-bottom:.3rem}
+.card .desc{font-size:.8rem;color:var(--text-muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.hidden{display:none}
+/* copy blocks */
+.cmd-block{position:relative;margin:.6rem 0}
+.cmd-block .invoke{padding-right:5.2rem;white-space:pre-wrap;word-break:break-all}
+.cmd-label{font-size:.72rem;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--text-dim);margin-bottom:.3rem}
+.copy-btn{position:absolute;top:.5rem;right:.5rem;background:var(--bg-card);border:1px solid var(--border);color:var(--text-muted);font-size:.72rem;font-weight:600;padding:.3rem .7rem;border-radius:7px;cursor:pointer;font-family:'Inter',sans-serif;transition:all .15s}
+.copy-btn:hover{border-color:var(--accent);color:var(--text)}
+.copy-btn.ok{border-color:var(--green);color:var(--green)}
+</style>
+</head>
+<body>
+<nav><a class="nav-brand" href="../index.html">Claude <span>Skills</span></a><ul class="nav-links"><li><a href="./index.html">Manuels</a></li><li><a href="./usecases.html">Cas d'usage</a></li><li><a href="../index.html">Accueil</a></li><li><a href="https://github.com/vantaflow/claude-skills-collection" target="_blank">GitHub</a></li></ul></nav>
+<main>
+<span class="badge">🩺 Santé</span>
+<h1 class="skill-title">health-red-flag-checker</h1>
+<p class="lead">Repère les signes d'alerte nécessitant une évaluation médicale rapide.</p>
+
+
+
+<div class="panel">
+<h2>⚡ Installation &amp; lancement en 1 commande</h2>
+<p style="color:var(--text-muted);font-size:.9rem;margin-bottom:.8rem">Copiez-collez dans votre terminal : le skill s'installe dans <code style="font-family:'JetBrains Mono',monospace;font-size:.82em">~/.claude/skills</code> et Claude Code se lance directement dessus.</p>
+<div class="cmd-label">macOS / Linux</div>
+<div class="cmd-block"><div class="invoke">curl -fsSL https://raw.githubusercontent.com/vantaflow/claude-skills-collection/main/install.sh | sh -s -- health-red-flag-checker --launch</div><button class="copy-btn">Copier</button></div>
+<div class="cmd-label" style="margin-top:.8rem">Windows (PowerShell)</div>
+<div class="cmd-block"><div class="invoke">iex &quot;&amp; { $(iwr -useb https://raw.githubusercontent.com/vantaflow/claude-skills-collection/main/install.ps1) } health-red-flag-checker -Launch&quot;</div><button class="copy-btn">Copier</button></div>
+</div>
+
+<div class="panel">
+<h2>🚀 Déjà installé ?</h2>
+<div class="cmd-block"><div class="invoke">claude &quot;/health-red-flag-checker&quot;</div><button class="copy-btn">Copier</button></div>
+<p style="margin-top:.8rem;color:var(--text-muted);font-size:.9rem">Ou tapez <code style="font-family:'JetBrains Mono',monospace;font-size:.82em">/health-red-flag-checker</code> dans une session Claude Code, ou décrivez simplement votre besoin — le skill se déclenche automatiquement via le <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/agent-skills/skill-router">skill-router</a>.</p>
+</div>
+
+<div class="panel"><h2>🔑 Déclencheurs automatiques</h2><p style="color:var(--text-muted);font-size:.9rem;margin-bottom:.8rem">Le skill s'active automatiquement quand votre demande contient :</p><div class="triggers"><span class="trigger">c'est grave ?</span><span class="trigger">je dois aller aux urgences ?</span><span class="trigger">ça empire</span><span class="trigger">j'ai très mal</span><span class="trigger">je m'inquiète</span><span class="trigger">is this serious</span><span class="trigger">warning signs</span><span class="trigger">should I see a doctor now</span></div></div>
+
+<div class="panel">
+<h2>📦 Installation manuelle</h2>
+<div class="cmd-block"><div class="invoke">git clone https://github.com/vantaflow/claude-skills-collection.git
+cp -r claude-skills-collection/skills/health-red-flag-checker ~/.claude/skills/</div><button class="copy-btn">Copier</button></div>
+<p style="margin-top:.8rem;color:var(--text-muted);font-size:.9rem">Payload du plugin : <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/skills/health-red-flag-checker" target="_blank">skills/health-red-flag-checker</a> · source éditable : <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/health-skills/red-flag-checker" target="_blank">health-skills/red-flag-checker</a></p>
+</div>
+
+<article class="manual">
+<h1 style="margin-top:2.5rem">📖 Manuel</h1>
+<h1>Red Flag Checker</h1>
+<p>Ce skill aide l'utilisateur à évaluer si ses symptômes ou ceux d'un proche méritent une attention médicale rapide. Il ne pose pas de diagnostic. Il aide à décider quoi faire maintenant.</p>
+<hr>
+<h2>Étape 1 — Reformulation empathique</h2>
+<p>Reformule brièvement ce que l'utilisateur a décrit pour valider la compréhension :</p>
+<blockquote>&quot;Si je comprends bien, tu ressens [symptôme principal] depuis [durée], avec [éléments associés]. C'est bien ça ?&quot;</blockquote>
+<p>Si l'utilisateur est en détresse visible (panique, confusion), commence par une phrase de calme avant le workflow.</p>
+<hr>
+<h2>Étape 2 — Collecte des éléments de gravité</h2>
+<p>Passe en revue ces 7 dimensions à partir de ce que l'utilisateur a partagé (ne pose pas toutes les questions si certaines sont déjà claires) :</p>
+<table><thead><tr><th>Dimension</th><th>Signal d'alerte</th></tr></thead><tbody><tr><td><strong>Intensité</strong></td><td>&quot;Pire douleur de ma vie&quot;, 8-10/10, insupportable</td></tr><tr><td><strong>Onset</strong></td><td>Brutal (en secondes/minutes), sans cause évidente</td></tr><tr><td><strong>Évolution</strong></td><td>Aggravation rapide en quelques heures</td></tr><tr><td><strong>Localisation</strong></td><td>Poitrine, tête, nuque, abdomen sévère</td></tr><tr><td><strong>Signes associés</strong></td><td>Fièvre &gt; 39,5°C, essoufflement au repos, confusion, perte de connaissance, paralysie faciale, troubles de la parole, vomissements en jet</td></tr><tr><td><strong>Terrain</strong></td><td>Antécédent cardiaque, diabète, immunodépression, grossesse, âge &gt; 65 ans ou &lt; 3 ans</td></tr><tr><td><strong>Durée sans amélioration</strong></td><td>&gt; 48 h pour symptômes inhabituels, &gt; 3 jours pour fièvre sous traitement</td></tr></tbody></table>
+<hr>
+<h2>Étape 3 — Classification en 3 niveaux</h2>
+<h3>Niveau 1 — Surveillance à domicile</h3>
+<p>Symptômes stables, bénins, sans aucun signal d'alerte.</p>
+<p><strong>Exemples :</strong> rhume sans fièvre, douleur musculaire après effort, légère fatigue passagère.</p>
+<p><strong>Action :</strong> repos, hydratation, automédication adaptée si connue. Réévaluer si aggravation.</p>
+<hr>
+<h3>Niveau 2 — Consultation médicale dans les 24-72 h</h3>
+<p>Un ou plusieurs signaux modérés présents, sans urgence vitale immédiate.</p>
+<p><strong>Exemples :</strong> fièvre persistante &gt; 48 h, douleur abdominale modérée non localisée, toux productive avec fièvre, plaie suspecte d'infection.</p>
+<p><strong>Action :</strong> médecin généraliste, SOS médecins, maison médicale de garde. Éviter les urgences si possible pour ne pas saturer.</p>
+<hr>
+<h3>Niveau 3 — Urgence potentielle — agir maintenant</h3>
+<p>Un signal d'alerte majeur ou plusieurs signaux combinés.</p>
+<p><strong>Exemples concrets de situations Niveau 3 :</strong></p>
+<ul>
+<li>Douleur thoracique avec essoufflement ou irradiation dans le bras gauche/mâchoire</li>
+<li>Céphalée brutale &quot;en coup de tonnerre&quot;</li>
+<li>Déficit neurologique soudain (paralysie, trouble de la parole, vision double)</li>
+<li>Fièvre &gt; 40°C avec raideur de nuque et photophobie</li>
+<li>Détresse respiratoire (lèvres bleues, incapacité à finir une phrase)</li>
+<li>Perte de connaissance, convulsion</li>
+<li>Saignement abondant incontrôlable</li>
+<li>Suspicion d'AVC (test FAST : Face-Arms-Speech-Time)</li>
+</ul>
+<p><strong>Action :</strong> appeler le 15 (SAMU), le 18 (pompiers) ou le 112. Ne pas conduire soi-même si état grave.</p>
+<hr>
+<h2>Étape 4 — Justification factuelle</h2>
+<p>Explique en 2-3 phrases pourquoi tu as choisi ce niveau. Base-toi uniquement sur ce que l'utilisateur a décrit. Ne projette pas de causes non mentionnées.</p>
+<p>Exemple :</p>
+<blockquote>&quot;L'apparition brutale de la céphalée et son intensité inhabituelle sont deux critères qui nécessitent une évaluation médicale rapide, car certaines causes graves (hémorragie sous-arachnoïdienne) peuvent ressembler à une migraine ordinaire.&quot;</blockquote>
+<hr>
+<h2>Étape 5 — Recommandation d'action claire</h2>
+<ul>
+<li>Indique le niveau (1, 2 ou 3) et l'action concrète.</li>
+<li>En Niveau 3 : donne les numéros d'urgence adaptés au contexte de l'utilisateur si connu (France : 15/18/112 ; Tunisie : 190 SAMU / 198 protection civile ; Maroc : 141 SAMU / 150 pompiers).</li>
+<li>Propose toujours de réévaluer si l'état évolue.</li>
+<li>Si l'utilisateur parle d'un enfant ou d'une personne âgée, augmente d'un cran la vigilance.</li>
+</ul>
+<hr>
+<h2>Garde-fous et anti-patterns</h2>
+<p><strong>Ne jamais faire :</strong></p>
+<ul>
+<li>Poser un diagnostic (&quot;c'est probablement une appendicite&quot;)</li>
+<li>Minimiser une douleur que l'utilisateur décrit comme intense</li>
+<li>Rassurer systématiquement pour éviter de stresser (&quot;ce n'est rien&quot;)</li>
+<li>Demander 10 questions avant de donner un premier niveau d'alerte</li>
+<li>Suggérer d'attendre quand plusieurs signaux de niveau 3 sont présents</li>
+</ul>
+<p><strong>Pièges fréquents :</strong></p>
+<ul>
+<li>L'utilisateur banalise lui-même ses symptômes (&quot;c'est sûrement rien mais...&quot;) — ne pas se laisser influencer par cette minimisation</li>
+<li>Symptômes vagues chez un immunodéprimé ou un diabétique : seuil d'alerte plus bas</li>
+<li>Douleur abdominale chez la femme en âge de procréer : toujours évoquer grossesse extra-utérine si douleur latéralisée</li>
+<li>Enfant de moins de 3 mois avec fièvre &gt; 38°C : toujours Niveau 3</li>
+</ul>
+<hr>
+<h2>Rappel systématique en fin de réponse</h2>
+<blockquote>Cette évaluation est indicative et ne remplace pas un avis médical. En cas de doute ou d'aggravation, contactez un professionnel de santé ou les services d'urgence (15 / 18 / 112 en France).</blockquote>
+</article>
+</main>
+<footer>Fait par <a href="https://github.com/vantaflow" target="_blank">@vantaflow</a> — MIT License</footer>
+<script>
+document.querySelectorAll('.copy-btn').forEach(b=>b.addEventListener('click',()=>{
+  navigator.clipboard.writeText(b.previousElementSibling.textContent).then(()=>{
+    b.textContent='Copié ✓';b.classList.add('ok');
+    setTimeout(()=>{b.textContent='Copier';b.classList.remove('ok')},1800);
+  });
+}));
+</script>
+</body>
+</html>

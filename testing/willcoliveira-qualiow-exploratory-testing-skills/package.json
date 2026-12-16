@@ -1,0 +1,119 @@
+{
+  "name": "qualiow-exploratory-testing",
+  "version": "2.5.1",
+  "description": "qualiow — AI exploratory testing for Claude Code that has to prove its bugs: web (playwright-cli), iOS/Android simulators (Maestro), and backend/API acceptance-criteria verification",
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "bin": {
+    "qualiow": "dist/cli/index.js",
+    "mcli": "bin/mcli",
+    "wadb": "bin/wadb",
+    "wk-ios": "bin/wk-ios",
+    "qualiow-doctor-mobile": "bin/doctor-mobile.sh",
+    "qualiow-setup-mobile": "bin/setup-mobile.sh"
+  },
+  "files": [
+    "dist/",
+    "skills/",
+    "agents/",
+    "bin/",
+    "hooks/",
+    ".claude-plugin/",
+    "data/domains/*.yml",
+    "data/knowledge/",
+    "data/templates/",
+    "data/security/",
+    "data/targets/_*.yml",
+    "data/targets/parabank.yml",
+    "data/targets/saucedemo.yml",
+    "docs/GETTING-STARTED.md",
+    "docs/MOBILE-SETUP.md",
+    "docs/BACKEND-VERIFICATION.md",
+    ".env.example",
+    "CHANGELOG.md"
+  ],
+  "scripts": {
+    "sync:plugin": "rm -rf skills agents && cp -R .claude/skills skills && cp -R .claude/agents agents",
+    "prebuild": "npm run sync:plugin",
+    "build": "tsup",
+    "dev": "tsup --watch",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage",
+    "validate": "node dist/cli/index.js validate --all",
+    "kb:sync": "node dist/cli/index.js kb sync",
+    "kb:check": "node dist/cli/index.js kb check",
+    "check:mirror": "diff -rq .claude/skills skills && diff -rq .claude/agents agents",
+    "check:pack": "node scripts/check-pack.mjs",
+    "check:clean": "test -z \"$(git status --porcelain -- . ':(exclude)output')\"",
+    "lint": "tsc --noEmit",
+    "version": "node scripts/sync-version.mjs && git add .claude-plugin/plugin.json .claude-plugin/marketplace.json",
+    "prepublishOnly": "npm run check:clean && npm run build && npm run check:clean && npm run lint && npm run check:mirror && npm test && npm run validate && npm run kb:check && npm run check:pack"
+  },
+  "keywords": [
+    "exploratory-testing",
+    "qa",
+    "testing",
+    "playwright",
+    "playwright-cli",
+    "maestro",
+    "mobile-testing",
+    "ios-simulator",
+    "android-emulator",
+    "api-testing",
+    "acceptance-criteria",
+    "ai",
+    "claude",
+    "claude-code",
+    "skills",
+    "plugin",
+    "heuristics",
+    "bug-detection",
+    "ai-testing",
+    "test-automation",
+    "qa-automation",
+    "agentic-testing",
+    "ai-agents",
+    "claude-skills",
+    "claude-code-plugin",
+    "software-testing"
+  ],
+  "author": "William Oliveira",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "packageManager": "npm@10.9.2",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/willcoliveira/qualiow-exploratory-testing-skills.git"
+  },
+  "homepage": "https://github.com/willcoliveira/qualiow-exploratory-testing-skills#readme",
+  "bugs": {
+    "url": "https://github.com/willcoliveira/qualiow-exploratory-testing-skills/issues"
+  },
+  "dependencies": {
+    "@playwright/cli": "0.1.25",
+    "chalk": "^6.0.1",
+    "commander": "^15.0.0",
+    "glob": "^15.0.0",
+    "handlebars": "^4.7.10",
+    "yaml": "^2.9.0",
+    "zod": "^4.6.7"
+  },
+  "peerDependencies": {
+    "@playwright/test": "^1.59.1"
+  },
+  "peerDependenciesMeta": {
+    "@playwright/test": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@types/node": "^26.1.1",
+    "tsup": "^9.0.0",
+    "typescript": "^5.9.3",
+    "vitest": "^5.0.0"
+  }
+}

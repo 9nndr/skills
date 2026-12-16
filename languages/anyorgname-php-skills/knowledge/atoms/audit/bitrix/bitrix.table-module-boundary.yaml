@@ -1,0 +1,21 @@
+atomVersion: 3
+id: audit-bitrix.table-module-boundary
+title: Detecting a leaky module boundary
+type: decision-table-row
+layer: 1
+skill: audit/bitrix
+engine-id: audit-bitrix-engine
+condition: |
+  Code reaches into another module's internal classes, tables, or `include.php` internals
+  instead of calling its documented public API, or uses a module without `Loader::includeModule`.
+action: |
+  Emit an AUD-BITRIX finding citing the cross-module reference as evidence; remediation is call
+  across modules only through their public API and guard usage with an inclusion check.
+verify: |
+  Cross-module calls go through the public API, module inclusion is checked before use, and the
+  internal coupling is removed.
+rule: Leaky module boundaries become findings remediated by using public APIs and inclusion guards.
+tags: [audit, bitrix, module-boundary, findings, decision-engine]
+confidence: high
+human-reviewed: true
+compile-target: references/decision-engine.md

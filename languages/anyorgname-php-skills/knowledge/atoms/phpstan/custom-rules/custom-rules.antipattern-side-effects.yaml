@@ -1,0 +1,21 @@
+atomVersion: 3
+id: phpstan-custom-rules.antipattern-side-effects
+title: Doing I/O or caching state inside a rule
+type: anti-pattern
+layer: 2
+skill: phpstan/custom-rules
+rule: |
+  Do not perform file I/O, network calls, or accumulate mutable state on the rule
+  object across `processNode()` invocations.
+why: |
+  PHPStan runs analysis in parallel worker processes and may reuse or reorder node
+  visits, so per-instance state and side effects produce non-deterministic results.
+remediation: |
+  Keep rules pure functions of (node, scope); when you need cross-node facts, use a
+  Collector, which PHPStan aggregates deterministically.
+versions:
+  php: ">=8.1"
+tags: [phpstan, custom-rules, collectors, purity, anti-pattern]
+confidence: high
+human-reviewed: true
+compile-target: references/anti-patterns.md

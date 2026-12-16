@@ -1,0 +1,49 @@
+schema: lean
+
+context: |
+  <what the project is, its hard constraints, and which files hold decisions and conventions>
+
+  A change's artifacts (proposal, specs, design, tasks) say what to build, why, and the approach. The implementer decides how to write the code.
+
+  Propose one change at a time, just before it is applied, against the code as it stands. Don't draft later changes in advance, and draft changes that share a contract one after the other. When delegating a proposal, brief for intent: the issue, the user's decisions and the contracts it may touch. Research code only to find contracts, traps and patterns to reuse. When a contract depends on how a third-party tool or platform behaves, prove that behaviour with a spike before specifying it.
+
+  A bug fix that restores behaviour the specs already describe needs no change: write the failing test, fix, commit. Propose a change, or add a delta to an open one, only when user-visible behaviour, a contract or the security posture changes.
+
+  Where a design goes into implementation detail, treat that detail as a starting point. If implementation finds a simpler or better approach, use it. Record the deviation in the design when it changes user-visible behaviour, a contract, or the security posture. Otherwise just build it.
+
+  When a third-party tool or platform behaves differently from what a spec or design assumed, and what the user sees and the security posture don't change, decide the handling, record it as a short decision note in the design (updating any contract it affects), and continue.
+
+  Contracts are the exception - anything that would force a change outside the code being written and its own tests if it changed. Specify contracts exactly.
+
+  When asking the user a group of questions, use a multiple-choice question tool if appropriate.
+
+rules:
+  specs:
+    - Only specify feature requirements the user has stated or agreed to. Raise any others as questions instead of adding them.
+    - Keep a change small, at most about 10 requirements. Give each a happy-path scenario and at most one failure scenario. Leave out cases that existing validation or an earlier change already covers. Split a change that needs more.
+  design:
+    - Choose the simplest approach that meets the specs. Add no abstractions, options or extension points the specs don't need.
+    - If mocks are used and agreed to, name the mock screens to match and any deliberate difference, in a few lines.
+    - Note security considerations only where the change touches them - auth, untrusted input, secrets, data exposure.
+  tasks:
+    - Prove each requirement once, at the cheapest test level that can. Keep slow integration tests (real external tools, services or UI) for contract boundaries.
+    - Tests must only output warnings or errors.
+    - If a group builds UI against agreed mocks, end it with one task that renders the group's screens and compares them with the mocks. Other UI tasks need no renders.
+    - Under each group heading, name the earlier groups it depends on. Groups with no dependency between them that touch separate modules can be built in parallel.
+    - Put steps that need a person (manual testing, logins, hardware or UI interaction) in a final "Human checks" section as plain bullets. Each group's automated tests stay in that group.
+
+operations:
+  apply:
+    guidance:
+      - "Delegate independent task groups to sub-agents and run them in parallel where it makes sense to do so. Keep dependent groups in order. Brief each sub-agent with the change name, its group, the design's relevant contracts and the files it owns."
+      - "Sub-agents never run the full suite. One that changes code runs the repo's fast test target if it has one, plus only the slow integration tests covering its change. Reviewers run no tests. The coordinator runs the full suite once after merging a batch. Put this in every sub-agent brief."
+      - "Complete every task that doesn't need a person before asking for one. If a group is blocked on a person, move on to independent groups. Then give the user the Human checks list in one batch."
+      - "If the implementation changes a requirement, a contract or the security posture, update the specs or design to match and note it in the summary. If it only changes implementation details, leave the artifacts as they are."
+      - "If there is a CHANGELOG.md, update it after completing new features or fixes."
+      - "Where the repo has, or can cheaply add, a harness that drives real input events through its UI framework, UI focus, keyboard and click handling is tested through it."
+      - "When all tasks are done in a change of more than about 5 tasks, one reviewer reviews the whole change for bugs, deviations from the specs and over-engineering (single-implementation abstractions no contract needs, unused options, speculative extension points, duplicated config or state). One sub-agent then fixes what it finds. Don't add per-task or per-group reviewers or a mid-change step-back."
+      - "Aim to keep files under 1000 lines. Run fallow if available at the end of significant milestones and act on new complexity hotspots."
+  archive:
+    guidance:
+      - "Archive a change once its delta specs are synced and any human checks it still needs are moved to an open change that tracks them, so open changes don't carry conflicting deltas for the same requirement."
+      - "Before archiving, confirm the end-of-change review ran (where the change had one) and its findings were resolved or recorded with a reason."

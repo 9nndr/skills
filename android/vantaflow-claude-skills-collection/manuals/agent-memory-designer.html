@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>agent-memory-designer — Manuel d'utilisation | Claude Skills Collection</title>
+<meta name="description" content="Architecture de mémoire pour agents IA — short-term, long-term, episodic, semantic, working memory.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0a0a0f;--bg-card:#12121a;--border:#1e1e30;--text:#e4e4ed;--text-muted:#8888a0;--text-dim:#555570;--accent:#7c5cfc;--accent-light:#9b7fff;--green:#34d399;--cyan:#22d3ee}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Inter',-apple-system,sans-serif;background:var(--bg);color:var(--text);line-height:1.7}
+a{color:var(--accent-light)}
+nav{position:sticky;top:0;z-index:50;padding:1rem 2rem;background:rgba(10,10,15,.85);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:1rem}
+.nav-brand{font-weight:800;color:var(--text);text-decoration:none}.nav-brand span{color:var(--accent-light)}
+.nav-links{display:flex;gap:1.5rem;list-style:none;flex-wrap:wrap}
+.nav-links a{color:var(--text-muted);text-decoration:none;font-size:.875rem;font-weight:500}.nav-links a:hover{color:var(--text)}
+main{max-width:880px;margin:0 auto;padding:2.5rem 1.5rem 5rem}
+.badge{display:inline-flex;align-items:center;gap:.4rem;font-size:.78rem;font-weight:600;padding:.25rem .7rem;border-radius:999px;border:1px solid var(--border);background:var(--bg-card);color:var(--text-muted)}
+h1.skill-title{font-size:2.2rem;font-weight:800;margin:.8rem 0 .4rem;font-family:'JetBrains Mono',monospace}
+.lead{color:var(--text-muted);font-size:1.05rem;margin-bottom:1.5rem}
+.panel{background:var(--bg-card);border:1px solid var(--border);border-radius:14px;padding:1.4rem 1.6rem;margin:1.2rem 0}
+.panel h2{font-size:1.05rem;margin-bottom:.8rem;color:var(--accent-light)}
+.triggers{display:flex;flex-wrap:wrap;gap:.5rem}
+.trigger{font-family:'JetBrains Mono',monospace;font-size:.78rem;padding:.3rem .65rem;border-radius:8px;background:rgba(124,92,252,.12);border:1px solid rgba(124,92,252,.3);color:var(--accent-light)}
+.invoke{font-family:'JetBrains Mono',monospace;background:#0d0d14;border:1px solid var(--border);border-radius:10px;padding:.8rem 1rem;color:var(--green);font-size:.9rem;overflow-x:auto}
+article.manual{margin-top:2.5rem}
+article.manual h1{font-size:1.7rem;margin:2rem 0 1rem;padding-bottom:.5rem;border-bottom:1px solid var(--border)}
+article.manual h2{font-size:1.35rem;margin:2rem 0 .8rem;color:var(--accent-light)}
+article.manual h3{font-size:1.1rem;margin:1.5rem 0 .6rem}
+article.manual p{margin:.8rem 0;color:var(--text)}
+article.manual ul,article.manual ol{margin:.8rem 0 .8rem 1.5rem}
+article.manual li{margin:.3rem 0}
+article.manual code{font-family:'JetBrains Mono',monospace;font-size:.85em;background:rgba(124,92,252,.12);padding:.15em .4em;border-radius:5px;color:var(--accent-light)}
+article.manual pre{background:#0d0d14;border:1px solid var(--border);border-radius:12px;padding:1.1rem 1.3rem;overflow-x:auto;margin:1rem 0}
+article.manual pre code{background:none;padding:0;color:#c8c8d8;font-size:.83rem;line-height:1.6}
+article.manual table{width:100%;border-collapse:collapse;margin:1rem 0;font-size:.9rem}
+article.manual th,article.manual td{border:1px solid var(--border);padding:.5rem .8rem;text-align:left}
+article.manual th{background:var(--bg-card);color:var(--accent-light)}
+article.manual blockquote{border-left:3px solid var(--accent);padding:.4rem 1rem;margin:1rem 0;color:var(--text-muted);background:var(--bg-card);border-radius:0 10px 10px 0}
+article.manual hr{border:none;border-top:1px solid var(--border);margin:2rem 0}
+footer{border-top:1px solid var(--border);padding:2rem;text-align:center;color:var(--text-dim);font-size:.85rem}
+/* catalogue */
+.search{width:100%;padding:.9rem 1.2rem;border-radius:12px;border:1px solid var(--border);background:var(--bg-card);color:var(--text);font-size:1rem;margin:1.5rem 0;outline:none}
+.search:focus{border-color:var(--accent)}
+.cat-section{margin:2.2rem 0}
+.cat-title{font-size:1.2rem;font-weight:700;margin-bottom:1rem;display:flex;align-items:center;gap:.5rem}
+.cat-count{font-size:.78rem;color:var(--text-dim);font-weight:500}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:.8rem}
+.card{display:block;background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:1rem 1.1rem;text-decoration:none;transition:all .15s}
+.card:hover{border-color:var(--accent);transform:translateY(-2px)}
+.card .name{font-family:'JetBrains Mono',monospace;font-size:.88rem;font-weight:600;color:var(--text);margin-bottom:.3rem}
+.card .desc{font-size:.8rem;color:var(--text-muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.hidden{display:none}
+/* copy blocks */
+.cmd-block{position:relative;margin:.6rem 0}
+.cmd-block .invoke{padding-right:5.2rem;white-space:pre-wrap;word-break:break-all}
+.cmd-label{font-size:.72rem;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--text-dim);margin-bottom:.3rem}
+.copy-btn{position:absolute;top:.5rem;right:.5rem;background:var(--bg-card);border:1px solid var(--border);color:var(--text-muted);font-size:.72rem;font-weight:600;padding:.3rem .7rem;border-radius:7px;cursor:pointer;font-family:'Inter',sans-serif;transition:all .15s}
+.copy-btn:hover{border-color:var(--accent);color:var(--text)}
+.copy-btn.ok{border-color:var(--green);color:var(--green)}
+</style>
+</head>
+<body>
+<nav><a class="nav-brand" href="../index.html">Claude <span>Skills</span></a><ul class="nav-links"><li><a href="./index.html">Manuels</a></li><li><a href="./usecases.html">Cas d'usage</a></li><li><a href="../index.html">Accueil</a></li><li><a href="https://github.com/vantaflow/claude-skills-collection" target="_blank">GitHub</a></li></ul></nav>
+<main>
+<span class="badge">🤖 Agents IA</span>
+<h1 class="skill-title">agent-memory-designer</h1>
+<p class="lead">Architecture de mémoire pour agents IA — short-term, long-term, episodic, semantic, working memory.</p>
+
+
+
+<div class="panel">
+<h2>⚡ Installation &amp; lancement en 1 commande</h2>
+<p style="color:var(--text-muted);font-size:.9rem;margin-bottom:.8rem">Copiez-collez dans votre terminal : le skill s'installe dans <code style="font-family:'JetBrains Mono',monospace;font-size:.82em">~/.claude/skills</code> et Claude Code se lance directement dessus.</p>
+<div class="cmd-label">macOS / Linux</div>
+<div class="cmd-block"><div class="invoke">curl -fsSL https://raw.githubusercontent.com/vantaflow/claude-skills-collection/main/install.sh | sh -s -- agent-memory-designer --launch</div><button class="copy-btn">Copier</button></div>
+<div class="cmd-label" style="margin-top:.8rem">Windows (PowerShell)</div>
+<div class="cmd-block"><div class="invoke">iex &quot;&amp; { $(iwr -useb https://raw.githubusercontent.com/vantaflow/claude-skills-collection/main/install.ps1) } agent-memory-designer -Launch&quot;</div><button class="copy-btn">Copier</button></div>
+</div>
+
+<div class="panel">
+<h2>🚀 Déjà installé ?</h2>
+<div class="cmd-block"><div class="invoke">claude &quot;/agent-memory-designer&quot;</div><button class="copy-btn">Copier</button></div>
+<p style="margin-top:.8rem;color:var(--text-muted);font-size:.9rem">Ou tapez <code style="font-family:'JetBrains Mono',monospace;font-size:.82em">/agent-memory-designer</code> dans une session Claude Code, ou décrivez simplement votre besoin — le skill se déclenche automatiquement via le <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/agent-skills/skill-router">skill-router</a>.</p>
+</div>
+
+<div class="panel"><h2>🔑 Déclencheurs automatiques</h2><p style="color:var(--text-muted);font-size:.9rem;margin-bottom:.8rem">Le skill s'active automatiquement quand votre demande contient :</p><div class="triggers"><span class="trigger">mémoire agent</span><span class="trigger">agent memory</span><span class="trigger">long-term memory</span><span class="trigger">context window</span><span class="trigger">vector memory</span><span class="trigger">conversation history</span><span class="trigger">agent qui se souvient</span><span class="trigger">persistent memory</span><span class="trigger">long term memory for agent</span><span class="trigger">episodic memory</span></div></div>
+
+<div class="panel">
+<h2>📦 Installation manuelle</h2>
+<div class="cmd-block"><div class="invoke">git clone https://github.com/vantaflow/claude-skills-collection.git
+cp -r claude-skills-collection/skills/agent-memory-designer ~/.claude/skills/</div><button class="copy-btn">Copier</button></div>
+<p style="margin-top:.8rem;color:var(--text-muted);font-size:.9rem">Payload du plugin : <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/skills/agent-memory-designer" target="_blank">skills/agent-memory-designer</a> · source éditable : <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/agent-skills/memory-designer" target="_blank">agent-skills/memory-designer</a></p>
+</div>
+
+<article class="manual">
+<h1 style="margin-top:2.5rem">📖 Manuel</h1>
+<h1>Agent Memory Designer</h1>
+<h2>Quand utiliser ce skill</h2>
+<p>Utilise ce skill pour concevoir ou améliorer le système de mémoire d'un agent IA dès que :</p>
+<ul>
+<li>l'agent doit se souvenir d'informations au-delà d'une seule conversation ;</li>
+<li>l'historique de conversation dépasse ou menace de dépasser la fenêtre de contexte ;</li>
+<li>plusieurs agents doivent partager une base de connaissance commune ;</li>
+<li>l'utilisateur se plaint que &quot;l'agent ne se souvient pas&quot;.</li>
+</ul>
+<hr>
+<h2>Étape 1 — Diagnostic des besoins</h2>
+<p>Avant de choisir un backend, réponds à ces questions :</p>
+<table><thead><tr><th>Question</th><th>Réponse → choix</th></tr></thead><tbody><tr><td>Les souvenirs doivent-ils survivre au redémarrage du processus ?</td><td>Oui → persistence ; Non → in-memory suffit</td></tr><tr><td>Plusieurs sessions/utilisateurs partagent-ils la mémoire ?</td><td>Oui → backend centralisé (DB/cloud)</td></tr><tr><td>Le volume de souvenirs dépasse-t-il 10 k entrées ?</td><td>Oui → vector store dédié (Pinecone, Weaviate)</td></tr><tr><td>La latence de retrieval est-elle critique (&lt; 100 ms) ?</td><td>Oui → Redis ou FAISS local</td></tr><tr><td>Confidentialité par utilisateur requise ?</td><td>Oui → namespace/user_id strict obligatoire</td></tr></tbody></table>
+<hr>
+<h2>Étape 2 — Choisir les types de mémoire à implémenter</h2>
+<p>Chaque type a un rôle distinct ; ne pas tout mettre dans le même bucket.</p>
+<table><thead><tr><th>Type</th><th>Durée</th><th>Contenu typique</th><th>Backend</th></tr></thead><tbody><tr><td><strong>Working / short-term</strong></td><td>Session en cours</td><td>Messages de la conversation</td><td>Buffer in-process</td></tr><tr><td><strong>Episodic</strong></td><td>Long terme</td><td>Interactions passées horodatées</td><td>Vector store + metadata</td></tr><tr><td><strong>Semantic</strong></td><td>Long terme</td><td>Faits, préférences utilisateur</td><td>Vector store ou SQL</td></tr><tr><td><strong>Procedural</strong></td><td>Persistant</td><td>Workflows mémorisés, &quot;comment faire X&quot;</td><td>Fichier structuré ou DB</td></tr></tbody></table>
+<p>Règle de sélection : implémente <strong>working</strong> en priorité, puis <strong>episodic</strong> si l'utilisateur a besoin de continuité cross-session, <strong>semantic</strong> si l'agent doit raisonner sur des faits durables.</p>
+<hr>
+<h2>Étape 3 — Working memory (gestion de la fenêtre de contexte)</h2>
+<p>Objectif : maintenir un historique utile sans dépasser le budget de tokens.</p>
+<p><strong>Stratégie 1 — Sliding window (simple, prototypage)</strong></p>
+<pre><code class="lang-python">def sliding_window(messages: list, max_messages: int = 20) -&gt; list:
+    system = [m for m in messages if m[&quot;role&quot;] == &quot;system&quot;]
+    rest = [m for m in messages if m[&quot;role&quot;] != &quot;system&quot;]
+    return system + rest[-max_messages:]</code></pre>
+<p><strong>Stratégie 2 — Summarization progressive (recommandée en production)</strong></p>
+<pre><code class="lang-python">def compress_history(messages: list, max_tokens: int, llm) -&gt; list:
+    while count_tokens(messages) &gt; max_tokens:
+        # Résume la première moitié, garde la seconde intacte
+        mid = len(messages) // 2
+        summary = llm.invoke(f&quot;Résume cette conversation en 3 phrases max :\n{format(messages[:mid])}&quot;)
+        messages = [{&quot;role&quot;: &quot;system&quot;, &quot;content&quot;: f&quot;[Résumé antérieur] {summary}&quot;}] + messages[mid:]
+    return messages</code></pre>
+<p><strong>Stratégie 3 — Importance-based pruning</strong> Score chaque message (longueur, présence d'entités nommées, marqueur &quot;IMPORTANT:&quot;), supprime les messages au score le plus bas.</p>
+<p>Règle : réserve <strong>max 20 %</strong> du budget de tokens pour la mémoire injectée.</p>
+<hr>
+<h2>Étape 4 — Long-term memory avec vector store</h2>
+<h3>Pattern de base (ChromaDB local)</h3>
+<pre><code class="lang-python">import chromadb
+from sentence_transformers import SentenceTransformer
+
+client = chromadb.PersistentClient(path=&quot;./memory_db&quot;)
+collection = client.get_or_create_collection(&quot;agent_memory&quot;)
+model = SentenceTransformer(&quot;all-MiniLM-L6-v2&quot;)
+
+def remember(user_id: str, content: str, metadata: dict = {}):
+    vec = model.encode(content).tolist()
+    collection.add(
+        ids=[f&quot;{user_id}_{hash(content)}&quot;],
+        embeddings=[vec],
+        documents=[content],
+        metadatas=[{&quot;user_id&quot;: user_id, &quot;ts&quot;: datetime.utcnow().isoformat(), **metadata}]
+    )
+
+def recall(user_id: str, query: str, top_k: int = 5) -&gt; list[str]:
+    vec = model.encode(query).tolist()
+    results = collection.query(
+        query_embeddings=[vec],
+        n_results=top_k,
+        where={&quot;user_id&quot;: user_id}  # isolation par utilisateur
+    )
+    return results[&quot;documents&quot;][0]</code></pre>
+<h3>Critères de choix du backend</h3>
+<table><thead><tr><th>Backend</th><th>Usage</th><th>Avantages</th></tr></thead><tbody><tr><td>ChromaDB</td><td>Dev/local</td><td>Zéro config, Python natif</td></tr><tr><td>pgvector</td><td>Production SQL existante</td><td>Transactionnel, SQL standard</td></tr><tr><td>Pinecone</td><td>Production scalable cloud</td><td>Managed, low-latency</td></tr><tr><td>Weaviate</td><td>Hybrid search natif</td><td>BM25 + dense intégré</td></tr><tr><td>FAISS</td><td>Batch/offline</td><td>Très rapide, in-memory</td></tr><tr><td>Redis (RedisVL)</td><td>Cache + vector</td><td>Sub-ms, TTL natif</td></tr></tbody></table>
+<hr>
+<h2>Étape 5 — Episodic memory</h2>
+<p>Enregistre les interactions complètes pour permettre à l'agent de retrouver &quot;la dernière fois que j'ai fait X pour cet utilisateur&quot;.</p>
+<pre><code class="lang-python">from uuid import uuid4
+
+def store_episode(user_id: str, task: str, result: str, outcome: str = &quot;success&quot;):
+    content = f&quot;Tâche: {task} | Résultat: {result}&quot;
+    remember(
+        user_id=user_id,
+        content=content,
+        metadata={&quot;type&quot;: &quot;episode&quot;, &quot;outcome&quot;: outcome}
+    )
+
+def get_similar_episodes(user_id: str, current_task: str) -&gt; str:
+    episodes = recall(user_id, current_task, top_k=3)
+    if not episodes:
+        return &quot;&quot;
+    return &quot;Épisodes similaires passés :\n&quot; + &quot;\n&quot;.join(f&quot;- {e}&quot; for e in episodes)</code></pre>
+<hr>
+<h2>Étape 6 — Injection dans le prompt</h2>
+<p>Assemble le contexte mémorisé de manière structurée :</p>
+<pre><code class="lang-python">def build_system_with_memory(base_system: str, user_id: str, query: str, token_budget: int = 400) -&gt; str:
+    memories = recall(user_id, query, top_k=5)
+    if not memories:
+        return base_system
+    mem_block = &quot;\n&quot;.join(f&quot;- {m}&quot; for m in memories)
+    mem_block = truncate_to_tokens(mem_block, token_budget)
+    return f&quot;{base_system}\n\n[Mémoire pertinente]\n{mem_block}&quot;</code></pre>
+<p>Ordre de priorité dans le prompt : <code>system</code> → <code>mémoire injectée</code> → <code>historique court-terme</code> → <code>message utilisateur</code>.</p>
+<hr>
+<h2>Étape 7 — Shared memory multi-agent</h2>
+<p>Trois patterns selon le niveau de coordination :</p>
+<p><strong>Blackboard</strong> — espace partagé en lecture/écriture, tous les agents y accèdent :</p>
+<pre><code class="lang-python"># Redis comme blackboard partagé
+redis_client.set(f&quot;blackboard:{session_id}:{key}&quot;, value, ex=3600)
+value = redis_client.get(f&quot;blackboard:{session_id}:{key}&quot;)</code></pre>
+<p><strong>Entity memory</strong> — un enregistrement par entité (utilisateur, projet, document) mis à jour par n'importe quel agent :</p>
+<pre><code class="lang-python">def update_entity(entity_type: str, entity_id: str, field: str, value: str):
+    key = f&quot;entity:{entity_type}:{entity_id}&quot;
+    redis_client.hset(key, field, value)</code></pre>
+<p><strong>Consensus KB</strong> — les agents votent avant d'écrire un fait durable (évite les contradictions).</p>
+<hr>
+<h2>Étape 8 — Maintenance et compaction</h2>
+<p>Sans maintenance, la mémoire se dégrade. Automatise ces opérations :</p>
+<pre><code class="lang-python">def compact_memories(user_id: str, llm, threshold_days: int = 30):
+    # Récupérer les vieux souvenirs, les fusionner/résumer
+    old = collection.get(where={&quot;user_id&quot;: user_id, &quot;age_days&quot;: {&quot;$gt&quot;: threshold_days}})
+    if len(old[&quot;documents&quot;]) &gt; 10:
+        summary = llm.invoke(f&quot;Résume ces souvenirs en bullet points concis :\n{old['documents']}&quot;)
+        # Supprimer les anciens, stocker le résumé
+        collection.delete(ids=old[&quot;ids&quot;])
+        remember(user_id, summary, {&quot;type&quot;: &quot;summary&quot;})</code></pre>
+<p>Fréquence recommandée : quotidienne pour les agents actifs, hebdomadaire pour les autres.</p>
+<hr>
+<h2>Anti-patterns et pièges</h2>
+<ul>
+<li><strong>Tout mémoriser</strong> : sans filtre d'importance, le retrieval se noie dans le bruit. Applique un seuil de score de similarité minimum (ex: &gt; 0.7) avant de stocker.</li>
+<li><strong>Mémoire sans user_id</strong> : mélange les données entre utilisateurs. Toujours namespaced.</li>
+<li><strong>Souvenirs obsolètes non invalidés</strong> : une information peut changer. Ajoute un TTL ou un champ <code>valid_until</code> ; invalide explicitement les faits remplacés.</li>
+<li><strong>Latence retrieval synchrone</strong> : ne bloque pas le pipeline principal. Lancer le recall en parallèle du traitement de la requête (<code>asyncio.gather</code>).</li>
+<li><strong>Embeddings incohérents</strong> : utiliser des modèles d'embedding différents entre <code>remember</code> et <code>recall</code> casse le retrieval. Versionner et figer le modèle d'embedding.</li>
+<li><strong>Pas de fallback</strong> : si le vector store est indisponible, l'agent doit continuer à fonctionner sans mémoire long-terme plutôt que planter.</li>
+<li><strong>Injection illimitée</strong> : injecter trop de mémoire pousse les instructions system et le message utilisateur hors de la fenêtre. Budget de tokens strict : 15–20 % max pour la mémoire.</li>
+</ul>
+<hr>
+<h2>Checklist de livraison</h2>
+<ul>
+<li>[ ] Types de mémoire identifiés et documentés</li>
+<li>[ ] Backend choisi selon les contraintes (latence, volume, persistence)</li>
+<li>[ ] Isolation par user_id implémentée</li>
+<li>[ ] Budget de tokens pour la section mémoire défini et respecté</li>
+<li>[ ] Stratégie de compaction/expiration définie</li>
+<li>[ ] Fallback si backend indisponible implémenté</li>
+<li>[ ] Métriques de qualité mesurées (recall accuracy, relevancy, latence)</li>
+</ul>
+</article>
+</main>
+<footer>Fait par <a href="https://github.com/vantaflow" target="_blank">@vantaflow</a> — MIT License</footer>
+<script>
+document.querySelectorAll('.copy-btn').forEach(b=>b.addEventListener('click',()=>{
+  navigator.clipboard.writeText(b.previousElementSibling.textContent).then(()=>{
+    b.textContent='Copié ✓';b.classList.add('ok');
+    setTimeout(()=>{b.textContent='Copier';b.classList.remove('ok')},1800);
+  });
+}));
+</script>
+</body>
+</html>

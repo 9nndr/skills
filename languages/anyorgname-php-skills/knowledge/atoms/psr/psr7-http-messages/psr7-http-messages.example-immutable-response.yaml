@@ -1,0 +1,49 @@
+atomVersion: 3
+id: psr-psr7-http-messages.example-immutable-response
+title: Build a response honoring PSR-7 immutability
+type: example
+canonical: true
+layer: 1
+skill: psr/psr7-http-messages
+context: A handler reads a PSR-7 request and returns a JSON response.
+good: |
+  ```php version=8.1
+  public function handle(ServerRequestInterface $request): ResponseInterface
+  {
+      $data = json_decode((string) $request->getBody(), true);
+
+      $response = $this->responseFactory->createResponse(200);
+      $response->getBody()->write(json_encode(['ok' => true]));
+
+      return $response->withHeader('Content-Type', 'application/json');
+  }
+  ```
+edge-cases:
+  - title: Reading a header case-insensitively
+    when: The client may send the header in any casing
+    code: |
+      ```php version=8.1
+      $type = $request->getHeaderLine('Content-Type');
+      ```
+wrong: |
+  ```php version=8.1
+  public function handle(ServerRequestInterface $request): ResponseInterface
+  {
+      $response = $this->responseFactory->createResponse(200);
+      // return value of withHeader() is discarded -> header is lost
+      $response->withHeader('Content-Type', 'application/json');
+
+      return $response;
+  }
+  ```
+why: |
+  PSR-7 messages are immutable, so `withHeader()` returns a new instance. The good code
+  captures and returns that instance, so the `Content-Type` header is present. The wrong
+  code ignores the return value, so the original header-less response is returned and the
+  client gets no content type.
+versions:
+  php: ">=7.4"
+tags: [psr, psr7, immutability, example, canonical]
+confidence: high
+human-reviewed: true
+compile-target: references/examples.md

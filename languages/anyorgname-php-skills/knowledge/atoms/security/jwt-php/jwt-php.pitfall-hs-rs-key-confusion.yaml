@@ -1,0 +1,23 @@
+atomVersion: 3
+id: jwt-php.pitfall-hs-rs-key-confusion
+title: RS256/HS256 algorithm-confusion with the public key
+type: pitfall
+layer: 1
+skill: security/jwt-php
+rule: |
+  If the server expects RS256 but the verifier accepts whatever `alg` the token
+  declares, an attacker signs a token with HS256 using the known RSA public key as
+  the HMAC secret, and it verifies.
+why: |
+  The RSA public key is not secret; when the algorithm is not pinned, the verifier
+  reuses that public value as an HMAC key and cannot tell a forged token apart.
+remediation: |
+  Pin exactly one expected algorithm at verification time and never pass a set that
+  mixes symmetric and asymmetric families; use the public key only for RSA
+  verification.
+versions:
+  php: ">=7.4"
+tags: [jwt, auth, token, rs256, hs256, key-confusion]
+confidence: high
+human-reviewed: true
+compile-target: references/pitfalls.md

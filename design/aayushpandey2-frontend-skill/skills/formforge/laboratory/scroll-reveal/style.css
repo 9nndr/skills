@@ -1,0 +1,98 @@
+* { box-sizing: border-box; }
+body { margin: 0; color: #262119; background: #faf4e8; font: 1.05rem/1.55 system-ui, sans-serif; }
+main { width: min(100% - 2rem, 56rem); margin-inline: auto; }
+.intro, .outro { padding-block: clamp(2rem, 21vh, 13rem); }
+h1 { font: 500 clamp(2.4rem, 6vw, 5.4rem)/1 Georgia, serif; margin: 0; overflow-wrap: anywhere; }
+p, figcaption { max-inline-size: 56ch; }
+figure { margin: 0; }
+.plate { overflow: hidden; background: #efe5d1; }
+figcaption { padding-block: .75rem; }
+@supports (view-timeline-name: --plate) and (animation-timeline: --plate) and (animation-range: entry 5% cover 48%) {
+  @media (prefers-reduced-motion: no-preference) {
+    figure { view-timeline-name: --plate; }
+    .plate .print-proof {
+      animation: inspect-plate linear both;
+      animation-timeline: --plate;
+      animation-range: entry 5% cover 48%;
+    }
+    @keyframes inspect-plate { from { transform: scale(.94); } to { transform: scale(1); } }
+  }
+}
+
+@scope (#scroll-effects) {
+  :scope { --page: #EEF0E8; --surface: #FBFCF4; --ink: #1D3026; --accent: #245E45; }
+  .reading-line {
+    display: none;
+    position: fixed;
+    z-index: 1;
+    inset: 0 0 auto;
+    block-size: .32rem;
+    background: #327053;
+    transform-origin: left;
+  }
+  .chapter-links { display: flex; flex-wrap: wrap; gap: .5rem 1rem; border-block: 1px solid var(--rule); }
+  .chapter {
+    display: grid;
+    gap: 1.1rem;
+    padding-block: clamp(2.5rem, 8vi, 7rem);
+    border-block-end: 1px solid var(--rule);
+    scroll-margin-block-start: .75rem;
+  }
+  .chapter-copy p { margin-block-start: .5rem; max-inline-size: 32ch; }
+  .frame { overflow: clip; border-radius: .45rem; background: #503B4E; }
+  .art, .landscape { aspect-ratio: 16 / 10; min-block-size: 10rem; }
+  .landscape { position: relative; isolation: isolate; background: #203C45; }
+  .sky, .ground { position: absolute; inset: -14% -8%; }
+  .sky {
+    background: radial-gradient(circle at 71% 34%, #D4F3DC 0 8%, transparent 8.5%),
+      linear-gradient(#264958, #A0C1A5);
+  }
+  .ground {
+    background: repeating-linear-gradient(120deg, #326E6A 0 1px, #264C50 1px 6px);
+    clip-path: polygon(0 62%, 23% 39%, 48% 65%, 68% 52%, 100% 69%, 100% 100%, 0 100%);
+  }
+  figcaption { padding: .55rem .2rem; color: var(--muted); }
+  .rail {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: max(12rem, 70%);
+    gap: .8rem;
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+    border: 1px solid var(--rule);
+    padding: .8rem;
+    scroll-padding-inline: .8rem;
+    scroll-snap-type: x proximity;
+  }
+  .rail figure { margin: 0; scroll-snap-align: start; }
+  .rail figure:focus { outline: 2px solid var(--focus); outline-offset: -2px; }
+  .estuary { background: repeating-conic-gradient(at 20% 90%, #8BC1AE 0 8deg, #265557 9deg 17deg); }
+  .basin { background: repeating-radial-gradient(ellipse at 20% 95%, #BC7A5E 0 4px, #E8AD82 5px 15px); }
+  .shelf { background: repeating-linear-gradient(165deg, #594F75 0 2px, #9990A8 3px 19px, #726482 19px 22px); }
+  @media (min-width: 46rem) and (min-height: 33rem) {
+    .chapter { grid-template-columns: minmax(12rem, 1fr) minmax(0, 3fr); }
+    .chapter-copy { position: sticky; top: 1.5rem; align-self: start; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: scroll(root block)) and (animation-range: entry 0% cover 55%) {
+      .reading-line { display: block; animation: reading auto linear both; animation-timeline: scroll(root block); }
+      .chapter figure { view-timeline: --chapter block; }
+      .sky, .ground {
+        animation: depth auto linear both;
+        animation-timeline: --chapter;
+        animation-range: entry 0% exit 100%;
+      }
+      .sky { --travel: 5%; }
+      .ground { --travel: -9%; }
+      @keyframes reading { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+      @keyframes depth { from { translate: 0 0; } to { translate: 0 var(--travel); } }
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .rail { scroll-snap-type: none; }
+  }
+  @media (forced-colors: active) {
+    .frame, .rail .art { border: 1px solid CanvasText; }
+    .reading-line { background: Highlight; }
+  }
+}

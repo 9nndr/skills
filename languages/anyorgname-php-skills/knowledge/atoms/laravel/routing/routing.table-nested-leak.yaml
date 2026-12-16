@@ -1,0 +1,19 @@
+atomVersion: 3
+id: laravel-routing.table-nested-leak
+title: Nested route returns another parent's child
+type: decision-table-row
+layer: 1
+skill: laravel/routing
+engine-id: laravel-routing-engine
+condition: |
+  A nested URL like `/users/{user}/posts/{post}` returns a post that belongs to a
+  different user because the binding is not scoped to the parent.
+action: |
+  Add `->scopeBindings()` to the route or group so the child is resolved through
+  the parent relationship, then authorize the resolved model in the action.
+verify: A child id that does not belong to the URL parent returns 404 instead of the record.
+rule: Stop cross-parent leaks by scoping nested bindings and authorizing the model.
+tags: [routing, route-model-binding, authorization, input, security]
+confidence: high
+human-reviewed: true
+compile-target: references/decision-engine.md

@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>devops-helm-chart-builder — Manuel d'utilisation | Claude Skills Collection</title>
+<meta name="description" content="Conception de charts Helm pour Kubernetes — templates, values, dépendances et stratégies de déploiement.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0a0a0f;--bg-card:#12121a;--border:#1e1e30;--text:#e4e4ed;--text-muted:#8888a0;--text-dim:#555570;--accent:#7c5cfc;--accent-light:#9b7fff;--green:#34d399;--cyan:#22d3ee}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Inter',-apple-system,sans-serif;background:var(--bg);color:var(--text);line-height:1.7}
+a{color:var(--accent-light)}
+nav{position:sticky;top:0;z-index:50;padding:1rem 2rem;background:rgba(10,10,15,.85);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:1rem}
+.nav-brand{font-weight:800;color:var(--text);text-decoration:none}.nav-brand span{color:var(--accent-light)}
+.nav-links{display:flex;gap:1.5rem;list-style:none;flex-wrap:wrap}
+.nav-links a{color:var(--text-muted);text-decoration:none;font-size:.875rem;font-weight:500}.nav-links a:hover{color:var(--text)}
+main{max-width:880px;margin:0 auto;padding:2.5rem 1.5rem 5rem}
+.badge{display:inline-flex;align-items:center;gap:.4rem;font-size:.78rem;font-weight:600;padding:.25rem .7rem;border-radius:999px;border:1px solid var(--border);background:var(--bg-card);color:var(--text-muted)}
+h1.skill-title{font-size:2.2rem;font-weight:800;margin:.8rem 0 .4rem;font-family:'JetBrains Mono',monospace}
+.lead{color:var(--text-muted);font-size:1.05rem;margin-bottom:1.5rem}
+.panel{background:var(--bg-card);border:1px solid var(--border);border-radius:14px;padding:1.4rem 1.6rem;margin:1.2rem 0}
+.panel h2{font-size:1.05rem;margin-bottom:.8rem;color:var(--accent-light)}
+.triggers{display:flex;flex-wrap:wrap;gap:.5rem}
+.trigger{font-family:'JetBrains Mono',monospace;font-size:.78rem;padding:.3rem .65rem;border-radius:8px;background:rgba(124,92,252,.12);border:1px solid rgba(124,92,252,.3);color:var(--accent-light)}
+.invoke{font-family:'JetBrains Mono',monospace;background:#0d0d14;border:1px solid var(--border);border-radius:10px;padding:.8rem 1rem;color:var(--green);font-size:.9rem;overflow-x:auto}
+article.manual{margin-top:2.5rem}
+article.manual h1{font-size:1.7rem;margin:2rem 0 1rem;padding-bottom:.5rem;border-bottom:1px solid var(--border)}
+article.manual h2{font-size:1.35rem;margin:2rem 0 .8rem;color:var(--accent-light)}
+article.manual h3{font-size:1.1rem;margin:1.5rem 0 .6rem}
+article.manual p{margin:.8rem 0;color:var(--text)}
+article.manual ul,article.manual ol{margin:.8rem 0 .8rem 1.5rem}
+article.manual li{margin:.3rem 0}
+article.manual code{font-family:'JetBrains Mono',monospace;font-size:.85em;background:rgba(124,92,252,.12);padding:.15em .4em;border-radius:5px;color:var(--accent-light)}
+article.manual pre{background:#0d0d14;border:1px solid var(--border);border-radius:12px;padding:1.1rem 1.3rem;overflow-x:auto;margin:1rem 0}
+article.manual pre code{background:none;padding:0;color:#c8c8d8;font-size:.83rem;line-height:1.6}
+article.manual table{width:100%;border-collapse:collapse;margin:1rem 0;font-size:.9rem}
+article.manual th,article.manual td{border:1px solid var(--border);padding:.5rem .8rem;text-align:left}
+article.manual th{background:var(--bg-card);color:var(--accent-light)}
+article.manual blockquote{border-left:3px solid var(--accent);padding:.4rem 1rem;margin:1rem 0;color:var(--text-muted);background:var(--bg-card);border-radius:0 10px 10px 0}
+article.manual hr{border:none;border-top:1px solid var(--border);margin:2rem 0}
+footer{border-top:1px solid var(--border);padding:2rem;text-align:center;color:var(--text-dim);font-size:.85rem}
+/* catalogue */
+.search{width:100%;padding:.9rem 1.2rem;border-radius:12px;border:1px solid var(--border);background:var(--bg-card);color:var(--text);font-size:1rem;margin:1.5rem 0;outline:none}
+.search:focus{border-color:var(--accent)}
+.cat-section{margin:2.2rem 0}
+.cat-title{font-size:1.2rem;font-weight:700;margin-bottom:1rem;display:flex;align-items:center;gap:.5rem}
+.cat-count{font-size:.78rem;color:var(--text-dim);font-weight:500}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:.8rem}
+.card{display:block;background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:1rem 1.1rem;text-decoration:none;transition:all .15s}
+.card:hover{border-color:var(--accent);transform:translateY(-2px)}
+.card .name{font-family:'JetBrains Mono',monospace;font-size:.88rem;font-weight:600;color:var(--text);margin-bottom:.3rem}
+.card .desc{font-size:.8rem;color:var(--text-muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.hidden{display:none}
+/* copy blocks */
+.cmd-block{position:relative;margin:.6rem 0}
+.cmd-block .invoke{padding-right:5.2rem;white-space:pre-wrap;word-break:break-all}
+.cmd-label{font-size:.72rem;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--text-dim);margin-bottom:.3rem}
+.copy-btn{position:absolute;top:.5rem;right:.5rem;background:var(--bg-card);border:1px solid var(--border);color:var(--text-muted);font-size:.72rem;font-weight:600;padding:.3rem .7rem;border-radius:7px;cursor:pointer;font-family:'Inter',sans-serif;transition:all .15s}
+.copy-btn:hover{border-color:var(--accent);color:var(--text)}
+.copy-btn.ok{border-color:var(--green);color:var(--green)}
+</style>
+</head>
+<body>
+<nav><a class="nav-brand" href="../index.html">Claude <span>Skills</span></a><ul class="nav-links"><li><a href="./index.html">Manuels</a></li><li><a href="./usecases.html">Cas d'usage</a></li><li><a href="../index.html">Accueil</a></li><li><a href="https://github.com/vantaflow/claude-skills-collection" target="_blank">GitHub</a></li></ul></nav>
+<main>
+<span class="badge">🔁 DevOps</span>
+<h1 class="skill-title">devops-helm-chart-builder</h1>
+<p class="lead">Conception de charts Helm pour Kubernetes — templates, values, dépendances et stratégies de déploiement.</p>
+
+
+
+<div class="panel">
+<h2>⚡ Installation &amp; lancement en 1 commande</h2>
+<p style="color:var(--text-muted);font-size:.9rem;margin-bottom:.8rem">Copiez-collez dans votre terminal : le skill s'installe dans <code style="font-family:'JetBrains Mono',monospace;font-size:.82em">~/.claude/skills</code> et Claude Code se lance directement dessus.</p>
+<div class="cmd-label">macOS / Linux</div>
+<div class="cmd-block"><div class="invoke">curl -fsSL https://raw.githubusercontent.com/vantaflow/claude-skills-collection/main/install.sh | sh -s -- devops-helm-chart-builder --launch</div><button class="copy-btn">Copier</button></div>
+<div class="cmd-label" style="margin-top:.8rem">Windows (PowerShell)</div>
+<div class="cmd-block"><div class="invoke">iex &quot;&amp; { $(iwr -useb https://raw.githubusercontent.com/vantaflow/claude-skills-collection/main/install.ps1) } devops-helm-chart-builder -Launch&quot;</div><button class="copy-btn">Copier</button></div>
+</div>
+
+<div class="panel">
+<h2>🚀 Déjà installé ?</h2>
+<div class="cmd-block"><div class="invoke">claude &quot;/devops-helm-chart-builder&quot;</div><button class="copy-btn">Copier</button></div>
+<p style="margin-top:.8rem;color:var(--text-muted);font-size:.9rem">Ou tapez <code style="font-family:'JetBrains Mono',monospace;font-size:.82em">/devops-helm-chart-builder</code> dans une session Claude Code, ou décrivez simplement votre besoin — le skill se déclenche automatiquement via le <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/agent-skills/skill-router">skill-router</a>.</p>
+</div>
+
+<div class="panel"><h2>🔑 Déclencheurs automatiques</h2><p style="color:var(--text-muted);font-size:.9rem;margin-bottom:.8rem">Le skill s'active automatiquement quand votre demande contient :</p><div class="triggers"><span class="trigger">helm</span><span class="trigger">chart helm</span><span class="trigger">helm template</span><span class="trigger">values.yaml</span><span class="trigger">helm install</span><span class="trigger">helm upgrade</span><span class="trigger">kubernetes helm</span><span class="trigger">Helm chart</span><span class="trigger">Helm values</span><span class="trigger">package a Kubernetes app</span></div></div>
+
+<div class="panel">
+<h2>📦 Installation manuelle</h2>
+<div class="cmd-block"><div class="invoke">git clone https://github.com/vantaflow/claude-skills-collection.git
+cp -r claude-skills-collection/skills/devops-helm-chart-builder ~/.claude/skills/</div><button class="copy-btn">Copier</button></div>
+<p style="margin-top:.8rem;color:var(--text-muted);font-size:.9rem">Payload du plugin : <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/skills/devops-helm-chart-builder" target="_blank">skills/devops-helm-chart-builder</a> · source éditable : <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/devops-skills/helm-chart-builder" target="_blank">devops-skills/helm-chart-builder</a></p>
+</div>
+
+<article class="manual">
+<h1 style="margin-top:2.5rem">📖 Manuel</h1>
+<h1>Constructeur de Charts Helm</h1>
+<h2>Workflow en étapes</h2>
+<ol>
+<li><strong>Analyser</strong> — identifier : type d'app (stateless/stateful), dépendances externes, environnements cibles, besoins ingress/secret/HPA.</li>
+<li><strong>Scaffolder</strong> — <code>helm create mychart</code> puis nettoyer les exemples inutiles.</li>
+<li><strong>Modéliser <code>values.yaml</code></strong> — définir des defaults qui fonctionnent en dev sans surcharge. Tout ce qui varie par env = exposé en value.</li>
+<li><strong>Écrire les templates</strong> — utiliser <code>_helpers.tpl</code> pour les labels/noms ; ajouter <code>checksum/config</code> pour forcer le rollout sur changement de ConfigMap.</li>
+<li><strong>Valider localement</strong> — <code>helm lint</code>, <code>helm template</code>, <code>helm diff</code> (plugin) avant tout push.</li>
+<li><strong>Déployer par env</strong> — <code>helm upgrade --install</code> avec <code>-f values-prod.yaml</code> et <code>--set image.tag=$TAG</code>.</li>
+<li><strong>Opérations post-deploy</strong> — vérifier <code>helm status</code>, inspecter les logs, prévoir <code>helm rollback</code> si nécessaire.</li>
+</ol>
+<h2>Structure type</h2>
+<pre><code>mychart/
+├── Chart.yaml              # Métadonnées + dépendances
+├── values.yaml             # Defaults (dev fonctionnel sans override)
+├── values-staging.yaml
+├── values-prod.yaml
+├── templates/
+│   ├── _helpers.tpl        # include réutilisables (labels, fullname…)
+│   ├── deployment.yaml
+│   ├── service.yaml
+│   ├── ingress.yaml
+│   ├── hpa.yaml
+│   ├── configmap.yaml
+│   ├── secret.yaml         # ou ExternalSecret si ESO
+│   ├── serviceaccount.yaml
+│   └── NOTES.txt           # affiché après install
+└── charts/                 # dépendances téléchargées</code></pre>
+<h2>Chart.yaml</h2>
+<pre><code class="lang-yaml">apiVersion: v2
+name: payment-api
+description: API de gestion des paiements
+type: application          # ou &quot;library&quot; pour un chart utilitaire
+version: 1.3.0             # SemVer du chart (indépendant de l'app)
+appVersion: &quot;3.2.0&quot;        # version de l'image applicative
+dependencies:
+  - name: postgresql
+    version: &quot;15.x.x&quot;
+    repository: &quot;oci://registry-1.docker.io/bitnamicharts&quot;
+    condition: postgresql.enabled   # désactivable via values</code></pre>
+<blockquote><strong>Critère</strong> : incrémenter <code>version</code> à chaque changement de template ; incrémenter <code>appVersion</code> à chaque release applicative.</blockquote>
+<h2><code>_helpers.tpl</code> — base minimale</h2>
+<pre><code class="lang-yaml">{{- define &quot;mychart.fullname&quot; -}}
+{{- printf &quot;%s-%s&quot; .Release.Name .Chart.Name | trunc 63 | trimSuffix &quot;-&quot; }}
+{{- end }}
+
+{{- define &quot;mychart.labels&quot; -}}
+helm.sh/chart: {{ .Chart.Name }}-{{ .Chart.Version }}
+app.kubernetes.io/name: {{ .Chart.Name }}
+app.kubernetes.io/instance: {{ .Release.Name }}
+app.kubernetes.io/version: {{ .Chart.AppVersion | quote }}
+app.kubernetes.io/managed-by: {{ .Release.Service }}
+{{- end }}
+
+{{- define &quot;mychart.selectorLabels&quot; -}}
+app.kubernetes.io/name: {{ .Chart.Name }}
+app.kubernetes.io/instance: {{ .Release.Name }}
+{{- end }}</code></pre>
+<h2>Deployment — template de référence</h2>
+<pre><code class="lang-yaml">apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include &quot;mychart.fullname&quot; . }}
+  labels:
+    {{- include &quot;mychart.labels&quot; . | nindent 4 }}
+spec:
+  {{- if not .Values.autoscaling.enabled }}
+  replicas: {{ .Values.replicaCount }}
+  {{- end }}
+  selector:
+    matchLabels:
+      {{- include &quot;mychart.selectorLabels&quot; . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include &quot;mychart.selectorLabels&quot; . | nindent 8 }}
+      annotations:
+        checksum/config: {{ include (print $.Template.BasePath &quot;/configmap.yaml&quot;) . | sha256sum }}
+    spec:
+      serviceAccountName: {{ include &quot;mychart.fullname&quot; . }}
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+      containers:
+        - name: {{ .Chart.Name }}
+          image: &quot;{{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}&quot;
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: {{ .Values.service.targetPort }}
+          envFrom:
+            - configMapRef:
+                name: {{ include &quot;mychart.fullname&quot; . }}
+          {{- if .Values.secret.enabled }}
+          env:
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include &quot;mychart.fullname&quot; . }}
+                  key: db-password
+          {{- end }}
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+          livenessProbe:
+            httpGet:
+              path: {{ .Values.probes.liveness.path }}
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 15
+          readinessProbe:
+            httpGet:
+              path: {{ .Values.probes.readiness.path }}
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10</code></pre>
+<h2><code>values.yaml</code> — defaults complets</h2>
+<pre><code class="lang-yaml">replicaCount: 1   # override à 2+ en prod
+
+image:
+  repository: myregistry.azurecr.io/payment-api
+  tag: &quot;&quot;          # vide = Chart.AppVersion
+  pullPolicy: IfNotPresent
+
+service:
+  type: ClusterIP
+  port: 80
+  targetPort: 8080
+
+ingress:
+  enabled: false   # activé par values-prod.yaml
+  className: nginx
+  annotations:
+    nginx.ingress.kubernetes.io/rewrite-target: /
+  hosts:
+    - host: api.company.com
+      paths:
+        - path: /
+          pathType: Prefix
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 256Mi
+  limits:
+    cpu: 500m
+    memory: 512Mi
+
+autoscaling:
+  enabled: false
+  minReplicas: 2
+  maxReplicas: 10
+  targetCPUUtilizationPercentage: 70
+
+probes:
+  liveness:
+    path: /health/live
+  readiness:
+    path: /health/ready
+
+secret:
+  enabled: false
+
+postgresql:
+  enabled: false   # activer localement si nécessaire</code></pre>
+<h2>Commandes essentielles</h2>
+<pre><code class="lang-bash"># Scaffolding
+helm create mychart
+
+# Validation locale (toujours avant push)
+helm lint mychart
+helm template myrelease mychart -f values-prod.yaml | kubectl apply --dry-run=client -f -
+
+# Déploiement
+helm upgrade --install myrelease ./mychart \
+  -f values-prod.yaml \
+  --set image.tag=v3.2.0 \
+  --namespace prod \
+  --create-namespace \
+  --atomic \           # rollback auto si échec
+  --timeout 5m
+
+# Différences avant upgrade (plugin helm-diff requis)
+helm diff upgrade myrelease ./mychart -f values-prod.yaml --set image.tag=v3.2.0
+
+# Rollback
+helm rollback myrelease 1   # révision 1
+
+# Dépendances
+helm dependency update mychart
+
+# Inspecter une release
+helm status myrelease -n prod
+helm get values myrelease -n prod
+helm history myrelease -n prod
+
+# OCI registry (Helm 3.8+)
+helm push mychart-1.3.0.tgz oci://myregistry.azurecr.io/charts
+helm install myrelease oci://myregistry.azurecr.io/charts/mychart --version 1.3.0</code></pre>
+<h2>Critères de décision</h2>
+<table><thead><tr><th>Besoin</th><th>Solution recommandée</th></tr></thead><tbody><tr><td>Secret sensible en prod</td><td>ExternalSecret (ESO) ou Vault Agent Injector, pas <code>kind: Secret</code> en clair</td></tr><tr><td>Multi-environnements</td><td><code>values-&lt;env&gt;.yaml</code> + <code>-f</code> à l'install, pas de Helm templating conditionnel excessif</td></tr><tr><td>Dépendance DB locale en dev</td><td><code>postgresql.enabled: true</code> dans <code>values-dev.yaml</code></td></tr><tr><td>App stateful (DB, Kafka…)</td><td><code>StatefulSet</code> + PVC dans le template, pas <code>Deployment</code></td></tr><tr><td>Chart réutilisable entre équipes</td><td>Chart de type <code>library</code> dans un registry OCI partagé</td></tr><tr><td>Rollout zero-downtime</td><td><code>strategy.type: RollingUpdate</code> + <code>minReadySeconds</code> + probes correctes</td></tr></tbody></table>
+<h2>Anti-patterns / pièges</h2>
+<ul>
+<li><strong><code>image.tag: latest</code></strong> — non reproductible. Toujours passer <code>--set image.tag=$CI_SHA</code>.</li>
+<li><strong>Secrets en clair dans values.yaml</strong> — ne jamais committer des credentials ; utiliser ESO, Vault ou <code>--set secret.password=$VAR</code> depuis CI.</li>
+<li><strong><code>helm install</code> sans <code>--atomic</code></strong> — laisse une release en état <code>FAILED</code> ; préférer <code>--atomic</code> en CI/CD.</li>
+<li><strong>Omettre <code>checksum/config</code></strong> — le pod ne redémarre pas quand la ConfigMap change sans cette annotation.</li>
+<li><strong>Oublier <code>helm dependency update</code></strong> — dossier <code>charts/</code> vide → install échoue silencieusement.</li>
+<li><strong>Versioning mal séparé</strong> — ne pas synchroniser <code>version</code> (chart) et <code>appVersion</code> (image) : les deux bougent indépendamment.</li>
+<li><strong>Templates trop conditionnels</strong> — <code>{{- if .Values.featureX }}…{{- end }}</code> partout rend le chart illisible ; préférer des charts séparés ou des overlays Kustomize pour des variantes majeures.</li>
+<li><strong>Pas de <code>NOTES.txt</code></strong> — priver les utilisateurs du mode d'emploi post-install.</li>
+</ul>
+<h2>Bonnes pratiques 2026</h2>
+<ul>
+<li>Publier dans un <strong>registry OCI</strong> (ACR, ECR, GHCR) plutôt qu'un chart repo HTTP classique.</li>
+<li>Utiliser <strong><code>helm diff</code></strong> en CI pour générer un résumé lisible dans la PR avant merge.</li>
+<li>Coupler avec <strong><code>ct</code> (chart-testing)</strong> pour le lint et les tests d'intégration automatisés.</li>
+<li>Activer <strong><code>NetworkPolicy</code></strong> par défaut dans le chart pour limiter le blast radius.</li>
+<li>Générer la <strong>documentation</strong> des values avec <code>helm-docs</code> (annotations <code># -- description</code>).</li>
+<li>Préférer <strong><code>--atomic --timeout</code></strong> en CD pour garantir un rollback automatique en cas d'échec de rollout.</li>
+</ul>
+</article>
+</main>
+<footer>Fait par <a href="https://github.com/vantaflow" target="_blank">@vantaflow</a> — MIT License</footer>
+<script>
+document.querySelectorAll('.copy-btn').forEach(b=>b.addEventListener('click',()=>{
+  navigator.clipboard.writeText(b.previousElementSibling.textContent).then(()=>{
+    b.textContent='Copié ✓';b.classList.add('ok');
+    setTimeout(()=>{b.textContent='Copier';b.classList.remove('ok')},1800);
+  });
+}));
+</script>
+</body>
+</html>

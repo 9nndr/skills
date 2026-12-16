@@ -1,0 +1,73 @@
+name: Deploy GitHub Pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'website/**'
+      - 'references/**'
+      - 'skills/**'
+      - 'examples/**'
+      - 'README.md'
+      - 'CHANGELOG.md'
+      # The site derives its displayed version from this manifest, so a
+      # manifest-only bump must rebuild. Without it, a release that touches only
+      # .claude-plugin/ skips this workflow and the deployed homepage keeps
+      # showing the previous version — which is the drift the derivation was
+      # added to stop.
+      - '.claude-plugin/**'
+  workflow_dispatch:
+
+# Deny by default; each job grants only what it needs. Granting pages: write and
+# id-token: write at the workflow level handed them to the build job too, which
+# only reads the repo — and that job is the one that runs third-party npm code.
+permissions: {}
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read        # checkout only; the artifact upload needs nothing more
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1  # v7.1.0
+        with:
+          node-version: '26'
+          cache: npm
+          cache-dependency-path: website/package-lock.json
+
+      - name: Install dependencies
+        working-directory: website
+        run: npm ci
+
+      - name: Build site
+        working-directory: website
+        run: npm run build
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9  # v5.0.0
+        with:
+          path: website/build
+
+  deploy:
+    name: Deploy
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write          # publish the Pages deployment
+      id-token: write       # OIDC token deploy-pages exchanges for the upload
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346  # v5.0.1

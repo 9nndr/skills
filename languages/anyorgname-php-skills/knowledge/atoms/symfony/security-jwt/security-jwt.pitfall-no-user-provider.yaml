@@ -1,0 +1,24 @@
+atomVersion: 3
+id: security-jwt.pitfall-no-user-provider
+title: Missing or wrong user provider on the JWT firewall
+type: pitfall
+layer: 2
+skill: symfony/security-jwt
+rule: |
+  If the firewall's user provider cannot load the user named in the token's identity
+  claim, authentication fails with "Username could not be found" even though the
+  signature is valid.
+why: |
+  After verifying the signature the bundle re-loads the user from the provider to
+  refresh roles; a missing or mismatched provider breaks that lookup.
+remediation: |
+  Point the firewall at a `provider` whose identity field matches the token's
+  `user_id_claim` (e.g. email), and ensure the user still exists.
+versions:
+  php: ">=8.1"
+  framework:
+    symfony: ">=6.4"
+tags: [security, auth, jwt, user-provider, error-handling]
+confidence: high
+human-reviewed: true
+compile-target: references/pitfalls.md

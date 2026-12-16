@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>networking-dns-expert — Manuel d'utilisation | Claude Skills Collection</title>
+<meta name="description" content="Configuration et dépannage DNS incluant zones, records, DNSSEC, résolution et intégration CDN.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0a0a0f;--bg-card:#12121a;--border:#1e1e30;--text:#e4e4ed;--text-muted:#8888a0;--text-dim:#555570;--accent:#7c5cfc;--accent-light:#9b7fff;--green:#34d399;--cyan:#22d3ee}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Inter',-apple-system,sans-serif;background:var(--bg);color:var(--text);line-height:1.7}
+a{color:var(--accent-light)}
+nav{position:sticky;top:0;z-index:50;padding:1rem 2rem;background:rgba(10,10,15,.85);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:1rem}
+.nav-brand{font-weight:800;color:var(--text);text-decoration:none}.nav-brand span{color:var(--accent-light)}
+.nav-links{display:flex;gap:1.5rem;list-style:none;flex-wrap:wrap}
+.nav-links a{color:var(--text-muted);text-decoration:none;font-size:.875rem;font-weight:500}.nav-links a:hover{color:var(--text)}
+main{max-width:880px;margin:0 auto;padding:2.5rem 1.5rem 5rem}
+.badge{display:inline-flex;align-items:center;gap:.4rem;font-size:.78rem;font-weight:600;padding:.25rem .7rem;border-radius:999px;border:1px solid var(--border);background:var(--bg-card);color:var(--text-muted)}
+h1.skill-title{font-size:2.2rem;font-weight:800;margin:.8rem 0 .4rem;font-family:'JetBrains Mono',monospace}
+.lead{color:var(--text-muted);font-size:1.05rem;margin-bottom:1.5rem}
+.panel{background:var(--bg-card);border:1px solid var(--border);border-radius:14px;padding:1.4rem 1.6rem;margin:1.2rem 0}
+.panel h2{font-size:1.05rem;margin-bottom:.8rem;color:var(--accent-light)}
+.triggers{display:flex;flex-wrap:wrap;gap:.5rem}
+.trigger{font-family:'JetBrains Mono',monospace;font-size:.78rem;padding:.3rem .65rem;border-radius:8px;background:rgba(124,92,252,.12);border:1px solid rgba(124,92,252,.3);color:var(--accent-light)}
+.invoke{font-family:'JetBrains Mono',monospace;background:#0d0d14;border:1px solid var(--border);border-radius:10px;padding:.8rem 1rem;color:var(--green);font-size:.9rem;overflow-x:auto}
+article.manual{margin-top:2.5rem}
+article.manual h1{font-size:1.7rem;margin:2rem 0 1rem;padding-bottom:.5rem;border-bottom:1px solid var(--border)}
+article.manual h2{font-size:1.35rem;margin:2rem 0 .8rem;color:var(--accent-light)}
+article.manual h3{font-size:1.1rem;margin:1.5rem 0 .6rem}
+article.manual p{margin:.8rem 0;color:var(--text)}
+article.manual ul,article.manual ol{margin:.8rem 0 .8rem 1.5rem}
+article.manual li{margin:.3rem 0}
+article.manual code{font-family:'JetBrains Mono',monospace;font-size:.85em;background:rgba(124,92,252,.12);padding:.15em .4em;border-radius:5px;color:var(--accent-light)}
+article.manual pre{background:#0d0d14;border:1px solid var(--border);border-radius:12px;padding:1.1rem 1.3rem;overflow-x:auto;margin:1rem 0}
+article.manual pre code{background:none;padding:0;color:#c8c8d8;font-size:.83rem;line-height:1.6}
+article.manual table{width:100%;border-collapse:collapse;margin:1rem 0;font-size:.9rem}
+article.manual th,article.manual td{border:1px solid var(--border);padding:.5rem .8rem;text-align:left}
+article.manual th{background:var(--bg-card);color:var(--accent-light)}
+article.manual blockquote{border-left:3px solid var(--accent);padding:.4rem 1rem;margin:1rem 0;color:var(--text-muted);background:var(--bg-card);border-radius:0 10px 10px 0}
+article.manual hr{border:none;border-top:1px solid var(--border);margin:2rem 0}
+footer{border-top:1px solid var(--border);padding:2rem;text-align:center;color:var(--text-dim);font-size:.85rem}
+/* catalogue */
+.search{width:100%;padding:.9rem 1.2rem;border-radius:12px;border:1px solid var(--border);background:var(--bg-card);color:var(--text);font-size:1rem;margin:1.5rem 0;outline:none}
+.search:focus{border-color:var(--accent)}
+.cat-section{margin:2.2rem 0}
+.cat-title{font-size:1.2rem;font-weight:700;margin-bottom:1rem;display:flex;align-items:center;gap:.5rem}
+.cat-count{font-size:.78rem;color:var(--text-dim);font-weight:500}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:.8rem}
+.card{display:block;background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:1rem 1.1rem;text-decoration:none;transition:all .15s}
+.card:hover{border-color:var(--accent);transform:translateY(-2px)}
+.card .name{font-family:'JetBrains Mono',monospace;font-size:.88rem;font-weight:600;color:var(--text);margin-bottom:.3rem}
+.card .desc{font-size:.8rem;color:var(--text-muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.hidden{display:none}
+/* copy blocks */
+.cmd-block{position:relative;margin:.6rem 0}
+.cmd-block .invoke{padding-right:5.2rem;white-space:pre-wrap;word-break:break-all}
+.cmd-label{font-size:.72rem;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--text-dim);margin-bottom:.3rem}
+.copy-btn{position:absolute;top:.5rem;right:.5rem;background:var(--bg-card);border:1px solid var(--border);color:var(--text-muted);font-size:.72rem;font-weight:600;padding:.3rem .7rem;border-radius:7px;cursor:pointer;font-family:'Inter',sans-serif;transition:all .15s}
+.copy-btn:hover{border-color:var(--accent);color:var(--text)}
+.copy-btn.ok{border-color:var(--green);color:var(--green)}
+</style>
+</head>
+<body>
+<nav><a class="nav-brand" href="../index.html">Claude <span>Skills</span></a><ul class="nav-links"><li><a href="./index.html">Manuels</a></li><li><a href="./usecases.html">Cas d'usage</a></li><li><a href="../index.html">Accueil</a></li><li><a href="https://github.com/vantaflow/claude-skills-collection" target="_blank">GitHub</a></li></ul></nav>
+<main>
+<span class="badge">🌐 Réseaux</span>
+<h1 class="skill-title">networking-dns-expert</h1>
+<p class="lead">Configuration et dépannage DNS incluant zones, records, DNSSEC, résolution et intégration CDN.</p>
+
+
+
+<div class="panel">
+<h2>⚡ Installation &amp; lancement en 1 commande</h2>
+<p style="color:var(--text-muted);font-size:.9rem;margin-bottom:.8rem">Copiez-collez dans votre terminal : le skill s'installe dans <code style="font-family:'JetBrains Mono',monospace;font-size:.82em">~/.claude/skills</code> et Claude Code se lance directement dessus.</p>
+<div class="cmd-label">macOS / Linux</div>
+<div class="cmd-block"><div class="invoke">curl -fsSL https://raw.githubusercontent.com/vantaflow/claude-skills-collection/main/install.sh | sh -s -- networking-dns-expert --launch</div><button class="copy-btn">Copier</button></div>
+<div class="cmd-label" style="margin-top:.8rem">Windows (PowerShell)</div>
+<div class="cmd-block"><div class="invoke">iex &quot;&amp; { $(iwr -useb https://raw.githubusercontent.com/vantaflow/claude-skills-collection/main/install.ps1) } networking-dns-expert -Launch&quot;</div><button class="copy-btn">Copier</button></div>
+</div>
+
+<div class="panel">
+<h2>🚀 Déjà installé ?</h2>
+<div class="cmd-block"><div class="invoke">claude &quot;/networking-dns-expert&quot;</div><button class="copy-btn">Copier</button></div>
+<p style="margin-top:.8rem;color:var(--text-muted);font-size:.9rem">Ou tapez <code style="font-family:'JetBrains Mono',monospace;font-size:.82em">/networking-dns-expert</code> dans une session Claude Code, ou décrivez simplement votre besoin — le skill se déclenche automatiquement via le <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/agent-skills/skill-router">skill-router</a>.</p>
+</div>
+
+<div class="panel"><h2>🔑 Déclencheurs automatiques</h2><p style="color:var(--text-muted);font-size:.9rem;margin-bottom:.8rem">Le skill s'active automatiquement quand votre demande contient :</p><div class="triggers"><span class="trigger">DNS</span><span class="trigger">zone DNS</span><span class="trigger">enregistrement DNS</span><span class="trigger">CNAME</span><span class="trigger">A record</span><span class="trigger">DNSSEC</span><span class="trigger">résolution DNS. Also triggers on</span></div></div>
+
+<div class="panel">
+<h2>📦 Installation manuelle</h2>
+<div class="cmd-block"><div class="invoke">git clone https://github.com/vantaflow/claude-skills-collection.git
+cp -r claude-skills-collection/skills/networking-dns-expert ~/.claude/skills/</div><button class="copy-btn">Copier</button></div>
+<p style="margin-top:.8rem;color:var(--text-muted);font-size:.9rem">Payload du plugin : <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/skills/networking-dns-expert" target="_blank">skills/networking-dns-expert</a> · source éditable : <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/networking-skills/dns-expert" target="_blank">networking-skills/dns-expert</a></p>
+</div>
+
+<article class="manual">
+<h1 style="margin-top:2.5rem">📖 Manuel</h1>
+<h1>DNS Expert</h1>
+<h2>Workflow</h2>
+<h3>1. Analyse de l'architecture existante</h3>
+<p>Inventorier avant toute modification :</p>
+<pre><code class="lang-bash"># Identifier les serveurs DNS autoritaires d'un domaine
+dig NS exemple.com +short
+
+# Lister les serveurs récursifs configurés localement
+cat /etc/resolv.conf
+resolvectl status          # systemd-resolved
+nmcli dev show | grep DNS  # NetworkManager</code></pre>
+<p>Critères de décision :</p>
+<ul>
+<li><strong>Hébergé chez registrar</strong> → modifier via interface web (Cloudflare, OVH, Gandi…)</li>
+<li><strong>BIND/PowerDNS auto-hébergé</strong> → éditer fichiers de zone + reload</li>
+<li><strong>DNS interne (Active Directory)</strong> → utiliser DNSMGMT ou <code>dnscmd</code> PowerShell</li>
+</ul>
+<hr>
+<h3>2. Diagnostic de résolution</h3>
+<p>Protocole de tri rapide :</p>
+<pre><code class="lang-bash"># Résolution de base
+dig A app.exemple.com @8.8.8.8 +short          # Via Google (externe)
+dig A app.exemple.com @ns1.exemple.com +short   # Via serveur autoritaire
+
+# Voir le chemin complet de délégation
+dig +trace app.exemple.com
+
+# Vérifier si NXDOMAIN ou SERVFAIL
+dig app.exemple.com +noall +comments | grep -E &quot;status|flags&quot;
+
+# TTL restant dans le cache d'un résolveur
+dig app.exemple.com @votre-dns-interne +ttlunits
+
+# Reverse DNS
+dig -x 203.0.113.10 +short</code></pre>
+<table><thead><tr><th>Symptôme</th><th>Cause probable</th><th>Action</th></tr></thead><tbody><tr><td>NXDOMAIN</td><td>Enregistrement absent ou typo</td><td>Vérifier zone autoritaire</td></tr><tr><td>SERVFAIL</td><td>Zone corrompue / DNSSEC KO</td><td>Vérifier logs + <code>dnssec-verify</code></td></tr><tr><td>Réponse différente selon résolveur</td><td>Cache obsolète ou split-horizon</td><td>Vider cache + vérifier TTL</td></tr><tr><td>Timeout</td><td>Firewall UDP/53 ou serveur down</td><td>Tester TCP : <code>dig +tcp</code></td></tr></tbody></table>
+<hr>
+<h3>3. Configuration des zones</h3>
+<p>Structure minimale d'un fichier de zone BIND :</p>
+<pre><code class="lang-zone">$ORIGIN exemple.com.
+$TTL 3600
+
+@   IN  SOA  ns1.exemple.com. admin.exemple.com. (
+        2026062401 ; numéro de série YYYYMMDDnn
+        3600       ; refresh
+        900        ; retry
+        604800     ; expire
+        300 )      ; negative TTL
+
+; Serveurs de noms
+@       IN  NS   ns1.exemple.com.
+@       IN  NS   ns2.exemple.com.
+
+; Enregistrements A / AAAA
+ns1     IN  A    203.0.113.1
+ns2     IN  A    203.0.113.2
+@       IN  A    203.0.113.10
+www     IN  A    203.0.113.10
+app     IN  A    203.0.113.20
+@       IN  AAAA 2001:db8::1
+
+; CNAME — jamais à l'apex !
+ftp     IN  CNAME  app.exemple.com.
+
+; MX
+@       IN  MX  10  mail.exemple.com.
+mail    IN  A   203.0.113.30
+
+; SPF / DKIM / DMARC
+@       IN  TXT  &quot;v=spf1 mx -all&quot;
+_dmarc  IN  TXT  &quot;v=DMARC1; p=reject; rua=mailto:dmarc@exemple.com&quot;
+
+; SRV (exemple SIP)
+_sip._tcp  IN  SRV  10 20 5060 sip.exemple.com.</code></pre>
+<p>Validation avant reload :</p>
+<pre><code class="lang-bash">named-checkzone exemple.com /etc/bind/db.exemple.com
+named-checkconf /etc/bind/named.conf
+rndc reload exemple.com          # BIND
+pdnsutil check-zone exemple.com  # PowerDNS</code></pre>
+<hr>
+<h3>4. DNSSEC — mise en place</h3>
+<pre><code class="lang-bash"># Générer KSK (Key Signing Key) et ZSK (Zone Signing Key)
+dnssec-keygen -a ECDSAP256SHA256 -f KSK -n ZONE exemple.com
+dnssec-keygen -a ECDSAP256SHA256 -n ZONE exemple.com
+
+# Signer la zone
+dnssec-signzone -A -3 $(head -c 16 /dev/urandom | xxd -p) \
+  -N INCREMENT -o exemple.com -t db.exemple.com
+
+# Publier le DS chez le registrar (hash de la KSK)
+dnssec-dsfromkey Kexemple.com.+013+XXXXX.key</code></pre>
+<p>Validation de la chaîne de confiance :</p>
+<pre><code class="lang-bash">dig DS exemple.com @8.8.8.8 +short
+dig DNSKEY exemple.com +short
+# Outil en ligne : https://dnssec-debugger.verisignlabs.com/
+# ou : https://dnsviz.net/</code></pre>
+<p>Rotation des clés ZSK (tous les 3 mois recommandé) :</p>
+<ol>
+<li>Générer nouvelle ZSK</li>
+<li>Publier dans la zone (pre-publish)</li>
+<li>Attendre TTL de propagation</li>
+<li>Signer avec nouvelle ZSK</li>
+<li>Retirer l'ancienne ZSK après le TTL</li>
+</ol>
+<hr>
+<h3>5. Optimisation TTL et CDN</h3>
+<table><thead><tr><th>Type d'enregistrement</th><th>TTL recommandé</th><th>Raison</th></tr></thead><tbody><tr><td>A / AAAA stable</td><td>3600–86400 s</td><td>Réduit charge DNS</td></tr><tr><td>A / AAAA migrant bientôt</td><td>300 s</td><td>Changer 48 h avant migration</td></tr><tr><td>MX</td><td>3600 s</td><td>Email tolérant aux délais</td></tr><tr><td>TXT (SPF, DKIM)</td><td>3600 s</td><td>Changements rares</td></tr><tr><td>CNAME vers CDN</td><td>300 s</td><td>Failover rapide</td></tr></tbody></table>
+<p>Intégration CDN — points d'attention :</p>
+<ul>
+<li><strong>Cloudflare orange-cloud</strong> : le CNAME est résolu en IP Cloudflare — le <code>dig</code> ne retourne pas votre IP origine</li>
+<li><strong>Akamai / Fastly</strong> : utiliser le CNAME fourni par le CDN, ne pas hardcoder les IP Anycast</li>
+<li><strong>Apex + CDN</strong> : utiliser ALIAS (Route53), ANAME (PowerDNS) ou activer le &quot;CNAME flattening&quot; (Cloudflare)</li>
+</ul>
+<hr>
+<h3>6. Haute disponibilité et transferts de zone</h3>
+<pre><code class="lang-bash"># named.conf — autoriser les transferts vers secondaires
+zone &quot;exemple.com&quot; {
+    type master;
+    file &quot;db.exemple.com&quot;;
+    allow-transfer { 203.0.113.2; };     // IP ns2
+    notify yes;
+    also-notify { 203.0.113.2; };
+};
+
+# Tester le transfert AXFR
+dig AXFR exemple.com @ns1.exemple.com
+
+# Vérifier la synchronisation
+dig SOA exemple.com @ns1.exemple.com +short
+dig SOA exemple.com @ns2.exemple.com +short
+# Les numéros de série doivent être identiques</code></pre>
+<hr>
+<h3>7. Monitoring et alertes</h3>
+<p>Métriques à surveiller :</p>
+<ul>
+<li>Expiration de zone (EXPIRE dans SOA)</li>
+<li>Validité des signatures DNSSEC (<code>RRSIG</code> — vérifier la date d'expiration)</li>
+<li>Taux de SERVFAIL / NXDOMAIN sur le résolveur</li>
+<li>Latence de réponse &gt; 100 ms</li>
+</ul>
+<pre><code class="lang-bash"># Vérifier expiration RRSIG
+dig RRSIG A exemple.com +short | awk '{print $5}'  # date expiration
+
+# Script de vérification rapide
+for ns in ns1.exemple.com ns2.exemple.com; do
+  echo -n &quot;$ns série: &quot;
+  dig SOA exemple.com @$ns +short | awk '{print $3}'
+done</code></pre>
+<hr>
+<h2>Anti-patterns et pièges</h2>
+<table><thead><tr><th>Piège</th><th>Conséquence</th><th>Remède</th></tr></thead><tbody><tr><td>CNAME à l'apex (@)</td><td>Violation RFC 1034 — certains résolveurs rejettent</td><td>Utiliser A/AAAA ou ALIAS</td></tr><tr><td>Oublier d'incrémenter le SOA serial</td><td>Secondaires ne propagent pas</td><td>Utiliser format <code>YYYYMMDDnn</code></td></tr><tr><td>TTL trop long avant migration</td><td>Downtime prolongé</td><td>Baisser à 300 s 48 h avant</td></tr><tr><td>DNSSEC sans monitoring de RRSIG</td><td>Expiration silencieuse → SERVFAIL</td><td>Alerter 30 j avant expiration</td></tr><tr><td>Wildcard <code>*</code> + DNSSEC</td><td>Enregistrements NSEC exposent la structure</td><td>Utiliser NSEC3 avec opt-out</td></tr><tr><td>Split-horizon sans cohérence</td><td>Comportement imprévisible en VPN</td><td>Documenter et tester les deux vues</td></tr><tr><td><code>allow-transfer { any; }</code></td><td>Transfert de zone public (fuite d'info)</td><td>Restreindre aux IPs secondaires</td></tr></tbody></table>
+<h2>Bonnes pratiques 2026</h2>
+<ul>
+<li>Privilégier <strong>ECDSAP256SHA256</strong> (algo 13) pour DNSSEC plutôt que RSA — plus rapide et sûr</li>
+<li>Activer <strong>DNS-over-HTTPS (DoH)</strong> ou <strong>DNS-over-TLS (DoT)</strong> sur les résolveurs internes pour chiffrer les requêtes</li>
+<li>Utiliser <strong>RPZ (Response Policy Zones)</strong> pour filtrer les domaines malveillants en entreprise</li>
+<li>Exporter les zones vers Git (versionning) — traiter le DNS comme du code (DNS-as-Code avec OctoDNS ou dnscontrol)</li>
+<li>Tester les changements en staging avec <code>dig</code> et des outils comme <a href="https://dnsviz.net/" target="_blank" rel="noopener">DNSViz</a> avant déploiement production</li>
+</ul>
+</article>
+</main>
+<footer>Fait par <a href="https://github.com/vantaflow" target="_blank">@vantaflow</a> — MIT License</footer>
+<script>
+document.querySelectorAll('.copy-btn').forEach(b=>b.addEventListener('click',()=>{
+  navigator.clipboard.writeText(b.previousElementSibling.textContent).then(()=>{
+    b.textContent='Copié ✓';b.classList.add('ok');
+    setTimeout(()=>{b.textContent='Copier';b.classList.remove('ok')},1800);
+  });
+}));
+</script>
+</body>
+</html>

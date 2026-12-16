@@ -1,0 +1,20 @@
+atomVersion: 3
+id: databases-redis.pitfall-serialization-mismatch
+title: Mismatched serialization corrupts cached values
+type: pitfall
+layer: 2
+skill: databases/redis
+rule: |
+  Writing values with one serializer (PHP `serialize`, JSON, igbinary) and reading
+  with another — or mixing phpredis `OPT_SERIALIZER` settings — returns garbage or
+  errors on read.
+why: Redis stores opaque bytes, so writer and reader must agree on the encoding.
+remediation: |
+  Pick one serialization strategy per key namespace, set the phpredis serializer
+  consistently, and version or prefix keys when you change the format.
+versions:
+  php: ">=7.4"
+tags: [redis, serialization, cache]
+confidence: high
+human-reviewed: true
+compile-target: references/pitfalls.md

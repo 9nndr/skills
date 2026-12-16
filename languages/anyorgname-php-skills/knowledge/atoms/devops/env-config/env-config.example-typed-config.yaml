@@ -1,0 +1,68 @@
+atomVersion: 3
+id: devops-env-config.example-typed-config
+title: Validate and cast env config at boot
+type: example
+canonical: true
+layer: 1
+skill: devops/env-config
+context: Reading and validating configuration from the environment into a typed object at application boot.
+good: |
+  ```php version=8.2
+  final class Config
+  {
+      public function __construct(
+          public readonly string $dbDsn,
+          public readonly bool $debug,
+          public readonly int $cacheTtl,
+      ) {}
+
+      public static function fromEnv(): self
+      {
+          $dsn = getenv('DB_DSN');
+          if ($dsn === false || $dsn === '') {
+              throw new RuntimeException('DB_DSN is required');
+          }
+          return new self(
+              dbDsn: $dsn,
+              debug: filter_var(getenv('APP_DEBUG'), FILTER_VALIDATE_BOOL),
+              cacheTtl: (int) (getenv('CACHE_TTL') ?: 3600),
+          );
+      }
+  }
+  ```
+edge-cases:
+  - title: The .env.example that documents the contract
+    when: You want a committed template with no real secrets
+    code: |
+      ```dotenv version=8.2
+      DB_DSN=mysql://user:pass@localhost/app
+      APP_DEBUG=false
+      CACHE_TTL=3600
+      ```
+  - title: PHP 7.4 without constructor promotion or readonly
+    when: The target runtime is PHP 7.4
+    code: |
+      ```php version=7.4
+      final class Config {
+          public string $dbDsn;
+          public function __construct(string $dbDsn) { $this->dbDsn = $dbDsn; }
+      }
+      ```
+wrong: |
+  ```php version=8.2
+  // hardcoded secret + string "false" is truthy, so debug is always on
+  $dbDsn = 'mysql://root:hunter2@db/app';
+  if (getenv('APP_DEBUG')) { enableDebug(); }
+  ```
+why: |
+  The good version reads each variable once, fails fast on a missing required key,
+  casts `APP_DEBUG` with `FILTER_VALIDATE_BOOL`, and exposes a typed object — no
+  secret in code. The wrong version hardcodes the DB password and treats the string
+  `"false"` as truthy, leaving debug permanently on. On PHP 7.4 the same shape holds
+  without promotion or `readonly`.
+versions:
+  php: ">=7.4"
+tags: [config, example, canonical, env, secrets, validation]
+confidence: high
+human-reviewed: true
+compile-target: references/examples.md

@@ -1,0 +1,20 @@
+atomVersion: 3
+id: iblock-elements.pitfall-unchecked-write
+title: Ignoring the result of an element write
+type: pitfall
+layer: 2
+skill: bitrix/iblock-elements
+rule: |
+  Calling `CIBlockElement::Add` / `Update` (or ORM `save()`) and assuming success
+  hides validation failures; the legacy Add returns `false` and stores the reason
+  in `$el->LAST_ERROR`, while `save()` returns a result object.
+why: A silent write failure leaves the caller believing data was persisted when it was not.
+remediation: |
+  For legacy, check the return value and read `$el->LAST_ERROR`; for the ORM,
+  branch on `$result->isSuccess()` and surface `getErrorMessages()`.
+versions:
+  bitrix: ">=20.0"
+tags: [bitrix, iblock, elements, write, error-handling]
+confidence: high
+human-reviewed: true
+compile-target: references/pitfalls.md

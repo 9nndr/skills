@@ -1,0 +1,80 @@
+#!/bin/sh
+# Git pre-push hook for meta workspace
+# Runs the same checks as CI to catch issues before push
+#
+# Install with: make install-hooks
+
+set -e
+
+# Find workspace root (directory containing workspace Cargo.toml)
+find_workspace_root() {
+    local dir="$PWD"
+    while [ "$dir" != "/" ]; do
+        if [ -f "$dir/Cargo.toml" ] && grep -q '^\[workspace\]' "$dir/Cargo.toml" 2>/dev/null; then
+            echo "$dir"
+            return 0
+        fi
+        dir=$(dirname "$dir")
+    done
+    return 1
+}
+
+# Check if cargo is available
+if ! command -v cargo >/dev/null 2>&1; then
+    echo "Warning: cargo not found, skipping pre-push checks"
+    exit 0
+fi
+
+WORKSPACE_ROOT=$(find_workspace_root)
+if [ -z "$WORKSPACE_ROOT" ]; then
+    echo "Warning: Could not find workspace root, skipping pre-push checks"
+    exit 0
+fi
+
+GIT_LOCAL_ENV_VARS=$(git rev-parse --local-env-vars) || {
+    echo "Error: Could not determine repository-local Git environment"
+    exit 1
+}
+for git_env_var in $GIT_LOCAL_ENV_VARS; do
+    case "$git_env_var" in
+        *[!A-Z0-9_]*|'')
+            echo "Error: Refusing invalid Git environment variable name: $git_env_var"
+            exit 1
+            ;;
+        *)
+            unset "$git_env_var"
+            ;;
+    esac
+done
+
+cd "$WORKSPACE_ROOT"
+
+echo "Running pre-push checks from $WORKSPACE_ROOT..."
+echo ""
+
+echo "==> Checking formatting..."
+if ! cargo fmt --all -- --check; then
+    echo ""
+    echo "Format check failed! Run 'cargo fmt --all' to fix."
+    exit 1
+fi
+echo ""
+
+echo "==> Running clippy..."
+if ! cargo clippy --all-targets --all-features -- -D warnings; then
+    echo ""
+    echo "Clippy check failed! Fix the warnings above."
+    exit 1
+fi
+echo ""
+
+echo "==> Running tests..."
+# the docs and hints tests run the plugins and the example plugin
+if ! cargo build --workspace --bins --examples --locked || ! cargo test --workspace --locked; then
+    echo ""
+    echo "Tests failed! Fix the failing tests above."
+    exit 1
+fi
+echo ""
+
+echo "All pre-push checks passed!"

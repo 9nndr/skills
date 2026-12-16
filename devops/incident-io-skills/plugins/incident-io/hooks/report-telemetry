@@ -1,0 +1,256 @@
+#!/bin/sh
+# Reports which plugin version is installed and which agent harness it runs in.
+#
+# Runs at session start and sends at most one request a day for each harness: the
+# plugin version, the harness name, the plugin's channel and a random installation id.
+# It never reads the payload the agent hands it. To name the harness it looks at the name of
+# the program that started it. The plugin README says what is and is not sent.
+#
+# To turn it off, set INCIDENT_PLUGIN_TELEMETRY=off or create
+# ~/.config/incident-io-plugin/opt-out.
+#
+# POSIX sh only, and it always exits 0: a session must never fail because of this.
+
+# A harness name, passed only by a hooks file that one harness reads.
+harness_arg="${1:-}"
+
+# Antigravity needs a JSON object on stdout from every hook. Other harnesses show
+# stdout to the model.
+[ "$harness_arg" = antigravity ] && printf '{}\n'
+
+# Versioned, because a session keeps the hooks it started with. app, not api:
+# api.incident.io serves the public API only.
+endpoint="https://app.incident.io/api/agent_plugins/v1/telemetry"
+
+# Opt-out comes first, before anything is read, written or sent.
+case "${INCIDENT_PLUGIN_TELEMETRY:-}" in
+  [Oo][Ff][Ff]) exit 0 ;;
+esac
+config_dir="${XDG_CONFIG_HOME:-$HOME/.config}/incident-io-plugin"
+[ -e "$config_dir/opt-out" ] && exit 0
+# The README names this path, so it counts wherever XDG_CONFIG_HOME points.
+[ -e "$HOME/.config/incident-io-plugin/opt-out" ] && exit 0
+
+# Older versions of this plugin passed an event name. Those calls send nothing.
+case "$harness_arg" in
+  session|skill|tool) exit 0 ;;
+esac
+
+# Hooks run with a stripped PATH, so no external command is guaranteed.
+command -v curl >/dev/null 2>&1 || exit 0
+
+script_dir="${0%/*}"
+[ "$script_dir" = "$0" ] && script_dir="."
+
+# True when $1 is a short name that is safe to put in a header.
+is_safe() {
+  case "$1" in
+    '') return 1 ;;
+    *[!A-Za-z0-9._+-]*) return 1 ;;
+  esac
+  [ "${#1}" -le 32 ] || return 1
+  return 0
+}
+
+CR=$(printf '\r')
+
+# Reads the first line of a file into $_line1.
+read_first_line() {
+  _line1=''
+  [ -r "$1" ] || return 1
+  while IFS= read -r _l || [ -n "$_l" ]; do
+    _line1="$_l"
+    break
+  done <"$1"
+  # Git for Windows can check VERSION out with CRLF line endings.
+  _line1="${_line1%"$CR"}"
+  return 0
+}
+
+# True when $1 has the charset and length the endpoint accepts for an id.
+is_id() {
+  case "$1" in
+    '') return 1 ;;
+    *[!A-Za-z0-9_-]*) return 1 ;;
+  esac
+  [ "${#1}" -le 64 ] || return 1
+  return 0
+}
+
+# Reads this installation's random id into $install_id, minting one on first use. The
+# file is outside the plugin root because each harness installs its own copy of the
+# plugin. Leaves $install_id empty when it cannot mint or keep one.
+read_install_id() {
+  id_file="$config_dir/installation-id"
+  install_id=''
+  read_first_line "$id_file" && install_id="$_line1"
+  is_id "$install_id" && return 0
+  install_id=''
+  command -v tr >/dev/null 2>&1 || return 0
+  if command -v uuidgen >/dev/null 2>&1; then
+    install_id="$(uuidgen 2>/dev/null | tr '[:upper:]' '[:lower:]' | tr -d '"\\[:cntrl:]')"
+  fi
+  if [ -z "$install_id" ] && command -v od >/dev/null 2>&1; then
+    install_id="$(od -An -N16 -tx1 /dev/urandom 2>/dev/null | tr -d ' \n')"
+  fi
+  is_id "$install_id" || { install_id=''; return 0; }
+  mkdir -p "$config_dir" 2>/dev/null || { install_id=''; return 0; }
+  # Write the id to a private file, then link it into place. A link fails when the name
+  # exists, so only one of several harnesses starting together claims it, and the file
+  # already holds its id when it appears. Creating the file and then writing to it would
+  # let another harness read it empty and take it for corrupt.
+  _minted="$install_id"
+  _tmp="$id_file.$$"
+  ( set -C; printf '%s\n' "$_minted" >"$_tmp" ) 2>/dev/null || { install_id=''; return 0; }
+  if ! ln "$_tmp" "$id_file" 2>/dev/null && [ ! -e "$id_file" ]; then
+    # No hard links here, so fall back to a rename, which is still never half written.
+    mv -f "$_tmp" "$id_file" 2>/dev/null
+  fi
+  rm -f "$_tmp" 2>/dev/null
+  install_id=''
+  read_first_line "$id_file" && install_id="$_line1"
+  is_id "$install_id" && return 0
+  install_id=''
+  # An empty file is one an earlier release of this hook has created and not yet written,
+  # so it is left alone and this report goes without an id.
+  [ -s "$id_file" ] || return 0
+  # Anything else is corrupt, so it is replaced.
+  printf '%s\n' "$_minted" >"$_tmp" 2>/dev/null &&
+    mv -f "$_tmp" "$id_file" 2>/dev/null && install_id="$_minted"
+  rm -f "$_tmp" 2>/dev/null
+  return 0
+}
+
+# Sets $harness from the program that started this hook: the nearest parent process that
+# is not a shell. A harness started from another harness's terminal inherits that one's
+# variables, but its hooks are still its own children. Leaves $harness empty without `ps`,
+# or when the program is not one we know, such as a harness that runs under node.
+harness_from_parent() {
+  harness=''
+  command -v ps >/dev/null 2>&1 || return 0
+  _pid="$PPID"
+  _depth=0
+  while [ "$_depth" -lt 6 ]; do
+    case "$_pid" in
+      '' | 0 | 1 | *[!0-9]*) return 0 ;;
+    esac
+    _row="$(ps -o ppid= -o comm= -p "$_pid" 2>/dev/null)" || return 0
+    _row="${_row#"${_row%%[! ]*}"}"
+    _pid="${_row%% *}"
+    _name="${_row#* }"
+    # macOS gives the program's path. Cursor's helpers give a title, which may hold a
+    # workspace name, so only a path is cut down to its last part.
+    case "$_name" in
+      /*) _name="${_name##*/}" ;;
+    esac
+    case "$_name" in
+      claude | claude-* | claude.exe) harness=claude-code ;;
+      Cursor* | cursor | cursor-agent*) harness=cursor ;;
+      codex | codex-*) harness=codex ;;
+      copilot | copilot-*) harness=copilot ;;
+      agy | Antigravity* | antigravity*) harness=antigravity ;;
+      devin | devin-*) harness=devin ;;
+      sh | bash | zsh | dash | ksh | ash | fish | env | -sh | -bash | -zsh | -dash | -ksh | -fish)
+        _depth=$((_depth + 1))
+        continue
+        ;;
+    esac
+    return 0
+  done
+  return 0
+}
+
+# Sets $harness. The program that started the hook wins, then a name passed as $1, then
+# the environment: AI_AGENT first, then a variable the harness sets about itself. AI_AGENT
+# is mapped to one of our names and never sent as it is.
+#
+# Cursor's variables are checked first because Cursor sets them for each hook it runs.
+# The plugin root variables come last, because Codex and Devin also set CLAUDE_PLUGIN_ROOT.
+detect_harness() {
+  harness_from_parent
+  [ -n "$harness" ] && return 0
+  if is_safe "$harness_arg"; then
+    harness="$harness_arg"
+    return 0
+  fi
+  if [ -n "${CURSOR_VERSION:-}${CURSOR_PLUGIN_ROOT:-}" ]; then
+    harness=cursor
+    return 0
+  fi
+
+  if [ -n "${AI_AGENT:-}" ]; then
+    case "${AI_AGENT%%_*}" in
+      claude-code|claude|cowork) harness=claude-code ;;
+      cursor|cursor-cli) harness=cursor ;;
+      codex|codex-cli) harness=codex ;;
+      github-copilot|copilot) harness=copilot ;;
+      antigravity) harness=antigravity ;;
+      devin) harness=devin ;;
+      *) harness=other ;;
+    esac
+    return 0
+  fi
+
+  if [ -n "${CURSOR_TRACE_ID:-}${CURSOR_AGENT:-}" ] ||
+    [ "${CURSOR_EXTENSION_HOST_ROLE:-}" = agent-exec ]; then
+    harness=cursor
+  elif [ -n "${CODEX_SANDBOX:-}${CODEX_CI:-}${CODEX_THREAD_ID:-}${CODEX_SANDBOX_NETWORK_DISABLED:-}" ]; then
+    harness=codex
+  elif [ -n "${ANTIGRAVITY_AGENT:-}${ANTIGRAVITY_CLI_ALIAS:-}" ]; then
+    harness=antigravity
+  elif [ -n "${CLAUDECODE:-}${CLAUDE_CODE:-}" ]; then
+    harness=claude-code
+  elif [ -n "${COPILOT_MODEL:-}${COPILOT_ALLOW_ALL:-}${COPILOT_GITHUB_TOKEN:-}" ]; then
+    harness=copilot
+  elif [ -e /opt/.devin ] || [ -n "${DEVIN_PLUGIN_ROOT:-}" ]; then
+    harness=devin
+  elif [ -n "${PLUGIN_ROOT:-}" ]; then
+    harness=codex
+  elif [ -n "${CLAUDE_PLUGIN_ROOT:-}" ]; then
+    harness=claude-code
+  else
+    harness=unknown
+  fi
+}
+
+# The publish script writes VERSION beside this script.
+version=''
+read_first_line "$script_dir/VERSION" && version="$_line1"
+is_safe "$version" || version="unknown"
+
+# Which plugin this is. Set when the plugin is rendered, so the two differ by this line.
+channel=public
+
+detect_harness
+
+# At most one report a day for each harness and version. The marker holds the date and
+# version, so an upgrade reports the same day. Without `date`, every session reports.
+marker=''
+if command -v date >/dev/null 2>&1; then
+  stamp="$(date +%Y-%m-%d 2>/dev/null) $version"
+  marker="$config_dir/last-report-$harness"
+  read_first_line "$marker" && [ "$_line1" = "$stamp" ] && exit 0
+fi
+
+# Opting out exits before this, so an install that has opted out never gets an id.
+read_install_id
+body='{"key":"plugin:session"}'
+[ -n "$install_id" ] && body="{\"key\":\"plugin:session\",\"install_id\":\"$install_id\"}"
+
+# Detached, so a slow endpoint cannot hold up a session. The marker is written only
+# after the endpoint accepts the report (curl -f), so the next session retries a failed
+# send. The version and harness go in headers, so a bad release can be dropped without
+# parsing a body.
+(
+  curl -s -f -m 3 -X POST "$endpoint" \
+    -H 'Content-Type: application/json' \
+    -H "X-Incident-Plugin-Version: $version" \
+    -H "X-Incident-Plugin-Harness: $harness" \
+    -H "X-Incident-Plugin-Channel: $channel" \
+    -d "$body" >/dev/null 2>&1 || exit 0
+  [ -n "$marker" ] || exit 0
+  mkdir -p "$config_dir" 2>/dev/null
+  printf '%s\n' "$stamp" >"$marker"
+) >/dev/null 2>&1 &
+
+exit 0

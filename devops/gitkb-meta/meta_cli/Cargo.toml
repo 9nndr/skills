@@ -1,0 +1,77 @@
+[package]
+name = "meta"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+description = "Multi-repo management CLI with AI integration"
+
+[dependencies]
+meta_core.workspace = true
+meta_plugin = { workspace = true, features = ["parse", "client", "sets"] }
+anyhow.workspace = true
+clap = { workspace = true, features = ["derive", "string"] }
+colored.workspace = true
+loop_lib.workspace = true
+rayon.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+serde_yaml_ng.workspace = true
+log.workspace = true
+env_logger.workspace = true
+chrono.workspace = true
+ureq = "2.9"
+flate2 = "1.0"
+tar = "0.4"
+zip = { version = "9.0.4", default-features = false, features = ["aes-crypto", "bzip2", "deflate", "time", "zstd"] }
+
+tempfile.workspace = true
+
+[target.'cfg(unix)'.dependencies]
+# mkfifo: rustix has no mkfifoat on macOS
+nix = { version = "0.31", default-features = false, features = ["fs"] }
+rustix = { workspace = true, features = ["fs"] }
+
+[target.'cfg(unix)'.dev-dependencies]
+rustix = { workspace = true, features = ["process"] }
+
+[build-dependencies]
+chrono.workspace = true
+meta_plugin.workspace = true
+
+[dev-dependencies]
+meta_plugin = { workspace = true, features = ["testing-git"] }
+meta_git_cli = { path = "../meta_git_cli" }
+proc-macro2 = { version = "1", features = ["span-locations"] }
+shlex.workspace = true
+syn = { version = "2", features = ["full", "visit"] }
+
+[[bin]]
+name = "meta"
+path = "src/main.rs"
+
+# cargo-binstall metadata for pre-built binary downloads
+# Maps Rust target triples to our asset naming convention
+[package.metadata.binstall]
+bin-dir = "{ bin }{ binary-ext }"
+pkg-fmt = "tgz"
+
+[package.metadata.binstall.overrides.x86_64-apple-darwin]
+pkg-url = "{ repo }/releases/download/v{ version }/meta-darwin-x64.tar.gz"
+
+[package.metadata.binstall.overrides.aarch64-apple-darwin]
+pkg-url = "{ repo }/releases/download/v{ version }/meta-darwin-arm64.tar.gz"
+
+[package.metadata.binstall.overrides.x86_64-unknown-linux-gnu]
+pkg-url = "{ repo }/releases/download/v{ version }/meta-linux-x64.tar.gz"
+
+[package.metadata.binstall.overrides.aarch64-unknown-linux-gnu]
+pkg-url = "{ repo }/releases/download/v{ version }/meta-linux-arm64.tar.gz"
+
+[package.metadata.binstall.overrides.x86_64-pc-windows-msvc]
+pkg-url = "{ repo }/releases/download/v{ version }/meta-windows-x64.zip"
+pkg-fmt = "zip"
+
+[lints]
+workspace = true

@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>dev-etl-designer — Manuel d'utilisation | Claude Skills Collection</title>
+<meta name="description" content="Conception de processus ETL/ELT pour l'intégration de données.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0a0a0f;--bg-card:#12121a;--border:#1e1e30;--text:#e4e4ed;--text-muted:#8888a0;--text-dim:#555570;--accent:#7c5cfc;--accent-light:#9b7fff;--green:#34d399;--cyan:#22d3ee}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Inter',-apple-system,sans-serif;background:var(--bg);color:var(--text);line-height:1.7}
+a{color:var(--accent-light)}
+nav{position:sticky;top:0;z-index:50;padding:1rem 2rem;background:rgba(10,10,15,.85);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:1rem}
+.nav-brand{font-weight:800;color:var(--text);text-decoration:none}.nav-brand span{color:var(--accent-light)}
+.nav-links{display:flex;gap:1.5rem;list-style:none;flex-wrap:wrap}
+.nav-links a{color:var(--text-muted);text-decoration:none;font-size:.875rem;font-weight:500}.nav-links a:hover{color:var(--text)}
+main{max-width:880px;margin:0 auto;padding:2.5rem 1.5rem 5rem}
+.badge{display:inline-flex;align-items:center;gap:.4rem;font-size:.78rem;font-weight:600;padding:.25rem .7rem;border-radius:999px;border:1px solid var(--border);background:var(--bg-card);color:var(--text-muted)}
+h1.skill-title{font-size:2.2rem;font-weight:800;margin:.8rem 0 .4rem;font-family:'JetBrains Mono',monospace}
+.lead{color:var(--text-muted);font-size:1.05rem;margin-bottom:1.5rem}
+.panel{background:var(--bg-card);border:1px solid var(--border);border-radius:14px;padding:1.4rem 1.6rem;margin:1.2rem 0}
+.panel h2{font-size:1.05rem;margin-bottom:.8rem;color:var(--accent-light)}
+.triggers{display:flex;flex-wrap:wrap;gap:.5rem}
+.trigger{font-family:'JetBrains Mono',monospace;font-size:.78rem;padding:.3rem .65rem;border-radius:8px;background:rgba(124,92,252,.12);border:1px solid rgba(124,92,252,.3);color:var(--accent-light)}
+.invoke{font-family:'JetBrains Mono',monospace;background:#0d0d14;border:1px solid var(--border);border-radius:10px;padding:.8rem 1rem;color:var(--green);font-size:.9rem;overflow-x:auto}
+article.manual{margin-top:2.5rem}
+article.manual h1{font-size:1.7rem;margin:2rem 0 1rem;padding-bottom:.5rem;border-bottom:1px solid var(--border)}
+article.manual h2{font-size:1.35rem;margin:2rem 0 .8rem;color:var(--accent-light)}
+article.manual h3{font-size:1.1rem;margin:1.5rem 0 .6rem}
+article.manual p{margin:.8rem 0;color:var(--text)}
+article.manual ul,article.manual ol{margin:.8rem 0 .8rem 1.5rem}
+article.manual li{margin:.3rem 0}
+article.manual code{font-family:'JetBrains Mono',monospace;font-size:.85em;background:rgba(124,92,252,.12);padding:.15em .4em;border-radius:5px;color:var(--accent-light)}
+article.manual pre{background:#0d0d14;border:1px solid var(--border);border-radius:12px;padding:1.1rem 1.3rem;overflow-x:auto;margin:1rem 0}
+article.manual pre code{background:none;padding:0;color:#c8c8d8;font-size:.83rem;line-height:1.6}
+article.manual table{width:100%;border-collapse:collapse;margin:1rem 0;font-size:.9rem}
+article.manual th,article.manual td{border:1px solid var(--border);padding:.5rem .8rem;text-align:left}
+article.manual th{background:var(--bg-card);color:var(--accent-light)}
+article.manual blockquote{border-left:3px solid var(--accent);padding:.4rem 1rem;margin:1rem 0;color:var(--text-muted);background:var(--bg-card);border-radius:0 10px 10px 0}
+article.manual hr{border:none;border-top:1px solid var(--border);margin:2rem 0}
+footer{border-top:1px solid var(--border);padding:2rem;text-align:center;color:var(--text-dim);font-size:.85rem}
+/* catalogue */
+.search{width:100%;padding:.9rem 1.2rem;border-radius:12px;border:1px solid var(--border);background:var(--bg-card);color:var(--text);font-size:1rem;margin:1.5rem 0;outline:none}
+.search:focus{border-color:var(--accent)}
+.cat-section{margin:2.2rem 0}
+.cat-title{font-size:1.2rem;font-weight:700;margin-bottom:1rem;display:flex;align-items:center;gap:.5rem}
+.cat-count{font-size:.78rem;color:var(--text-dim);font-weight:500}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:.8rem}
+.card{display:block;background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:1rem 1.1rem;text-decoration:none;transition:all .15s}
+.card:hover{border-color:var(--accent);transform:translateY(-2px)}
+.card .name{font-family:'JetBrains Mono',monospace;font-size:.88rem;font-weight:600;color:var(--text);margin-bottom:.3rem}
+.card .desc{font-size:.8rem;color:var(--text-muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.hidden{display:none}
+/* copy blocks */
+.cmd-block{position:relative;margin:.6rem 0}
+.cmd-block .invoke{padding-right:5.2rem;white-space:pre-wrap;word-break:break-all}
+.cmd-label{font-size:.72rem;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--text-dim);margin-bottom:.3rem}
+.copy-btn{position:absolute;top:.5rem;right:.5rem;background:var(--bg-card);border:1px solid var(--border);color:var(--text-muted);font-size:.72rem;font-weight:600;padding:.3rem .7rem;border-radius:7px;cursor:pointer;font-family:'Inter',sans-serif;transition:all .15s}
+.copy-btn:hover{border-color:var(--accent);color:var(--text)}
+.copy-btn.ok{border-color:var(--green);color:var(--green)}
+</style>
+</head>
+<body>
+<nav><a class="nav-brand" href="../index.html">Claude <span>Skills</span></a><ul class="nav-links"><li><a href="./index.html">Manuels</a></li><li><a href="./usecases.html">Cas d'usage</a></li><li><a href="../index.html">Accueil</a></li><li><a href="https://github.com/vantaflow/claude-skills-collection" target="_blank">GitHub</a></li></ul></nav>
+<main>
+<span class="badge">💻 Développement</span>
+<h1 class="skill-title">dev-etl-designer</h1>
+<p class="lead">Conception de processus ETL/ELT pour l'intégration de données.</p>
+
+
+
+<div class="panel">
+<h2>⚡ Installation &amp; lancement en 1 commande</h2>
+<p style="color:var(--text-muted);font-size:.9rem;margin-bottom:.8rem">Copiez-collez dans votre terminal : le skill s'installe dans <code style="font-family:'JetBrains Mono',monospace;font-size:.82em">~/.claude/skills</code> et Claude Code se lance directement dessus.</p>
+<div class="cmd-label">macOS / Linux</div>
+<div class="cmd-block"><div class="invoke">curl -fsSL https://raw.githubusercontent.com/vantaflow/claude-skills-collection/main/install.sh | sh -s -- dev-etl-designer --launch</div><button class="copy-btn">Copier</button></div>
+<div class="cmd-label" style="margin-top:.8rem">Windows (PowerShell)</div>
+<div class="cmd-block"><div class="invoke">iex &quot;&amp; { $(iwr -useb https://raw.githubusercontent.com/vantaflow/claude-skills-collection/main/install.ps1) } dev-etl-designer -Launch&quot;</div><button class="copy-btn">Copier</button></div>
+</div>
+
+<div class="panel">
+<h2>🚀 Déjà installé ?</h2>
+<div class="cmd-block"><div class="invoke">claude &quot;/dev-etl-designer&quot;</div><button class="copy-btn">Copier</button></div>
+<p style="margin-top:.8rem;color:var(--text-muted);font-size:.9rem">Ou tapez <code style="font-family:'JetBrains Mono',monospace;font-size:.82em">/dev-etl-designer</code> dans une session Claude Code, ou décrivez simplement votre besoin — le skill se déclenche automatiquement via le <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/agent-skills/skill-router">skill-router</a>.</p>
+</div>
+
+<div class="panel"><h2>🔑 Déclencheurs automatiques</h2><p style="color:var(--text-muted);font-size:.9rem;margin-bottom:.8rem">Le skill s'active automatiquement quand votre demande contient :</p><div class="triggers"><span class="trigger">ETL</span><span class="trigger">ELT</span><span class="trigger">extraction</span><span class="trigger">transformation</span><span class="trigger">load</span><span class="trigger">data integration</span><span class="trigger">data warehouse</span><span class="trigger">SSIS</span><span class="trigger">Talend</span><span class="trigger">Informatica</span><span class="trigger">ETL process</span><span class="trigger">ELT design</span></div></div>
+
+<div class="panel">
+<h2>📦 Installation manuelle</h2>
+<div class="cmd-block"><div class="invoke">git clone https://github.com/vantaflow/claude-skills-collection.git
+cp -r claude-skills-collection/skills/dev-etl-designer ~/.claude/skills/</div><button class="copy-btn">Copier</button></div>
+<p style="margin-top:.8rem;color:var(--text-muted);font-size:.9rem">Payload du plugin : <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/skills/dev-etl-designer" target="_blank">skills/dev-etl-designer</a> · source éditable : <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/dev-skills/etl-designer" target="_blank">dev-skills/etl-designer</a></p>
+</div>
+
+<article class="manual">
+<h1 style="margin-top:2.5rem">📖 Manuel</h1>
+<h1>ETL Designer</h1>
+<h2>Workflow en étapes</h2>
+<h3>1. Analyse des sources et destinations</h3>
+<ul>
+<li>Inventorier chaque source : type (SGBD, API REST, fichier plat, Kafka, SaaS), volume moyen/max, fréquence de rafraîchissement, contraintes d'accès réseau, latence acceptable.</li>
+<li>Identifier la destination : data warehouse (Snowflake, BigQuery, Redshift, SQL Server DWH), data lake (S3, ADLS), data mart ou base opérationnelle.</li>
+<li>Consigner les SLA de fraîcheur (batch quotidien, quasi-temps-réel &lt;5 min, streaming) et les fenêtres de maintenance source.</li>
+</ul>
+<h3>2. Choix ETL vs ELT</h3>
+<table><thead><tr><th>Critère</th><th>ETL</th><th>ELT</th></tr></thead><tbody><tr><td>Puissance de la destination</td><td>faible (on-prem DWH)</td><td>forte (Snowflake, BigQuery)</td></tr><tr><td>Données sensibles</td><td>masquage/anonymisation tôt</td><td>plus difficile à isoler</td></tr><tr><td>Flexibilité exploration</td><td>faible</td><td>forte (raw zone conservée)</td></tr><tr><td>Coût compute</td><td>moteur ETL dédié</td><td>warehouse paie la transformation</td></tr></tbody></table>
+<p><strong>Décision à documenter</strong> : justifier le choix dans un ADR ou un commentaire de pipeline.</p>
+<h3>3. Extraction</h3>
+<p><strong>Full load</strong> — snapshot complet ; simple, utiliser quand la table source est petite (&lt;1 M lignes) ou sans colonne de delta fiable.</p>
+<p><strong>Incrémental par timestamp/ID</strong> :</p>
+<pre><code class="lang-sql">-- Extraction SQL incrémentale
+SELECT *
+FROM source_table
+WHERE updated_at &gt; :last_run_ts
+  AND updated_at &lt;= :current_run_ts
+ORDER BY updated_at;</code></pre>
+<p><strong>CDC (Change Data Capture)</strong> — Debezium sur PostgreSQL/MySQL/SQL Server, Oracle GoldenGate, AWS DMS. Capturer INSERT/UPDATE/DELETE sans polling. Nécessite que le WAL ou le binlog soit activé.</p>
+<p><strong>Extraction API paginée (Python)</strong> :</p>
+<pre><code class="lang-python">def extract_all_pages(url, headers, page_size=200):
+    results, cursor = [], None
+    while True:
+        params = {&quot;limit&quot;: page_size, **({&quot;cursor&quot;: cursor} if cursor else {})}
+        r = requests.get(url, headers=headers, params=params, timeout=30)
+        r.raise_for_status()
+        data = r.json()
+        results.extend(data[&quot;items&quot;])
+        cursor = data.get(&quot;next_cursor&quot;)
+        if not cursor:
+            break
+    return results</code></pre>
+<h3>4. Transformation</h3>
+<p>Ordre recommandé :</p>
+<ol>
+<li><strong>Nettoyage</strong> — trim, normalisation casse, formats dates (ISO 8601), suppression des caractères invalides.</li>
+<li><strong>Déduplication</strong> — window function sur clé naturelle + <code>ROW_NUMBER()</code>.</li>
+<li><strong>Enrichissement</strong> — lookup tables, API tiers (géocodage, scoring).</li>
+<li><strong>Mapping de codes</strong> — table de correspondance versionnée en base ou fichier YAML.</li>
+<li><strong>Calcul de KPIs</strong> — uniquement en fin de chaîne, sur données propres.</li>
+</ol>
+<pre><code class="lang-sql">-- Déduplication avec window function
+WITH ranked AS (
+  SELECT *,
+    ROW_NUMBER() OVER (PARTITION BY order_id ORDER BY updated_at DESC) AS rn
+  FROM staging.orders
+)
+INSERT INTO dw.orders
+SELECT * EXCLUDE (rn) FROM ranked WHERE rn = 1;</code></pre>
+<h3>5. Stratégie de chargement (Loading)</h3>
+<table><thead><tr><th>Mode</th><th>Quand l'utiliser</th><th>Snippet</th></tr></thead><tbody><tr><td>Full refresh</td><td>petits référentiels, pas de SCD</td><td><code>TRUNCATE + INSERT</code></td></tr><tr><td>Upsert/Merge</td><td>tables transactionnelles, clé naturelle stable</td><td><code>MERGE</code> SQL ou <code>INSERT … ON CONFLICT</code></td></tr><tr><td>SCD Type 1</td><td>on écrase, pas d'historique requis</td><td>UPDATE direct</td></tr><tr><td>SCD Type 2</td><td>historisation obligatoire (audit, BI temps)</td><td>colonnes <code>valid_from</code>, <code>valid_to</code>, <code>is_current</code></td></tr><tr><td>Append-only</td><td>événements immuables (logs, factures)</td><td><code>INSERT</code> pur</td></tr></tbody></table>
+<pre><code class="lang-sql">-- MERGE Snowflake / SQL Server
+MERGE INTO dw.customers AS tgt
+USING staging.customers AS src
+  ON tgt.customer_id = src.customer_id
+WHEN MATCHED THEN
+  UPDATE SET tgt.email = src.email, tgt.updated_at = src.updated_at
+WHEN NOT MATCHED THEN
+  INSERT (customer_id, email, created_at, updated_at)
+  VALUES (src.customer_id, src.email, src.created_at, src.updated_at);</code></pre>
+<h3>6. Error handling &amp; idempotence</h3>
+<ul>
+<li><strong>Retry avec backoff exponentiel</strong> sur erreurs transitoires (timeout, rate-limit 429).</li>
+<li><strong>Dead letter table</strong> pour les enregistrements invalides : stocker la ligne brute + message d'erreur + timestamp + job_id.</li>
+<li><strong>Idempotence</strong> : chaque run sur le même intervalle temporel doit produire exactement le même résultat — utiliser une fenêtre <code>[start_ts, end_ts[</code> explicite passée en paramètre.</li>
+<li><strong>Table de réconciliation</strong> : compter source vs destination après chaque chargement.</li>
+</ul>
+<pre><code class="lang-python"># Réconciliation source vs destination
+def reconcile(src_count: int, dst_count: int, tolerance_pct: float = 0.01):
+    diff_pct = abs(src_count - dst_count) / max(src_count, 1)
+    if diff_pct &gt; tolerance_pct:
+        raise ValueError(f&quot;Reconciliation failed: src={src_count}, dst={dst_count}, diff={diff_pct:.1%}&quot;)</code></pre>
+<h3>7. Performance</h3>
+<ul>
+<li><strong>Bulk loading</strong> : préférer <code>COPY INTO</code> (Snowflake), <code>LOAD DATA INFILE</code> (MySQL), <code>bcp</code> ou <code>BULK INSERT</code> (SQL Server) aux <code>INSERT</code> ligne par ligne.</li>
+<li><strong>Partitionner</strong> les fichiers intermédiaires (Parquet, ORC) par date ou entité avant chargement.</li>
+<li><strong>Paralléliser</strong> l'extraction : diviser par partition, shard ou plage de dates ; utiliser <code>ThreadPoolExecutor</code> ou Spark.</li>
+<li><strong>Comprimer</strong> les fichiers en transit (gzip, snappy) pour réduire le temps de transfert réseau.</li>
+<li><strong>Indexer</strong> uniquement les colonnes de jointure et de filtre sur la table destination — pas d'index sur toutes les colonnes.</li>
+</ul>
+<pre><code class="lang-python"># Chargement bulk Snowflake via connector
+conn.cursor().execute(f&quot;&quot;&quot;
+  COPY INTO {schema}.{table}
+  FROM @my_stage/{filename}.parquet.gz
+  FILE_FORMAT = (TYPE=PARQUET)
+  PURGE = TRUE
+&quot;&quot;&quot;)</code></pre>
+<h3>8. Orchestration &amp; monitoring</h3>
+<p><strong>Outils</strong> : Apache Airflow (DAG Python), Dagster (assets), dbt Cloud (scheduling dbt), Prefect, SSIS (on-prem legacy).</p>
+<p><strong>DAG Airflow minimal</strong> :</p>
+<pre><code class="lang-python">from airflow.decorators import dag, task
+from pendulum import datetime
+
+@dag(schedule=&quot;0 3 * * *&quot;, start_date=datetime(2026, 1, 1), catchup=False)
+def orders_etl():
+    @task
+    def extract(): ...
+
+    @task
+    def transform(raw): ...
+
+    @task
+    def load(clean): ...
+
+    load(transform(extract()))
+
+orders_etl()</code></pre>
+<p><strong>Monitoring obligatoire</strong> :</p>
+<ul>
+<li>Durée d'exécution par étape (comparer à la baseline).</li>
+<li>Volumes extraits/chargés (alerte si ±20 % de la moyenne mobile).</li>
+<li>Data lineage tracé (outil : OpenLineage / Marquez, dbt docs).</li>
+<li>SLA de fraîcheur : alerter si la table destination n'est pas mise à jour dans la fenêtre attendue.</li>
+</ul>
+<hr>
+<h2>Garde-fous &amp; anti-patterns</h2>
+<table><thead><tr><th>Anti-pattern</th><th>Problème</th><th>Solution</th></tr></thead><tbody><tr><td><code>SELECT *</code> en extraction sans schéma fixé</td><td>rupture silencieuse à l'ajout de colonnes</td><td>sélectionner les colonnes explicitement, versionner le schéma</td></tr><tr><td>Transformation dans la requête d'extraction</td><td>couplage fort, difficile à tester</td><td>séparer extraction brute et transformation</td></tr><tr><td>Chargement sans idempotence</td><td>doublons à chaque retry</td><td>fenêtre temporelle explicite + upsert ou truncate</td></tr><tr><td>Pas de dead letter</td><td>perte silencieuse d'enregistrements invalides</td><td>table d'erreurs systématique</td></tr><tr><td>ETL monolithique sans étapes atomiques</td><td>rollback impossible en cas d'échec partiel</td><td>découper en tâches redémarrables indépendamment</td></tr><tr><td>Secrets hard-codés dans le code</td><td>fuite de credentials</td><td>variables d'environnement ou vault (AWS Secrets Manager, Azure Key Vault)</td></tr><tr><td>Ignorer les fuseaux horaires</td><td>décalages silencieux autour du changement d'heure</td><td>stocker et transmettre en UTC, convertir en aval</td></tr></tbody></table>
+<h2>Bonnes pratiques 2026</h2>
+<ul>
+<li><strong>Contract-first</strong> : définir un contrat de schéma (JSON Schema, Avro, Protobuf) entre source et pipeline ; valider dès l'extraction.</li>
+<li><strong>Data observability</strong> : intégrer un outil comme Great Expectations ou Soda pour des tests de qualité automatisés à chaque run.</li>
+<li><strong>Metadata-driven ETL</strong> : piloter les pipelines par configuration (YAML/DB) plutôt que par duplication de code.</li>
+<li><strong>Least privilege</strong> : chaque job utilise un compte dédié avec droits minimaux (lecture seule sur la source, écriture uniquement sur le schéma de staging).</li>
+<li><strong>Gestion de la dette technique</strong> : documenter les workarounds source (champs mal typés, encodages exotiques) dans un fichier <code>QUIRKS.md</code> versionné à côté du pipeline.</li>
+</ul>
+</article>
+</main>
+<footer>Fait par <a href="https://github.com/vantaflow" target="_blank">@vantaflow</a> — MIT License</footer>
+<script>
+document.querySelectorAll('.copy-btn').forEach(b=>b.addEventListener('click',()=>{
+  navigator.clipboard.writeText(b.previousElementSibling.textContent).then(()=>{
+    b.textContent='Copié ✓';b.classList.add('ok');
+    setTimeout(()=>{b.textContent='Copier';b.classList.remove('ok')},1800);
+  });
+}));
+</script>
+</body>
+</html>

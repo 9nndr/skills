@@ -1,0 +1,79 @@
+recipeVersion: 1
+id: laravel-api
+title: Production Laravel REST API
+description: >-
+  Scaffold and harden a production Laravel REST API with JWT authentication,
+  Redis caching, rate limiting, and OpenAPI documentation. Use when building or
+  upgrading a Laravel JSON API, BFF, or mobile backend.
+license: MIT
+version: "1.0.0"
+status: stable
+review-by: "2027-06-01"
+layer: 2
+
+metadata:
+  php: ">=8.1"
+  framework:
+    laravel: ">=10"
+  tags: [api, laravel, jwt, redis, openapi, rest]
+  architecture: layered-api
+
+when-to-use:
+  - Greenfield Laravel REST/JSON API
+  - Hardening an existing API with auth, cache, throttling, and docs
+  - Mobile or SPA backend on Laravel
+
+when-not-to-use:
+  - Bitrix or WordPress — use bitrix or wordpress recipes
+  - GraphQL-only API
+
+skills:
+  required:
+    - path: laravel/routing
+      role: HTTP routes, api middleware group, route model binding
+    - path: security/jwt-php
+      role: Stateless JWT auth for API consumers
+    - path: databases/redis
+      role: Cache, session, and rate-limiter store
+    - path: laravel/rate-limiting
+      role: Per-route and per-user throttling
+    - path: api/openapi
+      role: OpenAPI 3 spec generation and Swagger UI
+  optional:
+    - path: laravel/queues
+      role: Async jobs when the API dispatches work
+      when: API triggers background processing
+
+load-order:
+  - laravel/routing
+  - databases/redis
+  - security/jwt-php
+  - laravel/rate-limiting
+  - api/openapi
+
+extends: null
+
+alternatives:
+  - symfony-api
+
+related-recipes:
+  - secure-api
+
+wiring:
+  - skills: [laravel/routing, security/jwt-php]
+    integration: Register JWT middleware on the `api` route group; exclude login/refresh routes.
+  - skills: [laravel/rate-limiting, databases/redis]
+    integration: Point the RateLimiter store at Redis in config/cache.php.
+  - skills: [api/openapi, laravel/routing]
+    integration: Generate the OpenAPI spec from route attributes or L5-Swagger config.
+
+checklist:
+  - JWT secret in env, never committed
+  - Rate limits on auth and write endpoints
+  - OpenAPI spec matches deployed routes
+  - Redis connection pooled and monitored
+  - API tests cover 401/403/429 responses
+
+sources:
+  - id: laravel-routing-docs
+  - id: owasp-api-security

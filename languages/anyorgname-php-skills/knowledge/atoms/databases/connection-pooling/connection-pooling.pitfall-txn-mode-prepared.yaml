@@ -1,0 +1,20 @@
+atomVersion: 3
+id: connection-pooling.pitfall-txn-mode-prepared
+title: Server-side prepared statements break under transaction pooling
+type: pitfall
+layer: 1
+skill: databases/connection-pooling
+rule: |
+  In PgBouncer transaction mode (or ProxySQL multiplexing), server-side prepared
+  statements, `LISTEN/NOTIFY`, advisory locks, and temp tables fail because each
+  transaction may land on a different backend connection.
+why: Transaction pooling assumes no session-scoped state survives between transactions.
+remediation: |
+  Use client-side/emulated prepares, avoid session-scoped features, or switch that
+  connection to session-mode pooling.
+versions:
+  php: ">=7.4"
+tags: [connection-pooling, pgbouncer, transaction-mode, prepared-statements]
+confidence: medium
+human-reviewed: true
+compile-target: references/pitfalls.md

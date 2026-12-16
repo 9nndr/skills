@@ -1,0 +1,22 @@
+atomVersion: 3
+id: jwt-php.pitfall-alg-none-accepted
+title: Accepting the alg=none unsigned token
+type: pitfall
+layer: 1
+skill: security/jwt-php
+rule: |
+  A verifier that honors the token's own `alg` header will accept `alg=none`,
+  treating an unsigned token as valid and letting anyone forge claims.
+why: |
+  Early JWT libraries defaulted to reading `alg` from the header; developers assume
+  "the library checks the signature" without pinning the algorithm.
+remediation: |
+  Pass the expected algorithm to the decoder explicitly and reject `none`, e.g.
+  `JWT::decode($jwt, new Key($key, 'HS256'))`, and upgrade to a library version that
+  requires an explicit algorithm.
+versions:
+  php: ">=7.4"
+tags: [jwt, auth, token, alg-none, security]
+confidence: high
+human-reviewed: true
+compile-target: references/pitfalls.md

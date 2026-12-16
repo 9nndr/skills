@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ai-ml-computer-vision-guide — Manuel d'utilisation | Claude Skills Collection</title>
+<meta name="description" content="Guide computer vision (classification, détection, segmentation) avec PyTorch, TensorFlow, OpenCV — critères de choix de modèle, pipelines annotés, snippets copiables, optimisation pour le déploiement edge/cloud.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0a0a0f;--bg-card:#12121a;--border:#1e1e30;--text:#e4e4ed;--text-muted:#8888a0;--text-dim:#555570;--accent:#7c5cfc;--accent-light:#9b7fff;--green:#34d399;--cyan:#22d3ee}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Inter',-apple-system,sans-serif;background:var(--bg);color:var(--text);line-height:1.7}
+a{color:var(--accent-light)}
+nav{position:sticky;top:0;z-index:50;padding:1rem 2rem;background:rgba(10,10,15,.85);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:1rem}
+.nav-brand{font-weight:800;color:var(--text);text-decoration:none}.nav-brand span{color:var(--accent-light)}
+.nav-links{display:flex;gap:1.5rem;list-style:none;flex-wrap:wrap}
+.nav-links a{color:var(--text-muted);text-decoration:none;font-size:.875rem;font-weight:500}.nav-links a:hover{color:var(--text)}
+main{max-width:880px;margin:0 auto;padding:2.5rem 1.5rem 5rem}
+.badge{display:inline-flex;align-items:center;gap:.4rem;font-size:.78rem;font-weight:600;padding:.25rem .7rem;border-radius:999px;border:1px solid var(--border);background:var(--bg-card);color:var(--text-muted)}
+h1.skill-title{font-size:2.2rem;font-weight:800;margin:.8rem 0 .4rem;font-family:'JetBrains Mono',monospace}
+.lead{color:var(--text-muted);font-size:1.05rem;margin-bottom:1.5rem}
+.panel{background:var(--bg-card);border:1px solid var(--border);border-radius:14px;padding:1.4rem 1.6rem;margin:1.2rem 0}
+.panel h2{font-size:1.05rem;margin-bottom:.8rem;color:var(--accent-light)}
+.triggers{display:flex;flex-wrap:wrap;gap:.5rem}
+.trigger{font-family:'JetBrains Mono',monospace;font-size:.78rem;padding:.3rem .65rem;border-radius:8px;background:rgba(124,92,252,.12);border:1px solid rgba(124,92,252,.3);color:var(--accent-light)}
+.invoke{font-family:'JetBrains Mono',monospace;background:#0d0d14;border:1px solid var(--border);border-radius:10px;padding:.8rem 1rem;color:var(--green);font-size:.9rem;overflow-x:auto}
+article.manual{margin-top:2.5rem}
+article.manual h1{font-size:1.7rem;margin:2rem 0 1rem;padding-bottom:.5rem;border-bottom:1px solid var(--border)}
+article.manual h2{font-size:1.35rem;margin:2rem 0 .8rem;color:var(--accent-light)}
+article.manual h3{font-size:1.1rem;margin:1.5rem 0 .6rem}
+article.manual p{margin:.8rem 0;color:var(--text)}
+article.manual ul,article.manual ol{margin:.8rem 0 .8rem 1.5rem}
+article.manual li{margin:.3rem 0}
+article.manual code{font-family:'JetBrains Mono',monospace;font-size:.85em;background:rgba(124,92,252,.12);padding:.15em .4em;border-radius:5px;color:var(--accent-light)}
+article.manual pre{background:#0d0d14;border:1px solid var(--border);border-radius:12px;padding:1.1rem 1.3rem;overflow-x:auto;margin:1rem 0}
+article.manual pre code{background:none;padding:0;color:#c8c8d8;font-size:.83rem;line-height:1.6}
+article.manual table{width:100%;border-collapse:collapse;margin:1rem 0;font-size:.9rem}
+article.manual th,article.manual td{border:1px solid var(--border);padding:.5rem .8rem;text-align:left}
+article.manual th{background:var(--bg-card);color:var(--accent-light)}
+article.manual blockquote{border-left:3px solid var(--accent);padding:.4rem 1rem;margin:1rem 0;color:var(--text-muted);background:var(--bg-card);border-radius:0 10px 10px 0}
+article.manual hr{border:none;border-top:1px solid var(--border);margin:2rem 0}
+footer{border-top:1px solid var(--border);padding:2rem;text-align:center;color:var(--text-dim);font-size:.85rem}
+/* catalogue */
+.search{width:100%;padding:.9rem 1.2rem;border-radius:12px;border:1px solid var(--border);background:var(--bg-card);color:var(--text);font-size:1rem;margin:1.5rem 0;outline:none}
+.search:focus{border-color:var(--accent)}
+.cat-section{margin:2.2rem 0}
+.cat-title{font-size:1.2rem;font-weight:700;margin-bottom:1rem;display:flex;align-items:center;gap:.5rem}
+.cat-count{font-size:.78rem;color:var(--text-dim);font-weight:500}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:.8rem}
+.card{display:block;background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:1rem 1.1rem;text-decoration:none;transition:all .15s}
+.card:hover{border-color:var(--accent);transform:translateY(-2px)}
+.card .name{font-family:'JetBrains Mono',monospace;font-size:.88rem;font-weight:600;color:var(--text);margin-bottom:.3rem}
+.card .desc{font-size:.8rem;color:var(--text-muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.hidden{display:none}
+/* copy blocks */
+.cmd-block{position:relative;margin:.6rem 0}
+.cmd-block .invoke{padding-right:5.2rem;white-space:pre-wrap;word-break:break-all}
+.cmd-label{font-size:.72rem;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--text-dim);margin-bottom:.3rem}
+.copy-btn{position:absolute;top:.5rem;right:.5rem;background:var(--bg-card);border:1px solid var(--border);color:var(--text-muted);font-size:.72rem;font-weight:600;padding:.3rem .7rem;border-radius:7px;cursor:pointer;font-family:'Inter',sans-serif;transition:all .15s}
+.copy-btn:hover{border-color:var(--accent);color:var(--text)}
+.copy-btn.ok{border-color:var(--green);color:var(--green)}
+</style>
+</head>
+<body>
+<nav><a class="nav-brand" href="../index.html">Claude <span>Skills</span></a><ul class="nav-links"><li><a href="./index.html">Manuels</a></li><li><a href="./usecases.html">Cas d'usage</a></li><li><a href="../index.html">Accueil</a></li><li><a href="https://github.com/vantaflow/claude-skills-collection" target="_blank">GitHub</a></li></ul></nav>
+<main>
+<span class="badge">🧠 AI / ML</span>
+<h1 class="skill-title">ai-ml-computer-vision-guide</h1>
+<p class="lead">Guide computer vision (classification, détection, segmentation) avec PyTorch, TensorFlow, OpenCV — critères de choix de modèle, pipelines annotés, snippets copiables, optimisation pour le déploiement edge/cloud.</p>
+
+
+
+<div class="panel">
+<h2>⚡ Installation &amp; lancement en 1 commande</h2>
+<p style="color:var(--text-muted);font-size:.9rem;margin-bottom:.8rem">Copiez-collez dans votre terminal : le skill s'installe dans <code style="font-family:'JetBrains Mono',monospace;font-size:.82em">~/.claude/skills</code> et Claude Code se lance directement dessus.</p>
+<div class="cmd-label">macOS / Linux</div>
+<div class="cmd-block"><div class="invoke">curl -fsSL https://raw.githubusercontent.com/vantaflow/claude-skills-collection/main/install.sh | sh -s -- ai-ml-computer-vision-guide --launch</div><button class="copy-btn">Copier</button></div>
+<div class="cmd-label" style="margin-top:.8rem">Windows (PowerShell)</div>
+<div class="cmd-block"><div class="invoke">iex &quot;&amp; { $(iwr -useb https://raw.githubusercontent.com/vantaflow/claude-skills-collection/main/install.ps1) } ai-ml-computer-vision-guide -Launch&quot;</div><button class="copy-btn">Copier</button></div>
+</div>
+
+<div class="panel">
+<h2>🚀 Déjà installé ?</h2>
+<div class="cmd-block"><div class="invoke">claude &quot;/ai-ml-computer-vision-guide&quot;</div><button class="copy-btn">Copier</button></div>
+<p style="margin-top:.8rem;color:var(--text-muted);font-size:.9rem">Ou tapez <code style="font-family:'JetBrains Mono',monospace;font-size:.82em">/ai-ml-computer-vision-guide</code> dans une session Claude Code, ou décrivez simplement votre besoin — le skill se déclenche automatiquement via le <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/agent-skills/skill-router">skill-router</a>.</p>
+</div>
+
+<div class="panel"><h2>🔑 Déclencheurs automatiques</h2><p style="color:var(--text-muted);font-size:.9rem;margin-bottom:.8rem">Le skill s'active automatiquement quand votre demande contient :</p><div class="triggers"><span class="trigger">computer vision</span><span class="trigger">détection d'objets</span><span class="trigger">YOLO</span><span class="trigger">classification d'images</span><span class="trigger">segmentation</span><span class="trigger">image classification</span><span class="trigger">object detection</span><span class="trigger">segmentation model</span></div></div>
+
+<div class="panel">
+<h2>📦 Installation manuelle</h2>
+<div class="cmd-block"><div class="invoke">git clone https://github.com/vantaflow/claude-skills-collection.git
+cp -r claude-skills-collection/skills/ai-ml-computer-vision-guide ~/.claude/skills/</div><button class="copy-btn">Copier</button></div>
+<p style="margin-top:.8rem;color:var(--text-muted);font-size:.9rem">Payload du plugin : <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/skills/ai-ml-computer-vision-guide" target="_blank">skills/ai-ml-computer-vision-guide</a> · source éditable : <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/ai-ml-skills/computer-vision-guide" target="_blank">ai-ml-skills/computer-vision-guide</a></p>
+</div>
+
+<article class="manual">
+<h1 style="margin-top:2.5rem">📖 Manuel</h1>
+<h1>Computer Vision Guide</h1>
+<p>Guide opérationnel pour concevoir, entraîner et déployer des solutions de vision par ordinateur : classification, détection d'objets, segmentation sémantique/d'instance.</p>
+<hr>
+<h2>1. Choisir la bonne tâche et le bon modèle</h2>
+<h3>Critères de décision</h3>
+<table><thead><tr><th>Besoin</th><th>Tâche</th><th>Modèles recommandés (2026)</th></tr></thead><tbody><tr><td>« Qu'est-ce que c'est ? »</td><td>Classification</td><td>EfficientNetV2, ConvNeXt-v2, ViT-S/16</td></tr><tr><td>« Où est l'objet ? » (boîtes)</td><td>Détection</td><td>YOLOv10/v11, RT-DETR, Co-DETR</td></tr><tr><td>« Pixel par pixel, quelle classe ? »</td><td>Segmentation sémantique</td><td>SegFormer-B4, OneFormer</td></tr><tr><td>« Chaque instance séparément ? »</td><td>Segmentation d'instance</td><td>Mask2Former, YOLOv8-seg</td></tr><tr><td>« N'importe quel objet à prompter »</td><td>Segmentation zéro-shot</td><td>SAM 2 (Meta)</td></tr><tr><td>Traitement bas-niveau (filtrage, calibration)</td><td>Vision classique</td><td>OpenCV (pas de DL)</td></tr></tbody></table>
+<p><strong>Règle de décision rapide :</strong></p>
+<ul>
+<li>Contraintes temps réel &amp; edge → YOLO (v10+) ou EfficientDet</li>
+<li>Précision maximale, budget GPU → Co-DETR, Mask2Former</li>
+<li>Peu de données (&lt; 500 images) → fine-tuning d'un modèle fondation (SAM 2, DINOv2)</li>
+<li>Mobile/embarqué → MobileNetV4, YOLO-NAS-s, TFLite</li>
+</ul>
+<hr>
+<h2>2. Préparer le dataset</h2>
+<h3>Structure de dossiers (classification)</h3>
+<pre><code>data/
+  train/
+    chien/ img001.jpg …
+    chat/  img002.jpg …
+  val/
+  test/</code></pre>
+<h3>Outils d'annotation recommandés</h3>
+<table><thead><tr><th>Outil</th><th>Détection</th><th>Segmentation</th><th>Gratuit</th></tr></thead><tbody><tr><td>CVAT (auto-annotate avec SAM)</td><td>✓</td><td>✓</td><td>✓</td></tr><tr><td>Roboflow</td><td>✓</td><td>✓</td><td>freemium</td></tr><tr><td>LabelImg</td><td>✓</td><td>✗</td><td>✓</td></tr></tbody></table>
+<h3>Convertir vers YOLO format (depuis COCO)</h3>
+<pre><code class="lang-bash">pip install roboflow
+# ou directement via la CLI Roboflow
+roboflow convert -f yolov8 -i coco_annotations.json -o ./yolo_dataset</code></pre>
+<h3>Vérifier la distribution des classes</h3>
+<pre><code class="lang-python">from collections import Counter
+import json
+
+with open(&quot;annotations/instances_train.json&quot;) as f:
+    coco = json.load(f)
+
+cat_ids = {c[&quot;id&quot;]: c[&quot;name&quot;] for c in coco[&quot;categories&quot;]}
+counts = Counter(ann[&quot;category_id&quot;] for ann in coco[&quot;annotations&quot;])
+for cid, n in counts.most_common():
+    print(f&quot;{cat_ids[cid]}: {n}&quot;)</code></pre>
+<p><strong>Seuils pratiques :</strong></p>
+<ul>
+<li>Classification : min 200 images / classe pour du transfer learning</li>
+<li>Détection : min 300 instances / classe (idéalement 1 000+)</li>
+<li>Segmentation : 150–500 masques / classe selon la variabilité</li>
+</ul>
+<hr>
+<h2>3. Pipeline d'augmentation (Albumentations)</h2>
+<pre><code class="lang-python">import albumentations as A
+from albumentations.pytorch import ToTensorV2
+
+train_transform = A.Compose([
+    A.RandomResizedCrop(640, 640, scale=(0.5, 1.0)),
+    A.HorizontalFlip(p=0.5),
+    A.ColorJitter(brightness=0.3, contrast=0.3, saturation=0.2, hue=0.05, p=0.7),
+    A.GaussNoise(var_limit=(10, 50), p=0.3),
+    A.MotionBlur(blur_limit=7, p=0.2),
+    A.Normalize(mean=(0.485, 0.456, 0.406), std=(0.229, 0.224, 0.225)),
+    ToTensorV2(),
+], bbox_params=A.BboxParams(format=&quot;yolo&quot;, label_fields=[&quot;class_labels&quot;]))
+
+val_transform = A.Compose([
+    A.Resize(640, 640),
+    A.Normalize(mean=(0.485, 0.456, 0.406), std=(0.229, 0.224, 0.225)),
+    ToTensorV2(),
+])</code></pre>
+<p><strong>Augmentations avancées :</strong></p>
+<ul>
+<li><code>Mosaic</code> (4 images en une) : intégrée dans YOLOv8+, activer avec <code>mosaic=1.0</code></li>
+<li><code>Mixup</code> : efficace en classification, moins utile en détection</li>
+<li><code>CopyPaste</code> : excellent pour les objets rares ou petits</li>
+</ul>
+<hr>
+<h2>4. Entraîner avec YOLOv8/v10 (cas le plus courant)</h2>
+<pre><code class="lang-bash">pip install ultralytics</code></pre>
+<pre><code class="lang-python">from ultralytics import YOLO
+
+# Entraînement détection
+model = YOLO(&quot;yolov8m.pt&quot;)  # n/s/m/l/x selon le compromis taille/perf
+results = model.train(
+    data=&quot;dataset.yaml&quot;,       # chemins train/val/test + noms de classes
+    epochs=100,
+    imgsz=640,
+    batch=16,
+    lr0=1e-3,
+    lrf=0.01,
+    optimizer=&quot;AdamW&quot;,
+    amp=True,                  # mixed precision automatique
+    patience=20,               # early stopping
+    project=&quot;runs/detect&quot;,
+    name=&quot;exp1&quot;,
+)
+
+# Évaluation
+metrics = model.val()
+print(f&quot;mAP50: {metrics.box.map50:.3f}&quot;)
+print(f&quot;mAP50-95: {metrics.box.map:.3f}&quot;)</code></pre>
+<h3>Fine-tuning PyTorch (classification)</h3>
+<pre><code class="lang-python">import torch
+import torchvision.models as models
+import torch.nn as nn
+
+model = models.efficientnet_v2_s(weights=&quot;IMAGENET1K_V1&quot;)
+# Geler le backbone
+for param in model.features.parameters():
+    param.requires_grad = False
+# Remplacer la tête
+model.classifier[1] = nn.Linear(model.classifier[1].in_features, NUM_CLASSES)
+
+optimizer = torch.optim.AdamW([
+    {&quot;params&quot;: model.features.parameters(), &quot;lr&quot;: 1e-5},    # backbone dégelé au cycle 2
+    {&quot;params&quot;: model.classifier.parameters(), &quot;lr&quot;: 1e-3},
+], weight_decay=1e-4)
+
+scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=30)</code></pre>
+<hr>
+<h2>5. Métriques et évaluation</h2>
+<table><thead><tr><th>Tâche</th><th>Métrique principale</th><th>Métriques secondaires</th></tr></thead><tbody><tr><td>Classification</td><td>Top-1 Accuracy</td><td>Top-5, F1 par classe</td></tr><tr><td>Détection</td><td>mAP@0.5:0.95</td><td>mAP@0.5, precision, recall par classe</td></tr><tr><td>Segmentation</td><td>mIoU</td><td>Dice, precision par classe</td></tr></tbody></table>
+<pre><code class="lang-python"># Matrice de confusion (classification)
+from sklearn.metrics import classification_report, ConfusionMatrixDisplay
+import matplotlib.pyplot as plt
+
+report = classification_report(y_true, y_pred, target_names=class_names)
+print(report)
+
+ConfusionMatrixDisplay.from_predictions(y_true, y_pred, display_labels=class_names)
+plt.savefig(&quot;confusion_matrix.png&quot;, dpi=150)</code></pre>
+<hr>
+<h2>6. Optimiser pour le déploiement</h2>
+<h3>Exporter en ONNX</h3>
+<pre><code class="lang-python">model.export(format=&quot;onnx&quot;, opset=17, simplify=True, dynamic=False, imgsz=640)</code></pre>
+<h3>Inférence ONNX (sans GPU requis)</h3>
+<pre><code class="lang-python">import onnxruntime as ort
+import numpy as np
+
+session = ort.InferenceSession(&quot;model.onnx&quot;, providers=[&quot;CUDAExecutionProvider&quot;, &quot;CPUExecutionProvider&quot;])
+input_name = session.get_inputs()[0].name
+outputs = session.run(None, {input_name: img_tensor.numpy()})</code></pre>
+<h3>Quantification INT8 (TensorRT)</h3>
+<pre><code class="lang-bash"># Via trtexec
+trtexec --onnx=model.onnx --int8 --saveEngine=model_int8.trt --minShapes=input:1x3x640x640 --maxShapes=input:8x3x640x640</code></pre>
+<h3>Comparatif formats de déploiement</h3>
+<table><thead><tr><th>Format</th><th>Latence</th><th>Taille</th><th>Compatibilité</th></tr></thead><tbody><tr><td>PyTorch (FP32)</td><td>baseline</td><td>baseline</td><td>GPU/CPU Python</td></tr><tr><td>ONNX (FP32)</td><td>−10 à −20 %</td><td>=</td><td>Multi-runtime, multi-OS</td></tr><tr><td>TensorRT INT8</td><td>−50 à −80 %</td><td>/4</td><td>NVIDIA GPU uniquement</td></tr><tr><td>TFLite INT8</td><td>−40 %</td><td>/4</td><td>Mobile Android/iOS</td></tr><tr><td>Core ML</td><td>−30 %</td><td>/2</td><td>Apple silicon</td></tr></tbody></table>
+<hr>
+<h2>7. Garde-fous, anti-patterns et pièges</h2>
+<h3>Pièges classiques</h3>
+<ul>
+<li><strong>Data leakage</strong> : images similaires (ex. burst photo) dans train ET val → métriques trop optimistes. Toujours hasher ou dédupliquer avant de splitter.</li>
+<li><strong>Class imbalance ignorée</strong> : utiliser <code>WeightedRandomSampler</code> ou Focal Loss, jamais se contenter de la distribution brute.</li>
+<li><strong>Normalisation incohérente</strong> : entraîner avec ImageNet mean/std puis inférer sans normalisation → prédictions aléatoires.</li>
+<li><strong>NMS mal configuré</strong> : <code>iou_threshold</code> trop bas = faux doublons supprimés ; trop haut = objets superposés non détectés. Tester 0.45–0.65.</li>
+<li><strong>Résolution trop faible</strong> : les petits objets (&lt; 32×32 px) sont quasi-invisibles à 416×416 — utiliser 640 ou 1280.</li>
+<li><strong>Annotations incomplètes</strong> : les objets non annotés sont traités comme négatifs → la loss pénalise les vrais positifs.</li>
+</ul>
+<h3>Anti-patterns</h3>
+<ul>
+<li>Entraîner from scratch avec &lt; 5 000 images — toujours fine-tuner.</li>
+<li>Utiliser la accuracy sur des classes déséquilibrées (95 % d'une classe = 95 % &quot;gratuits&quot;).</li>
+<li>Déployer sans tester sur des images dégradées (flou, bruit JPEG, éclairage nocturne).</li>
+<li>Augmenter agressivement sans vérifier visuellement que les bounding boxes suivent la transformation.</li>
+<li>Confier le choix du seuil de confiance au modèle : le calibrer sur val selon le trade-off métier (coût FP vs FN).</li>
+</ul>
+<h3>Bonnes pratiques 2026</h3>
+<ul>
+<li>Utiliser <strong>DINOv2</strong> ou <strong>SAM 2</strong> comme backbone ou annotateur automatique pour réduire le besoin en annotations manuelles.</li>
+<li>Activer <strong>torch.compile()</strong> (PyTorch 2.x) pour +20–40 % de vitesse d'entraînement sans changement de code.</li>
+<li>Logger les expériences avec <strong>MLflow</strong> ou <strong>Weights &amp; Biases</strong> dès le premier run.</li>
+<li>Versionner les datasets avec <strong>DVC</strong> ou <strong>Roboflow Versions</strong> — ne jamais modifier un dataset en place.</li>
+<li>Monitorer la distribution des données en production (<strong>data drift</strong>) : les performances dégradent dès que la distribution change.</li>
+</ul>
+</article>
+</main>
+<footer>Fait par <a href="https://github.com/vantaflow" target="_blank">@vantaflow</a> — MIT License</footer>
+<script>
+document.querySelectorAll('.copy-btn').forEach(b=>b.addEventListener('click',()=>{
+  navigator.clipboard.writeText(b.previousElementSibling.textContent).then(()=>{
+    b.textContent='Copié ✓';b.classList.add('ok');
+    setTimeout(()=>{b.textContent='Copier';b.classList.remove('ok')},1800);
+  });
+}));
+</script>
+</body>
+</html>

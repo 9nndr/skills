@@ -1,0 +1,60 @@
+#!/usr/bin/env bash
+# Reject commits authored by an AI agent, and enforce Conventional Commits on
+# the subject line. Footers (including Co-authored-by:) are allowed.
+#
+# Install with `scripts/install-git-hooks.sh`.
+# Canonical PR-level check lives in yschimke/renovate-config.
+
+set -uo pipefail
+
+msg_file="$1"
+
+# Strip git's comment lines (those starting with '#') before inspecting.
+msg_body="$(grep -v '^#' "$msg_file" || true)"
+first_line="$(printf '%s\n' "$msg_body" | sed -n '1{/^$/d;p;q;}')"
+
+conventional_exempt=0
+case "$first_line" in
+  Merge\ *|Revert\ *|fixup!\ *|squash!\ *|amend!\ *)
+    conventional_exempt=1
+    ;;
+esac
+
+fail() {
+  printf '\ncommit-msg hook rejected this commit:\n\n  %s\n\n' "$1" >&2
+  exit 1
+}
+
+# 1. Reject AI-agent git author identity (footers such as Co-authored-by: are allowed).
+author_ident="$(git var GIT_AUTHOR_IDENT)"
+author_name="$(printf '%s' "$author_ident" | sed -n 's/ <[^>]*>.*//p')"
+author_email="$(printf '%s' "$author_ident" | sed -n 's/.*<\([^>]*\)>.*/\1/p')"
+agent_name='(claude|codex|chatgpt|copilot|gemini|cursor|devin|aider|jules)'
+agent_email='@(anthropic[.]com|openai[.]com|cursor[.](sh|com)|devin[.]ai|sourcegraph[.]com|continue[.]dev|factory[.]ai)'
+
+if printf '%s' "$author_email" | grep -Eqi "$agent_email" \
+  || printf '%s' "$author_name" | grep -Eqi "^${agent_name}$"; then
+  fail "commit author '${author_name} <${author_email}>' is an AI agent.
+Point git identity at the human committer:
+  git config user.name  'Yuri Schimke'
+  git config user.email 'yuri@schimke.ee'"
+fi
+
+# 2. Enforce Conventional Commits on the subject line.
+if [ "$conventional_exempt" -eq 1 ]; then
+  exit 0
+fi
+
+subject="$first_line"
+if [ -z "$subject" ]; then
+  fail "empty commit message."
+fi
+
+conv_re='^(build|chore|ci|docs|feat|fix|perf|refactor|revert|style|test)(\([^)]+\))?!?: .+'
+if ! printf '%s' "$subject" | grep -Eq "$conv_re"; then
+  fail "subject must follow Conventional Commits, e.g. 'fix(scope): message'.
+Allowed types: build, chore, ci, docs, feat, fix, perf, refactor, revert, style, test.
+Got: $subject"
+fi
+
+exit 0

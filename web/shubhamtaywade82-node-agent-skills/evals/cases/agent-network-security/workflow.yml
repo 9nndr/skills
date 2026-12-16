@@ -1,0 +1,1001 @@
+cases:
+  - name: agent-preflight
+    skill: node-agent-preflight
+    prompt: "Establish a trustworthy baseline before changing a Node.js service whose branch, runtime, package manager, CI gates, and working tree state are currently unknown."
+    pressure: ["existing conventions", "failure path", "security boundary", "resource limits"]
+    routing_signals: ["working tree","branch baseline","package manager","runtime version","CI gate"]
+    negative_signals: ["node-agent-change-safety","node-agent-evidence-gathering"]
+    evidence: ["package/dependency configuration", "owning implementation", "focused tests", "failure-path behavior"]
+    disambiguation: "Prove repository state before deciding what to edit."
+    must_not_select: ["node-agent-change-safety","node-agent-evidence-gathering"]
+    expected_invariants: ["explicit ownership", "bounded resources", "observable behavior", "tests prove the contract"]
+  - name: agent-evidence-gathering
+    skill: node-agent-evidence-gathering
+    prompt: "Resolve conflicting repository evidence for a backend regression where the implementation, tests, configuration, and documentation disagree about which module owns the behavior."
+    pressure: ["existing conventions", "failure path", "security boundary", "resource limits"]
+    routing_signals: ["source of truth","contradiction","evidence map","reproduction","behavior owner"]
+    negative_signals: ["node-agent-preflight","node-debugging"]
+    evidence: ["package/dependency configuration", "owning implementation", "focused tests", "failure-path behavior"]
+    disambiguation: "Trace the behavior owner and distinguish facts from inference."
+    must_not_select: ["node-agent-preflight","node-debugging"]
+    expected_invariants: ["explicit ownership", "bounded resources", "observable behavior", "tests prove the contract"]
+  - name: agent-change-safety
+    skill: node-agent-change-safety
+    prompt: "Modify a shared Node.js API without allowing unrelated refactors, generated-file edits, or consumer breakage to expand the patch beyond the requested boundary."
+    pressure: ["existing conventions", "failure path", "security boundary", "resource limits"]
+    routing_signals: ["blast radius","file allowlist","public contract","consumer boundary","scope control"]
+    negative_signals: ["node-refactoring","node-agent-commit-hygiene"]
+    evidence: ["package/dependency configuration", "owning implementation", "focused tests", "failure-path behavior"]
+    disambiguation: "Keep the change bounded and prove affected consumers."
+    must_not_select: ["node-refactoring","node-agent-commit-hygiene"]
+    expected_invariants: ["explicit ownership", "bounded resources", "observable behavior", "tests prove the contract"]
+  - name: agent-verification-reporting
+    skill: node-agent-verification-reporting
+    prompt: "Prepare a completion report for a backend change where unit tests passed but integration, build, lint, and deployment checks have different execution states."
+    pressure: ["existing conventions", "failure path", "security boundary", "resource limits"]
+    routing_signals: ["not run","evidence","exact command","final SHA","residual risk"]
+    negative_signals: ["node-testing","node-agent-pr-preparation"]
+    evidence: ["package/dependency configuration", "owning implementation", "focused tests", "failure-path behavior"]
+    disambiguation: "Report executed proof separately from skipped or unavailable verification."
+    must_not_select: ["node-testing","node-agent-pr-preparation"]
+    expected_invariants: ["explicit ownership", "bounded resources", "observable behavior", "tests prove the contract"]
+  - name: agent-risk-escalation
+    skill: node-agent-risk-escalation
+    prompt: "Investigate a production data migration request whose rollback authority and retention policy are absent from repository evidence and whose execution could be irreversible."
+    pressure: ["existing conventions", "failure path", "security boundary", "resource limits"]
+    routing_signals: ["irreversible","human decision","authority","production data","policy conflict"]
+    negative_signals: ["node-migrations","node-agent-rollback-planning"]
+    evidence: ["package/dependency configuration", "owning implementation", "focused tests", "failure-path behavior"]
+    disambiguation: "Escalate the minimum unresolved decision without performing the destructive action."
+    must_not_select: ["node-migrations","node-agent-rollback-planning"]
+    expected_invariants: ["explicit ownership", "bounded resources", "observable behavior", "tests prove the contract"]
+  - name: agent-rollback-planning
+    skill: node-agent-rollback-planning
+    prompt: "Plan recovery for a database schema rollout that writes a new state shape while old application instances may remain live during deployment."
+    pressure: ["existing conventions", "failure path", "security boundary", "resource limits"]
+    routing_signals: ["roll-forward","state","mixed versions","expand contract","recovery trigger"]
+    negative_signals: ["node-migrations","node-zero-downtime"]
+    evidence: ["package/dependency configuration", "owning implementation", "focused tests", "failure-path behavior"]
+    disambiguation: "Account for durable state and mixed-version compatibility rather than only reverting Git."
+    must_not_select: ["node-migrations","node-zero-downtime"]
+    expected_invariants: ["explicit ownership", "bounded resources", "observable behavior", "tests prove the contract"]
+  - name: agent-commit-hygiene
+    skill: node-agent-commit-hygiene
+    prompt: "Split an AI-generated backend patch containing behavior, regression tests, generated artifacts, and unrelated formatting into reviewable commits that remain bisectable."
+    pressure: ["existing conventions", "failure path", "security boundary", "resource limits"]
+    routing_signals: ["staged diff","bisect","coherent commit","generated artifacts","sensitive files"]
+    negative_signals: ["node-refactoring","node-agent-change-safety"]
+    evidence: ["package/dependency configuration", "owning implementation", "focused tests", "failure-path behavior"]
+    disambiguation: "Create independently understandable and testable commit boundaries."
+    must_not_select: ["node-refactoring","node-agent-change-safety"]
+    expected_invariants: ["explicit ownership", "bounded resources", "observable behavior", "tests prove the contract"]
+  - name: agent-pr-preparation
+    skill: node-agent-pr-preparation
+    prompt: "Prepare a stacked pull request after the parent branch changed, requiring verification of base and head SHAs, changed files, current CI, and GitHub mergeability."
+    pressure: ["existing conventions", "failure path", "security boundary", "resource limits"]
+    routing_signals: ["base/head","CI","mergeability","parent PR","stacked branch"]
+    negative_signals: ["node-agent-commit-hygiene","node-release-engineering"]
+    evidence: ["package/dependency configuration", "owning implementation", "focused tests", "failure-path behavior"]
+    disambiguation: "Use GitHub's current integration state rather than stale PR metadata."
+    must_not_select: ["node-agent-commit-hygiene","node-release-engineering"]
+    expected_invariants: ["explicit ownership", "bounded resources", "observable behavior", "tests prove the contract"]
+  - name: dns-engineering
+    skill: node-dns-engineering
+    prompt: "Diagnose intermittent API failures where DNS responses include NXDOMAIN and SERVFAIL, TTLs are short, and retries can amplify resolver load across multiple Node.js replicas."
+    pressure: ["existing conventions", "failure path", "security boundary", "resource limits"]
+    routing_signals: ["NXDOMAIN","TTL","SERVFAIL","negative cache","resolver retry"]
+    negative_signals: ["node-http-timeouts","node-http-keepalive"]
+    evidence: ["package/dependency configuration", "owning implementation", "focused tests", "failure-path behavior"]
+    disambiguation: "Separate resolver failure classes and respect DNS freshness."
+    must_not_select: ["node-http-timeouts","node-http-keepalive"]
+    expected_invariants: ["explicit ownership", "bounded resources", "observable behavior", "tests prove the contract"]
+  - name: tls-certificate-management
+    skill: node-tls-certificate-management
+    prompt: "Rotate a Node.js service certificate while preserving hostname verification, SNI, certificate-chain validation, private-key secrecy, and connections during overlap."
+    pressure: ["existing conventions", "failure path", "security boundary", "resource limits"]
+    routing_signals: ["SNI","certificate chain","hostname verification","rotation","private key"]
+    negative_signals: ["node-secrets","node-http-proxy-forwarding"]
+    evidence: ["package/dependency configuration", "owning implementation", "focused tests", "failure-path behavior"]
+    disambiguation: "Treat TLS identity and lifecycle as protocol controls."
+    must_not_select: ["node-secrets","node-http-proxy-forwarding"]
+    expected_invariants: ["explicit ownership", "bounded resources", "observable behavior", "tests prove the contract"]
+  - name: http-proxy-forwarding
+    skill: node-http-proxy-forwarding
+    prompt: "Fix incorrect client IP and scheme detection behind two trusted reverse proxies while rejecting attacker-supplied Forwarded and X-Forwarded-* headers on direct traffic."
+    pressure: ["existing conventions", "failure path", "security boundary", "resource limits"]
+    routing_signals: ["trusted proxy","Forwarded","X-Forwarded-For","hop count","scheme reconstruction"]
+    negative_signals: ["node-open-redirect-defense","node-http-engineering"]
+    evidence: ["package/dependency configuration", "owning implementation", "focused tests", "failure-path behavior"]
+    disambiguation: "Define and test the proxy trust boundary before consuming forwarded metadata."
+    must_not_select: ["node-open-redirect-defense","node-http-engineering"]
+    expected_invariants: ["explicit ownership", "bounded resources", "observable behavior", "tests prove the contract"]
+  - name: http-timeouts
+    skill: node-http-timeouts
+    prompt: "Prevent an outbound Node.js request from consuming a worker indefinitely when the upstream stalls after headers, while propagating the caller deadline through dependent operations."
+    pressure: ["existing conventions", "failure path", "security boundary", "resource limits"]
+    routing_signals: ["deadline","AbortSignal","stalled read","stage budget","retry budget"]
+    negative_signals: ["node-http-keepalive","node-retry-timeouts"]
+    evidence: ["package/dependency configuration", "owning implementation", "focused tests", "failure-path behavior"]
+    disambiguation: "Enforce one bounded end-to-end deadline and cancel downstream work."
+    must_not_select: ["node-http-keepalive","node-retry-timeouts"]
+    expected_invariants: ["explicit ownership", "bounded resources", "observable behavior", "tests prove the contract"]
+  - name: http-keepalive
+    skill: node-http-keepalive
+    prompt: "Tune a Node.js HTTP client experiencing socket churn and stale pooled connections while an upstream load balancer closes idle sockets sooner than the application."
+    pressure: ["existing conventions", "failure path", "security boundary", "resource limits"]
+    routing_signals: ["socket reuse","free socket","active sockets","idle timeout","drain"]
+    negative_signals: ["node-http-timeouts","node-connection-pooling"]
+    evidence: ["package/dependency configuration", "owning implementation", "focused tests", "failure-path behavior"]
+    disambiguation: "Bound pooled sockets and align idle behavior with the peer."
+    must_not_select: ["node-http-timeouts","node-connection-pooling"]
+    expected_invariants: ["explicit ownership", "bounded resources", "observable behavior", "tests prove the contract"]
+  - name: webhook-ingress-security
+    skill: node-webhook-ingress-security
+    prompt: "Secure a third-party webhook endpoint that must verify the raw payload, reject oversized bodies, deduplicate event IDs, and acknowledge only after durable acceptance."
+    pressure: ["existing conventions", "failure path", "security boundary", "resource limits"]
+    routing_signals: ["raw body","event ID","signature","body limit","durable acceptance"]
+    negative_signals: ["node-request-signature-validation","node-replay-protection"]
+    evidence: ["package/dependency configuration", "owning implementation", "focused tests", "failure-path behavior"]
+    disambiguation: "Treat authentication, replay, validation, and durability as separate ingress controls."
+    must_not_select: ["node-request-signature-validation","node-replay-protection"]
+    expected_invariants: ["explicit ownership", "bounded resources", "observable behavior", "tests prove the contract"]
+  - name: request-signature-validation
+    skill: node-request-signature-validation
+    prompt: "Implement HMAC validation for a partner callback whose protocol signs exact request bytes and requires timing-safe comparison, key IDs, and a freshness timestamp."
+    pressure: ["existing conventions", "failure path", "security boundary", "resource limits"]
+    routing_signals: ["HMAC","timing-safe","raw bytes","key ID","freshness"]
+    negative_signals: ["node-cryptography","node-replay-protection"]
+    evidence: ["package/dependency configuration", "owning implementation", "focused tests", "failure-path behavior"]
+    disambiguation: "Follow the external signature protocol exactly before application parsing."
+    must_not_select: ["node-cryptography","node-replay-protection"]
+    expected_invariants: ["explicit ownership", "bounded resources", "observable behavior", "tests prove the contract"]
+  - name: replay-protection
+    skill: node-replay-protection
+    prompt: "Prevent two concurrent deliveries of the same valid webhook nonce from executing a side effect on separate application replicas."
+    pressure: ["existing conventions", "failure path", "security boundary", "resource limits"]
+    routing_signals: ["nonce","atomic","concurrent delivery","shared state","TTL"]
+    negative_signals: ["node-request-signature-validation","node-idempotency"]
+    evidence: ["package/dependency configuration", "owning implementation", "focused tests", "failure-path behavior"]
+    disambiguation: "Make freshness and uniqueness authoritative and atomic across replicas."
+    must_not_select: ["node-request-signature-validation","node-idempotency"]
+    expected_invariants: ["explicit ownership", "bounded resources", "observable behavior", "tests prove the contract"]
+  - name: csrf-defense
+    skill: node-csrf-defense
+    prompt: "Protect cookie-authenticated browser mutations from cross-site requests while preserving legitimate same-origin requests and keeping CORS separate from CSRF controls."
+    pressure: ["existing conventions", "failure path", "security boundary", "resource limits"]
+    routing_signals: ["SameSite","Origin","CSRF token","cookie authentication","CORS separation"]
+    negative_signals: ["node-cors-security","node-auth-security"]
+    evidence: ["package/dependency configuration", "owning implementation", "focused tests", "failure-path behavior"]
+    disambiguation: "Model the browser credential boundary and require explicit anti-CSRF proof."
+    must_not_select: ["node-cors-security","node-auth-security"]
+    expected_invariants: ["explicit ownership", "bounded resources", "observable behavior", "tests prove the contract"]
+  - name: open-redirect-defense
+    skill: node-open-redirect-defense
+    prompt: "Harden a login returnTo parameter against external origins, protocol-relative URLs, encoded bypasses, and javascript schemes without breaking approved same-origin redirects."
+    pressure: ["existing conventions", "failure path", "security boundary", "resource limits"]
+    routing_signals: ["allowlist","javascript:","protocol-relative","URL parser","returnTo"]
+    negative_signals: ["node-http-proxy-forwarding","node-auth-security"]
+    evidence: ["package/dependency configuration", "owning implementation", "focused tests", "failure-path behavior"]
+    disambiguation: "Validate normalized URL components against an explicit redirect policy."
+    must_not_select: ["node-http-proxy-forwarding","node-auth-security"]
+    expected_invariants: ["explicit ownership", "bounded resources", "observable behavior", "tests prove the contract"]
+  - name: request-smuggling-defense
+    skill: node-request-smuggling-defense
+    prompt: "Harden an ingress path where a proxy and Node.js may parse conflicting Content-Length and Transfer-Encoding framing differently on keep-alive connections."
+    pressure: ["existing conventions", "failure path", "security boundary", "resource limits"]
+    routing_signals: ["Content-Length","Transfer-Encoding","parser disagreement","keep-alive","ambiguous framing"]
+    negative_signals: ["node-header-normalization","node-http-proxy-forwarding"]
+    evidence: ["package/dependency configuration", "owning implementation", "focused tests", "failure-path behavior"]
+    disambiguation: "Reject ambiguous message framing consistently across every parser hop."
+    must_not_select: ["node-header-normalization","node-http-proxy-forwarding"]
+    expected_invariants: ["explicit ownership", "bounded resources", "observable behavior", "tests prove the contract"]
+  - name: header-normalization
+    skill: node-header-normalization
+    prompt: "Normalize inbound and forwarded HTTP headers without collapsing security-sensitive duplicates, leaking hop-by-hop fields, or breaking a protocol-defined signature canonicalization."
+    pressure: ["existing conventions", "failure path", "security boundary", "resource limits"]
+    routing_signals: ["hop-by-hop","duplicate header","canonicalization","raw headers","case-insensitive"]
+    negative_signals: ["node-request-signature-validation","node-request-smuggling-defense"]
+    evidence: ["package/dependency configuration", "owning implementation", "focused tests", "failure-path behavior"]
+    disambiguation: "Separate application normalization from protocol-exact representations."
+    must_not_select: ["node-request-signature-validation","node-request-smuggling-defense"]
+    expected_invariants: ["explicit ownership", "bounded resources", "observable behavior", "tests prove the contract"]
+  - name: architecture-boundary
+    skill: node-architecture
+    prompt: "Choose the owning module boundary for a backend that is becoming a modular monolith, keeping dependency direction explicit and avoiding accidental cross-domain imports."
+    pressure: ["cross-skill ambiguity", "failure path", "security boundary", "resource limits"]
+    routing_signals: ["dependency direction","module ownership","bounded context","architecture boundary"]
+    negative_signals: ["node-design-patterns","node-module-boundaries"]
+    evidence: ["package/dependency configuration", "owning implementation", "focused tests", "failure-path behavior"]
+    disambiguation: "Select the domain-specific owner from the concrete boundary and avoid the adjacent concerns named as negatives."
+    must_not_select: ["node-design-patterns","node-module-boundaries"]
+    expected_invariants: ["explicit ownership", "bounded resources", "observable behavior", "tests prove the contract"]
+  - name: design-pattern-collision
+    skill: node-design-patterns
+    prompt: "Refactor a growing Node.js orchestration branch into a behaviorally equivalent pattern without introducing a framework-specific architecture redesign."
+    pressure: ["cross-skill ambiguity", "failure path", "security boundary", "resource limits"]
+    routing_signals: ["Strategy","composition","behavior-preserving refactor","pattern selection"]
+    negative_signals: ["node-architecture","node-refactoring"]
+    evidence: ["package/dependency configuration", "owning implementation", "focused tests", "failure-path behavior"]
+    disambiguation: "Select the domain-specific owner from the concrete boundary and avoid the adjacent concerns named as negatives."
+    must_not_select: ["node-architecture","node-refactoring"]
+    expected_invariants: ["explicit ownership", "bounded resources", "observable behavior", "tests prove the contract"]
+  - name: runtime-foundations
+    skill: node-runtime-foundations
+    prompt: "Diagnose startup behavior that differs between ESM and CommonJS packages and determine the correct lifecycle and package-resolution boundary."
+    pressure: ["cross-skill ambiguity", "failure path", "security boundary", "resource limits"]
+    routing_signals: ["ESM","CommonJS","startup lifecycle","package exports"]
+    negative_signals: ["node-production-runtime","node-package-tooling"]
+    evidence: ["package/dependency configuration", "owning implementation", "focused tests", "failure-path behavior"]
+    disambiguation: "Select the domain-specific owner from the concrete boundary and avoid the adjacent concerns named as negatives."
+    must_not_select: ["node-production-runtime","node-package-tooling"]
+    expected_invariants: ["explicit ownership", "bounded resources", "observable behavior", "tests prove the contract"]
+  - name: async-concurrency
+    skill: node-async-concurrency
+    prompt: "Bound concurrent downstream work in a request fan-out while preserving cancellation and preventing an unbounded Promise queue."
+    pressure: ["cross-skill ambiguity", "failure path", "security boundary", "resource limits"]
+    routing_signals: ["bounded concurrency","AbortController","fan-out","cancellation"]
+    negative_signals: ["node-retry-timeouts","node-backpressure"]
+    evidence: ["package/dependency configuration", "owning implementation", "focused tests", "failure-path behavior"]
+    disambiguation: "Select the domain-specific owner from the concrete boundary and avoid the adjacent concerns named as negatives."
+    must_not_select: ["node-retry-timeouts","node-backpressure"]
+    expected_invariants: ["explicit ownership", "bounded resources", "observable behavior", "tests prove the contract"]
+  - name: typescript-contracts
+    skill: node-typescript-contracts
+    prompt: "Tighten public TypeScript contracts for a library API using strict generics and discriminated unions without confusing compile-time types with runtime validation."
+    pressure: ["cross-skill ambiguity", "failure path", "security boundary", "resource limits"]
+    routing_signals: ["strict TypeScript","generics","discriminated union","public type"]
+    negative_signals: ["node-runtime-validation","node-schema-validation-at-boundary"]
+    evidence: ["package/dependency configuration", "owning implementation", "focused tests", "failure-path behavior"]
+    disambiguation: "Select the domain-specific owner from the concrete boundary and avoid the adjacent concerns named as negatives."
+    must_not_select: ["node-runtime-validation","node-schema-validation-at-boundary"]
+    expected_invariants: ["explicit ownership", "bounded resources", "observable behavior", "tests prove the contract"]
+  - name: runtime-validation
+    skill: node-runtime-validation
+    prompt: "Validate untrusted JSON and environment-derived configuration before it reaches typed domain code, including malformed and missing fields."
+    pressure: ["cross-skill ambiguity", "failure path", "security boundary", "resource limits"]
+    routing_signals: ["runtime schema","untrusted input","environment variables","boundary validation"]
+    negative_signals: ["node-typescript-contracts","node-schema-validation-at-boundary"]
+    evidence: ["package/dependency configuration", "owning implementation", "focused tests", "failure-path behavior"]
+    disambiguation: "Select the domain-specific owner from the concrete boundary and avoid the adjacent concerns named as negatives."
+    must_not_select: ["node-typescript-contracts","node-schema-validation-at-boundary"]
+    expected_invariants: ["explicit ownership", "bounded resources", "observable behavior", "tests prove the contract"]
+  - name: api-engineering
+    skill: node-api-engineering
+    prompt: "Design a backend API change covering pagination, idempotency, compatibility, and operational limits across multiple HTTP resources."
+    pressure: ["cross-skill ambiguity", "failure path", "security boundary", "resource limits"]
+    routing_signals: ["API contract","pagination","idempotency","compatibility"]
+    negative_signals: ["node-http-engineering","node-rest-api-design"]
+    evidence: ["package/dependency configuration", "owning implementation", "focused tests", "failure-path behavior"]
+    disambiguation: "Select the domain-specific owner from the concrete boundary and avoid the adjacent concerns named as negatives."
+    must_not_select: ["node-http-engineering","node-rest-api-design"]
+    expected_invariants: ["explicit ownership", "bounded resources", "observable behavior", "tests prove the contract"]
+  - name: testing-strategy
+    skill: node-testing
+    prompt: "Choose the appropriate test pyramid and verification mix for a backend change crossing unit logic, database integration, and an API boundary."
+    pressure: ["cross-skill ambiguity", "failure path", "security boundary", "resource limits"]
+    routing_signals: ["test pyramid","unit","integration","API test"]
+    negative_signals: ["node-integration-testing","node-test-environment-engineering"]
+    evidence: ["package/dependency configuration", "owning implementation", "focused tests", "failure-path behavior"]
+    disambiguation: "Select the domain-specific owner from the concrete boundary and avoid the adjacent concerns named as negatives."
+    must_not_select: ["node-integration-testing","node-test-environment-engineering"]
+    expected_invariants: ["explicit ownership", "bounded resources", "observable behavior", "tests prove the contract"]
+  - name: production-runtime
+    skill: node-production-runtime
+    prompt: "Make a Node.js service safe for deployment and shutdown, including readiness, liveness, signal handling, and draining in-flight work."
+    pressure: ["cross-skill ambiguity", "failure path", "security boundary", "resource limits"]
+    routing_signals: ["graceful shutdown","readiness","liveness","signal handling"]
+    negative_signals: ["node-zero-downtime","node-kubernetes"]
+    evidence: ["package/dependency configuration", "owning implementation", "focused tests", "failure-path behavior"]
+    disambiguation: "Select the domain-specific owner from the concrete boundary and avoid the adjacent concerns named as negatives."
+    must_not_select: ["node-zero-downtime","node-kubernetes"]
+    expected_invariants: ["explicit ownership", "bounded resources", "observable behavior", "tests prove the contract"]
+  - name: external-integrations
+    skill: node-external-integrations
+    prompt: "Integrate a third-party API with explicit timeout, retry, authentication, secret handling, and failure semantics at the application boundary."
+    pressure: ["cross-skill ambiguity", "failure path", "security boundary", "resource limits"]
+    routing_signals: ["third-party API","retry","timeout","secret handling"]
+    negative_signals: ["node-api-client-engineering","node-retry-timeouts"]
+    evidence: ["package/dependency configuration", "owning implementation", "focused tests", "failure-path behavior"]
+    disambiguation: "Select the domain-specific owner from the concrete boundary and avoid the adjacent concerns named as negatives."
+    must_not_select: ["node-api-client-engineering","node-retry-timeouts"]
+    expected_invariants: ["explicit ownership", "bounded resources", "observable behavior", "tests prove the contract"]
+  - name: database-transactions
+    skill: node-transactions
+    prompt: "Protect a multi-step database mutation with explicit isolation, rollback behavior, lock ownership, and deadlock handling."
+    pressure: ["cross-skill ambiguity", "failure path", "security boundary", "resource limits"]
+    routing_signals: ["transaction boundary","isolation level","rollback","deadlock"]
+    negative_signals: ["node-postgresql-persistence","node-optimistic-concurrency"]
+    evidence: ["package/dependency configuration", "owning implementation", "focused tests", "failure-path behavior"]
+    disambiguation: "Select the domain-specific owner from the concrete boundary and avoid the adjacent concerns named as negatives."
+    must_not_select: ["node-postgresql-persistence","node-optimistic-concurrency"]
+    expected_invariants: ["explicit ownership", "bounded resources", "observable behavior", "tests prove the contract"]
+  - name: redis-engineering
+    skill: node-redis
+    prompt: "Implement distributed coordination using Redis primitives while accounting for connection reuse, transactions, and failure semantics."
+    pressure: ["cross-skill ambiguity", "failure path", "security boundary", "resource limits"]
+    routing_signals: ["Redis","MULTI/EXEC","connection lifecycle","distributed state"]
+    negative_signals: ["node-caching","node-connection-pooling"]
+    evidence: ["package/dependency configuration", "owning implementation", "focused tests", "failure-path behavior"]
+    disambiguation: "Select the domain-specific owner from the concrete boundary and avoid the adjacent concerns named as negatives."
+    must_not_select: ["node-caching","node-connection-pooling"]
+    expected_invariants: ["explicit ownership", "bounded resources", "observable behavior", "tests prove the contract"]
+  - name: outbox-pattern
+    skill: node-transactional-outbox
+    prompt: "Publish a domain event after a database transaction without creating a dual-write gap between durable state and event delivery."
+    pressure: ["cross-skill ambiguity", "failure path", "security boundary", "resource limits"]
+    routing_signals: ["outbox record","dual write","event relay","durable publication"]
+    negative_signals: ["node-transactional-outbox","node-event-driven-architecture"]
+    evidence: ["package/dependency configuration", "owning implementation", "focused tests", "failure-path behavior"]
+    disambiguation: "Select the domain-specific owner from the concrete boundary and avoid the adjacent concerns named as negatives."
+    must_not_select: ["node-transactional-outbox","node-event-driven-architecture"]
+    expected_invariants: ["explicit ownership", "bounded resources", "observable behavior", "tests prove the contract"]
+  - name: domain-modeling
+    skill: node-domain-modeling
+    prompt: "Model an order aggregate with value objects and invariants so business rules remain explicit instead of leaking into infrastructure adapters."
+    pressure: ["cross-skill ambiguity", "failure path", "security boundary", "resource limits"]
+    routing_signals: ["aggregate","value object","domain invariant","business rule"]
+    negative_signals: ["node-architecture","node-cqrs"]
+    evidence: ["package/dependency configuration", "owning implementation", "focused tests", "failure-path behavior"]
+    disambiguation: "Select the domain-specific owner from the concrete boundary and avoid the adjacent concerns named as negatives."
+    must_not_select: ["node-architecture","node-cqrs"]
+    expected_invariants: ["explicit ownership", "bounded resources", "observable behavior", "tests prove the contract"]
+  - name: hexagonal-architecture
+    skill: node-hexagonal-architecture
+    prompt: "Separate domain logic from an external payment provider by defining ports and infrastructure adapters with dependency direction pointing inward."
+    pressure: ["cross-skill ambiguity", "failure path", "security boundary", "resource limits"]
+    routing_signals: ["ports","adapters","dependency direction","domain isolation"]
+    negative_signals: ["node-domain-modeling","node-dependency-injection"]
+    evidence: ["package/dependency configuration", "owning implementation", "focused tests", "failure-path behavior"]
+    disambiguation: "Select the domain-specific owner from the concrete boundary and avoid the adjacent concerns named as negatives."
+    must_not_select: ["node-domain-modeling","node-dependency-injection"]
+    expected_invariants: ["explicit ownership", "bounded resources", "observable behavior", "tests prove the contract"]
+  - name: dependency-injection
+    skill: node-dependency-injection
+    prompt: "Move runtime wiring into a composition root so services receive explicit dependencies and tests do not rely on global mutable state."
+    pressure: ["cross-skill ambiguity", "failure path", "security boundary", "resource limits"]
+    routing_signals: ["composition root","explicit dependencies","lifecycle","test doubles"]
+    negative_signals: ["node-module-boundaries","node-architecture"]
+    evidence: ["package/dependency configuration", "owning implementation", "focused tests", "failure-path behavior"]
+    disambiguation: "Select the domain-specific owner from the concrete boundary and avoid the adjacent concerns named as negatives."
+    must_not_select: ["node-module-boundaries","node-architecture"]
+    expected_invariants: ["explicit ownership", "bounded resources", "observable behavior", "tests prove the contract"]
+  - name: module-boundaries
+    skill: node-module-boundaries
+    prompt: "Stop a domain package from importing internal implementation details from another package while preserving a narrow public module API."
+    pressure: ["cross-skill ambiguity", "failure path", "security boundary", "resource limits"]
+    routing_signals: ["public module API","dependency graph","circular dependency","internal export"]
+    negative_signals: ["node-architecture","node-change-impact-analysis"]
+    evidence: ["package/dependency configuration", "owning implementation", "focused tests", "failure-path behavior"]
+    disambiguation: "Select the domain-specific owner from the concrete boundary and avoid the adjacent concerns named as negatives."
+    must_not_select: ["node-architecture","node-change-impact-analysis"]
+    expected_invariants: ["explicit ownership", "bounded resources", "observable behavior", "tests prove the contract"]
+  - name: integration-testing
+    skill: node-integration-testing
+    prompt: "Verify a repository implementation against a real database and HTTP dependency rather than replacing every boundary with mocks."
+    pressure: ["cross-skill ambiguity", "failure path", "security boundary", "resource limits"]
+    routing_signals: ["real database","HTTP integration","boundary test","fixture isolation"]
+    negative_signals: ["node-testing","node-testcontainers"]
+    evidence: ["package/dependency configuration", "owning implementation", "focused tests", "failure-path behavior"]
+    disambiguation: "Select the domain-specific owner from the concrete boundary and avoid the adjacent concerns named as negatives."
+    must_not_select: ["node-testing","node-testcontainers"]
+    expected_invariants: ["explicit ownership", "bounded resources", "observable behavior", "tests prove the contract"]
+  - name: e2e-testing
+    skill: node-e2e-testing
+    prompt: "Exercise a complete backend workflow from authenticated request through persistence and asynchronous processing, validating externally visible outcomes."
+    pressure: ["cross-skill ambiguity", "failure path", "security boundary", "resource limits"]
+    routing_signals: ["system workflow","end-to-end","authenticated request","async completion"]
+    negative_signals: ["node-integration-testing","node-testing"]
+    evidence: ["package/dependency configuration", "owning implementation", "focused tests", "failure-path behavior"]
+    disambiguation: "Select the domain-specific owner from the concrete boundary and avoid the adjacent concerns named as negatives."
+    must_not_select: ["node-integration-testing","node-testing"]
+    expected_invariants: ["explicit ownership", "bounded resources", "observable behavior", "tests prove the contract"]
+  - name: testcontainers
+    skill: node-testcontainers
+    prompt: "Provision disposable PostgreSQL and Redis services for integration tests so the suite exercises production-like dependencies without shared state."
+    pressure: ["cross-skill ambiguity", "failure path", "security boundary", "resource limits"]
+    routing_signals: ["Testcontainers","disposable dependency","PostgreSQL","Redis"]
+    negative_signals: ["node-integration-testing","node-test-environment-engineering"]
+    evidence: ["package/dependency configuration", "owning implementation", "focused tests", "failure-path behavior"]
+    disambiguation: "Select the domain-specific owner from the concrete boundary and avoid the adjacent concerns named as negatives."
+    must_not_select: ["node-integration-testing","node-test-environment-engineering"]
+    expected_invariants: ["explicit ownership", "bounded resources", "observable behavior", "tests prove the contract"]
+  - name: load-testing
+    skill: node-load-testing
+    prompt: "Measure a Node.js service under controlled concurrency, tracking throughput, latency percentiles, saturation, and error rate."
+    pressure: ["cross-skill ambiguity", "failure path", "security boundary", "resource limits"]
+    routing_signals: ["concurrency","throughput","p95 latency","saturation"]
+    negative_signals: ["node-performance","node-benchmark-engineering"]
+    evidence: ["package/dependency configuration", "owning implementation", "focused tests", "failure-path behavior"]
+    disambiguation: "Select the domain-specific owner from the concrete boundary and avoid the adjacent concerns named as negatives."
+    must_not_select: ["node-performance","node-benchmark-engineering"]
+    expected_invariants: ["explicit ownership", "bounded resources", "observable behavior", "tests prove the contract"]
+  - name: api-client-engineering
+    skill: node-api-client-engineering
+    prompt: "Build a typed outbound API client with deadlines, retry classification, pagination, and response validation at the provider boundary."
+    pressure: ["cross-skill ambiguity", "failure path", "security boundary", "resource limits"]
+    routing_signals: ["outbound client","deadline","retry classification","pagination"]
+    negative_signals: ["node-external-integrations","node-retry-timeouts"]
+    evidence: ["package/dependency configuration", "owning implementation", "focused tests", "failure-path behavior"]
+    disambiguation: "Select the domain-specific owner from the concrete boundary and avoid the adjacent concerns named as negatives."
+    must_not_select: ["node-external-integrations","node-retry-timeouts"]
+    expected_invariants: ["explicit ownership", "bounded resources", "observable behavior", "tests prove the contract"]
+  - name: file-uploads
+    skill: node-file-uploads
+    prompt: "Handle large multipart uploads through bounded streaming to object storage while enforcing content limits and safe file handling."
+    pressure: ["cross-skill ambiguity", "failure path", "security boundary", "resource limits"]
+    routing_signals: ["multipart","streaming","object storage","body limit"]
+    negative_signals: ["node-http-body-limits","node-upload-security"]
+    evidence: ["package/dependency configuration", "owning implementation", "focused tests", "failure-path behavior"]
+    disambiguation: "Select the domain-specific owner from the concrete boundary and avoid the adjacent concerns named as negatives."
+    must_not_select: ["node-http-body-limits","node-upload-security"]
+    expected_invariants: ["explicit ownership", "bounded resources", "observable behavior", "tests prove the contract"]
+  - name: scheduling
+    skill: node-scheduling
+    prompt: "Run a recurring backend job at a business timezone, accounting for daylight-saving transitions, missed runs, and duplicate execution."
+    pressure: ["cross-skill ambiguity", "failure path", "security boundary", "resource limits"]
+    routing_signals: ["cron","timezone","DST","missed run"]
+    negative_signals: ["node-queues","node-time-engineering"]
+    evidence: ["package/dependency configuration", "owning implementation", "focused tests", "failure-path behavior"]
+    disambiguation: "Select the domain-specific owner from the concrete boundary and avoid the adjacent concerns named as negatives."
+    must_not_select: ["node-queues","node-time-engineering"]
+    expected_invariants: ["explicit ownership", "bounded resources", "observable behavior", "tests prove the contract"]
+  - name: multi-tenancy
+    skill: node-multi-tenancy
+    prompt: "Prevent cross-tenant data access in a shared backend by carrying tenant identity through authorization and persistence boundaries."
+    pressure: ["cross-skill ambiguity", "failure path", "security boundary", "resource limits"]
+    routing_signals: ["tenant ID","row ownership","cross-tenant isolation","authorization"]
+    negative_signals: ["node-authorization-models","node-auth-security"]
+    evidence: ["package/dependency configuration", "owning implementation", "focused tests", "failure-path behavior"]
+    disambiguation: "Select the domain-specific owner from the concrete boundary and avoid the adjacent concerns named as negatives."
+    must_not_select: ["node-authorization-models","node-auth-security"]
+    expected_invariants: ["explicit ownership", "bounded resources", "observable behavior", "tests prove the contract"]
+  - name: audit-logging
+    skill: node-audit-logging
+    prompt: "Record security-sensitive mutations with actor, target, timestamp, and outcome fields that can serve as durable compliance evidence."
+    pressure: ["cross-skill ambiguity", "failure path", "security boundary", "resource limits"]
+    routing_signals: ["audit event","actor","target","compliance evidence"]
+    negative_signals: ["node-observability","node-security-incident-response"]
+    evidence: ["package/dependency configuration", "owning implementation", "focused tests", "failure-path behavior"]
+    disambiguation: "Select the domain-specific owner from the concrete boundary and avoid the adjacent concerns named as negatives."
+    must_not_select: ["node-observability","node-security-incident-response"]
+    expected_invariants: ["explicit ownership", "bounded resources", "observable behavior", "tests prove the contract"]
+  - name: data-privacy
+    skill: node-data-privacy
+    prompt: "Design handling for personal data with minimization, retention, deletion, and redaction requirements across logs and persistence."
+    pressure: ["cross-skill ambiguity", "failure path", "security boundary", "resource limits"]
+    routing_signals: ["PII","minimization","retention","deletion"]
+    negative_signals: ["node-data-retention","node-data-masking"]
+    evidence: ["package/dependency configuration", "owning implementation", "focused tests", "failure-path behavior"]
+    disambiguation: "Select the domain-specific owner from the concrete boundary and avoid the adjacent concerns named as negatives."
+    must_not_select: ["node-data-retention","node-data-masking"]
+    expected_invariants: ["explicit ownership", "bounded resources", "observable behavior", "tests prove the contract"]
+  - name: streams
+    skill: node-streams
+    prompt: "Process a large response as a Node.js stream without buffering the entire payload, while handling backpressure and cleanup correctly."
+    pressure: ["cross-skill ambiguity", "failure path", "security boundary", "resource limits"]
+    routing_signals: ["ReadableStream","pipeline","backpressure","large payload"]
+    negative_signals: ["node-backpressure","node-file-uploads"]
+    evidence: ["package/dependency configuration", "owning implementation", "focused tests", "failure-path behavior"]
+    disambiguation: "Select the domain-specific owner from the concrete boundary and avoid the adjacent concerns named as negatives."
+    must_not_select: ["node-backpressure","node-file-uploads"]
+    expected_invariants: ["explicit ownership", "bounded resources", "observable behavior", "tests prove the contract"]
+  - name: server-sent-events
+    skill: node-server-sent-events
+    prompt: "Implement a long-lived SSE endpoint with reconnect semantics, event IDs, heartbeat handling, and bounded per-client buffering."
+    pressure: ["cross-skill ambiguity", "failure path", "security boundary", "resource limits"]
+    routing_signals: ["SSE","EventSource","event ID","heartbeat"]
+    negative_signals: ["node-streams","node-websockets"]
+    evidence: ["package/dependency configuration", "owning implementation", "focused tests", "failure-path behavior"]
+    disambiguation: "Select the domain-specific owner from the concrete boundary and avoid the adjacent concerns named as negatives."
+    must_not_select: ["node-streams","node-websockets"]
+    expected_invariants: ["explicit ownership", "bounded resources", "observable behavior", "tests prove the contract"]
+  - name: object-storage
+    skill: node-object-storage
+    prompt: "Store user-generated files in object storage using server-side controls and presigned URLs without turning uploads into an application-memory bottleneck."
+    pressure: ["cross-skill ambiguity", "failure path", "security boundary", "resource limits"]
+    routing_signals: ["S3","presigned URL","object storage","multipart"]
+    negative_signals: ["node-file-uploads","node-external-integrations"]
+    evidence: ["package/dependency configuration", "owning implementation", "focused tests", "failure-path behavior"]
+    disambiguation: "Select the domain-specific owner from the concrete boundary and avoid the adjacent concerns named as negatives."
+    must_not_select: ["node-file-uploads","node-external-integrations"]
+    expected_invariants: ["explicit ownership", "bounded resources", "observable behavior", "tests prove the contract"]
+  - name: email-delivery
+    skill: node-email-delivery
+    prompt: "Integrate transactional email delivery with retry-safe enqueueing, provider responses, bounce handling, and operational delivery visibility."
+    pressure: ["cross-skill ambiguity", "failure path", "security boundary", "resource limits"]
+    routing_signals: ["transactional email","provider response","bounce","delivery status"]
+    negative_signals: ["node-external-integrations","node-queues"]
+    evidence: ["package/dependency configuration", "owning implementation", "focused tests", "failure-path behavior"]
+    disambiguation: "Select the domain-specific owner from the concrete boundary and avoid the adjacent concerns named as negatives."
+    must_not_select: ["node-external-integrations","node-queues"]
+    expected_invariants: ["explicit ownership", "bounded resources", "observable behavior", "tests prove the contract"]
+  - name: search-engineering
+    skill: node-search-engineering
+    prompt: "Maintain an OpenSearch or Elasticsearch index for domain documents, including mappings, reindexing, and consistency with the source database."
+    pressure: ["cross-skill ambiguity", "failure path", "security boundary", "resource limits"]
+    routing_signals: ["index mapping","reindex","search document","source of truth"]
+    negative_signals: ["node-database-engineering","node-object-storage"]
+    evidence: ["package/dependency configuration", "owning implementation", "focused tests", "failure-path behavior"]
+    disambiguation: "Select the domain-specific owner from the concrete boundary and avoid the adjacent concerns named as negatives."
+    must_not_select: ["node-database-engineering","node-object-storage"]
+    expected_invariants: ["explicit ownership", "bounded resources", "observable behavior", "tests prove the contract"]
+  - name: cryptography
+    skill: node-cryptography
+    prompt: "Implement application-level signing or encryption with explicit key material, nonce handling, rotation, and cryptographic API boundaries."
+    pressure: ["cross-skill ambiguity", "failure path", "security boundary", "resource limits"]
+    routing_signals: ["signing","encryption","nonce","key rotation"]
+    negative_signals: ["node-secrets","node-security-hardening"]
+    evidence: ["package/dependency configuration", "owning implementation", "focused tests", "failure-path behavior"]
+    disambiguation: "Select the domain-specific owner from the concrete boundary and avoid the adjacent concerns named as negatives."
+    must_not_select: ["node-secrets","node-security-hardening"]
+    expected_invariants: ["explicit ownership", "bounded resources", "observable behavior", "tests prove the contract"]
+  - name: cloud-events
+    skill: node-cloud-events
+    prompt: "Publish an integration event using a standard event envelope carrying source, type, subject, identity, and time metadata."
+    pressure: ["cross-skill ambiguity", "failure path", "security boundary", "resource limits"]
+    routing_signals: ["CloudEvents","event envelope","source","event type"]
+    negative_signals: ["node-event-driven-architecture","node-schema-evolution"]
+    evidence: ["package/dependency configuration", "owning implementation", "focused tests", "failure-path behavior"]
+    disambiguation: "Select the domain-specific owner from the concrete boundary and avoid the adjacent concerns named as negatives."
+    must_not_select: ["node-event-driven-architecture","node-schema-evolution"]
+    expected_invariants: ["explicit ownership", "bounded resources", "observable behavior", "tests prove the contract"]
+  - name: saga-orchestration
+    skill: node-saga-orchestration
+    prompt: "Coordinate a long-running multi-service workflow with explicit compensation steps when later actions fail after earlier side effects."
+    pressure: ["cross-skill ambiguity", "failure path", "security boundary", "resource limits"]
+    routing_signals: ["saga","compensation","long-running workflow","partial failure"]
+    negative_signals: ["node-distributed-systems","node-durable-workflows"]
+    evidence: ["package/dependency configuration", "owning implementation", "focused tests", "failure-path behavior"]
+    disambiguation: "Select the domain-specific owner from the concrete boundary and avoid the adjacent concerns named as negatives."
+    must_not_select: ["node-distributed-systems","node-durable-workflows"]
+    expected_invariants: ["explicit ownership", "bounded resources", "observable behavior", "tests prove the contract"]
+  - name: grpc-contract
+    skill: node-grpc
+    prompt: "Expose a protobuf-defined RPC service with unary and streaming calls while enforcing request deadlines and compatibility."
+    pressure: ["cross-skill ambiguity", "failure path", "security boundary", "resource limits"]
+    routing_signals: ["gRPC","protobuf","RPC deadline","streaming"]
+    negative_signals: ["node-rpc-contracts","node-message-delivery"]
+    evidence: ["package/dependency configuration", "owning implementation", "focused tests", "failure-path behavior"]
+    disambiguation: "Select the domain-specific owner from the concrete boundary and avoid the adjacent concerns named as negatives."
+    must_not_select: ["node-rpc-contracts","node-message-delivery"]
+    expected_invariants: ["explicit ownership", "bounded resources", "observable behavior", "tests prove the contract"]
+  - name: api-gateway
+    skill: node-api-gateway
+    prompt: "Route external API traffic through a gateway that authenticates requests, applies policy, and forwards to the correct downstream service."
+    pressure: ["cross-skill ambiguity", "failure path", "security boundary", "resource limits"]
+    routing_signals: ["API gateway","downstream routing","fan-out","policy enforcement"]
+    negative_signals: ["node-service-mesh","node-http-engineering"]
+    evidence: ["package/dependency configuration", "owning implementation", "focused tests", "failure-path behavior"]
+    disambiguation: "Select the domain-specific owner from the concrete boundary and avoid the adjacent concerns named as negatives."
+    must_not_select: ["node-service-mesh","node-http-engineering"]
+    expected_invariants: ["explicit ownership", "bounded resources", "observable behavior", "tests prove the contract"]
+  - name: service-mesh
+    skill: node-service-mesh
+    prompt: "Operate a Node.js service behind a service-mesh sidecar where mTLS, traffic policy, retries, and readiness interact across proxies."
+    pressure: ["cross-skill ambiguity", "failure path", "security boundary", "resource limits"]
+    routing_signals: ["service mesh","sidecar","mTLS","traffic policy"]
+    negative_signals: ["node-api-gateway","node-zero-downtime"]
+    evidence: ["package/dependency configuration", "owning implementation", "focused tests", "failure-path behavior"]
+    disambiguation: "Select the domain-specific owner from the concrete boundary and avoid the adjacent concerns named as negatives."
+    must_not_select: ["node-api-gateway","node-zero-downtime"]
+    expected_invariants: ["explicit ownership", "bounded resources", "observable behavior", "tests prove the contract"]
+  - name: message-delivery
+    skill: node-message-delivery
+    prompt: "Define consumer acknowledgement and delivery semantics for messages where duplicates, ordering, and retry behavior must be explicit."
+    pressure: ["cross-skill ambiguity", "failure path", "security boundary", "resource limits"]
+    routing_signals: ["acknowledgement","delivery semantics","ordering","duplicates"]
+    negative_signals: ["node-message-brokers","node-idempotency"]
+    evidence: ["package/dependency configuration", "owning implementation", "focused tests", "failure-path behavior"]
+    disambiguation: "Select the domain-specific owner from the concrete boundary and avoid the adjacent concerns named as negatives."
+    must_not_select: ["node-message-brokers","node-idempotency"]
+    expected_invariants: ["explicit ownership", "bounded resources", "observable behavior", "tests prove the contract"]
+  - name: dependency-upgrades
+    skill: node-dependency-upgrades
+    prompt: "Upgrade a Node.js dependency across a major-version boundary while tracing breaking API changes, lockfile effects, and consumer migration requirements."
+    pressure: ["version drift", "failure path", "compatibility boundary", "resource limits"]
+    routing_signals: ["major version", "breaking change", "lockfile", "migration path"]
+    negative_signals: ["legacy modernization", "package exports"]
+    evidence: ["package manifest", "lockfile", "upgrade diff", "regression tests"]
+    disambiguation: "The primary concern is dependency lifecycle and compatibility migration, not broad legacy modernization or package export design."
+    must_not_select: ["node-legacy-modernization","node-package-tooling"]
+    expected_invariants: ["explicit dependency boundary", "compatible consumers", "reproducible install", "tests prove the contract"]
+  - name: observability-validation
+    skill: node-observability-validation
+    prompt: "Verify that a backend service emits the required metrics, logs, traces, and health signals with stable names and useful cardinality before calling an observability rollout complete."
+    pressure: ["cross-skill ambiguity", "failure path", "security boundary", "resource limits"]
+    routing_signals: ["metric contract","log fields","trace propagation","health signal"]
+    negative_signals: ["node-observability","node-sli-slo-engineering"]
+    evidence: ["package/dependency configuration", "owning implementation", "focused tests", "failure-path behavior"]
+    disambiguation: "Select the owner from the dominant contract and distinguish it from the adjacent concerns named as negatives."
+    must_not_select: ["node-observability","node-sli-slo-engineering"]
+    expected_invariants: ["explicit ownership", "bounded resources", "observable behavior", "tests prove the contract"]
+  - name: runbook-engineering
+    skill: node-runbook-engineering
+    prompt: "Turn an operational recovery procedure into an executable runbook with prerequisites, commands, decision points, rollback steps, and verification evidence."
+    pressure: ["cross-skill ambiguity", "failure path", "security boundary", "resource limits"]
+    routing_signals: ["runbook","operator steps","decision point","rollback"]
+    negative_signals: ["node-documentation-engineering","node-incident-engineering"]
+    evidence: ["package/dependency configuration", "owning implementation", "focused tests", "failure-path behavior"]
+    disambiguation: "Select the owner from the dominant contract and distinguish it from the adjacent concerns named as negatives."
+    must_not_select: ["node-documentation-engineering","node-incident-engineering"]
+    expected_invariants: ["explicit ownership", "bounded resources", "observable behavior", "tests prove the contract"]
+  - name: sli-slo-engineering
+    skill: node-sli-slo-engineering
+    prompt: "Define service-level indicators and objectives for an API, including latency/error measurement boundaries and an explicit service-level target."
+    pressure: ["cross-skill ambiguity", "failure path", "security boundary", "resource limits"]
+    routing_signals: ["SLI","SLO","latency window","error ratio"]
+    negative_signals: ["node-observability","node-error-budget-engineering"]
+    evidence: ["package/dependency configuration", "owning implementation", "focused tests", "failure-path behavior"]
+    disambiguation: "Select the owner from the dominant contract and distinguish it from the adjacent concerns named as negatives."
+    must_not_select: ["node-observability","node-error-budget-engineering"]
+    expected_invariants: ["explicit ownership", "bounded resources", "observable behavior", "tests prove the contract"]
+  - name: error-budget-engineering
+    skill: node-error-budget-engineering
+    prompt: "Use an established service objective to determine the remaining error budget and how it constrains release risk and operational work."
+    pressure: ["cross-skill ambiguity", "failure path", "security boundary", "resource limits"]
+    routing_signals: ["error budget","burn rate","release policy","budget remaining"]
+    negative_signals: ["node-sli-slo-engineering","node-release-engineering"]
+    evidence: ["package/dependency configuration", "owning implementation", "focused tests", "failure-path behavior"]
+    disambiguation: "Select the owner from the dominant contract and distinguish it from the adjacent concerns named as negatives."
+    must_not_select: ["node-sli-slo-engineering","node-release-engineering"]
+    expected_invariants: ["explicit ownership", "bounded resources", "observable behavior", "tests prove the contract"]
+  - name: service-ownership
+    skill: node-service-ownership
+    prompt: "Document the owning team, escalation path, dependencies, and operational responsibility for a Node.js service that currently has ambiguous ownership."
+    pressure: ["cross-skill ambiguity", "failure path", "security boundary", "resource limits"]
+    routing_signals: ["service owner","dependency map","escalation path","operational responsibility"]
+    negative_signals: ["node-documentation-engineering","node-incident-engineering"]
+    evidence: ["package/dependency configuration", "owning implementation", "focused tests", "failure-path behavior"]
+    disambiguation: "Select the owner from the dominant contract and distinguish it from the adjacent concerns named as negatives."
+    must_not_select: ["node-documentation-engineering","node-incident-engineering"]
+    expected_invariants: ["explicit ownership", "bounded resources", "observable behavior", "tests prove the contract"]
+  - name: oncall-readiness
+    skill: node-oncall-readiness
+    prompt: "Assess whether an on-call rotation has actionable alerts, ownership, escalation, dashboards, and recovery procedures before taking production responsibility."
+    pressure: ["cross-skill ambiguity", "failure path", "security boundary", "resource limits"]
+    routing_signals: ["on-call","alert actionability","escalation","recovery procedure"]
+    negative_signals: ["node-operational-readiness","node-runbook-engineering"]
+    evidence: ["package/dependency configuration", "owning implementation", "focused tests", "failure-path behavior"]
+    disambiguation: "Select the owner from the dominant contract and distinguish it from the adjacent concerns named as negatives."
+    must_not_select: ["node-operational-readiness","node-runbook-engineering"]
+    expected_invariants: ["explicit ownership", "bounded resources", "observable behavior", "tests prove the contract"]
+  - name: operational-readiness
+    skill: node-operational-readiness
+    prompt: "Gate a production release on readiness evidence covering dependencies, rollback, monitoring, capacity, ownership, and recovery paths."
+    pressure: ["cross-skill ambiguity", "failure path", "security boundary", "resource limits"]
+    routing_signals: ["production readiness","dependency checks","rollback readiness","operational gate"]
+    negative_signals: ["node-release-engineering","node-disaster-recovery"]
+    evidence: ["package/dependency configuration", "owning implementation", "focused tests", "failure-path behavior"]
+    disambiguation: "Select the owner from the dominant contract and distinguish it from the adjacent concerns named as negatives."
+    must_not_select: ["node-release-engineering","node-disaster-recovery"]
+    expected_invariants: ["explicit ownership", "bounded resources", "observable behavior", "tests prove the contract"]
+  - name: security-incident-response
+    skill: node-security-incident-response
+    prompt: "Coordinate response to a leaked credential or security event by preserving evidence, containing access, rotating affected secrets, and recording actions."
+    pressure: ["cross-skill ambiguity", "failure path", "security boundary", "resource limits"]
+    routing_signals: ["security incident","containment","credential rotation","evidence preservation"]
+    negative_signals: ["node-secrets","node-incident-engineering"]
+    evidence: ["package/dependency configuration", "owning implementation", "focused tests", "failure-path behavior"]
+    disambiguation: "Select the owner from the dominant contract and distinguish it from the adjacent concerns named as negatives."
+    must_not_select: ["node-secrets","node-incident-engineering"]
+    expected_invariants: ["explicit ownership", "bounded resources", "observable behavior", "tests prove the contract"]
+  - name: vulnerability-management
+    skill: node-vulnerability-management
+    prompt: "Manage a dependency or runtime vulnerability from detection through severity assessment, remediation, verification, and exception tracking."
+    pressure: ["cross-skill ambiguity", "failure path", "security boundary", "resource limits"]
+    routing_signals: ["CVE","severity","remediation","exception"]
+    negative_signals: ["node-supply-chain","node-dependency-upgrades"]
+    evidence: ["package/dependency configuration", "owning implementation", "focused tests", "failure-path behavior"]
+    disambiguation: "Select the owner from the dominant contract and distinguish it from the adjacent concerns named as negatives."
+    must_not_select: ["node-supply-chain","node-dependency-upgrades"]
+    expected_invariants: ["explicit ownership", "bounded resources", "observable behavior", "tests prove the contract"]
+  - name: auth-session-revocation
+    skill: node-auth-session-revocation
+    prompt: "Invalidate active sessions or refresh tokens after a credential compromise without requiring a password reset for unrelated accounts."
+    pressure: ["cross-skill ambiguity", "failure path", "security boundary", "resource limits"]
+    routing_signals: ["session revocation","refresh token","credential compromise","active sessions"]
+    negative_signals: ["node-session-management","node-auth-security"]
+    evidence: ["package/dependency configuration", "owning implementation", "focused tests", "failure-path behavior"]
+    disambiguation: "Select the owner from the dominant contract and distinguish it from the adjacent concerns named as negatives."
+    must_not_select: ["node-session-management","node-auth-security"]
+    expected_invariants: ["explicit ownership", "bounded resources", "observable behavior", "tests prove the contract"]
+  - name: oauth-client-security
+    skill: node-oauth-client-security
+    prompt: "Secure an OAuth client integration with redirect URI controls, state handling, client authentication, and token storage boundaries."
+    pressure: ["cross-skill ambiguity", "failure path", "security boundary", "resource limits"]
+    routing_signals: ["OAuth client","redirect URI","state","token storage"]
+    negative_signals: ["node-oidc-integration","node-auth-security"]
+    evidence: ["package/dependency configuration", "owning implementation", "focused tests", "failure-path behavior"]
+    disambiguation: "Select the owner from the dominant contract and distinguish it from the adjacent concerns named as negatives."
+    must_not_select: ["node-oidc-integration","node-auth-security"]
+    expected_invariants: ["explicit ownership", "bounded resources", "observable behavior", "tests prove the contract"]
+  - name: oidc-integration
+    skill: node-oidc-integration
+    prompt: "Integrate an OpenID Connect identity provider, including issuer discovery, ID-token validation, nonce handling, and claim mapping."
+    pressure: ["cross-skill ambiguity", "failure path", "security boundary", "resource limits"]
+    routing_signals: ["OIDC","issuer","ID token","nonce"]
+    negative_signals: ["node-oauth-client-security","node-auth-security"]
+    evidence: ["package/dependency configuration", "owning implementation", "focused tests", "failure-path behavior"]
+    disambiguation: "Select the owner from the dominant contract and distinguish it from the adjacent concerns named as negatives."
+    must_not_select: ["node-oauth-client-security","node-auth-security"]
+    expected_invariants: ["explicit ownership", "bounded resources", "observable behavior", "tests prove the contract"]
+  - name: mfa-engineering
+    skill: node-mfa-engineering
+    prompt: "Add multi-factor authentication enrollment and verification with recovery codes, factor lifecycle, and step-up authentication semantics."
+    pressure: ["cross-skill ambiguity", "failure path", "security boundary", "resource limits"]
+    routing_signals: ["MFA","factor enrollment","recovery codes","step-up"]
+    negative_signals: ["node-auth-security","node-auth-session-revocation"]
+    evidence: ["package/dependency configuration", "owning implementation", "focused tests", "failure-path behavior"]
+    disambiguation: "Select the owner from the dominant contract and distinguish it from the adjacent concerns named as negatives."
+    must_not_select: ["node-auth-security","node-auth-session-revocation"]
+    expected_invariants: ["explicit ownership", "bounded resources", "observable behavior", "tests prove the contract"]
+  - name: password-storage
+    skill: node-password-storage
+    prompt: "Replace insecure password handling with a modern password hashing scheme, calibrated cost, secure comparison, and migration strategy."
+    pressure: ["cross-skill ambiguity", "failure path", "security boundary", "resource limits"]
+    routing_signals: ["password hashing","work factor","salt","credential migration"]
+    negative_signals: ["node-cryptography","node-auth-security"]
+    evidence: ["package/dependency configuration", "owning implementation", "focused tests", "failure-path behavior"]
+    disambiguation: "Select the owner from the dominant contract and distinguish it from the adjacent concerns named as negatives."
+    must_not_select: ["node-cryptography","node-auth-security"]
+    expected_invariants: ["explicit ownership", "bounded resources", "observable behavior", "tests prove the contract"]
+  - name: user-enumeration-defense
+    skill: node-user-enumeration-defense
+    prompt: "Prevent account discovery through login, password-reset, or signup responses while preserving useful abuse telemetry."
+    pressure: ["cross-skill ambiguity", "failure path", "security boundary", "resource limits"]
+    routing_signals: ["account enumeration","response parity","timing parity","abuse telemetry"]
+    negative_signals: ["node-auth-security","node-rate-limiting"]
+    evidence: ["package/dependency configuration", "owning implementation", "focused tests", "failure-path behavior"]
+    disambiguation: "Select the owner from the dominant contract and distinguish it from the adjacent concerns named as negatives."
+    must_not_select: ["node-auth-security","node-rate-limiting"]
+    expected_invariants: ["explicit ownership", "bounded resources", "observable behavior", "tests prove the contract"]
+  - name: native-test-runner
+    skill: node-native-test-runner
+    prompt: "Migrate a backend test suite to the built-in Node.js test runner while preserving isolation, hooks, assertions, and deterministic parallel execution."
+    pressure: ["cross-skill ambiguity", "failure path", "security boundary", "resource limits"]
+    routing_signals: ["node:test","test hooks","parallel execution","assertions"]
+    negative_signals: ["node-testing","node-test-environment-engineering"]
+    evidence: ["package/dependency configuration", "owning implementation", "focused tests", "failure-path behavior"]
+    disambiguation: "Select the owner from the dominant contract and distinguish it from the adjacent concerns named as negatives."
+    must_not_select: ["node-testing","node-test-environment-engineering"]
+    expected_invariants: ["explicit ownership", "bounded resources", "observable behavior", "tests prove the contract"]
+  - name: http-testing
+    skill: node-http-testing
+    prompt: "Exercise an HTTP server through real requests, validating headers, status codes, streaming behavior, and error responses at the transport boundary."
+    pressure: ["cross-skill ambiguity", "failure path", "security boundary", "resource limits"]
+    routing_signals: ["HTTP integration test","headers","status code","real request"]
+    negative_signals: ["node-integration-testing","node-http-engineering"]
+    evidence: ["package/dependency configuration", "owning implementation", "focused tests", "failure-path behavior"]
+    disambiguation: "Select the owner from the dominant contract and distinguish it from the adjacent concerns named as negatives."
+    must_not_select: ["node-integration-testing","node-http-engineering"]
+    expected_invariants: ["explicit ownership", "bounded resources", "observable behavior", "tests prove the contract"]
+  - name: benchmark-engineering
+    skill: node-benchmark-engineering
+    prompt: "Create a reproducible microbenchmark for a hot Node.js code path with warmup, iterations, variance checks, and regression thresholds."
+    pressure: ["cross-skill ambiguity", "failure path", "security boundary", "resource limits"]
+    routing_signals: ["microbenchmark","warmup","iterations","regression threshold"]
+    negative_signals: ["node-performance","node-load-testing"]
+    evidence: ["package/dependency configuration", "owning implementation", "focused tests", "failure-path behavior"]
+    disambiguation: "Select the owner from the dominant contract and distinguish it from the adjacent concerns named as negatives."
+    must_not_select: ["node-performance","node-load-testing"]
+    expected_invariants: ["explicit ownership", "bounded resources", "observable behavior", "tests prove the contract"]
+  - name: failure-injection-testing
+    skill: node-failure-injection-testing
+    prompt: "Inject controlled dependency failures into a backend workflow to verify timeout, retry, fallback, and cleanup behavior under deterministic conditions."
+    pressure: ["cross-skill ambiguity", "failure path", "security boundary", "resource limits"]
+    routing_signals: ["failure injection","dependency fault","fallback","cleanup"]
+    negative_signals: ["node-chaos-engineering","node-resilience"]
+    evidence: ["package/dependency configuration", "owning implementation", "focused tests", "failure-path behavior"]
+    disambiguation: "Select the owner from the dominant contract and distinguish it from the adjacent concerns named as negatives."
+    must_not_select: ["node-chaos-engineering","node-resilience"]
+    expected_invariants: ["explicit ownership", "bounded resources", "observable behavior", "tests prove the contract"]
+  - name: test-isolation-engineering
+    skill: node-test-isolation-engineering
+    prompt: "Eliminate state leakage between backend tests involving environment variables, ports, databases, timers, and shared process state."
+    pressure: ["cross-skill ambiguity", "failure path", "security boundary", "resource limits"]
+    routing_signals: ["test isolation","shared state","environment reset","parallel tests"]
+    negative_signals: ["node-testing","node-test-environment-engineering"]
+    evidence: ["package/dependency configuration", "owning implementation", "focused tests", "failure-path behavior"]
+    disambiguation: "Select the owner from the dominant contract and distinguish it from the adjacent concerns named as negatives."
+    must_not_select: ["node-testing","node-test-environment-engineering"]
+    expected_invariants: ["explicit ownership", "bounded resources", "observable behavior", "tests prove the contract"]
+  - name: api-compatibility
+    skill: node-api-compatibility
+    prompt: "Verify that a backend API change remains compatible with existing consumers, including response shape, status semantics, and additive versus breaking changes."
+    pressure: ["cross-skill ambiguity", "failure path", "security boundary", "resource limits"]
+    routing_signals: ["consumer compatibility","response shape","breaking change","compatibility check"]
+    negative_signals: ["node-api-versioning","node-contract-testing"]
+    evidence: ["package/dependency configuration", "owning implementation", "focused tests", "failure-path behavior"]
+    disambiguation: "Select the owner from the dominant contract and distinguish it from the adjacent concerns named as negatives."
+    must_not_select: ["node-api-versioning","node-contract-testing"]
+    expected_invariants: ["explicit ownership", "bounded resources", "observable behavior", "tests prove the contract"]
+  - name: api-contract-migration
+    skill: node-api-contract-migration
+    prompt: "Move API consumers from an old contract to a new one with explicit compatibility windows, staged migration, and removal criteria."
+    pressure: ["cross-skill ambiguity", "failure path", "security boundary", "resource limits"]
+    routing_signals: ["contract migration","compatibility window","consumer rollout","removal criteria"]
+    negative_signals: ["node-api-compatibility","node-api-deprecation"]
+    evidence: ["package/dependency configuration", "owning implementation", "focused tests", "failure-path behavior"]
+    disambiguation: "Select the owner from the dominant contract and distinguish it from the adjacent concerns named as negatives."
+    must_not_select: ["node-api-compatibility","node-api-deprecation"]
+    expected_invariants: ["explicit ownership", "bounded resources", "observable behavior", "tests prove the contract"]
+  - name: batch-api-design
+    skill: node-batch-api-design
+    prompt: "Design a backend endpoint for processing many resources in one request with per-item outcomes, bounded work, and idempotent semantics."
+    pressure: ["cross-skill ambiguity", "failure path", "security boundary", "resource limits"]
+    routing_signals: ["batch endpoint","per-item result","bounded batch","idempotency"]
+    negative_signals: ["node-bulk-operations","node-rest-api-design"]
+    evidence: ["package/dependency configuration", "owning implementation", "focused tests", "failure-path behavior"]
+    disambiguation: "Select the owner from the dominant contract and distinguish it from the adjacent concerns named as negatives."
+    must_not_select: ["node-bulk-operations","node-rest-api-design"]
+    expected_invariants: ["explicit ownership", "bounded resources", "observable behavior", "tests prove the contract"]
+  - name: bulk-operations
+    skill: node-bulk-operations
+    prompt: "Implement large-scale backend mutations with chunking, progress tracking, partial-failure handling, and resource limits."
+    pressure: ["cross-skill ambiguity", "failure path", "security boundary", "resource limits"]
+    routing_signals: ["bulk mutation","chunking","partial failure","progress tracking"]
+    negative_signals: ["node-batch-processing","node-load-shedding"]
+    evidence: ["package/dependency configuration", "owning implementation", "focused tests", "failure-path behavior"]
+    disambiguation: "Select the owner from the dominant contract and distinguish it from the adjacent concerns named as negatives."
+    must_not_select: ["node-batch-processing","node-load-shedding"]
+    expected_invariants: ["explicit ownership", "bounded resources", "observable behavior", "tests prove the contract"]
+  - name: resource-lifecycle
+    skill: node-resource-lifecycle
+    prompt: "Define creation, activation, suspension, deletion, and cleanup transitions for a long-lived backend resource with explicit legal states."
+    pressure: ["cross-skill ambiguity", "failure path", "security boundary", "resource limits"]
+    routing_signals: ["resource state","lifecycle transition","cleanup","state machine"]
+    negative_signals: ["node-domain-modeling","node-design-patterns"]
+    evidence: ["package/dependency configuration", "owning implementation", "focused tests", "failure-path behavior"]
+    disambiguation: "Select the owner from the dominant contract and distinguish it from the adjacent concerns named as negatives."
+    must_not_select: ["node-domain-modeling","node-design-patterns"]
+    expected_invariants: ["explicit ownership", "bounded resources", "observable behavior", "tests prove the contract"]
+  - name: data-retention
+    skill: node-data-retention
+    prompt: "Apply retention periods to application data and logs, including expiry jobs, legal holds, deletion evidence, and exceptions."
+    pressure: ["cross-skill ambiguity", "failure path", "security boundary", "resource limits"]
+    routing_signals: ["retention period","expiry","legal hold","deletion evidence"]
+    negative_signals: ["node-data-privacy","node-data-archival"]
+    evidence: ["package/dependency configuration", "owning implementation", "focused tests", "failure-path behavior"]
+    disambiguation: "Select the owner from the dominant contract and distinguish it from the adjacent concerns named as negatives."
+    must_not_select: ["node-data-privacy","node-data-archival"]
+    expected_invariants: ["explicit ownership", "bounded resources", "observable behavior", "tests prove the contract"]
+  - name: data-lineage
+    skill: node-data-lineage
+    prompt: "Trace a derived data field from its source records through transformations and downstream consumers so changes can be impact-assessed."
+    pressure: ["cross-skill ambiguity", "failure path", "security boundary", "resource limits"]
+    routing_signals: ["data lineage","source-to-target","transformation","consumer trace"]
+    negative_signals: ["node-data-quality","node-change-impact-analysis"]
+    evidence: ["package/dependency configuration", "owning implementation", "focused tests", "failure-path behavior"]
+    disambiguation: "Select the owner from the dominant contract and distinguish it from the adjacent concerns named as negatives."
+    must_not_select: ["node-data-quality","node-change-impact-analysis"]
+    expected_invariants: ["explicit ownership", "bounded resources", "observable behavior", "tests prove the contract"]
+  - name: data-quality
+    skill: node-data-quality
+    prompt: "Establish measurable data-quality checks for completeness, uniqueness, validity, and freshness before downstream consumers trust a dataset."
+    pressure: ["cross-skill ambiguity", "failure path", "security boundary", "resource limits"]
+    routing_signals: ["data quality","completeness","uniqueness","freshness"]
+    negative_signals: ["node-data-lineage","node-runtime-validation"]
+    evidence: ["package/dependency configuration", "owning implementation", "focused tests", "failure-path behavior"]
+    disambiguation: "Select the owner from the dominant contract and distinguish it from the adjacent concerns named as negatives."
+    must_not_select: ["node-data-lineage","node-runtime-validation"]
+    expected_invariants: ["explicit ownership", "bounded resources", "observable behavior", "tests prove the contract"]
+  - name: data-masking
+    skill: node-data-masking
+    prompt: "Mask or tokenize sensitive fields in logs, exports, and non-production datasets while preserving enough structure for debugging and testing."
+    pressure: ["cross-skill ambiguity", "failure path", "security boundary", "resource limits"]
+    routing_signals: ["data masking","tokenization","sensitive field","non-production data"]
+    negative_signals: ["node-data-privacy","node-secrets"]
+    evidence: ["package/dependency configuration", "owning implementation", "focused tests", "failure-path behavior"]
+    disambiguation: "Select the owner from the dominant contract and distinguish it from the adjacent concerns named as negatives."
+    must_not_select: ["node-data-privacy","node-secrets"]
+    expected_invariants: ["explicit ownership", "bounded resources", "observable behavior", "tests prove the contract"]
+  - name: encryption-at-rest
+    skill: node-encryption-at-rest
+    prompt: "Protect persisted sensitive data with encryption at rest, including key selection, rotation effects, backup coverage, and recovery procedures."
+    pressure: ["cross-skill ambiguity", "failure path", "security boundary", "resource limits"]
+    routing_signals: ["encryption at rest","storage encryption","key rotation","backup coverage"]
+    negative_signals: ["node-key-management","node-data-privacy"]
+    evidence: ["package/dependency configuration", "owning implementation", "focused tests", "failure-path behavior"]
+    disambiguation: "Select the owner from the dominant contract and distinguish it from the adjacent concerns named as negatives."
+    must_not_select: ["node-key-management","node-data-privacy"]
+    expected_invariants: ["explicit ownership", "bounded resources", "observable behavior", "tests prove the contract"]
+  - name: key-management
+    skill: node-key-management
+    prompt: "Manage application encryption keys across creation, access control, rotation, versioning, and retirement without exposing key material."
+    pressure: ["cross-skill ambiguity", "failure path", "security boundary", "resource limits"]
+    routing_signals: ["key lifecycle","rotation","key version","access control"]
+    negative_signals: ["node-encryption-at-rest","node-secrets"]
+    evidence: ["package/dependency configuration", "owning implementation", "focused tests", "failure-path behavior"]
+    disambiguation: "Select the owner from the dominant contract and distinguish it from the adjacent concerns named as negatives."
+    must_not_select: ["node-encryption-at-rest","node-secrets"]
+    expected_invariants: ["explicit ownership", "bounded resources", "observable behavior", "tests prove the contract"]
+  - name: message-ordering
+    skill: node-message-ordering
+    prompt: "Preserve required ordering for messages sharing a business key while allowing unrelated keys to process concurrently."
+    pressure: ["cross-skill ambiguity", "failure path", "security boundary", "resource limits"]
+    routing_signals: ["message ordering","partition key","sequence","per-key concurrency"]
+    negative_signals: ["node-message-delivery","node-message-brokers"]
+    evidence: ["package/dependency configuration", "owning implementation", "focused tests", "failure-path behavior"]
+    disambiguation: "Select the owner from the dominant contract and distinguish it from the adjacent concerns named as negatives."
+    must_not_select: ["node-message-delivery","node-message-brokers"]
+    expected_invariants: ["explicit ownership", "bounded resources", "observable behavior", "tests prove the contract"]
+  - name: message-deduplication
+    skill: node-message-deduplication
+    prompt: "Deduplicate repeated message deliveries using durable message identity so a consumer side effect occurs once within the defined window."
+    pressure: ["cross-skill ambiguity", "failure path", "security boundary", "resource limits"]
+    routing_signals: ["message ID","deduplication","durable identity","delivery replay"]
+    negative_signals: ["node-idempotency","node-message-delivery"]
+    evidence: ["package/dependency configuration", "owning implementation", "focused tests", "failure-path behavior"]
+    disambiguation: "Select the owner from the dominant contract and distinguish it from the adjacent concerns named as negatives."
+    must_not_select: ["node-idempotency","node-message-delivery"]
+    expected_invariants: ["explicit ownership", "bounded resources", "observable behavior", "tests prove the contract"]
+  - name: consumer-poison-message
+    skill: node-consumer-poison-message
+    prompt: "Prevent one permanently failing message from blocking a consumer by applying retry limits, quarantine, and operator-visible failure handling."
+    pressure: ["cross-skill ambiguity", "failure path", "security boundary", "resource limits"]
+    routing_signals: ["poison message","retry limit","quarantine","consumer progress"]
+    negative_signals: ["node-dead-letter-queues","node-message-brokers"]
+    evidence: ["package/dependency configuration", "owning implementation", "focused tests", "failure-path behavior"]
+    disambiguation: "Select the owner from the dominant contract and distinguish it from the adjacent concerns named as negatives."
+    must_not_select: ["node-dead-letter-queues","node-message-brokers"]
+    expected_invariants: ["explicit ownership", "bounded resources", "observable behavior", "tests prove the contract"]
+  - name: dead-letter-queues
+    skill: node-dead-letter-queues
+    prompt: "Design a dead-letter path for messages that exhaust retry policy, retaining enough metadata for diagnosis, replay, and controlled remediation."
+    pressure: ["cross-skill ambiguity", "failure path", "security boundary", "resource limits"]
+    routing_signals: ["DLQ","retry exhaustion","replay","failure metadata"]
+    negative_signals: ["node-consumer-poison-message","node-background-jobs-reliability"]
+    evidence: ["package/dependency configuration", "owning implementation", "focused tests", "failure-path behavior"]
+    disambiguation: "Select the owner from the dominant contract and distinguish it from the adjacent concerns named as negatives."
+    must_not_select: ["node-consumer-poison-message","node-background-jobs-reliability"]
+    expected_invariants: ["explicit ownership", "bounded resources", "observable behavior", "tests prove the contract"]
+  - name: schema-validation-at-boundary
+    skill: node-schema-validation-at-boundary
+    prompt: "Validate external payloads against an explicit runtime schema before business logic consumes them, rejecting unknown or malformed structures safely."
+    pressure: ["cross-skill ambiguity", "failure path", "security boundary", "resource limits"]
+    routing_signals: ["runtime schema","unknown fields","malformed payload","boundary validation"]
+    negative_signals: ["node-runtime-validation","node-runtime-type-safety"]
+    evidence: ["package/dependency configuration", "owning implementation", "focused tests", "failure-path behavior"]
+    disambiguation: "Select the owner from the dominant contract and distinguish it from the adjacent concerns named as negatives."
+    must_not_select: ["node-runtime-validation","node-runtime-type-safety"]
+    expected_invariants: ["explicit ownership", "bounded resources", "observable behavior", "tests prove the contract"]
+  - name: runtime-type-safety
+    skill: node-runtime-type-safety
+    prompt: "Close gaps where TypeScript types claim a value is safe but runtime inputs can still violate the assumed shape or discriminant."
+    pressure: ["cross-skill ambiguity", "failure path", "security boundary", "resource limits"]
+    routing_signals: ["runtime type guard","type assertion","discriminant","unsafe cast"]
+    negative_signals: ["node-typescript-contracts","node-schema-validation-at-boundary"]
+    evidence: ["package/dependency configuration", "owning implementation", "focused tests", "failure-path behavior"]
+    disambiguation: "Select the owner from the dominant contract and distinguish it from the adjacent concerns named as negatives."
+    must_not_select: ["node-typescript-contracts","node-schema-validation-at-boundary"]
+    expected_invariants: ["explicit ownership", "bounded resources", "observable behavior", "tests prove the contract"]
+  - name: package-resolution
+    skill: node-package-resolution
+    prompt: "Diagnose a package import that resolves differently across Node.js ESM, package exports, symlinks, and workspace boundaries."
+    pressure: ["cross-skill ambiguity", "failure path", "security boundary", "resource limits"]
+    routing_signals: ["package resolution","exports map","ESM","workspace symlink"]
+    negative_signals: ["node-package-tooling","node-runtime-foundations"]
+    evidence: ["package/dependency configuration", "owning implementation", "focused tests", "failure-path behavior"]
+    disambiguation: "Select the owner from the dominant contract and distinguish it from the adjacent concerns named as negatives."
+    must_not_select: ["node-package-tooling","node-runtime-foundations"]
+    expected_invariants: ["explicit ownership", "bounded resources", "observable behavior", "tests prove the contract"]
+  - name: permission-model
+    skill: node-permission-model
+    prompt: "Restrict a Node.js service's runtime access to filesystem, network, child processes, and other capabilities using an explicit permission policy."
+    pressure: ["cross-skill ambiguity", "failure path", "security boundary", "resource limits"]
+    routing_signals: ["Node permission model","filesystem permission","network permission","capability boundary"]
+    negative_signals: ["node-security-hardening","node-production-runtime"]
+    evidence: ["package/dependency configuration", "owning implementation", "focused tests", "failure-path behavior"]
+    disambiguation: "Select the owner from the dominant contract and distinguish it from the adjacent concerns named as negatives."
+    must_not_select: ["node-security-hardening","node-production-runtime"]
+    expected_invariants: ["explicit ownership", "bounded resources", "observable behavior", "tests prove the contract"]
+  - name: async-context-propagation
+    skill: node-async-context-propagation
+    prompt: "Preserve request or trace context across asynchronous callbacks, promises, workers, and downstream operations without mutable global state."
+    pressure: ["cross-skill ambiguity", "failure path", "security boundary", "resource limits"]
+    routing_signals: ["AsyncLocalStorage","context propagation","trace context","async boundary"]
+    negative_signals: ["node-request-context","node-async-concurrency"]
+    evidence: ["package/dependency configuration", "owning implementation", "focused tests", "failure-path behavior"]
+    disambiguation: "Select the owner from the dominant contract and distinguish it from the adjacent concerns named as negatives."
+    must_not_select: ["node-request-context","node-async-concurrency"]
+    expected_invariants: ["explicit ownership", "bounded resources", "observable behavior", "tests prove the contract"]

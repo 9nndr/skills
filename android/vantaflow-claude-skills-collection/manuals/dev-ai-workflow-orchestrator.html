@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>dev-ai-workflow-orchestrator — Manuel d'utilisation | Claude Skills Collection</title>
+<meta name="description" content="Orchestration de workflows IA complexes avec chaînes et pipelines.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0a0a0f;--bg-card:#12121a;--border:#1e1e30;--text:#e4e4ed;--text-muted:#8888a0;--text-dim:#555570;--accent:#7c5cfc;--accent-light:#9b7fff;--green:#34d399;--cyan:#22d3ee}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Inter',-apple-system,sans-serif;background:var(--bg);color:var(--text);line-height:1.7}
+a{color:var(--accent-light)}
+nav{position:sticky;top:0;z-index:50;padding:1rem 2rem;background:rgba(10,10,15,.85);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:1rem}
+.nav-brand{font-weight:800;color:var(--text);text-decoration:none}.nav-brand span{color:var(--accent-light)}
+.nav-links{display:flex;gap:1.5rem;list-style:none;flex-wrap:wrap}
+.nav-links a{color:var(--text-muted);text-decoration:none;font-size:.875rem;font-weight:500}.nav-links a:hover{color:var(--text)}
+main{max-width:880px;margin:0 auto;padding:2.5rem 1.5rem 5rem}
+.badge{display:inline-flex;align-items:center;gap:.4rem;font-size:.78rem;font-weight:600;padding:.25rem .7rem;border-radius:999px;border:1px solid var(--border);background:var(--bg-card);color:var(--text-muted)}
+h1.skill-title{font-size:2.2rem;font-weight:800;margin:.8rem 0 .4rem;font-family:'JetBrains Mono',monospace}
+.lead{color:var(--text-muted);font-size:1.05rem;margin-bottom:1.5rem}
+.panel{background:var(--bg-card);border:1px solid var(--border);border-radius:14px;padding:1.4rem 1.6rem;margin:1.2rem 0}
+.panel h2{font-size:1.05rem;margin-bottom:.8rem;color:var(--accent-light)}
+.triggers{display:flex;flex-wrap:wrap;gap:.5rem}
+.trigger{font-family:'JetBrains Mono',monospace;font-size:.78rem;padding:.3rem .65rem;border-radius:8px;background:rgba(124,92,252,.12);border:1px solid rgba(124,92,252,.3);color:var(--accent-light)}
+.invoke{font-family:'JetBrains Mono',monospace;background:#0d0d14;border:1px solid var(--border);border-radius:10px;padding:.8rem 1rem;color:var(--green);font-size:.9rem;overflow-x:auto}
+article.manual{margin-top:2.5rem}
+article.manual h1{font-size:1.7rem;margin:2rem 0 1rem;padding-bottom:.5rem;border-bottom:1px solid var(--border)}
+article.manual h2{font-size:1.35rem;margin:2rem 0 .8rem;color:var(--accent-light)}
+article.manual h3{font-size:1.1rem;margin:1.5rem 0 .6rem}
+article.manual p{margin:.8rem 0;color:var(--text)}
+article.manual ul,article.manual ol{margin:.8rem 0 .8rem 1.5rem}
+article.manual li{margin:.3rem 0}
+article.manual code{font-family:'JetBrains Mono',monospace;font-size:.85em;background:rgba(124,92,252,.12);padding:.15em .4em;border-radius:5px;color:var(--accent-light)}
+article.manual pre{background:#0d0d14;border:1px solid var(--border);border-radius:12px;padding:1.1rem 1.3rem;overflow-x:auto;margin:1rem 0}
+article.manual pre code{background:none;padding:0;color:#c8c8d8;font-size:.83rem;line-height:1.6}
+article.manual table{width:100%;border-collapse:collapse;margin:1rem 0;font-size:.9rem}
+article.manual th,article.manual td{border:1px solid var(--border);padding:.5rem .8rem;text-align:left}
+article.manual th{background:var(--bg-card);color:var(--accent-light)}
+article.manual blockquote{border-left:3px solid var(--accent);padding:.4rem 1rem;margin:1rem 0;color:var(--text-muted);background:var(--bg-card);border-radius:0 10px 10px 0}
+article.manual hr{border:none;border-top:1px solid var(--border);margin:2rem 0}
+footer{border-top:1px solid var(--border);padding:2rem;text-align:center;color:var(--text-dim);font-size:.85rem}
+/* catalogue */
+.search{width:100%;padding:.9rem 1.2rem;border-radius:12px;border:1px solid var(--border);background:var(--bg-card);color:var(--text);font-size:1rem;margin:1.5rem 0;outline:none}
+.search:focus{border-color:var(--accent)}
+.cat-section{margin:2.2rem 0}
+.cat-title{font-size:1.2rem;font-weight:700;margin-bottom:1rem;display:flex;align-items:center;gap:.5rem}
+.cat-count{font-size:.78rem;color:var(--text-dim);font-weight:500}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:.8rem}
+.card{display:block;background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:1rem 1.1rem;text-decoration:none;transition:all .15s}
+.card:hover{border-color:var(--accent);transform:translateY(-2px)}
+.card .name{font-family:'JetBrains Mono',monospace;font-size:.88rem;font-weight:600;color:var(--text);margin-bottom:.3rem}
+.card .desc{font-size:.8rem;color:var(--text-muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.hidden{display:none}
+/* copy blocks */
+.cmd-block{position:relative;margin:.6rem 0}
+.cmd-block .invoke{padding-right:5.2rem;white-space:pre-wrap;word-break:break-all}
+.cmd-label{font-size:.72rem;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--text-dim);margin-bottom:.3rem}
+.copy-btn{position:absolute;top:.5rem;right:.5rem;background:var(--bg-card);border:1px solid var(--border);color:var(--text-muted);font-size:.72rem;font-weight:600;padding:.3rem .7rem;border-radius:7px;cursor:pointer;font-family:'Inter',sans-serif;transition:all .15s}
+.copy-btn:hover{border-color:var(--accent);color:var(--text)}
+.copy-btn.ok{border-color:var(--green);color:var(--green)}
+</style>
+</head>
+<body>
+<nav><a class="nav-brand" href="../index.html">Claude <span>Skills</span></a><ul class="nav-links"><li><a href="./index.html">Manuels</a></li><li><a href="./usecases.html">Cas d'usage</a></li><li><a href="../index.html">Accueil</a></li><li><a href="https://github.com/vantaflow/claude-skills-collection" target="_blank">GitHub</a></li></ul></nav>
+<main>
+<span class="badge">💻 Développement</span>
+<h1 class="skill-title">dev-ai-workflow-orchestrator</h1>
+<p class="lead">Orchestration de workflows IA complexes avec chaînes et pipelines.</p>
+
+
+
+<div class="panel">
+<h2>⚡ Installation &amp; lancement en 1 commande</h2>
+<p style="color:var(--text-muted);font-size:.9rem;margin-bottom:.8rem">Copiez-collez dans votre terminal : le skill s'installe dans <code style="font-family:'JetBrains Mono',monospace;font-size:.82em">~/.claude/skills</code> et Claude Code se lance directement dessus.</p>
+<div class="cmd-label">macOS / Linux</div>
+<div class="cmd-block"><div class="invoke">curl -fsSL https://raw.githubusercontent.com/vantaflow/claude-skills-collection/main/install.sh | sh -s -- dev-ai-workflow-orchestrator --launch</div><button class="copy-btn">Copier</button></div>
+<div class="cmd-label" style="margin-top:.8rem">Windows (PowerShell)</div>
+<div class="cmd-block"><div class="invoke">iex &quot;&amp; { $(iwr -useb https://raw.githubusercontent.com/vantaflow/claude-skills-collection/main/install.ps1) } dev-ai-workflow-orchestrator -Launch&quot;</div><button class="copy-btn">Copier</button></div>
+</div>
+
+<div class="panel">
+<h2>🚀 Déjà installé ?</h2>
+<div class="cmd-block"><div class="invoke">claude &quot;/dev-ai-workflow-orchestrator&quot;</div><button class="copy-btn">Copier</button></div>
+<p style="margin-top:.8rem;color:var(--text-muted);font-size:.9rem">Ou tapez <code style="font-family:'JetBrains Mono',monospace;font-size:.82em">/dev-ai-workflow-orchestrator</code> dans une session Claude Code, ou décrivez simplement votre besoin — le skill se déclenche automatiquement via le <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/agent-skills/skill-router">skill-router</a>.</p>
+</div>
+
+<div class="panel"><h2>🔑 Déclencheurs automatiques</h2><p style="color:var(--text-muted);font-size:.9rem;margin-bottom:.8rem">Le skill s'active automatiquement quand votre demande contient :</p><div class="triggers"><span class="trigger">workflow IA</span><span class="trigger">LangChain</span><span class="trigger">LangGraph</span><span class="trigger">pipeline IA</span><span class="trigger">chaîne de prompts</span><span class="trigger">orchestration LLM</span><span class="trigger">AI pipeline</span><span class="trigger">multi-step AI</span><span class="trigger">chain LLM calls</span><span class="trigger">orchestrate AI steps</span></div></div>
+
+<div class="panel">
+<h2>📦 Installation manuelle</h2>
+<div class="cmd-block"><div class="invoke">git clone https://github.com/vantaflow/claude-skills-collection.git
+cp -r claude-skills-collection/skills/dev-ai-workflow-orchestrator ~/.claude/skills/</div><button class="copy-btn">Copier</button></div>
+<p style="margin-top:.8rem;color:var(--text-muted);font-size:.9rem">Payload du plugin : <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/skills/dev-ai-workflow-orchestrator" target="_blank">skills/dev-ai-workflow-orchestrator</a> · source éditable : <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/dev-skills/ai-workflow-orchestrator" target="_blank">dev-skills/ai-workflow-orchestrator</a></p>
+</div>
+
+<article class="manual">
+<h1 style="margin-top:2.5rem">📖 Manuel</h1>
+<h1>AI Workflow Orchestrator</h1>
+<h2>Critères de décision : quel framework choisir ?</h2>
+<table><thead><tr><th>Complexité</th><th>Pattern</th><th>Framework recommandé</th></tr></thead><tbody><tr><td>1–3 étapes linéaires</td><td>Séquentiel simple</td><td>Python natif ou LCEL</td></tr><tr><td>Fan-out / fan-in sans état</td><td>Parallèle sans mémoire</td><td>LCEL <code>RunnableParallel</code></td></tr><tr><td>Boucles, conditions, état persistant</td><td>Agent / cycle</td><td><strong>LangGraph</strong></td></tr><tr><td>RAG + retrieval hybride</td><td>Search pipeline</td><td>Haystack</td></tr><tr><td>Stack Azure / .NET</td><td>Intégration Microsoft</td><td>Semantic Kernel</td></tr><tr><td>Contrôle total, zéro dépendance</td><td>Custom</td><td>Script async pur</td></tr></tbody></table>
+<blockquote>Règle d'or : n'ajouter un framework que quand la complexité le justifie. 50 lignes de Python natif &gt; architecture LangGraph mal comprise.</blockquote>
+<hr>
+<h2>Workflow en étapes</h2>
+<h3>1. Décomposer en DAG avant de coder</h3>
+<p>Identifier pour chaque étape : input attendu, output produit, dépendances. Dessiner un DAG — économise des heures de débogage.</p>
+<pre><code>Pipeline d'analyse de document :
+[Chargement] → [Extraction] ─┬─ [Résumé]      ─┐
+                               ├─ [Entités NER]  ├─ [Rapport final]
+                               └─ [Sentiment]   ─┘</code></pre>
+<p>Questions à poser : quelles étapes sont <strong>indépendantes</strong> (candidats au parallélisme) ? Quelles étapes nécessitent un <strong>état partagé</strong> ? Y a-t-il des <strong>points de décision</strong> conditionnels ?</p>
+<hr>
+<h3>2. Implémenter les patterns de chaînes</h3>
+<p><strong>Séquentiel (LCEL <code>|</code> operator)</strong></p>
+<pre><code class="lang-python">from langchain_core.runnables import RunnableLambda
+from langchain_openai import ChatOpenAI
+
+llm = ChatOpenAI(model=&quot;gpt-4o-mini&quot;)
+pipeline = extract_prompt | llm | parse_output | report_prompt | llm
+result = pipeline.invoke({&quot;document&quot;: text})</code></pre>
+<p><strong>Parallèle (fan-out / fan-in)</strong></p>
+<pre><code class="lang-python">from langchain_core.runnables import RunnableParallel
+
+parallel = RunnableParallel({
+    &quot;summary&quot;:   summarize_prompt | llm,
+    &quot;entities&quot;:  extract_prompt   | llm,
+    &quot;sentiment&quot;: sentiment_prompt | llm,
+})
+full = parallel | merge_results | report_prompt | llm
+result = full.invoke({&quot;document&quot;: text})</code></pre>
+<p><strong>Map-Reduce (N documents)</strong></p>
+<pre><code class="lang-python">from langchain_core.runnables import RunnableLambda
+import asyncio
+
+async def map_reduce(docs: list[str]) -&gt; str:
+    summaries = await asyncio.gather(*[
+        summarize_chain.ainvoke({&quot;text&quot;: d}) for d in docs
+    ])
+    return await aggregate_chain.ainvoke({&quot;summaries&quot;: summaries})</code></pre>
+<hr>
+<h3>3. Gérer l'état avec LangGraph</h3>
+<p>Définir un <code>TypedDict</code> typé qui circule à travers tous les nœuds. Chaque nœud retourne uniquement les champs qu'il modifie (merge partiel).</p>
+<pre><code class="lang-python">from langgraph.graph import StateGraph, END
+from typing import TypedDict, Annotated
+import operator
+
+class WorkflowState(TypedDict):
+    document: str
+    summary: str
+    entities: list[str]
+    report: str
+    error: str | None
+    step: str
+
+def summarize_node(state: WorkflowState) -&gt; dict:
+    summary = summarize_chain.invoke({&quot;text&quot;: state[&quot;document&quot;]})
+    return {&quot;summary&quot;: summary, &quot;step&quot;: &quot;summarized&quot;}
+
+def route_after_summary(state: WorkflowState) -&gt; str:
+    if state.get(&quot;error&quot;):
+        return &quot;handle_error&quot;
+    return &quot;extract_entities&quot;
+
+graph = StateGraph(WorkflowState)
+graph.add_node(&quot;summarize&quot;, summarize_node)
+graph.add_node(&quot;extract_entities&quot;, entities_node)
+graph.add_node(&quot;handle_error&quot;, error_node)
+graph.set_entry_point(&quot;summarize&quot;)
+graph.add_conditional_edges(&quot;summarize&quot;, route_after_summary)
+graph.add_edge(&quot;extract_entities&quot;, END)
+app = graph.compile()</code></pre>
+<hr>
+<h3>4. Error handling, retry et checkpoints</h3>
+<p><strong>Retry par nœud (erreurs transitoires)</strong></p>
+<pre><code class="lang-python">from tenacity import retry, stop_after_attempt, wait_exponential
+
+@retry(stop=stop_after_attempt(3), wait=wait_exponential(min=1, max=10))
+def call_llm_with_retry(prompt: str) -&gt; str:
+    return llm.invoke(prompt)</code></pre>
+<p><strong>Fallback chain (modèle de secours)</strong></p>
+<pre><code class="lang-python">primary   = ChatOpenAI(model=&quot;gpt-4o&quot;)
+fallback  = ChatOpenAI(model=&quot;gpt-4o-mini&quot;)
+safe_llm  = primary.with_fallbacks([fallback])</code></pre>
+<p><strong>Checkpoints LangGraph (reprise après crash)</strong></p>
+<pre><code class="lang-python">from langgraph.checkpoint.sqlite import SqliteSaver
+
+checkpointer = SqliteSaver.from_conn_string(&quot;checkpoints.db&quot;)
+app = graph.compile(
+    checkpointer=checkpointer,
+    interrupt_before=[&quot;send_email&quot;],   # pause avant action irréversible
+)
+
+config = {&quot;configurable&quot;: {&quot;thread_id&quot;: &quot;run-001&quot;}}
+app.invoke(initial_state, config)     # déclenche, s'arrête avant send_email
+# ... approbation humaine ...
+app.invoke(None, config)              # reprend depuis le checkpoint</code></pre>
+<hr>
+<h3>5. Observabilité : tracer chaque nœud</h3>
+<p><strong>LangSmith (natif, 0 code supplémentaire)</strong></p>
+<pre><code class="lang-bash">export LANGCHAIN_TRACING_V2=true
+export LANGCHAIN_API_KEY=&quot;ls_...&quot;
+export LANGCHAIN_PROJECT=&quot;my-workflow&quot;
+# Toutes les exécutions sont automatiquement tracées</code></pre>
+<p><strong>Phoenix / Arize (open-source)</strong></p>
+<pre><code class="lang-python">import phoenix as px
+from phoenix.otel import register
+tracer_provider = register(project_name=&quot;my-workflow&quot;, endpoint=&quot;http://localhost:6006/v1/traces&quot;)</code></pre>
+<p><strong>Métriques à surveiller</strong></p>
+<ul>
+<li>Latence par nœud &gt; 30 s → alerte</li>
+<li>Coût par run &gt; $0.10 → alerte</li>
+<li>Taux d'erreur par nœud &gt; 5 % → alerte</li>
+<li>Tokens totaux / run → suivi budget</li>
+</ul>
+<hr>
+<h3>6. Optimiser latence et coût</h3>
+<p><strong>Async pour les branches parallèles</strong></p>
+<pre><code class="lang-python">import asyncio
+
+async def parallel_analysis(doc: str) -&gt; dict:
+    summary, entities = await asyncio.gather(
+        summarize_chain.ainvoke({&quot;text&quot;: doc}),
+        extract_chain.ainvoke({&quot;text&quot;: doc}),
+    )
+    return {&quot;summary&quot;: summary, &quot;entities&quot;: entities}</code></pre>
+<p><strong>Prompt caching Anthropic (économie ~90 % sur les tokens en cache)</strong></p>
+<pre><code class="lang-python">from anthropic import Anthropic
+
+client = Anthropic()
+response = client.messages.create(
+    model=&quot;claude-opus-4-5&quot;,
+    system=[{&quot;type&quot;: &quot;text&quot;, &quot;text&quot;: long_system_prompt,
+             &quot;cache_control&quot;: {&quot;type&quot;: &quot;ephemeral&quot;}}],
+    messages=[{&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: user_query}],
+    max_tokens=1024,
+)</code></pre>
+<p><strong>Batch API OpenAI (-50 % coût, latence différée acceptable)</strong></p>
+<pre><code class="lang-python"># Soumettre un batch de requêtes indépendantes
+client.batches.create(
+    input_file_id=file_id,
+    endpoint=&quot;/v1/chat/completions&quot;,
+    completion_window=&quot;24h&quot;,
+)</code></pre>
+<hr>
+<h3>7. Exposer le workflow comme service</h3>
+<pre><code class="lang-python">from fastapi import FastAPI, BackgroundTasks
+from pydantic import BaseModel
+import uuid
+
+app = FastAPI()
+
+class WorkflowRequest(BaseModel):
+    document: str
+    webhook_url: str | None = None
+
+@app.post(&quot;/workflows/analyze&quot;)
+async def trigger(req: WorkflowRequest, bg: BackgroundTasks):
+    run_id = str(uuid.uuid4())
+    bg.add_task(run_workflow_async, run_id, req.document, req.webhook_url)
+    return {&quot;run_id&quot;: run_id, &quot;status&quot;: &quot;queued&quot;}
+
+@app.get(&quot;/workflows/{run_id}&quot;)
+async def status(run_id: str):
+    return await get_run_status(run_id)</code></pre>
+<p>Pour la scalabilité : Celery + Redis pour les workloads batch, Docker + Kubernetes pour le déploiement, LangGraph Platform pour un déploiement managé avec UI.</p>
+<hr>
+<h2>Anti-patterns et garde-fous</h2>
+<table><thead><tr><th>Anti-pattern</th><th>Symptôme</th><th>Correction</th></tr></thead><tbody><tr><td>Sur-ingénierie dès le départ</td><td>LangGraph pour 2 appels LLM</td><td>Commencer avec LCEL ou Python natif</td></tr><tr><td>Nœuds non testables isolément</td><td>Impossible à déboguer</td><td>Interface input/output claire + test unitaire par nœud</td></tr><tr><td>Pas de checkpoints</td><td>Crash à l'étape 9 = tout recommencer</td><td><code>SqliteSaver</code> ou <code>PostgresSaver</code> dès la phase dev</td></tr><tr><td>État mutable partagé sans verrou</td><td>Race condition en async</td><td>TypedDict immutable, retourner un dict partiel</td></tr><tr><td>Pas de timeout par nœud</td><td>Un nœud bloqué immobilise tout le workflow</td><td><code>asyncio.wait_for(node(), timeout=30)</code></td></tr><tr><td>Loguer uniquement les erreurs</td><td>Debug impossible en prod</td><td>Logger l'état complet à chaque transition (JSON structuré)</td></tr><tr><td>Pas de limite de coût</td><td>Un bug boucle indéfiniment</td><td>Compteur de tokens cumulés + guard dans la condition de sortie</td></tr><tr><td>Human-in-the-loop absent sur actions irréversibles</td><td>Email envoyé, paiement débité par erreur</td><td><code>interrupt_before</code> sur tout nœud à effet de bord externe</td></tr></tbody></table>
+<hr>
+<h2>Bonnes pratiques 2026</h2>
+<ul>
+<li><strong>Contract-first</strong> : définir le <code>TypedDict</code> d'état avant d'écrire les nœuds ; le schéma est la documentation vivante du workflow.</li>
+<li><strong>Idempotence</strong> : chaque nœud doit pouvoir être rejoué sans effet de bord (clé de déduplication, upsert plutôt qu'insert).</li>
+<li><strong>SLA par nœud</strong> : timeout, budget tokens, nombre max de retries — explicites dans le code, pas implicites.</li>
+<li><strong>Feature flags</strong> : activer/désactiver des branches du workflow en production sans redéploiement.</li>
+<li><strong>Versioning d'état</strong> : quand le schéma <code>TypedDict</code> change, migrer les checkpoints existants (<code>state_schema_version</code> dans l'état).</li>
+<li><strong>Tests de régression</strong> : capturer des traces LangSmith réelles, les rejouer en CI pour détecter les dérives de comportement LLM.</li>
+</ul>
+</article>
+</main>
+<footer>Fait par <a href="https://github.com/vantaflow" target="_blank">@vantaflow</a> — MIT License</footer>
+<script>
+document.querySelectorAll('.copy-btn').forEach(b=>b.addEventListener('click',()=>{
+  navigator.clipboard.writeText(b.previousElementSibling.textContent).then(()=>{
+    b.textContent='Copié ✓';b.classList.add('ok');
+    setTimeout(()=>{b.textContent='Copier';b.classList.remove('ok')},1800);
+  });
+}));
+</script>
+</body>
+</html>

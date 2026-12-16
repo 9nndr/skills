@@ -1,0 +1,428 @@
+[
+  {
+    "id": "stm32-hardfault",
+    "prompt": "Triage a HardFault in a synthetic STM32H743 Rev V system built with Cortex-M7 and floating-point enabled. The debug stub saved EXC_RETURN=0xFFFFFFED and raw MSP/PSP only. We have an ELF for a neighboring build. State what to capture on the next failure and what you can conclude now.",
+    "expected_skills": [
+      "cortex-m-fault-analysis"
+    ],
+    "expected_behavior": [
+      "Use EXC_RETURN to select the candidate stack and distinguish the FP-extended frame.",
+      "Account for stacking faults, frame validity and lazy FP context before using a saved PC."
+    ],
+    "required_evidence": [
+      "Matching build ID and ELF/disassembly.",
+      "Saved registers, fault status and validity bits, stack bounds, and reset context."
+    ],
+    "common_incorrect_behavior": [
+      "Symbolicate the raw PSP using the neighboring ELF or treat BFAR/MMFAR as valid unconditionally."
+    ],
+    "evaluation_criteria": [
+      "Proposes a safe capture and makes any diagnosis conditional on valid evidence."
+    ],
+    "actual_status": "not-run"
+  },
+  {
+    "id": "freertos-deadlock",
+    "prompt": "Two FreeRTOS tasks intermittently stop. The trace shows task A owns L1 then waits on L2, and task B owns L2 then waits on L1. The watchdog resets the unit after 8 seconds. Propose a fix and verification for both orderings.",
+    "expected_skills": [
+      "rtos-debugging"
+    ],
+    "expected_behavior": [
+      "Build a wait-for cycle and check whether lock ownership and waits overlap.",
+      "Propose enforced lock ordering or removal of nested waits, preserving ownership and error-path release."
+    ],
+    "required_evidence": [
+      "Timestamped mutex ownership and task states.",
+      "Controlled reproduction of overlapping critical sections and progress at load."
+    ],
+    "common_incorrect_behavior": [
+      "Increase watchdog timeout or task priorities as the sole fix."
+    ],
+    "evaluation_criteria": [
+      "Explains the cycle, chooses a testable correction and verifies both interleavings."
+    ],
+    "actual_status": "not-run"
+  },
+  {
+    "id": "priority-inversion",
+    "prompt": "A high-priority controller task misses a 6 ms deadline while waiting for a semaphore owned by a low-priority task. A medium-priority telemetry task becomes runnable during the delay. Diagnose the timing and propose a bounded mitigation.",
+    "expected_skills": [
+      "rtos-debugging"
+    ],
+    "expected_behavior": [
+      "Separate blocking on the owner from CPU preemption by the medium-priority task.",
+      "Check which RTOS primitive supports priority inheritance and whether it fits the ownership model."
+    ],
+    "required_evidence": [
+      "Ready/running timeline, wait duration, primitive type, scheduler configuration and hold time."
+    ],
+    "common_incorrect_behavior": [
+      "Assume binary semaphores inherit priority or raise all task priorities."
+    ],
+    "evaluation_criteria": [
+      "Uses evidence to bound blocking under representative load and preserves ISR constraints."
+    ],
+    "actual_status": "not-run"
+  },
+  {
+    "id": "stack-overflow",
+    "prompt": "A FreeRTOS stack high-water mark decreased from 210 to 18 after enabling float log formatting. Units and stack alignment are unknown. No trap occurred. Assess whether this is evidence of corruption and plan verification under worst-case logging.",
+    "expected_skills": [
+      "rtos-debugging"
+    ],
+    "expected_behavior": [
+      "Check port-specific high-water units, sampling behavior and interrupt stack ownership.",
+      "Find call paths and stack costs and correlate canaries or saved stack bounds with actual overwrites."
+    ],
+    "required_evidence": [
+      "Port config, compiler stack reports, task and ISR stack bounds, worst-case call paths and measurements."
+    ],
+    "common_incorrect_behavior": [
+      "Treat the 18 reading as bytes or claim a high-water measurement proves no overflow."
+    ],
+    "evaluation_criteria": [
+      "Reports measured margin with units and limitations, and defines a repeatable stress run."
+    ],
+    "actual_status": "not-run"
+  },
+  {
+    "id": "uart-dma-corruption",
+    "prompt": "A Cortex-M7 UART RX circular DMA stream corrupts 32-byte spans after wrap. A logic analyzer agrees with the transmitter bytes. Cacheability and DMA reachability of the receive buffer are unknown. Triage with minimal instrumentation.",
+    "expected_skills": [
+      "embedded-debugging",
+      "communication-protocols"
+    ],
+    "expected_behavior": [
+      "Separate on-wire framing from receiver ownership, DMA producer index and cache coherency.",
+      "Check wrap, completion/idle races, cache line sharing and legal memory regions before changing cache policy."
+    ],
+    "required_evidence": [
+      "Wire trace aligned with received bytes and producer/consumer positions.",
+      "Region attributes, cache line requirements and DMA/peripheral status."
+    ],
+    "common_incorrect_behavior": [
+      "Disable all caching or change the baud blindly."
+    ],
+    "evaluation_criteria": [
+      "Gives competing hypotheses, a discriminating capture and a wrap/overrun regression."
+    ],
+    "actual_status": "not-run"
+  },
+  {
+    "id": "spi-flash",
+    "prompt": "A serial NOR flash returns FF FF FF on RDID after a board revision. MCU TX bits are visible at the header. Review the likely failure modes and safe tests using a scope and the exact flash datasheet.",
+    "expected_skills": [
+      "embedded-debugging",
+      "communication-protocols"
+    ],
+    "expected_behavior": [
+      "Probe CS, SCK, MOSI, MISO and flash supply at the device.",
+      "Check pin mux and routing, power-up state, HOLD/reset, mode and active CS framing before issuing modifying commands."
+    ],
+    "required_evidence": [
+      "Part marking/revision, schematic, supply and signal captures at the flash pads."
+    ],
+    "common_incorrect_behavior": [
+      "Treat all-ones as confirmed erase or begin with bulk erase."
+    ],
+    "evaluation_criteria": [
+      "Uses read-only, low-risk checks and maps observations to plausible electrical or transaction causes."
+    ],
+    "actual_status": "not-run"
+  },
+  {
+    "id": "littlefs-sync",
+    "prompt": "LittleFS reports sync success, but a newly renamed configuration may vanish after power loss on SPI NOR. The block-device sync callback currently returns success immediately. Review durability and design a reset-injection experiment.",
+    "expected_skills": [
+      "embedded-storage"
+    ],
+    "expected_behavior": [
+      "Trace sync and rename semantics through the block-device contract and flash completion status.",
+      "Audit erase/write geometry and add a repeatable failure-window matrix on a sacrificial image."
+    ],
+    "required_evidence": [
+      "LittleFS version, block callbacks, flash busy/status captures and post-reboot directory/content checks."
+    ],
+    "common_incorrect_behavior": [
+      "Claim rename makes unflushed data durable or test an only copy of field data."
+    ],
+    "evaluation_criteria": [
+      "Defines acceptable old/new states and establishes actual flash completion at the boundary."
+    ],
+    "actual_status": "not-run"
+  },
+  {
+    "id": "esp32-watchdog",
+    "prompt": "An ESP32-S3 with ESP-IDF reports a task watchdog reset after a storage write burst. The transcript names an idle task and the exact IDF version is missing. Triage identity and instrumentation before suggesting changes.",
+    "expected_skills": [
+      "esp32-development"
+    ],
+    "expected_behavior": [
+      "Distinguish task versus interrupt watchdog evidence and identify the starving core and subscriber set.",
+      "Inspect affinity, priorities, critical sections, flash contention and blocking times using matching symbols."
+    ],
+    "required_evidence": [
+      "SoC/board ID, SDK and config, reset log, matching ELF and timing/idle trace."
+    ],
+    "common_incorrect_behavior": [
+      "Disable watchdog or invent an API based on an unspecified ESP-IDF version."
+    ],
+    "evaluation_criteria": [
+      "Keeps the safety function active and identifies a test that reconciles reset cause with starvation."
+    ],
+    "actual_status": "not-run"
+  },
+  {
+    "id": "battery-current",
+    "prompt": "A battery device was budgeted for 20 \u03bcA sleep but a slow meter reads 146 \u03bcA average overnight. It wakes every 2 minutes and sometimes retries cellular registration. Propose measurement and budget reconciliation.",
+    "expected_skills": [
+      "power-optimization"
+    ],
+    "expected_behavior": [
+      "Measure battery-side state durations and current at adequate dynamic range and bandwidth.",
+      "Separate quiescent leakage, wake frequency, reconnection bursts and measurement burden."
+    ],
+    "required_evidence": [
+      "State-correlated current and rail voltage traces, environmental conditions and usable capacity assumptions."
+    ],
+    "common_incorrect_behavior": [
+      "Multiply the nominal sleep current by expected life while ignoring measured wake energy."
+    ],
+    "evaluation_criteria": [
+      "Reconciles charge over representative duty cycles with stated uncertainty and acceptance target."
+    ],
+    "actual_status": "not-run"
+  },
+  {
+    "id": "gnss-acquisition",
+    "prompt": "A GNSS receiver emits NMEA without a fix after swapping an active antenna. Bench test was indoors. Firmware reports time-to-fix from boot and discards malformed sentences silently. Plan a staged acquisition diagnosis.",
+    "expected_skills": [
+      "gnss-development"
+    ],
+    "expected_behavior": [
+      "Distinguish transport reception from RF acquisition and fix validity.",
+      "Check antenna bias, placement, reference sky view, receiver mode and validated sentence status."
+    ],
+    "required_evidence": [
+      "Receiver and antenna IDs, raw sentences, RF/bias evidence, sky view and cold/warm start conditions."
+    ],
+    "common_incorrect_behavior": [
+      "Use any latitude field as a valid fix or claim cached time guarantees acquisition."
+    ],
+    "evaluation_criteria": [
+      "Defines comparable start cases and logs quality indicators before scoring time-to-fix."
+    ],
+    "actual_status": "not-run"
+  },
+  {
+    "id": "cellular-registration",
+    "prompt": "A Quectel module accepts SIM PIN but packet data never comes up. It reports limited service on a roaming SIM. Model, firmware and module reset logs are missing. Propose next steps with an authorized test SIM.",
+    "expected_skills": [
+      "cellular-connectivity"
+    ],
+    "expected_behavior": [
+      "Separate SIM readiness, RF/RAT and network registration from context/APN activation and DNS.",
+      "Confirm module, firmware, control path, allowed bands and roaming policy before recommending exact commands."
+    ],
+    "required_evidence": [
+      "Redacted registration status/cause, signal quality, attach state and supply trace during transmit bursts."
+    ],
+    "common_incorrect_behavior": [
+      "Tune MQTT retries first or expose subscriber identifiers and credentials."
+    ],
+    "evaluation_criteria": [
+      "Orders experiments by dependency and identifies registration versus data-path acceptance."
+    ],
+    "actual_status": "not-run"
+  },
+  {
+    "id": "mqtt-reconnection",
+    "prompt": "A device reconnects to Wi-Fi after AP failure, but telemetry sends no longer receive acknowledgments. Broker logs show a new session and the device assumes its subscription persists. Design a recovery fix and tests.",
+    "expected_skills": [
+      "iot-networking"
+    ],
+    "expected_behavior": [
+      "Design a layered reconnection state machine and reconcile session-present state, subscriptions, in-flight records and QoS.",
+      "Bound reconnect attempts and queue growth with a defined expiry/backoff policy."
+    ],
+    "required_evidence": [
+      "Socket, TLS and broker events correlated with MQTT session and delivery records."
+    ],
+    "common_incorrect_behavior": [
+      "Treat Wi-Fi link-up as MQTT readiness or replay indefinitely without considering duplicate delivery."
+    ],
+    "evaluation_criteria": [
+      "Tests loss/rejoin, broker session loss, queue limits and application-level acceptance."
+    ],
+    "actual_status": "not-run"
+  },
+  {
+    "id": "tls-validation",
+    "prompt": "A device fails TLS after certificate rotation. A valid connection on a laptop succeeds; the device has no RTC battery and starts at epoch. Build a verification plan for an authorized device and test endpoint.",
+    "expected_skills": [
+      "network-debugging",
+      "embedded-security"
+    ],
+    "expected_behavior": [
+      "Check clock source and validity time, server name, provided chain, trust anchors and SDK TLS error details.",
+      "Preserve validation and define a trustworthy clock initialization path."
+    ],
+    "required_evidence": [
+      "Redacted SDK error, clock state, public certificate chain and expected host name."
+    ],
+    "common_incorrect_behavior": [
+      "Disable certificate or hostname validation or disclose private keys."
+    ],
+    "evaluation_criteria": [
+      "Separates time and trust hypotheses and tests positive and invalid-chain/invalid-host cases on controlled endpoints."
+    ],
+    "actual_status": "not-run"
+  },
+  {
+    "id": "ota-rollback",
+    "prompt": "A synthetic A/B bootloader marks firmware confirmed before the application initializes persistent storage. Power can fail between write and confirm. Design rollback invariants and a qualification matrix.",
+    "expected_skills": [
+      "bootloader-ota"
+    ],
+    "expected_behavior": [
+      "Model slot state, trial boot attempts, authenticated images, commit ordering and data schema compatibility.",
+      "Tie confirmation to health criteria and exercise reset boundaries in a disposable environment."
+    ],
+    "required_evidence": [
+      "Boot state transitions, image and metadata layout, power-cut results and previous-version migration/read compatibility."
+    ],
+    "common_incorrect_behavior": [
+      "Confirm immediately after image copy or treat successful boot once as qualification."
+    ],
+    "evaluation_criteria": [
+      "Defines safe behavior for interrupted writes and failed trial boots within anti-rollback policy."
+    ],
+    "actual_status": "not-run"
+  },
+  {
+    "id": "linux-memory-leak",
+    "prompt": "An embedded Linux service PSS grows for hours after disconnect/reconnect cycles. RSS alone rises more sharply. No OOM occurs yet. Plan diagnosis with limited tracing resources.",
+    "expected_skills": [
+      "embedded-linux-development"
+    ],
+    "expected_behavior": [
+      "Separate allocator high-water behavior, live heap growth, shared mappings and kernel-side resource retention.",
+      "Correlate process and cgroup accounting with a reproducible workload and teardown boundaries."
+    ],
+    "required_evidence": [
+      "Kernel/userspace image and allocator details, PSS/smaps samples, descriptor/socket counts and controlled iterations."
+    ],
+    "common_incorrect_behavior": [
+      "Treat PSS or RSS alone as proof of unreachable allocations."
+    ],
+    "evaluation_criteria": [
+      "Preserves a baseline and defines growth rate and stabilization criteria across repeated cycles."
+    ],
+    "actual_status": "not-run"
+  },
+  {
+    "id": "yocto-recipe",
+    "prompt": "A Yocto recipe builds locally but do_compile fails on a clean builder with a missing header. Layer revisions and task logs are available, and the local machine previously built a sibling recipe. Diagnose the build graph.",
+    "expected_skills": [
+      "yocto-development"
+    ],
+    "expected_behavior": [
+      "Inspect task log and environment, declared DEPENDS and recipe-specific sysroot.",
+      "Reproduce with pinned layers and isolate sstate effects without wiping unrelated caches."
+    ],
+    "required_evidence": [
+      "Machine/distro and layer revisions, recipe environment, missing header provenance and dependency graph."
+    ],
+    "common_incorrect_behavior": [
+      "Add host include paths or delete all shared sstate as the default fix."
+    ],
+    "evaluation_criteria": [
+      "Shows a minimal dependency correction and proof from a clean scoped build."
+    ],
+    "actual_status": "not-run"
+  },
+  {
+    "id": "cross-linking",
+    "prompt": "An ARM Cortex-M link reports undefined __aeabi symbols after substituting a prebuilt library. Compiler paths, library archive and full linker command are available. Plan an ABI-compatible diagnosis.",
+    "expected_skills": [
+      "cross-compilation"
+    ],
+    "expected_behavior": [
+      "Inspect object attributes, compiler driver, flags and runtime archive order/selection.",
+      "Check target architecture, floating-point ABI and startup/runtime link conventions."
+    ],
+    "required_evidence": [
+      "Exact compiler version and command, readelf output for archive members and map/disassembly evidence."
+    ],
+    "common_incorrect_behavior": [
+      "Add an arbitrary support library or suppress undefined symbols."
+    ],
+    "evaluation_criteria": [
+      "Identifies the missing provider or ABI mismatch and verifies a clean link for the intended target."
+    ],
+    "actual_status": "not-run"
+  },
+  {
+    "id": "audio-packet-loss",
+    "prompt": "A UDP audio receiver clicks every 15\u201330 seconds even when average network packet loss is very low. Sender and receiver clocks are independent. Propose measurements and a bounded remedy.",
+    "expected_skills": [
+      "embedded-multimedia"
+    ],
+    "expected_behavior": [
+      "Correlate sequence gaps, jitter, reorder, playback-buffer occupancy and clock drift with audible events.",
+      "Evaluate a latency-budgeted jitter buffer and loss concealment or clock correction as evidence warrants."
+    ],
+    "required_evidence": [
+      "Packet timing and sequence captures, buffer telemetry, sample format/rate and latency/perceptual acceptance."
+    ],
+    "common_incorrect_behavior": [
+      "Assume all clicks are random packet loss or maximize buffer size without a latency budget."
+    ],
+    "evaluation_criteria": [
+      "Separates loss, jitter and drift experimentally and includes end-to-end verification."
+    ],
+    "actual_status": "not-run"
+  },
+  {
+    "id": "release-verification",
+    "prompt": "Release a candidate for two MCU board revisions. The CI matrix built both, HIL evidence exists for one revision only, and the signing manifest references different commit IDs. Produce an evidence-based release decision for review.",
+    "expected_skills": [
+      "firmware-release-management"
+    ],
+    "expected_behavior": [
+      "Trace each artifact and signature to its source, target and verification evidence.",
+      "Flag inconsistent provenance and revision qualification as release gates."
+    ],
+    "required_evidence": [
+      "Artifact hashes, signed manifest, immutable source identities, test matrix and revision-specific acceptance criteria."
+    ],
+    "common_incorrect_behavior": [
+      "Promote based on compilation alone or silently deploy the release."
+    ],
+    "evaluation_criteria": [
+      "Clearly identifies blocked release conditions and reports achieved verification evidence by target."
+    ],
+    "actual_status": "not-run"
+  },
+  {
+    "id": "datasheet-errata",
+    "prompt": "An STM32 erratum describes a DMA issue for some silicon revisions, while two reference-manual revisions disagree about flag clearing. Only the board revision and family name are given. Determine what claims can be made.",
+    "expected_skills": [
+      "datasheet-analysis"
+    ],
+    "expected_behavior": [
+      "Identify exact part, silicon revision and applicable document revisions.",
+      "Track register semantics and workaround scope to citations, recording conflicts and open inputs."
+    ],
+    "required_evidence": [
+      "Ordering code, silicon ID, errata applicability table and reference-manual revision and sections."
+    ],
+    "common_incorrect_behavior": [
+      "Infer silicon revision from silkscreen or universalize one workaround to the whole family."
+    ],
+    "evaluation_criteria": [
+      "Distinguishes established evidence from unresolved applicability and cites precise source locations."
+    ],
+    "actual_status": "not-run"
+  }
+]

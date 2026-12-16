@@ -1,0 +1,50 @@
+atomVersion: 3
+id: strategy-readonly-immutability.example-readonly-value
+title: A readonly value with a with-copy, not a mutable setter
+type: example
+canonical: true
+layer: 1
+skill: ai-rules/strategy-readonly-immutability
+context: |
+  A Money value object needs to support adding an amount. The task is to model it so
+  it is safe to share across callers.
+good: |
+  ```php version=8.2
+  // Immutable: readonly fields set once; add() returns a new instance, so any
+  // holder of the original keeps its value unchanged.
+  final class Money
+  {
+      public function __construct(
+          public readonly int $cents,
+          public readonly string $currency,
+      ) {}
+
+      public function add(int $cents): self
+      {
+          return new self($this->cents + $cents, $this->currency);
+      }
+  }
+  ```
+wrong: |
+  ```php version=8.2
+  // Mutable: a public field and a setter mutate in place. If two callers share the
+  // same Money, one calling add() silently changes the other's value.
+  final class Money
+  {
+      public int $cents;
+      public string $currency;
+      public function add(int $cents): void { $this->cents += $cents; }
+  }
+  ```
+why: |
+  The immutable version uses readonly fields and returns a new Money from add(), so
+  shared references are never mutated out from under a holder. The mutable version
+  exposes a public field and an in-place setter, so sharing one instance lets one
+  caller corrupt another's value — the aliasing bug immutability is designed to
+  prevent.
+versions:
+  php: ">=7.4"
+tags: [strategy, readonly, immutable, example, canonical]
+confidence: high
+human-reviewed: true
+compile-target: references/examples.md

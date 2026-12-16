@@ -1,0 +1,109 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html,
+body {
+    background: #ffffff;
+    color: #1f2937;
+}
+
+/* Inline-code styling for the AI analysis panel.
+ * `:not(pre code)` so we don't touch code blocks (the typography plugin
+ * already styles those — adding a chip background there breaks the look).
+ * Scoped via `.analysis-prose` to keep this from affecting other prose. */
+.analysis-prose code:not(pre code) {
+    font-weight: 400;
+    background-color: rgb(243 244 246); /* gray-100 */
+    padding: 0.125rem 0.25rem;
+    border-radius: 0.25rem;
+    font-size: 0.85em;
+}
+.analysis-prose code:not(pre code)::before,
+.analysis-prose code:not(pre code)::after {
+    content: none;
+}
+
+/* Message-timeline disclosure chevron. Rotate it only when the row's OWN
+   <details> is open — keyed to the immediate details so nested sub-agent rows
+   don't inherit an open ancestor's state (an unnamed Tailwind `group-open`
+   would match any open ancestor .group, since MessageRow nests recursively). */
+details[open] > summary > .msg-chevron {
+    transform: rotate(90deg);
+}
+
+/* Grouped tool-call disclosure chevron. Any tool call with bubbled children
+   (parent_tool_use_id) becomes an expandable group; its chevron lives inside the
+   SubRow grid that is itself the <summary>, so it's a descendant (not direct
+   child) of summary — but still keyed to `> summary` so a nested open group's
+   <details> doesn't rotate an ancestor's chevron. */
+details[open] > summary .group-chevron {
+    transform: rotate(90deg);
+}
+
+/* Filter/tag chips (app/runs/[id]/chips.tsx). The composed utility string was
+   ~130 chars and rendered ~11k times on a nightly run page: 1.4 MB of identical
+   class text in one response. Emitting four short tokens instead moves it here,
+   where the browser parses it once and caches it across navigations. */
+@layer components {
+    .chip {
+        @apply rounded border transition-colors;
+    }
+    .chip-sm {
+        @apply text-[10px] leading-none px-1.5 py-0.5;
+    }
+    .chip-md {
+        @apply text-xs px-2 py-0.5;
+    }
+    /* Idle. Exactly one of idle/selected is ever emitted, so neither needs to
+       out-specify the other. */
+    .chip-skill {
+        @apply bg-indigo-50 text-indigo-700 border-indigo-200 font-medium;
+    }
+    .chip-review {
+        @apply bg-rose-50 text-rose-700 border-rose-200;
+    }
+    .chip-tag {
+        @apply bg-gray-50 text-gray-500 border-gray-200;
+    }
+    /* Hover rides on .chip-act, which only the interactive (button) branch
+       emits, so a non-clickable span shows no affordance it can't honor. */
+    .chip-act.chip-skill:hover {
+        @apply bg-indigo-100;
+    }
+    .chip-act.chip-review:hover {
+        @apply bg-rose-100;
+    }
+    .chip-act.chip-tag:hover {
+        @apply bg-gray-100;
+    }
+    /* Selected. */
+    .chip-skill-on {
+        @apply bg-indigo-600 text-white border-indigo-600 font-medium;
+    }
+    .chip-review-on {
+        @apply bg-rose-600 text-white border-rose-600;
+    }
+    .chip-tag-on {
+        @apply bg-studio-blue/10 text-studio-blue border-studio-blue/30;
+    }
+    /* The md gray-tag (filter-rail) selected state is solid studio-blue, not
+       the softer 10% tint the sm grid chips use. */
+    .chip-tag-on-md {
+        @apply bg-studio-blue text-white border-studio-blue;
+    }
+
+    /* Per-row stat key in the grid's stacked card layout; 5.2k renders. */
+    .stat-k {
+        @apply text-[10px] uppercase tracking-wide text-gray-400;
+    }
+    /* Numeric table cell on /trends; 5.4k renders. */
+    .num-cell {
+        @apply py-2 px-3 tabular-nums text-right text-gray-700;
+    }
+    /* One bar of a /trends sparkline; 9.9k renders. The status color stays a
+       utility on the element, so only the geometry is shared. */
+    .spark-bar {
+        @apply w-[6px] h-full rounded-sm;
+    }
+}

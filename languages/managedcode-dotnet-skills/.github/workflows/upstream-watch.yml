@@ -1,0 +1,170 @@
+name: Nightly Catalog Refresh
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 0 * * *"
+
+permissions:
+  contents: write
+  issues: write
+  pull-requests: write
+
+concurrency:
+  group: upstream-watch
+  cancel-in-progress: false
+
+env:
+  UPSTREAM_WATCH_STATE_FILE: .cache/upstream-watch/upstream-watch-state.json
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    outputs:
+      changed: ${{ steps.publish.outputs.changed }}
+      head: ${{ steps.publish.outputs.head }}
+      base: ${{ steps.publish.outputs.base }}
+      pr: ${{ steps.publish.outputs.pr }}
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Restore upstream watch state cache
+        id: restore-upstream-watch-state
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ env.UPSTREAM_WATCH_STATE_FILE }}
+          key: nightly-applied-state-${{ github.repository_id }}-${{ github.ref_name }}-${{ github.run_id }}
+          restore-keys: |
+            nightly-applied-state-${{ github.repository_id }}-${{ github.ref_name }}-
+
+      - name: Seed upstream watch state
+        run: |
+          mkdir -p "$(dirname "${{ env.UPSTREAM_WATCH_STATE_FILE }}")"
+          if [ ! -f "${{ env.UPSTREAM_WATCH_STATE_FILE }}" ]; then
+            cp .github/upstream-watch-state.json "${{ env.UPSTREAM_WATCH_STATE_FILE }}"
+          fi
+
+      - name: Validate upstream watch config
+        run: python3 scripts/upstream_watch.py --validate-config
+
+      - name: Run upstream watch regression tests
+        run: python3 -m unittest discover -s scripts/tests -p 'test_*.py'
+
+      - name: Run upstream watch
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 scripts/upstream_watch.py --state "${{ env.UPSTREAM_WATCH_STATE_FILE }}"
+
+      - name: Install vendir
+        run: |
+          mkdir -p "$RUNNER_TEMP/nightly-tools"
+          curl -fsSL https://carvel.dev/install.sh | K14SIO_INSTALL_BIN_DIR="$RUNNER_TEMP/nightly-tools" bash
+          echo "$RUNNER_TEMP/nightly-tools" >> "$GITHUB_PATH"
+
+      - name: Refresh external catalog sources
+        run: bash scripts/sync_external_catalog_sources.sh
+
+      - name: Validate refreshed catalog
+        run: |
+          python3 scripts/generate_catalog.py --validate-only
+          python3 scripts/generate_agent_catalog.py --validate-only
+          python3 scripts/generate_pages.py
+
+      - name: Create or update nightly pull request
+        id: publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/nightly_catalog_pr.py publish
+
+      - name: Upload refresh report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nightly-refresh
+          path: artifacts/nightly-refresh/
+          retention-days: 7
+
+  validate:
+    needs: watch
+    if: needs.watch.outputs.changed == 'true'
+    uses: ./.github/workflows/catalog-check.yml
+    with:
+      ref: ${{ needs.watch.outputs.head }}
+
+  merge:
+    outputs:
+      error: ${{ steps.merge.outputs.error }}
+    needs: [watch, validate]
+    if: needs.validate.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Merge the verified catalog commit
+        id: merge
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ needs.watch.outputs.pr }}
+          VALIDATED_HEAD: ${{ needs.watch.outputs.head }}
+          VALIDATED_BASE: ${{ needs.watch.outputs.base }}
+        run: python3 scripts/nightly_catalog_pr.py merge --pr "$PR_NUMBER" --head "$VALIDATED_HEAD" --base "$VALIDATED_BASE"
+
+  report:
+    needs: [watch, validate, merge]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Download successfully applied watch state
+        if: needs.watch.result == 'success' && (needs.watch.outputs.changed != 'true' || needs.merge.result == 'success')
+        uses: actions/download-artifact@v4
+        with:
+          name: nightly-refresh
+          path: artifacts/nightly-refresh
+
+      - name: Promote successfully applied watch state
+        if: needs.watch.result == 'success' && (needs.watch.outputs.changed != 'true' || needs.merge.result == 'success')
+        run: |
+          mkdir -p "$(dirname "$UPSTREAM_WATCH_STATE_FILE")"
+          cp artifacts/nightly-refresh/next-state.json "$UPSTREAM_WATCH_STATE_FILE"
+
+      - name: Save successfully applied watch state
+        if: needs.watch.result == 'success' && (needs.watch.outputs.changed != 'true' || needs.merge.result == 'success')
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ env.UPSTREAM_WATCH_STATE_FILE }}
+          key: nightly-applied-state-${{ github.repository_id }}-${{ github.ref_name }}-${{ github.run_id }}
+
+      - name: Report failure or close recovered failure issue
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WATCH_RESULT: ${{ needs.watch.result }}
+          VALIDATION_RESULT: ${{ needs.validate.result }}
+          MERGE_ERROR: ${{ needs.merge.outputs.error }}
+          PR_NUMBER: ${{ needs.watch.outputs.pr }}
+          MERGE_RESULT: ${{ needs.merge.result }}
+          STATE_RESULT: ${{ job.status }}
+          CHANGED: ${{ needs.watch.outputs.changed }}
+        run: |
+          args=()
+          if [[ "$STATE_RESULT" != success || "$WATCH_RESULT" != success ]] || [[ "$CHANGED" == true && ( "$VALIDATION_RESULT" != success || "$MERGE_RESULT" != success ) ]]; then
+            args+=(--failed)
+          fi
+          python3 scripts/nightly_catalog_pr.py report "${args[@]}" --details "Refresh: $WATCH_RESULT; validation: $VALIDATION_RESULT; merge: $MERGE_RESULT; state promotion: $STATE_RESULT. PR: #$PR_NUMBER. Merge failure: $MERGE_ERROR"

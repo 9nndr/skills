@@ -1,0 +1,5 @@
+# Fault register decoding
+
+Run the bundled `scripts/fault-registers.py` with the exact core and supplied 32-bit register values. Select `--fpu` only if the MCU implements the floating-point context feature. Supply `--bfar` and `--mmfar` when their captured values are available, and use `--verbose` to see the decoded bit table. Inputs use decimal or a `0x` prefix. Output includes the raw register value, set flags and any uninterpreted bits. An address marked invalid remains captured data with no fault-address attribution.
+
+Interpret flags against the exact core and MCU manuals. The supported core set is Cortex-M3/M4/M7. The decoder covers CFSR and HFSR, with separate MMFAR and BFAR validity flags. It cannot attribute stale flags to the current exception, decode implementation-specific registers, unwind a stack, or infer the cause from a lone fault address. Apply [exception context checks](frame-checks.md) when symbolizing or correlating a captured frame. [Arm CMSIS register map](https://arm-software.github.io/CMSIS_6/latest/Core/regMap_pg.html)

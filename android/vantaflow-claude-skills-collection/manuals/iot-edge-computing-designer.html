@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>iot-edge-computing-designer — Manuel d'utilisation | Claude Skills Collection</title>
+<meta name="description" content="Conception de systèmes edge computing avec traitement local, synchronisation cloud, latence et offline-first.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0a0a0f;--bg-card:#12121a;--border:#1e1e30;--text:#e4e4ed;--text-muted:#8888a0;--text-dim:#555570;--accent:#7c5cfc;--accent-light:#9b7fff;--green:#34d399;--cyan:#22d3ee}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Inter',-apple-system,sans-serif;background:var(--bg);color:var(--text);line-height:1.7}
+a{color:var(--accent-light)}
+nav{position:sticky;top:0;z-index:50;padding:1rem 2rem;background:rgba(10,10,15,.85);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:1rem}
+.nav-brand{font-weight:800;color:var(--text);text-decoration:none}.nav-brand span{color:var(--accent-light)}
+.nav-links{display:flex;gap:1.5rem;list-style:none;flex-wrap:wrap}
+.nav-links a{color:var(--text-muted);text-decoration:none;font-size:.875rem;font-weight:500}.nav-links a:hover{color:var(--text)}
+main{max-width:880px;margin:0 auto;padding:2.5rem 1.5rem 5rem}
+.badge{display:inline-flex;align-items:center;gap:.4rem;font-size:.78rem;font-weight:600;padding:.25rem .7rem;border-radius:999px;border:1px solid var(--border);background:var(--bg-card);color:var(--text-muted)}
+h1.skill-title{font-size:2.2rem;font-weight:800;margin:.8rem 0 .4rem;font-family:'JetBrains Mono',monospace}
+.lead{color:var(--text-muted);font-size:1.05rem;margin-bottom:1.5rem}
+.panel{background:var(--bg-card);border:1px solid var(--border);border-radius:14px;padding:1.4rem 1.6rem;margin:1.2rem 0}
+.panel h2{font-size:1.05rem;margin-bottom:.8rem;color:var(--accent-light)}
+.triggers{display:flex;flex-wrap:wrap;gap:.5rem}
+.trigger{font-family:'JetBrains Mono',monospace;font-size:.78rem;padding:.3rem .65rem;border-radius:8px;background:rgba(124,92,252,.12);border:1px solid rgba(124,92,252,.3);color:var(--accent-light)}
+.invoke{font-family:'JetBrains Mono',monospace;background:#0d0d14;border:1px solid var(--border);border-radius:10px;padding:.8rem 1rem;color:var(--green);font-size:.9rem;overflow-x:auto}
+article.manual{margin-top:2.5rem}
+article.manual h1{font-size:1.7rem;margin:2rem 0 1rem;padding-bottom:.5rem;border-bottom:1px solid var(--border)}
+article.manual h2{font-size:1.35rem;margin:2rem 0 .8rem;color:var(--accent-light)}
+article.manual h3{font-size:1.1rem;margin:1.5rem 0 .6rem}
+article.manual p{margin:.8rem 0;color:var(--text)}
+article.manual ul,article.manual ol{margin:.8rem 0 .8rem 1.5rem}
+article.manual li{margin:.3rem 0}
+article.manual code{font-family:'JetBrains Mono',monospace;font-size:.85em;background:rgba(124,92,252,.12);padding:.15em .4em;border-radius:5px;color:var(--accent-light)}
+article.manual pre{background:#0d0d14;border:1px solid var(--border);border-radius:12px;padding:1.1rem 1.3rem;overflow-x:auto;margin:1rem 0}
+article.manual pre code{background:none;padding:0;color:#c8c8d8;font-size:.83rem;line-height:1.6}
+article.manual table{width:100%;border-collapse:collapse;margin:1rem 0;font-size:.9rem}
+article.manual th,article.manual td{border:1px solid var(--border);padding:.5rem .8rem;text-align:left}
+article.manual th{background:var(--bg-card);color:var(--accent-light)}
+article.manual blockquote{border-left:3px solid var(--accent);padding:.4rem 1rem;margin:1rem 0;color:var(--text-muted);background:var(--bg-card);border-radius:0 10px 10px 0}
+article.manual hr{border:none;border-top:1px solid var(--border);margin:2rem 0}
+footer{border-top:1px solid var(--border);padding:2rem;text-align:center;color:var(--text-dim);font-size:.85rem}
+/* catalogue */
+.search{width:100%;padding:.9rem 1.2rem;border-radius:12px;border:1px solid var(--border);background:var(--bg-card);color:var(--text);font-size:1rem;margin:1.5rem 0;outline:none}
+.search:focus{border-color:var(--accent)}
+.cat-section{margin:2.2rem 0}
+.cat-title{font-size:1.2rem;font-weight:700;margin-bottom:1rem;display:flex;align-items:center;gap:.5rem}
+.cat-count{font-size:.78rem;color:var(--text-dim);font-weight:500}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:.8rem}
+.card{display:block;background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:1rem 1.1rem;text-decoration:none;transition:all .15s}
+.card:hover{border-color:var(--accent);transform:translateY(-2px)}
+.card .name{font-family:'JetBrains Mono',monospace;font-size:.88rem;font-weight:600;color:var(--text);margin-bottom:.3rem}
+.card .desc{font-size:.8rem;color:var(--text-muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.hidden{display:none}
+/* copy blocks */
+.cmd-block{position:relative;margin:.6rem 0}
+.cmd-block .invoke{padding-right:5.2rem;white-space:pre-wrap;word-break:break-all}
+.cmd-label{font-size:.72rem;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--text-dim);margin-bottom:.3rem}
+.copy-btn{position:absolute;top:.5rem;right:.5rem;background:var(--bg-card);border:1px solid var(--border);color:var(--text-muted);font-size:.72rem;font-weight:600;padding:.3rem .7rem;border-radius:7px;cursor:pointer;font-family:'Inter',sans-serif;transition:all .15s}
+.copy-btn:hover{border-color:var(--accent);color:var(--text)}
+.copy-btn.ok{border-color:var(--green);color:var(--green)}
+</style>
+</head>
+<body>
+<nav><a class="nav-brand" href="../index.html">Claude <span>Skills</span></a><ul class="nav-links"><li><a href="./index.html">Manuels</a></li><li><a href="./usecases.html">Cas d'usage</a></li><li><a href="../index.html">Accueil</a></li><li><a href="https://github.com/vantaflow/claude-skills-collection" target="_blank">GitHub</a></li></ul></nav>
+<main>
+<span class="badge">📡 IoT</span>
+<h1 class="skill-title">iot-edge-computing-designer</h1>
+<p class="lead">Conception de systèmes edge computing avec traitement local, synchronisation cloud, latence et offline-first.</p>
+
+
+
+<div class="panel">
+<h2>⚡ Installation &amp; lancement en 1 commande</h2>
+<p style="color:var(--text-muted);font-size:.9rem;margin-bottom:.8rem">Copiez-collez dans votre terminal : le skill s'installe dans <code style="font-family:'JetBrains Mono',monospace;font-size:.82em">~/.claude/skills</code> et Claude Code se lance directement dessus.</p>
+<div class="cmd-label">macOS / Linux</div>
+<div class="cmd-block"><div class="invoke">curl -fsSL https://raw.githubusercontent.com/vantaflow/claude-skills-collection/main/install.sh | sh -s -- iot-edge-computing-designer --launch</div><button class="copy-btn">Copier</button></div>
+<div class="cmd-label" style="margin-top:.8rem">Windows (PowerShell)</div>
+<div class="cmd-block"><div class="invoke">iex &quot;&amp; { $(iwr -useb https://raw.githubusercontent.com/vantaflow/claude-skills-collection/main/install.ps1) } iot-edge-computing-designer -Launch&quot;</div><button class="copy-btn">Copier</button></div>
+</div>
+
+<div class="panel">
+<h2>🚀 Déjà installé ?</h2>
+<div class="cmd-block"><div class="invoke">claude &quot;/iot-edge-computing-designer&quot;</div><button class="copy-btn">Copier</button></div>
+<p style="margin-top:.8rem;color:var(--text-muted);font-size:.9rem">Ou tapez <code style="font-family:'JetBrains Mono',monospace;font-size:.82em">/iot-edge-computing-designer</code> dans une session Claude Code, ou décrivez simplement votre besoin — le skill se déclenche automatiquement via le <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/agent-skills/skill-router">skill-router</a>.</p>
+</div>
+
+<div class="panel"><h2>🔑 Déclencheurs automatiques</h2><p style="color:var(--text-muted);font-size:.9rem;margin-bottom:.8rem">Le skill s'active automatiquement quand votre demande contient :</p><div class="triggers"><span class="trigger">edge computing</span><span class="trigger">edge</span><span class="trigger">traitement local</span><span class="trigger">IoT edge</span><span class="trigger">fog computing</span><span class="trigger">offline IoT</span><span class="trigger">local processing with cloud sync</span><span class="trigger">offline-first device</span></div></div>
+
+<div class="panel">
+<h2>📦 Installation manuelle</h2>
+<div class="cmd-block"><div class="invoke">git clone https://github.com/vantaflow/claude-skills-collection.git
+cp -r claude-skills-collection/skills/iot-edge-computing-designer ~/.claude/skills/</div><button class="copy-btn">Copier</button></div>
+<p style="margin-top:.8rem;color:var(--text-muted);font-size:.9rem">Payload du plugin : <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/skills/iot-edge-computing-designer" target="_blank">skills/iot-edge-computing-designer</a> · source éditable : <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/iot-skills/edge-computing-designer" target="_blank">iot-skills/edge-computing-designer</a></p>
+</div>
+
+<article class="manual">
+<h1 style="margin-top:2.5rem">📖 Manuel</h1>
+<h1>Edge Computing Designer</h1>
+<h2>Workflow</h2>
+<h3>1. Évaluation des contraintes</h3>
+<p>Avant toute architecture, répondre à ces questions :</p>
+<table><thead><tr><th>Critère</th><th>Edge obligatoire si…</th></tr></thead><tbody><tr><td>Latence</td><td>&lt; 50 ms requis pour l'action locale</td></tr><tr><td>Bande passante</td><td>&gt; 10 MB/s de données brutes en continu</td></tr><tr><td>Disponibilité réseau</td><td>Coupures &gt; 1 h/jour ou sites isolés</td></tr><tr><td>Conformité</td><td>Données ne peuvent pas quitter le site (RGPD, données industrielles)</td></tr><tr><td>Coût cloud</td><td>Traitement brut trop coûteux à envoyer (vidéo HD, capteurs HF)</td></tr></tbody></table>
+<h3>2. Découpage edge / fog / cloud</h3>
+<pre><code>[Capteurs] → [Edge node] → [Fog gateway] → [Cloud]
+               ↓ inférence       ↓ agrégation    ↓ analytics
+               ↓ filtrage        ↓ buffer         ↓ modèles ML
+               local &lt; 10 ms     local &lt; 500 ms   batch</code></pre>
+<ul>
+<li><strong>Edge node</strong> : Raspberry Pi 5, NVIDIA Jetson Orin, Coral Dev Board, PLC industriel</li>
+<li><strong>Fog gateway</strong> : x86 mini-PC, routeur industriel (Moxa, Advantech)</li>
+<li><strong>Cloud</strong> : AWS Greengrass hub, Azure IoT Hub, GCP Cloud IoT (ou on-prem)</li>
+</ul>
+<p><strong>Règle d'affectation</strong> : si la décision doit se prendre en &lt; 100 ms ou si la donnée n'a pas de valeur au-delà du site, elle reste en edge. Tout le reste monte au cloud.</p>
+<h3>3. Sélection matérielle</h3>
+<pre><code>Charge de calcul faible  → Raspberry Pi 5 (8 Go) + Coral USB Accelerator
+Vision par ordinateur    → NVIDIA Jetson Orin NX (16 Go, 100 TOPS)
+Industrie / -40°C/+85°C → Advantech MIC-720AI ou Moxa V2406C
+Ultra-faible conso       → ESP32-S3 (inférence ML embarquée, ~240 MHz)</code></pre>
+<p>Checklist matérielle :</p>
+<ul>
+<li>[ ] Température opérationnelle compatible avec le site</li>
+<li>[ ] Stockage suffisant pour le buffer offline (min. 24 h de données)</li>
+<li>[ ] Watchdog hardware pour redémarrage automatique</li>
+<li>[ ] Interface réseau redondante (LTE + Ethernet)</li>
+</ul>
+<h3>4. Architecture offline-first</h3>
+<p>Toute application edge doit persister localement avant d'envoyer au cloud.</p>
+<p><strong>Pattern Store-and-Forward avec SQLite :</strong></p>
+<pre><code class="lang-python">import sqlite3, time, requests
+
+DB = &quot;/data/edge.db&quot;
+
+def init_db():
+    with sqlite3.connect(DB) as cx:
+        cx.execute(&quot;&quot;&quot;
+            CREATE TABLE IF NOT EXISTS queue (
+                id INTEGER PRIMARY KEY,
+                payload TEXT,
+                created_at REAL,
+                sent INTEGER DEFAULT 0
+            )
+        &quot;&quot;&quot;)
+
+def enqueue(payload: str):
+    with sqlite3.connect(DB) as cx:
+        cx.execute(&quot;INSERT INTO queue (payload, created_at) VALUES (?,?)&quot;,
+                   (payload, time.time()))
+
+def flush_to_cloud(endpoint: str):
+    with sqlite3.connect(DB) as cx:
+        rows = cx.execute(
+            &quot;SELECT id, payload FROM queue WHERE sent=0 ORDER BY id LIMIT 100&quot;
+        ).fetchall()
+        if not rows:
+            return
+        ids = [r[0] for r in rows]
+        batch = [r[1] for r in rows]
+        try:
+            requests.post(endpoint, json=batch, timeout=10)
+            cx.execute(f&quot;UPDATE queue SET sent=1 WHERE id IN ({','.join('?'*len(ids))})&quot;, ids)
+        except Exception:
+            pass  # retry au prochain cycle</code></pre>
+<p><strong>Gestion des conflits</strong> : utiliser des timestamps logiques (Lamport clock) ou des CRDTs pour les données métriques. Pour les commandes, FIFO strict + idempotency key.</p>
+<h3>5. Synchronisation cloud</h3>
+<pre><code class="lang-bash"># MQTT avec rétention locale — Eclipse Mosquitto + store-and-forward
+mosquitto.conf :
+  persistence true
+  persistence_location /var/lib/mosquitto/
+  queue_qos0_messages true
+  max_queued_messages 10000
+
+# Publier avec QoS 1 (at-least-once) pour garantie de livraison
+mosquitto_pub -h broker -t &quot;site/sensor/temp&quot; -m '{&quot;v&quot;:42.1}' -q 1</code></pre>
+<p>Delta sync : n'envoyer que les changements significatifs (dead-band filtering).</p>
+<pre><code class="lang-python">DEAD_BAND = 0.5  # °C
+
+last_sent = None
+def should_send(value):
+    global last_sent
+    if last_sent is None or abs(value - last_sent) &gt;= DEAD_BAND:
+        last_sent = value
+        return True
+    return False</code></pre>
+<h3>6. Déploiement de modèles ML en edge</h3>
+<pre><code class="lang-bash"># Convertir un modèle PyTorch → TFLite optimisé
+python -c &quot;
+import torch, torch.onnx
+model.eval()
+torch.onnx.export(model, dummy_input, 'model.onnx', opset_version=17)
+&quot;
+
+# Quantiser en INT8 pour Coral / Jetson
+tflite_convert \
+  --saved_model_dir=./saved_model \
+  --output_file=model_quant.tflite \
+  --optimizations=DEFAULT \
+  --inference_input_type=INT8 \
+  --inference_output_type=INT8
+
+# Inférence ONNX Runtime (edge x86/ARM)
+import onnxruntime as ort
+sess = ort.InferenceSession(&quot;model.onnx&quot;, providers=[&quot;CPUExecutionProvider&quot;])
+result = sess.run(None, {&quot;input&quot;: data})</code></pre>
+<p>Cible : modèle &lt; 5 MB, inférence &lt; 20 ms sur CPU ARM Cortex-A55.</p>
+<h3>7. OTA et orchestration de flotte</h3>
+<pre><code class="lang-bash"># Mender.io — déploiement OTA signé avec rollback automatique
+mender-artifact write rootfs-image \
+  --device-type raspberry-pi-5 \
+  --artifact-name firmware-2.4.1 \
+  --file rootfs.img \
+  --output-path firmware-2.4.1.mender
+
+# Vérification d'intégrité post-déploiement (health check)
+mender install firmware-2.4.1.mender &amp;&amp; mender commit || mender rollback</code></pre>
+<p>Alternatives : Balena Fleet (containers), AWS Greengrass v2, Azure IoT Edge modules.</p>
+<p><strong>Règle OTA</strong> : déployer en canary (5 % de la flotte → 48 h de monitoring → 100 %). Ne jamais mettre à jour bootloader et application en même artefact.</p>
+<h3>8. Sécurité edge</h3>
+<pre><code class="lang-bash"># Boot sécurisé Raspberry Pi (config.txt)
+program_usb_boot_mode=0
+# + HAT TPM2.0 pour stockage de clés
+
+# Chiffrement partition données
+cryptsetup luksFormat /dev/mmcblk0p3
+cryptsetup open /dev/mmcblk0p3 data_enc
+mkfs.ext4 /dev/mapper/data_enc
+
+# mTLS entre edge et cloud (certificats x.509)
+mosquitto_pub --cafile ca.crt --cert edge.crt --key edge.key \
+  -h broker -p 8883 -t &quot;data&quot; -m &quot;payload&quot;</code></pre>
+<p>Checklist sécurité :</p>
+<ul>
+<li>[ ] Certificats uniques par appareil (pas de clé partagée)</li>
+<li>[ ] Rotation des certificats automatisée (&lt; 1 an)</li>
+<li>[ ] Firewall local : seuls ports MQTT (8883) et SSH (via bastion) ouverts</li>
+<li>[ ] Logs tamper-evident (append-only, hash chaîné)</li>
+</ul>
+<h3>9. Monitoring distribué</h3>
+<pre><code class="lang-yaml"># Prometheus Node Exporter sur chaque edge node
+# prometheus.yml (scrape depuis fog gateway)
+scrape_configs:
+  - job_name: 'edge_nodes'
+    static_configs:
+      - targets: ['192.168.1.10:9100', '192.168.1.11:9100']
+    scrape_interval: 30s
+
+# Alerte Grafana : nœud silencieux depuis &gt; 5 min
+alert: EdgeNodeDown
+expr: up{job=&quot;edge_nodes&quot;} == 0
+for: 5m</code></pre>
+<p>Métriques indispensables : CPU/mémoire/température, taille de la queue locale, latence d'inférence, dernière synchronisation réussie.</p>
+<hr>
+<h2>Anti-patterns et pièges</h2>
+<table><thead><tr><th>Anti-pattern</th><th>Conséquence</th><th>Correctif</th></tr></thead><tbody><tr><td>Tout envoyer au cloud brut</td><td>Saturation bande passante, coût x10</td><td>Dead-band filtering + agrégation locale</td></tr><tr><td>Pas de buffer offline</td><td>Perte de données à la moindre coupure</td><td>Store-and-forward systématique</td></tr><tr><td>Mise à jour sans rollback</td><td>Flotte brickée à distance</td><td>Mender/Balena avec commit/rollback</td></tr><tr><td>Certificat partagé entre nodes</td><td>Compromission = toute la flotte</td><td>Un certificat x.509 par appareil</td></tr><tr><td>Modèle ML non quantisé</td><td>Inférence &gt; 500 ms, impossible temps-réel</td><td>TFLite INT8 ou ONNX avec optimisations</td></tr><tr><td>Logs en mémoire seule</td><td>Perte au reboot, diagnostic impossible</td><td>Écriture sur stockage persistant</td></tr><tr><td>NTP absent sur edge</td><td>Timestamps incohérents, conflits de sync</td><td><code>chrony</code> ou PTP obligatoire sur chaque node</td></tr></tbody></table>
+<h2>Bonnes pratiques 2026</h2>
+<ul>
+<li><strong>WebAssembly en edge</strong> : WASM + WASI pour déployer du code portable sur n'importe quel runtime edge (Wasmtime, WasmEdge) — isolation sandbox sans conteneur lourd.</li>
+<li><strong>tinyML</strong> : modèles &lt; 256 KB pour microcontrôleurs (TensorFlow Micro, Edge Impulse) — inférence sur ESP32 sans OS.</li>
+<li><strong>Matter / Thread</strong> : protocole standard pour la couche réseau IoT locale (2026) — préférer à Zigbee propriétaire pour l'interopérabilité.</li>
+<li><strong>Edge AI lifecycle</strong> : versionner les modèles edge comme du code (DVC + MLflow) et tracer chaque version déployée par appareil.</li>
+<li><strong>eBPF sur gateway Linux</strong> : filtrage de paquets et observabilité réseau sans overhead kernel pour les passerelles Fog.</li>
+</ul>
+</article>
+</main>
+<footer>Fait par <a href="https://github.com/vantaflow" target="_blank">@vantaflow</a> — MIT License</footer>
+<script>
+document.querySelectorAll('.copy-btn').forEach(b=>b.addEventListener('click',()=>{
+  navigator.clipboard.writeText(b.previousElementSibling.textContent).then(()=>{
+    b.textContent='Copié ✓';b.classList.add('ok');
+    setTimeout(()=>{b.textContent='Copier';b.classList.remove('ok')},1800);
+  });
+}));
+</script>
+</body>
+</html>

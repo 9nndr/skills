@@ -1,0 +1,24 @@
+atomVersion: 3
+id: security-jwt.pitfall-firewall-order
+title: Login path caught by the JWT firewall
+type: pitfall
+layer: 2
+skill: symfony/security-jwt
+rule: |
+  Declaring the `api` firewall above a `login` firewall (or without a pattern that
+  excludes the login path) makes the token endpoint itself require a token, so nobody
+  can ever obtain one.
+why: |
+  Symfony matches the first firewall whose pattern fits the request, so a broad api
+  pattern swallows the login request before the login firewall runs.
+remediation: |
+  Put a dedicated `login` firewall (with `json_login`) above the `api` firewall, or
+  scope the api firewall with `pattern: ^/api` and keep `/api/login_check` outside it.
+versions:
+  php: ">=8.1"
+  framework:
+    symfony: ">=6.4"
+tags: [security, auth, jwt, firewall, error-handling]
+confidence: high
+human-reviewed: true
+compile-target: references/pitfalls.md

@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>dev-rust-guide — Manuel d'utilisation | Claude Skills Collection</title>
+<meta name="description" content="Guide Rust pour ownership, lifetimes et patterns systèmes.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0a0a0f;--bg-card:#12121a;--border:#1e1e30;--text:#e4e4ed;--text-muted:#8888a0;--text-dim:#555570;--accent:#7c5cfc;--accent-light:#9b7fff;--green:#34d399;--cyan:#22d3ee}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Inter',-apple-system,sans-serif;background:var(--bg);color:var(--text);line-height:1.7}
+a{color:var(--accent-light)}
+nav{position:sticky;top:0;z-index:50;padding:1rem 2rem;background:rgba(10,10,15,.85);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:1rem}
+.nav-brand{font-weight:800;color:var(--text);text-decoration:none}.nav-brand span{color:var(--accent-light)}
+.nav-links{display:flex;gap:1.5rem;list-style:none;flex-wrap:wrap}
+.nav-links a{color:var(--text-muted);text-decoration:none;font-size:.875rem;font-weight:500}.nav-links a:hover{color:var(--text)}
+main{max-width:880px;margin:0 auto;padding:2.5rem 1.5rem 5rem}
+.badge{display:inline-flex;align-items:center;gap:.4rem;font-size:.78rem;font-weight:600;padding:.25rem .7rem;border-radius:999px;border:1px solid var(--border);background:var(--bg-card);color:var(--text-muted)}
+h1.skill-title{font-size:2.2rem;font-weight:800;margin:.8rem 0 .4rem;font-family:'JetBrains Mono',monospace}
+.lead{color:var(--text-muted);font-size:1.05rem;margin-bottom:1.5rem}
+.panel{background:var(--bg-card);border:1px solid var(--border);border-radius:14px;padding:1.4rem 1.6rem;margin:1.2rem 0}
+.panel h2{font-size:1.05rem;margin-bottom:.8rem;color:var(--accent-light)}
+.triggers{display:flex;flex-wrap:wrap;gap:.5rem}
+.trigger{font-family:'JetBrains Mono',monospace;font-size:.78rem;padding:.3rem .65rem;border-radius:8px;background:rgba(124,92,252,.12);border:1px solid rgba(124,92,252,.3);color:var(--accent-light)}
+.invoke{font-family:'JetBrains Mono',monospace;background:#0d0d14;border:1px solid var(--border);border-radius:10px;padding:.8rem 1rem;color:var(--green);font-size:.9rem;overflow-x:auto}
+article.manual{margin-top:2.5rem}
+article.manual h1{font-size:1.7rem;margin:2rem 0 1rem;padding-bottom:.5rem;border-bottom:1px solid var(--border)}
+article.manual h2{font-size:1.35rem;margin:2rem 0 .8rem;color:var(--accent-light)}
+article.manual h3{font-size:1.1rem;margin:1.5rem 0 .6rem}
+article.manual p{margin:.8rem 0;color:var(--text)}
+article.manual ul,article.manual ol{margin:.8rem 0 .8rem 1.5rem}
+article.manual li{margin:.3rem 0}
+article.manual code{font-family:'JetBrains Mono',monospace;font-size:.85em;background:rgba(124,92,252,.12);padding:.15em .4em;border-radius:5px;color:var(--accent-light)}
+article.manual pre{background:#0d0d14;border:1px solid var(--border);border-radius:12px;padding:1.1rem 1.3rem;overflow-x:auto;margin:1rem 0}
+article.manual pre code{background:none;padding:0;color:#c8c8d8;font-size:.83rem;line-height:1.6}
+article.manual table{width:100%;border-collapse:collapse;margin:1rem 0;font-size:.9rem}
+article.manual th,article.manual td{border:1px solid var(--border);padding:.5rem .8rem;text-align:left}
+article.manual th{background:var(--bg-card);color:var(--accent-light)}
+article.manual blockquote{border-left:3px solid var(--accent);padding:.4rem 1rem;margin:1rem 0;color:var(--text-muted);background:var(--bg-card);border-radius:0 10px 10px 0}
+article.manual hr{border:none;border-top:1px solid var(--border);margin:2rem 0}
+footer{border-top:1px solid var(--border);padding:2rem;text-align:center;color:var(--text-dim);font-size:.85rem}
+/* catalogue */
+.search{width:100%;padding:.9rem 1.2rem;border-radius:12px;border:1px solid var(--border);background:var(--bg-card);color:var(--text);font-size:1rem;margin:1.5rem 0;outline:none}
+.search:focus{border-color:var(--accent)}
+.cat-section{margin:2.2rem 0}
+.cat-title{font-size:1.2rem;font-weight:700;margin-bottom:1rem;display:flex;align-items:center;gap:.5rem}
+.cat-count{font-size:.78rem;color:var(--text-dim);font-weight:500}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:.8rem}
+.card{display:block;background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:1rem 1.1rem;text-decoration:none;transition:all .15s}
+.card:hover{border-color:var(--accent);transform:translateY(-2px)}
+.card .name{font-family:'JetBrains Mono',monospace;font-size:.88rem;font-weight:600;color:var(--text);margin-bottom:.3rem}
+.card .desc{font-size:.8rem;color:var(--text-muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.hidden{display:none}
+/* copy blocks */
+.cmd-block{position:relative;margin:.6rem 0}
+.cmd-block .invoke{padding-right:5.2rem;white-space:pre-wrap;word-break:break-all}
+.cmd-label{font-size:.72rem;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--text-dim);margin-bottom:.3rem}
+.copy-btn{position:absolute;top:.5rem;right:.5rem;background:var(--bg-card);border:1px solid var(--border);color:var(--text-muted);font-size:.72rem;font-weight:600;padding:.3rem .7rem;border-radius:7px;cursor:pointer;font-family:'Inter',sans-serif;transition:all .15s}
+.copy-btn:hover{border-color:var(--accent);color:var(--text)}
+.copy-btn.ok{border-color:var(--green);color:var(--green)}
+</style>
+</head>
+<body>
+<nav><a class="nav-brand" href="../index.html">Claude <span>Skills</span></a><ul class="nav-links"><li><a href="./index.html">Manuels</a></li><li><a href="./usecases.html">Cas d'usage</a></li><li><a href="../index.html">Accueil</a></li><li><a href="https://github.com/vantaflow/claude-skills-collection" target="_blank">GitHub</a></li></ul></nav>
+<main>
+<span class="badge">💻 Développement</span>
+<h1 class="skill-title">dev-rust-guide</h1>
+<p class="lead">Guide Rust pour ownership, lifetimes et patterns systèmes.</p>
+
+
+
+<div class="panel">
+<h2>⚡ Installation &amp; lancement en 1 commande</h2>
+<p style="color:var(--text-muted);font-size:.9rem;margin-bottom:.8rem">Copiez-collez dans votre terminal : le skill s'installe dans <code style="font-family:'JetBrains Mono',monospace;font-size:.82em">~/.claude/skills</code> et Claude Code se lance directement dessus.</p>
+<div class="cmd-label">macOS / Linux</div>
+<div class="cmd-block"><div class="invoke">curl -fsSL https://raw.githubusercontent.com/vantaflow/claude-skills-collection/main/install.sh | sh -s -- dev-rust-guide --launch</div><button class="copy-btn">Copier</button></div>
+<div class="cmd-label" style="margin-top:.8rem">Windows (PowerShell)</div>
+<div class="cmd-block"><div class="invoke">iex &quot;&amp; { $(iwr -useb https://raw.githubusercontent.com/vantaflow/claude-skills-collection/main/install.ps1) } dev-rust-guide -Launch&quot;</div><button class="copy-btn">Copier</button></div>
+</div>
+
+<div class="panel">
+<h2>🚀 Déjà installé ?</h2>
+<div class="cmd-block"><div class="invoke">claude &quot;/dev-rust-guide&quot;</div><button class="copy-btn">Copier</button></div>
+<p style="margin-top:.8rem;color:var(--text-muted);font-size:.9rem">Ou tapez <code style="font-family:'JetBrains Mono',monospace;font-size:.82em">/dev-rust-guide</code> dans une session Claude Code, ou décrivez simplement votre besoin — le skill se déclenche automatiquement via le <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/agent-skills/skill-router">skill-router</a>.</p>
+</div>
+
+<div class="panel"><h2>🔑 Déclencheurs automatiques</h2><p style="color:var(--text-muted);font-size:.9rem;margin-bottom:.8rem">Le skill s'active automatiquement quand votre demande contient :</p><div class="triggers"><span class="trigger">Rust</span><span class="trigger">ownership</span><span class="trigger">borrow checker</span><span class="trigger">lifetime</span><span class="trigger">cargo</span><span class="trigger">traits</span><span class="trigger">async Rust</span><span class="trigger">systems programming</span><span class="trigger">memory safety</span><span class="trigger">Rust ownership</span><span class="trigger">borrow checker error</span><span class="trigger">lifetimes in Rust</span></div></div>
+
+<div class="panel">
+<h2>📦 Installation manuelle</h2>
+<div class="cmd-block"><div class="invoke">git clone https://github.com/vantaflow/claude-skills-collection.git
+cp -r claude-skills-collection/skills/dev-rust-guide ~/.claude/skills/</div><button class="copy-btn">Copier</button></div>
+<p style="margin-top:.8rem;color:var(--text-muted);font-size:.9rem">Payload du plugin : <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/skills/dev-rust-guide" target="_blank">skills/dev-rust-guide</a> · source éditable : <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/dev-skills/rust-guide" target="_blank">dev-skills/rust-guide</a></p>
+</div>
+
+<article class="manual">
+<h1 style="margin-top:2.5rem">📖 Manuel</h1>
+<h1>Rust Guide</h1>
+<h2>Workflow</h2>
+<h3>1. Ownership &amp; Borrowing</h3>
+<p>Trois règles fondamentales :</p>
+<ul>
+<li>Une valeur = un seul owner.</li>
+<li>L'owner drop la valeur à la fin de son scope.</li>
+<li>Passer une valeur = move (le transfert invalide la source).</li>
+</ul>
+<pre><code class="lang-rust">let s1 = String::from(&quot;hello&quot;);
+let s2 = s1;          // move : s1 invalide
+let s3 = s2.clone();  // copie profonde explicite
+
+fn inspect(s: &amp;str) { /* lecture seule */ }
+fn mutate(s: &amp;mut String) { s.push('!'); } // ref exclusive</code></pre>
+<p>Règle d'emprunt : soit N références partagées <code>&amp;T</code>, soit UNE seule <code>&amp;mut T</code>, jamais les deux simultanément.</p>
+<h3>2. Lifetimes</h3>
+<p>Les lifetimes décrivent des <strong>relations entre références</strong>, elles ne créent pas de durée de vie.</p>
+<pre><code class="lang-rust">// Nécessaire : le compilateur ne peut pas inférer quelle ref est retournée
+fn longest&lt;'a&gt;(x: &amp;'a str, y: &amp;'a str) -&gt; &amp;'a str {
+    if x.len() &gt; y.len() { x } else { y }
+}
+
+// Struct avec référence : lifetime obligatoire
+struct Excerpt&lt;'a&gt; {
+    part: &amp;'a str,
+}</code></pre>
+<p>Critères :</p>
+<ul>
+<li>Une seule ref en entrée → élision suffit (pas d'annotation).</li>
+<li>Plusieurs refs en entrée, une ref en sortie → annoter la relation.</li>
+<li><code>'static</code> = données vivant toute la durée du programme (string literals, globaux) ; ne pas en abuser.</li>
+</ul>
+<h3>3. Error Handling</h3>
+<table><thead><tr><th>Contexte</th><th>Crate recommandée</th><th>Pourquoi</th></tr></thead><tbody><tr><td>Bibliothèque (API publique)</td><td><code>thiserror</code></td><td>Erreurs typées, messages contrôlés</td></tr><tr><td>Application (binaire)</td><td><code>anyhow</code></td><td>Context riche, propagation facile</td></tr><tr><td>Proto / script rapide</td><td><code>Box&lt;dyn Error&gt;</code></td><td>Zéro configuration</td></tr></tbody></table>
+<pre><code class="lang-rust">// Bibliothèque
+use thiserror::Error;
+#[derive(Error, Debug)]
+pub enum AppError {
+    #[error(&quot;fichier introuvable : {0}&quot;)]
+    NotFound(String),
+    #[error(transparent)]
+    Io(#[from] std::io::Error),
+}
+
+// Application : propagation avec contexte
+use anyhow::{Context, Result};
+fn load(path: &amp;str) -&gt; Result&lt;String&gt; {
+    std::fs::read_to_string(path)
+        .with_context(|| format!(&quot;lecture de {path}&quot;))
+}</code></pre>
+<p>Règle : ne jamais <code>unwrap()</code> en production ; réserver <code>.expect(&quot;raison&quot;)</code> aux invariants impossibles à violer.</p>
+<h3>4. Traits &amp; Generics</h3>
+<pre><code class="lang-rust">// Trait bound statique (monomorphisation, zéro overhead)
+fn affiche&lt;T: std::fmt::Display&gt;(val: T) { println!(&quot;{val}&quot;); }
+
+// impl Trait en retour (opaque type)
+fn make_adder(x: i32) -&gt; impl Fn(i32) -&gt; i32 { move |y| x + y }
+
+// dyn Trait : dispatch dynamique (heap, vtable)
+fn process(items: &amp;[Box&lt;dyn Draw&gt;]) { items.iter().for_each(|i| i.draw()); }</code></pre>
+<p>Critères <code>impl Trait</code> vs <code>dyn Trait</code> :</p>
+<ul>
+<li><code>impl Trait</code> : un seul type concret connu à la compilation → perf optimale.</li>
+<li><code>dyn Trait</code> : types hétérogènes dans une collection, ou taille inconnue à la compile → <code>Box&lt;dyn Trait&gt;</code>.</li>
+</ul>
+<h3>5. Patterns idiomatiques</h3>
+<p><strong>Newtype</strong> — type safety sans overhead :</p>
+<pre><code class="lang-rust">struct Meters(f64);
+struct Kilograms(f64);
+// impossible de confondre Meters et Kilograms à la compile</code></pre>
+<p><strong>Builder avec validation</strong> :</p>
+<pre><code class="lang-rust">struct Config { host: String, port: u16 }
+struct ConfigBuilder { host: String, port: Option&lt;u16&gt; }
+impl ConfigBuilder {
+    pub fn port(mut self, p: u16) -&gt; Self { self.port = Some(p); self }
+    pub fn build(self) -&gt; Result&lt;Config, String&gt; {
+        Ok(Config { host: self.host, port: self.port.ok_or(&quot;port requis&quot;)? })
+    }
+}</code></pre>
+<p><strong>Typestate</strong> — états vérifiés à la compilation :</p>
+<pre><code class="lang-rust">struct Connection&lt;S&gt; { _state: std::marker::PhantomData&lt;S&gt; }
+struct Disconnected; struct Connected;
+impl Connection&lt;Disconnected&gt; {
+    fn connect(self) -&gt; Connection&lt;Connected&gt; { /* ... */ todo!() }
+}
+impl Connection&lt;Connected&gt; {
+    fn send(&amp;self, data: &amp;[u8]) { /* interdit si Disconnected */ }
+}</code></pre>
+<h3>6. Async Rust</h3>
+<pre><code class="lang-toml"># Cargo.toml
+tokio = { version = &quot;1&quot;, features = [&quot;full&quot;] }</code></pre>
+<pre><code class="lang-rust">#[tokio::main]
+async fn main() -&gt; anyhow::Result&lt;()&gt; {
+    // Tâche concurrente
+    let handle = tokio::spawn(async { fetch_data().await });
+
+    // Race entre futures
+    tokio::select! {
+        res = handle =&gt; println!(&quot;{res:?}&quot;),
+        _ = tokio::time::sleep(std::time::Duration::from_secs(5)) =&gt; eprintln!(&quot;timeout&quot;),
+    }
+    Ok(())
+}</code></pre>
+<p>Points d'attention :</p>
+<ul>
+<li>Les <code>Future</code> sont <strong>lazy</strong> : sans <code>.await</code> ou <code>spawn</code>, rien ne s'exécute.</li>
+<li>Ne pas bloquer dans une tâche async (<code>std::thread::sleep</code>, I/O synchrone) → utiliser <code>tokio::time::sleep</code> et <code>tokio::fs</code>.</li>
+<li>Partager l'état entre tâches : <code>Arc&lt;Mutex&lt;T&gt;&gt;</code> (ou <code>Arc&lt;tokio::sync::RwLock&lt;T&gt;&gt;</code> pour reads fréquents).</li>
+<li><code>Pin&lt;Box&lt;dyn Future&gt;&gt;</code> requis pour les futures auto-référentielles (trait objects async).</li>
+</ul>
+<h3>7. Unsafe &amp; FFI</h3>
+<pre><code class="lang-rust">// SAFETY: le pointeur est valide et exclusif pour toute la durée de l'appel.
+unsafe fn raw_write(ptr: *mut u8, val: u8) {
+    *ptr = val;
+}
+
+// Binding C
+extern &quot;C&quot; {
+    fn strlen(s: *const std::ffi::c_char) -&gt; usize;
+}</code></pre>
+<p>Règles strictes :</p>
+<ul>
+<li>Chaque bloc <code>unsafe</code> doit avoir un commentaire <code>// SAFETY:</code> justifiant pourquoi l'invariant est respecté.</li>
+<li>Préférer <code>bindgen</code> pour générer les bindings C/C++ plutôt que les écrire manuellement.</li>
+<li><code>std::mem::transmute</code> = dernier recours ; toujours justifier.</li>
+</ul>
+<h3>8. Cargo &amp; Écosystème 2026</h3>
+<p>Commandes essentielles :</p>
+<pre><code class="lang-bash">cargo new mon_projet --lib   # nouveau projet bibliothèque
+cargo add tokio --features full  # ajouter dépendance
+cargo clippy -- -D warnings  # lints stricts (CI)
+cargo fmt --check            # vérification style (CI)
+cargo test                   # tests unitaires + intégration
+cargo bench                  # benchmarks (criterion)
+cargo doc --open             # documentation locale
+cargo audit                  # audit sécurité dépendances</code></pre>
+<p>Crates incontournables :</p>
+<table><thead><tr><th>Domaine</th><th>Crate</th></tr></thead><tbody><tr><td>Sérialisation</td><td><code>serde</code> + <code>serde_json</code> / <code>serde_yaml</code></td></tr><tr><td>CLI</td><td><code>clap</code> v4 (derive)</td></tr><tr><td>Web async</td><td><code>axum</code> (Tower ecosystem)</td></tr><tr><td>HTTP client</td><td><code>reqwest</code></td></tr><tr><td>Async runtime</td><td><code>tokio</code></td></tr><tr><td>Parallélisme CPU</td><td><code>rayon</code></td></tr><tr><td>Logging</td><td><code>tracing</code> + <code>tracing-subscriber</code></td></tr><tr><td>Testing fixtures</td><td><code>rstest</code></td></tr><tr><td>Benchmarks</td><td><code>criterion</code></td></tr></tbody></table>
+<hr>
+<h2>Garde-fous &amp; Anti-patterns</h2>
+<table><thead><tr><th>Anti-pattern</th><th>Impact</th><th>Alternative</th></tr></thead><tbody><tr><td><code>clone()</code> systématique pour contourner le borrow checker</td><td>Perf, allocation inutile</td><td>Refactoriser les lifetimes ou passer des références</td></tr><tr><td><code>unwrap()</code> / <code>expect(&quot;&quot;)</code> sans justification</td><td>Panic en prod</td><td><code>?</code>, <code>if let</code>, error handling explicite</td></tr><tr><td><code>Arc&lt;Mutex&lt;T&gt;&gt;</code> sur tout</td><td>Contention, deadlocks</td><td>Passer la donnée par canal (<code>tokio::sync::mpsc</code>) quand possible</td></tr><tr><td><code>unsafe</code> sans commentaire SAFETY</td><td>Undefined behavior silencieux</td><td>Toujours justifier l'invariant</td></tr><tr><td>Ignorer <code>clippy</code></td><td>Code non-idiomatique, bugs latents</td><td>CI bloquante sur <code>cargo clippy -- -D warnings</code></td></tr><tr><td>Spawner des threads OS pour I/O async</td><td>Bloque le runtime tokio</td><td>Utiliser les primitives <code>tokio::</code></td></tr><tr><td>Édition <code>2018</code> ou absente</td><td>Manque les améliorations récentes</td><td><code>edition = &quot;2021&quot;</code> dans <code>Cargo.toml</code></td></tr></tbody></table>
+<h2>Bonnes pratiques 2026</h2>
+<ul>
+<li>Toujours spécifier <code>edition = &quot;2021&quot;</code> dans <code>Cargo.toml</code>.</li>
+<li>Activer <code>#![deny(missing_docs)]</code> sur les bibliothèques publiques.</li>
+<li>Utiliser <code>#[non_exhaustive]</code> sur les enums publics pour la compatibilité ascendante.</li>
+<li>Préférer les itérateurs aux boucles <code>for</code> avec index (<code>iter().enumerate()</code>, <code>map</code>, <code>filter</code>, <code>flat_map</code>).</li>
+<li>Utiliser <code>tracing</code> plutôt que <code>println!</code> pour l'observabilité (spans, niveaux, JSON output).</li>
+<li>Structurer les workspaces Cargo dès qu'un projet dépasse 2 crates (<code>[workspace]</code> dans la racine).</li>
+<li>Versionner avec SemVer strict ; utiliser <code>cargo-semver-checks</code> pour valider avant publication.</li>
+</ul>
+</article>
+</main>
+<footer>Fait par <a href="https://github.com/vantaflow" target="_blank">@vantaflow</a> — MIT License</footer>
+<script>
+document.querySelectorAll('.copy-btn').forEach(b=>b.addEventListener('click',()=>{
+  navigator.clipboard.writeText(b.previousElementSibling.textContent).then(()=>{
+    b.textContent='Copié ✓';b.classList.add('ok');
+    setTimeout(()=>{b.textContent='Copier';b.classList.remove('ok')},1800);
+  });
+}));
+</script>
+</body>
+</html>

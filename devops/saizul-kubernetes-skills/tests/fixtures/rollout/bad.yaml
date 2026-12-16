@@ -1,0 +1,81 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api
+  namespace: shop
+spec:
+  replicas: 4
+  revisionHistoryLimit: 0
+  progressDeadlineSeconds: 3600
+  strategy:
+    rollingUpdate:
+      maxUnavailable: 100%
+  selector:
+    matchLabels: {app: api}
+  template:
+    metadata:
+      labels: {app: api}
+    spec:
+      containers:
+        - name: api
+          image: ghcr.io/example/api:latest
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: api
+  namespace: shop
+spec:
+  minAvailable: 100%
+  selector:
+    matchLabels: {app: api}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: single
+  namespace: shop
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  template:
+    spec:
+      containers:
+        - name: app
+          image: ghcr.io/example/single:1.0.0
+          readinessProbe:
+            tcpSocket: {port: 8080}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: zero
+  namespace: shop
+spec:
+  replicas: 2
+  strategy:
+    rollingUpdate: {maxUnavailable: 0, maxSurge: 0}
+  template:
+    spec:
+      containers:
+        - name: app
+          image: ghcr.io/example/zero:1.0.0
+          readinessProbe: {tcpSocket: {port: 8080}}
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: db
+  namespace: shop
+spec:
+  replicas: 3
+  updateStrategy: {type: OnDelete}
+  template:
+    metadata:
+      labels: {app: db}
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:16.4
+          readinessProbe: {exec: {command: [pg_isready]}}

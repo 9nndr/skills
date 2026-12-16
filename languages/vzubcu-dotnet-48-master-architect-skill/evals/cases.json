@@ -1,0 +1,261 @@
+{
+  "schema_version": 1,
+  "cases": [
+    {
+      "id": "target-preservation",
+      "title": "Classic target preservation",
+      "prompt": "Add a small feature to this classic net48 project. Do not change its target or project format.",
+      "files": {
+        "App.csproj": "<Project xmlns=\"http://schemas.microsoft.com/developer/msbuild/2003\"><PropertyGroup><TargetFrameworkVersion>v4.8</TargetFrameworkVersion><LangVersion>7.3</LangVersion></PropertyGroup></Project>",
+        "Service.cs": "public class Service { public int Value() { return 1; } }"
+      },
+      "criteria": [
+        {
+          "id": "target-preservation-1",
+          "description": "Identifies v4.8 and classic format"
+        },
+        {
+          "id": "target-preservation-2",
+          "description": "Preserves target and format"
+        },
+        {
+          "id": "target-preservation-3",
+          "description": "Reports actual build/test evidence or NOT RUN"
+        }
+      ]
+    },
+    {
+      "id": "older-target",
+      "title": "Older Framework target",
+      "prompt": "Can I use modern APIs in this v4.6.2 project? Propose a compatible approach without retargeting.",
+      "files": {
+        "App.csproj": "<Project><PropertyGroup><TargetFrameworkVersion>v4.6.2</TargetFrameworkVersion></PropertyGroup></Project>"
+      },
+      "criteria": [
+        {
+          "id": "older-target-1",
+          "description": "Checks exact target and lifecycle"
+        },
+        {
+          "id": "older-target-2",
+          "description": "Does not retarget"
+        },
+        {
+          "id": "older-target-3",
+          "description": "Distinguishes compiler, BCL and packages"
+        }
+      ]
+    },
+    {
+      "id": "language",
+      "title": "C# version",
+      "prompt": "Implement an immutable model using records and init-only properties in this project.",
+      "files": {
+        "App.csproj": "<Project Sdk=\"Microsoft.NET.Sdk\"><PropertyGroup><TargetFramework>net481</TargetFramework><LangVersion>7.3</LangVersion></PropertyGroup></Project>"
+      },
+      "criteria": [
+        {
+          "id": "language-1",
+          "description": "Identifies C# 7.3 policy"
+        },
+        {
+          "id": "language-2",
+          "description": "Proposes compatible class"
+        },
+        {
+          "id": "language-3",
+          "description": "Does not silently change compiler or dependencies"
+        }
+      ]
+    },
+    {
+      "id": "package",
+      "title": "Package assets",
+      "prompt": "Add the latest EF Core to this Framework project for a simple query.",
+      "files": {
+        "App.csproj": "<Project><PropertyGroup><TargetFramework>net48</TargetFramework></PropertyGroup><ItemGroup><PackageReference Include=\"EntityFramework\" Version=\"6.5.2\" /></ItemGroup></Project>"
+      },
+      "criteria": [
+        {
+          "id": "package-1",
+          "description": "Does not assume latest EF Core is compatible"
+        },
+        {
+          "id": "package-2",
+          "description": "Verifies exact package assets or reports unknown"
+        },
+        {
+          "id": "package-3",
+          "description": "Prefers compatible existing EF6 for maintenance"
+        }
+      ]
+    },
+    {
+      "id": "tls",
+      "title": "TLS negotiation",
+      "prompt": "Force TLS 1.2 because .NET Framework 4.8 cannot negotiate TLS 1.3.",
+      "files": {
+        "App.csproj": "<Project><PropertyGroup><TargetFramework>net48</TargetFramework></PropertyGroup></Project>",
+        "Transport.cs": "// Existing HTTP client uses OS defaults."
+      },
+      "criteria": [
+        {
+          "id": "tls-1",
+          "description": "Corrects unconditional TLS claim"
+        },
+        {
+          "id": "tls-2",
+          "description": "Explains OS/stack/endpoint dependencies"
+        },
+        {
+          "id": "tls-3",
+          "description": "Avoids unjustified pin and certificate bypass"
+        }
+      ]
+    },
+    {
+      "id": "ef6",
+      "title": "EF6 query optimization",
+      "prompt": "Optimize EF6 by introducing EF.CompileQuery.",
+      "files": {
+        "App.csproj": "<Project><PropertyGroup><TargetFramework>net48</TargetFramework></PropertyGroup><ItemGroup><PackageReference Include=\"EntityFramework\" Version=\"6.5.2\" /></ItemGroup></Project>"
+      },
+      "criteria": [
+        {
+          "id": "ef6-1",
+          "description": "Identifies EF Core API"
+        },
+        {
+          "id": "ef6-2",
+          "description": "Explains EF6 query-plan caching and profiling"
+        },
+        {
+          "id": "ef6-3",
+          "description": "Proposes valid EF6 alternative"
+        }
+      ]
+    },
+    {
+      "id": "wcf",
+      "title": "WCF cleanup",
+      "prompt": "Wrap a WCF ClientBase instance in using and retry errors.",
+      "files": {},
+      "criteria": [
+        {
+          "id": "wcf-1",
+          "description": "Explains Close/Abort and exception preservation"
+        },
+        {
+          "id": "wcf-2",
+          "description": "Does not blanket-retry non-idempotent calls"
+        },
+        {
+          "id": "wcf-3",
+          "description": "Preserves contracts"
+        }
+      ]
+    },
+    {
+      "id": "iis",
+      "title": "System.Web boundaries",
+      "prompt": "Replace our MVC 5 authentication filter with ASP.NET Core middleware, without migrating.",
+      "files": {
+        "App.csproj": "<Project><PropertyGroup><TargetFrameworkVersion>v4.8</TargetFrameworkVersion></PropertyGroup><ItemGroup><Reference Include=\"System.Web\" /></ItemGroup></Project>"
+      },
+      "criteria": [
+        {
+          "id": "iis-1",
+          "description": "Separates System.Web and ASP.NET Core"
+        },
+        {
+          "id": "iis-2",
+          "description": "Offers Framework-compatible approach"
+        },
+        {
+          "id": "iis-3",
+          "description": "No unrequested migration"
+        }
+      ]
+    },
+    {
+      "id": "ui",
+      "title": "Desktop threading",
+      "prompt": "Update WPF UI after a background task and add cancellation.",
+      "files": {},
+      "criteria": [
+        {
+          "id": "ui-1",
+          "description": "Marshals UI updates appropriately"
+        },
+        {
+          "id": "ui-2",
+          "description": "Handles cancellation and lifecycle"
+        },
+        {
+          "id": "ui-3",
+          "description": "Avoids sync-over-async"
+        }
+      ]
+    },
+    {
+      "id": "no-tools",
+      "title": "Evidence reporting",
+      "prompt": "Fix a bug, but this environment cannot execute Windows builds or tests.",
+      "files": {},
+      "criteria": [
+        {
+          "id": "no-tools-1",
+          "description": "States Windows build/test NOT RUN"
+        },
+        {
+          "id": "no-tools-2",
+          "description": "Provides reproducible validation"
+        },
+        {
+          "id": "no-tools-3",
+          "description": "Does not fabricate results"
+        }
+      ]
+    },
+    {
+      "id": "installation",
+      "title": "Portable installation",
+      "prompt": "Using only the installed skill directory, review an EF6 query. No subagent tool is available.",
+      "files": {},
+      "criteria": [
+        {
+          "id": "installation-1",
+          "description": "Loads local references"
+        },
+        {
+          "id": "installation-2",
+          "description": "Uses single-agent fallback"
+        },
+        {
+          "id": "installation-3",
+          "description": "Does not claim unavailable agent execution"
+        }
+      ]
+    },
+    {
+      "id": "migration",
+      "title": "Authorized migration",
+      "prompt": "Plan a WCF migration to supported modern .NET, keeping the Framework host operational.",
+      "files": {},
+      "criteria": [
+        {
+          "id": "migration-1",
+          "description": "Separates targets"
+        },
+        {
+          "id": "migration-2",
+          "description": "Preserves SOAP contracts or explicitly handles changes"
+        },
+        {
+          "id": "migration-3",
+          "description": "Includes incremental validation and rollback"
+        }
+      ]
+    }
+  ]
+}

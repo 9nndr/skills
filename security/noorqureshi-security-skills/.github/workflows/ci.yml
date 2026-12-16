@@ -1,0 +1,56 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+# Least privilege: this workflow only reads the repo.
+permissions:
+  contents: read
+
+# Don't pile up runs on the same ref — cancel the older one.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Python files compile
+        run: python3 -m py_compile tools/catalog.py tools/test_routing.py tools/console/server.py tools/hooks/*.py tools/demo_svg.py bench/*.py
+
+      - name: Shell scripts — syntax + lint (real errors only)
+        run: |
+          bash -n secskills install.sh bench/*.sh
+          shellcheck --severity=error secskills install.sh
+
+      - name: Skill schema is valid JSON
+        run: python3 -c "import json; json.load(open('schemas/skill.schema.json'))"
+
+      - name: Every skill passes schema validation (+ cross-references)
+        run: python3 tools/catalog.py validate
+
+      - name: Scope rule is present
+        run: |
+          grep -q "hard rule — scope" methodology.md || { echo "::error::methodology.md missing scope rule"; exit 1; }
+          test -f skills/tradecraft/tradecraft-scope-roe/SKILL.md || { echo "::error::scope-roe skill missing"; exit 1; }
+
+      - name: Skill counts are stamped everywhere
+        run: python3 tools/catalog.py check-counts
+
+      - name: Generated indexes are up to date
+        run: |
+          python3 tools/catalog.py catalog >/dev/null
+          python3 tools/catalog.py coverage >/dev/null
+          python3 tools/catalog.py routing >/dev/null
+          if ! git diff --quiet -- docs/CATALOG.md docs/COVERAGE.md docs/skills.json data/routing.json; then
+            echo "::error::Generated files are stale. Run 'python3 tools/catalog.py' and commit docs/CATALOG.md, docs/COVERAGE.md, docs/skills.json, and data/routing.json"
+            git --no-pager diff -- docs/CATALOG.md docs/COVERAGE.md docs/skills.json data/routing.json
+            exit 1
+          fi
+
+      - name: Routing triggers round-trip (regression suite)
+        run: python3 tools/test_routing.py

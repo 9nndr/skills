@@ -1,0 +1,57 @@
+atomVersion: 3
+id: php-match-expression.example-switch-to-match
+title: Replace a value-returning switch with match
+type: example
+canonical: true
+layer: 1
+skill: php/match-expression
+context: Mapping an order status to a display label, migrating a loose switch to strict match.
+good: |
+  ```php version=8.2
+  $label = match ($status) {
+      OrderStatus::Pending, OrderStatus::Paid => 'In progress',
+      OrderStatus::Shipped                    => 'On its way',
+      OrderStatus::Cancelled                  => 'Cancelled',
+  };
+  ```
+edge-cases:
+  - title: Range branching with match(true)
+    when: Arms test predicates rather than one equality subject
+    code: |
+      ```php version=8.2
+      $grade = match (true) {
+          $score >= 90 => 'A',
+          $score >= 80 => 'B',
+          default      => 'F',
+      };
+      ```
+  - title: PHP 7.4 fallback without match
+    when: Target runtime is PHP 7.4
+    code: |
+      ```php version=7.4
+      $map = ['pending' => 'In progress', 'shipped' => 'On its way'];
+      $label = $map[$status] ?? 'Unknown';
+      ```
+wrong: |
+  ```php version=8.2
+  // Loose switch: manual breaks, == comparison, repeated assignment, silent default
+  switch ($status) {
+      case OrderStatus::Pending:
+      case OrderStatus::Paid:
+          $label = 'In progress';
+          break;
+      default:
+          $label = 'Unknown'; // hides a newly added status
+  }
+  ```
+why: |
+  The match version compares with `===`, groups shared cases with a comma, needs no
+  `break`, and is assigned in one expression. Omitting `default` over the enum makes a
+  new case fail fast instead of silently becoming 'Unknown'. On PHP 7.4 a lookup array
+  is the closest safe equivalent.
+versions:
+  php: ">=7.4"
+tags: [match, example, canonical, switch]
+confidence: high
+human-reviewed: true
+compile-target: references/examples.md

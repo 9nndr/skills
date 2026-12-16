@@ -1,0 +1,55 @@
+atomVersion: 3
+id: baseline.example-baseline-workflow
+title: A shrinking baseline versus a regenerate-on-red habit
+type: example
+canonical: true
+layer: 1
+skill: phpstan/baseline
+context: |
+  A legacy app turns PHPStan on at level 6. The good path freezes existing errors and
+  enforces new code; the wrong path regenerates the baseline whenever CI goes red.
+good: |
+  ```neon version=8.2
+  # phpstan.neon — baseline included, CI runs plain analyse
+  includes:
+      - phpstan-baseline.neon
+  parameters:
+      level: 6
+      paths:
+          - src
+  ```
+
+  ```bash version=8.2
+  # one-time snapshot of existing errors
+  vendor/bin/phpstan analyse --generate-baseline
+
+  # CI (no --generate-baseline): new errors fail the build
+  vendor/bin/phpstan analyse
+
+  # while editing a legacy file, fix its baselined errors, then:
+  vendor/bin/phpstan analyse --generate-baseline   # entries drop out, file shrinks
+  ```
+edge-cases:
+  - title: Emit a PHP-format baseline for a huge project
+    when: A neon baseline with thousands of entries is slow to parse
+    code: |
+      ```bash version=8.2
+      vendor/bin/phpstan analyse --generate-baseline=phpstan-baseline.php
+      ```
+wrong: |
+  ```bash version=8.2
+  # CI job: "make it green"
+  vendor/bin/phpstan analyse || vendor/bin/phpstan analyse --generate-baseline
+  git commit -am "update baseline"
+  ```
+why: |
+  The good workflow snapshots the baseline once, runs plain `analyse` in CI so new
+  errors fail, and only regenerates to remove errors it has actually fixed — the
+  baseline shrinks. The wrong workflow regenerates on every failure, so each new bug
+  PHPStan catches is silently absorbed and the baseline grows forever.
+versions:
+  php: ">=7.4"
+tags: [phpstan, baseline, ci, example, legacy]
+confidence: high
+human-reviewed: true
+compile-target: references/examples.md

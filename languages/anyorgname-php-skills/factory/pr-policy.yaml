@@ -1,0 +1,27 @@
+# PR batching + merge policy (§30.8.1). Layer → labels, batching, auto-merge.
+schema: php-skills-factory-pr-policy/1.0
+
+batches:
+  - id: l3-auto
+    layers: [3]
+    title: "factory({release}): L3 auto-update — {skill-count} skills"
+    labels: [generated, layer-3, factory]
+    auto-merge: true
+    required-checks: [ci, eval-changed, score-changed, no-layer12-diff]
+  - id: l2-review
+    layers: [2]
+    title: "factory({release}): L2 draft — {skill-count} skills (needs review)"
+    labels: [generated, layer-2, factory, needs-review]
+    auto-merge: false
+    reviewers: CODEOWNERS
+    required-checks: [ci, eval-changed, score-changed]
+  - id: compat-l3
+    paths: [compat/]
+    layers: [3]
+    labels: [generated, layer-3, compat, factory]
+    auto-merge: true
+
+rules:
+  - never-batch-l1-l2-with-l3-auto-merge: true
+  - max-skills-per-pr: 15
+  - split-on-eval-failure: true

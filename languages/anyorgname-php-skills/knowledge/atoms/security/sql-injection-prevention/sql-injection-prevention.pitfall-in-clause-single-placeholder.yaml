@@ -1,0 +1,21 @@
+atomVersion: 3
+id: sql-injection-prevention.pitfall-in-clause-single-placeholder
+title: Passing an array to a single IN placeholder
+type: pitfall
+layer: 2
+skill: security/sql-injection-prevention
+rule: |
+  Writing `WHERE id IN (?)` and binding an array does not expand — PDO binds the
+  array as one scalar (often stringified), so the match is wrong.
+why: |
+  Developers expect the driver to expand arrays; it does not, and a common
+  workaround is to `implode()` the raw ids, which is injectable.
+remediation: |
+  Build `count($ids)` placeholders dynamically and bind each id, or use a
+  query-builder `whereIn()` that generates the placeholders for you.
+versions:
+  php: ">=7.4"
+tags: [sql, injection, in-clause, prepared-statements]
+confidence: high
+human-reviewed: true
+compile-target: references/pitfalls.md

@@ -1,0 +1,34 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": [
+    "config:recommended"
+  ],
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "Keep the pinned skills-ref revision fresh. The pin is a PEP 508 direct reference, which the pip_requirements manager skips, and the filename does not match its default pattern either — without this, the validator would silently drift behind the spec it enforces.",
+      "managerFilePatterns": [
+        "/^bin/skills-ref\\.requirement$/"
+      ],
+      "matchStrings": [
+        "git\\+https://github\\.com/(?<depName>[^/]+/[^/@]+?)\\.git@(?<currentDigest>[0-9a-f]{40})"
+      ],
+      "datasourceTemplate": "git-refs",
+      "packageNameTemplate": "https://github.com/{{{depName}}}",
+      "currentValueTemplate": "main"
+    },
+    {
+      "customType": "regex",
+      "description": "Keep the lychee release the Link Check workflow installs current. It is pinned as a release tag in an env var, which no manager enabled by config:recommended reads.",
+      "managerFilePatterns": [
+        "/^\\.github/workflows/link-check\\.yml$/"
+      ],
+      "matchStrings": [
+        "LYCHEE_VERSION: lychee-v(?<currentValue>\\d+\\.\\d+\\.\\d+)"
+      ],
+      "depNameTemplate": "lycheeverse/lychee",
+      "datasourceTemplate": "github-releases",
+      "extractVersionTemplate": "^lychee-v(?<version>.+)$"
+    }
+  ]
+}

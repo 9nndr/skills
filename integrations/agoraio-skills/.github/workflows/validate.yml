@@ -1,0 +1,112 @@
+name: Validate Skills
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Run skill validation
+        run: bash scripts/validate-skills.sh
+
+      - name: Verify skills-only distribution
+        run: |
+          python3 -m unittest discover -s tests -p 'test_*.py'
+          python3 scripts/export-skills-plugin.py
+
+      - name: Upload skills-only plugin for review
+        uses: actions/upload-artifact@v4
+        with:
+          name: agora-skills-only
+          path: .build/agora-skills-only.zip
+          if-no-files-found: error
+
+      - name: Set up Python for Agent Skills validation
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Validate the official Agent Skills specification
+        run: |
+          python -m pip install "skills-ref @ git+https://github.com/agentskills/agentskills.git@69ef37e9424c0a7ea9dd2293b559e43ec8176379#subdirectory=skills-ref"
+          skills-ref validate skills/agora
+
+      - name: Validate distribution schemas and listing metadata
+        run: |
+          python -m pip install jsonschema==4.26.0
+          python scripts/validate-distribution.py
+
+      - name: Install Claude Code
+        run: npm install -g @anthropic-ai/claude-code@2.1.317
+
+      - name: Validate Claude marketplace and plugin manifests
+        run: |
+          claude plugin validate ./.claude-plugin/marketplace.json --strict
+          claude plugin validate ./.claude-plugin/plugin.json
+          claude plugin validate ./skills --strict
+
+      - name: Verify Claude plugin directory readiness
+        run: |
+          # --strict would also fail on the expected contributor CLAUDE.md warning,
+          # so read the JSON report and allow only that warning.
+          report="$(claude plugin validate . --profile directory --json)"
+          REPORT_JSON="$report" node - <<'NODE'
+          const report = JSON.parse(process.env.REPORT_JSON)
+          const isKnownClaudeMdWarning = ({ path, message }) =>
+            path === "root" && message.startsWith("CLAUDE.md at the plugin root is not loaded")
+          const problems = []
+          for (const result of [report.manifest, ...(report.contents ?? [])]) {
+            if (!result) continue
+            for (const e of result.errors) problems.push(`${result.file}: error: ${e.message}`)
+            for (const w of result.warnings.filter((w) => !isKnownClaudeMdWarning(w)))
+              problems.push(`${result.file}: warning: ${w.message}`)
+          }
+          if (!report.directory) problems.push("plugin directory checks did not run")
+          for (const f of report.directory?.findings ?? [])
+            problems.push(`directory ${f.severity} ${f.code}: ${f.message}`)
+          if (problems.length) {
+            console.error(problems.join("\n"))
+            process.exit(1)
+          }
+          console.log("Plugin directory checks passed (only the known contributor CLAUDE.md warning remains)")
+          NODE
+
+      - name: Verify bundled MCP discovery
+        run: |
+          audit_config_dir="$(mktemp -d)"
+          export CLAUDE_CONFIG_DIR="$audit_config_dir"
+          marketplace_dir="$PWD"
+          marketplace_parent="$(dirname "$marketplace_dir")"
+          marketplace_name="$(basename "$marketplace_dir")"
+          cd "$marketplace_parent"
+          claude plugin marketplace add "./$marketplace_name"
+          claude plugin install agora@agora-skills
+          plugin_list="$(claude plugin list --json)"
+          PLUGIN_LIST_JSON="$plugin_list" node - <<'NODE'
+          const fs = require("node:fs")
+          const path = require("node:path")
+
+          const plugins = JSON.parse(process.env.PLUGIN_LIST_JSON)
+          const plugin = plugins.find(({ id }) => id === "agora@agora-skills")
+          if (!plugin || !plugin.enabled) throw new Error("Agora plugin is not enabled")
+
+          const manifestPath = path.join(plugin.installPath, ".claude-plugin", "plugin.json")
+          const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"))
+          if (plugin.version !== manifest.version) throw new Error("Installed version does not match plugin manifest")
+
+          const skillPath = path.join(plugin.installPath, "skills", "agora", "SKILL.md")
+          if (!fs.existsSync(skillPath)) throw new Error("Agora skill was not packaged")
+          if (!plugin.mcpServers?.["agora-docs-mcp"]) throw new Error("Agora Docs MCP server was not discovered")
+
+          console.log(`Verified ${plugin.id}@${plugin.version}: agora skill + agora-docs-mcp`)
+          NODE
+
+      - name: Markdown lint
+        uses: DavidAnson/markdownlint-cli2-action@v18
+        with:
+          globs: "skills/**/*.md tests/**/*.md"

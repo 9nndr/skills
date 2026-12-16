@@ -1,0 +1,19 @@
+atomVersion: 3
+id: transactions.antipattern-serializable-everywhere
+title: SERIALIZABLE on every query as a blanket safety net
+type: anti-pattern
+layer: 1
+skill: databases/transactions
+rule: |
+  Do not set SERIALIZABLE globally hoping to avoid all races; it locks far more
+  and turns ordinary reads into contention and deadlock sources.
+why: The strictest isolation serializes access and cripples throughput when most queries never needed it.
+remediation: |
+  Keep a sensible default (READ COMMITTED / REPEATABLE READ) and reach for
+  row-level `FOR UPDATE` locks or SERIALIZABLE only on the specific invariant-critical path.
+versions:
+  php: ">=7.4"
+tags: [transactions, isolation-levels, anti-pattern, performance]
+confidence: high
+human-reviewed: true
+compile-target: references/anti-patterns.md

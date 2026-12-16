@@ -1,0 +1,18 @@
+atomVersion: 3
+id: devops-docker-php.rule-opcache-prod
+title: Enable opcache with validate_timestamps=0 in production images
+type: decision-rule
+layer: 1
+skill: devops/docker-php
+rule: |
+  In production images set `opcache.enable=1`, `opcache.validate_timestamps=0`,
+  and a generous `opcache.memory_consumption`; never disable timestamp validation locally.
+why: |
+  With `validate_timestamps=0` PHP skips per-request stat() checks on every file,
+  which is the single largest throughput win — but it means code changes need a new image.
+versions:
+  php: ">=7.4"
+tags: [docker, opcache, production, performance]
+confidence: high
+human-reviewed: true
+compile-target: skill-md

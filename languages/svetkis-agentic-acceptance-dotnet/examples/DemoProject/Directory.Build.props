@@ -1,0 +1,26 @@
+<Project>
+  <!-- GUARDRAIL: NuGet audit — direct AND transitive vulnerabilities fail the build.
+       Level=low reports every severity. Escalation to error happens via
+       TreatWarningsAsErrors (CI build + local Release builds).
+       See docs/solutions/nuget-audit-as-error.md -->
+  <PropertyGroup>
+    <NuGetAuditMode>all</NuGetAuditMode>
+    <NuGetAuditLevel>low</NuGetAuditLevel>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.BannedApiAnalyzers" Version="3.3.4">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+    <AdditionalFiles Include="$(MSBuildThisFileDirectory)BannedSymbols.txt" />
+  </ItemGroup>
+
+  <!-- GUARDRAIL: SAE014 (implicit lock in a [HotPath] call chain, HotPathLockAnalyzer)
+       is call-graph analysis — too heavy for every IDE keystroke, so the analyzer reads
+       this MSBuild property and stays off unless CI passes -p:EnableHotPathDeepAnalysis=true.
+       Without CompilerVisibleProperty the property never reaches the analyzer. -->
+  <ItemGroup>
+    <CompilerVisibleProperty Include="EnableHotPathDeepAnalysis" />
+  </ItemGroup>
+</Project>

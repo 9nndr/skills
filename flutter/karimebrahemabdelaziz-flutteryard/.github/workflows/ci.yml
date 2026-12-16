@@ -1,0 +1,178 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  shell:
+    name: Shell
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Syntax check every script
+        run: |
+          fail=0
+          while IFS= read -r f; do
+            bash -n "$f" || { echo "::error file=$f::bash -n failed"; fail=1; }
+          done < <(find hooks tools viewer -name '*.sh')
+          exit $fail
+
+      - name: shellcheck
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq shellcheck
+          # SC1091: _lib.sh is sourced at runtime from a path shellcheck can't follow.
+          find hooks tools viewer -name '*.sh' -print0 \
+            | xargs -0 shellcheck --severity=warning --exclude=SC1091
+
+      - name: Hook scripts must be executable
+        run: |
+          fail=0
+          while IFS= read -r f; do
+            [ -x "$f" ] || { echo "::error file=$f::not executable — run chmod +x"; fail=1; }
+          done < <(find hooks tools viewer -name '*.sh')
+          exit $fail
+
+  manifests:
+    name: Manifests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: JSON parses
+        run: |
+          fail=0
+          for f in .claude-plugin/plugin.json .claude-plugin/marketplace.json \
+                   hooks/hooks.json cursor/hooks.template.json; do
+            python3 -m json.tool "$f" >/dev/null \
+              && echo "ok   $f" \
+              || { echo "::error file=$f::invalid JSON"; fail=1; }
+          done
+          exit $fail
+
+      - name: Versions agree across plugin.json, marketplace.json and CHANGELOG
+        run: python3 .github/scripts/check_version.py
+
+      - name: Every hook is wired in both harnesses
+        run: python3 .github/scripts/check_hooks.py
+
+  dart:
+    name: Dart
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dart-lang/setup-dart@v1
+        with:
+          sdk: stable
+
+      # NOTE: shared/scripts/fixtures/ is deliberately excluded from both steps
+      # below. Those files import package:flutter and are intentionally malformed
+      # — they are input for the checker, not compilable Dart. Analyzing them
+      # would always fail, and formatting them would rewrite the test data.
+      # `dart format` exits 0 when handed a path that does not exist, so a typo
+      # or a rename here would turn this gate into a no-op that always passes.
+      # dart analyze exits 64, so only format needs the guard.
+      - name: dart format
+        run: |
+          src=(
+            shared/scripts/check_widgets.dart
+            skills/architecture/scripts/check_layers.dart
+            viewer/serve.dart
+          )
+          for f in "${src[@]}"; do
+            [ -f "$f" ] || { echo "::error::$f does not exist — the format gate would silently pass"; exit 1; }
+          done
+          dart format --output=none --set-exit-if-changed "${src[@]}"
+
+      - name: dart analyze
+        run: |
+          dart analyze --fatal-infos \
+            shared/scripts/check_widgets.dart \
+            skills/architecture/scripts/check_layers.dart \
+            viewer/serve.dart
+
+      - name: check_widgets self-test — good fixtures must pass
+        run: |
+          dart run shared/scripts/check_widgets.dart \
+            shared/scripts/fixtures/good \
+            --rules single-widget,widget-function,orphan-private
+
+      - name: check_widgets self-test — every bad fixture must fail
+        run: |
+          fail=0
+          for f in shared/scripts/fixtures/bad/*.dart; do
+            if dart run shared/scripts/check_widgets.dart "$f" \
+                 --rules single-widget,widget-function,orphan-private --quiet >/dev/null 2>&1; then
+              echo "::error file=$f::fixture passed the checker but is meant to fail"
+              fail=1
+            else
+              echo "ok   $f correctly rejected"
+            fi
+          done
+          exit $fail
+
+  install:
+    name: Cursor install
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install into a throwaway project, then verify no drift
+        run: |
+          target="$(mktemp -d)"
+          printf 'name: smoke\n' > "$target/pubspec.yaml"
+
+          tools/install-cursor.sh "$target"
+
+          for p in .cursor/skills .cursor/agents .cursor/flutteryard/hooks \
+                   .cursor/flutteryard/shared .cursor/flutteryard/tools \
+                   .cursor/flutteryard/viewer; do
+            [ -e "$target/$p" ] || { echo "::error::$p missing after install"; exit 1; }
+            echo "ok   $p"
+          done
+
+          # Skills and agents must be byte-identical to source — the parity claim.
+          diff -r -x '.DS_Store' skills "$target/.cursor/skills"
+          diff -r -x '.DS_Store' agents "$target/.cursor/agents"
+          echo "ok   skills + agents byte-identical"
+
+          tools/install-cursor.sh --check "$target"
+          echo "ok   --check reports no drift"
+
+      - name: Refuses to install into itself
+        run: |
+          if tools/install-cursor.sh . >/dev/null 2>&1; then
+            echo "::error::installer should refuse to target its own source tree"; exit 1
+          fi
+          echo "ok   self-install refused"
+
+  site:
+    name: Site
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Pages are complete HTML documents
+        run: |
+          fail=0
+          for f in site/index.html site/docs.html site/404.html; do
+            for needle in '<!doctype html>' '<html lang=' '<title>' '</head>' '</body>' '</html>'; do
+              grep -qi -- "$needle" "$f" \
+                || { echo "::error file=$f::missing $needle"; fail=1; }
+            done
+          done
+          [ -f site/.nojekyll ] || { echo "::error::site/.nojekyll missing"; fail=1; }
+          exit $fail
+
+      - name: No dead relative links, no leftover artifact URLs
+        run: python3 .github/scripts/check_site.py

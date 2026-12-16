@@ -1,0 +1,113 @@
+name: Examples CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: DemoProject
+            solution: examples/DemoProject/DemoProject.sln
+            test_project: examples/DemoProject/tests/DemoProject.Tests/DemoProject.Tests.csproj
+          - name: MinimalApi
+            solution: examples/DemoProject.MinimalApi/DemoProject.MinimalApi.slnx
+            test_project: examples/DemoProject.MinimalApi/tests/DemoProject.MinimalApi.Tests/DemoProject.MinimalApi.Tests.csproj
+
+    name: ${{ matrix.name }} — Build & Test
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Restore
+        # GUARDRAIL: NuGet audit (NU1901–NU1905, incl. transitive) — Mode/Level come from
+        # the examples' Directory.Build.props; TreatWarningsAsErrors makes the audit fail
+        # the run instead of only writing to the log.
+        # See docs/solutions/nuget-audit-as-error.md
+        run: dotnet restore ${{ matrix.solution }} -p:TreatWarningsAsErrors=true
+
+      # GUARDRAIL: The build must pass with warnings treated as errors
+      # GUARDRAIL: EnableHotPathDeepAnalysis turns on SAE014 (implicit locks in
+      # [HotPath] call chains) — call-graph analysis is CI-only by design,
+      # the IDE build never pays for it.
+      - name: Build
+        run: dotnet build ${{ matrix.solution }} --no-restore --configuration Release -p:TreatWarningsAsErrors=true -p:EnableHotPathDeepAnalysis=true
+
+      # GUARDRAIL: dotnet test is dangerous — we use dotnet run --project
+      # GUARDRAIL: Verify that the tests actually ran (not 0 ran)
+      # Single source of test-running logic: ci/scripts/run-and-verify-tests.sh
+      - name: Run Tests + Verify
+        run: bash ci/scripts/run-and-verify-tests.sh ${{ matrix.test_project }}
+
+  traps-guardrails:
+    runs-on: ubuntu-latest
+    name: Traps — Guardrails Must Catch
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Restore
+        # GUARDRAIL: NuGet audit — same gate as the build-and-test matrix job.
+        run: dotnet restore examples/DemoProject/DemoProject.sln -p:TreatWarningsAsErrors=true
+
+      # GUARDRAIL: The build must pass with warnings treated as errors
+      # GUARDRAIL: EnableHotPathDeepAnalysis turns on SAE014 (implicit locks) here too
+      - name: Build
+        run: dotnet build examples/DemoProject/DemoProject.sln --no-restore --configuration Release -p:TreatWarningsAsErrors=true -p:EnableHotPathDeepAnalysis=true
+
+      # GUARDRAIL: Traps — deliberately broken code. The tests MUST fail.
+      # If the tests pass, the guardrails are broken and the traps are no longer caught.
+      - name: Run Traps Tests (Expect Failure)
+        run: bash ci/scripts/run-and-verify-tests.sh examples/DemoProject/tests/DemoProject.Traps.Tests/DemoProject.Traps.Tests.csproj --expect-failure
+
+      # GUARDRAIL: Surface-leak trap — a build-time guardrail, so the demo is a
+      # failing BUILD, not a failing test. Leaked/renamed/removed public symbols
+      # must fail the build with RS0016 (undeclared) and RS0017 (declared but gone).
+      - name: PublicApi Trap (Expect Build Failure RS0016/RS0017)
+        run: |
+          set +e
+          output=$(dotnet build examples/DemoProject/traps-src/DemoProject.Traps.PublicApi/DemoProject.Traps.PublicApi.csproj --configuration Release 2>&1)
+          status=$?
+          set -e
+          echo "$output"
+          if [ "$status" -eq 0 ]; then
+            echo "::error::PublicApi trap built — the surface-leak guardrail did not fire"
+            exit 1
+          fi
+          echo "$output" | grep -q "error RS0016" || { echo "::error::RS0016 (undeclared public symbol) did not fire"; exit 1; }
+          echo "$output" | grep -q "error RS0017" || { echo "::error::RS0017 (removed/renamed declared symbol) did not fire"; exit 1; }
+
+  repo-quality:
+    runs-on: ubuntu-latest
+    name: Repo Quality (docs & skills)
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Markdown link check
+        run: bash ci/scripts/check-links.sh
+
+      - name: Skill schema check
+        run: bash ci/scripts/check-skills.sh
+
+      - name: Knowledge-map completeness
+        run: bash ci/scripts/check-knowledge-map.sh
+
+      - name: Guardrail lifecycle (suppressions, decision guards)
+        run: bash ci/scripts/check-guardrail-lifecycle.sh

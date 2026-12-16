@@ -1,0 +1,21 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: ./build.sh
+      # plugin/skills/ is generated and committed: they must match a fresh build
+      - name: plugin/ is up to date
+        run: |
+          if [[ -n "$(git status --porcelain -- plugin)" ]]; then
+            echo "::error::plugin/ differs from ./build.sh output — edit src/, run ./build.sh, commit plugin/"
+            git status --short -- plugin
+            exit 1
+          fi

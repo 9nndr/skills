@@ -1,0 +1,20 @@
+atomVersion: 3
+id: laravel-queues.pitfall-poison-message
+title: Poison messages retry forever and block the queue
+type: pitfall
+layer: 2
+skill: laravel/queues
+rule: |
+  A job that always throws (a poison message) with no retry limit keeps failing and
+  being re-queued, wasting workers and delaying healthy jobs behind it.
+why: Unbounded retries turn one permanently-broken payload into a queue-wide denial of service.
+remediation: |
+  Set a finite `$tries` (or `retryUntil()`) and a `$maxExceptions` cap so the job is
+  sent to failed_jobs instead of cycling forever.
+versions:
+  framework:
+    laravel: ">=10.0"
+tags: [queue, poison-message, retries, failed-jobs, reliability]
+confidence: high
+human-reviewed: true
+compile-target: references/pitfalls.md

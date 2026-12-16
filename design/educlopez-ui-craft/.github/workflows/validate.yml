@@ -1,0 +1,52 @@
+name: Validate
+
+# Canonical repository gate. Runs the complete Node, MCP, and Go verification
+# matrix, including detector URL fixtures that bind to the runner's loopback.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413  # v6.1.0
+        with:
+          version: 9
+          run_install: false
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1  # v7.1.0
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: mcp/package-lock.json
+
+      - name: Setup Go
+        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e  # v7.0.0
+        with:
+          go-version-file: cli/go.mod
+          cache-dependency-path: cli/go.sum
+
+      - name: Install MCP dependencies
+        run: npm ci --prefix mcp
+
+      - name: Install pinned SDK v2 build toolchain
+        run: pnpm --dir experiments/skills-mcp install --frozen-lockfile --ignore-scripts
+
+      # The frontmatter suite cross-checks every shipped file with a real YAML parser, and
+      # exits 2 rather than passing when it cannot run — so the parser is installed here
+      # instead of letting the gate quietly degrade to "not checked".
+      - name: Install PyYAML for the frontmatter cross-check
+        run: python3 -m pip install --quiet --break-system-packages pyyaml || python3 -m pip install --quiet pyyaml
+
+      - name: Run canonical verification gate
+        run: pnpm verify

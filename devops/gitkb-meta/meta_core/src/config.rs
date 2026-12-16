@@ -1,0 +1,2538 @@
+//! Shared configuration types and parsing for meta config files.
+//!
+//! This module provides the core types and functions for finding and parsing
+//! meta's YAML configuration files.
+
+use anyhow::Context;
+use meta_plugin::display::{escape, escape_path, is_unsafe_char};
+use meta_plugin::RepoUrl;
+use serde::de::IntoDeserializer;
+use serde::{Deserialize, Serialize};
+use std::collections::{BTreeMap, HashMap};
+use std::path::{Path, PathBuf};
+
+/// A YAML string, as `T`.
+fn some_string<'de, D, T>(deserializer: D) -> Result<Option<T>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+    T: From<String>,
+{
+    Ok(Option::<YamlString>::deserialize(deserializer)?.map(|s| T::from(s.0)))
+}
+
+/// A list of YAML strings.
+fn strings<'de, D: serde::Deserializer<'de>>(deserializer: D) -> Result<Vec<String>, D::Error> {
+    Ok(Vec::<YamlString>::deserialize(deserializer)?
+        .into_iter()
+        .map(|s| s.0)
+        .collect())
+}
+
+/// A value YAML wrote as a string: one of another type is an error naming
+/// where it is.
+struct YamlString(String);
+
+impl<'de> Deserialize<'de> for YamlString {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        struct StringOnly;
+        impl serde::de::Visitor<'_> for StringOnly {
+            type Value = String;
+
+            fn expecting(&self, formatter: &mut std::fmt::Formatter) -> std::fmt::Result {
+                formatter.write_str("a string")
+            }
+
+            fn visit_str<E: serde::de::Error>(self, s: &str) -> Result<String, E> {
+                Ok(s.to_string())
+            }
+        }
+        deserializer.deserialize_any(StringOnly).map(YamlString)
+    }
+}
+
+/// A project's entry in the .meta.yaml: its repo URL, or a mapping of its
+/// fields; and its `path` as written (none when left out or null), which
+/// [`Workspace::load`] defaults to the project's name.
+#[derive(Debug)]
+struct ProjectEntry {
+    info: ProjectInfo,
+    path: Option<String>,
+}
+
+/// An entry's keys except `path`, which it keeps for itself, so the load can
+/// tell a path left out from an empty one.
+struct PathTaken<'a, M> {
+    map: M,
+    path: &'a mut Option<String>,
+    /// Whether `path` was written, `~` included: a second one is an error.
+    seen: bool,
+}
+
+impl<'de, M: serde::de::MapAccess<'de>> serde::de::MapAccess<'de> for PathTaken<'_, M> {
+    type Error = M::Error;
+
+    fn next_key_seed<K: serde::de::DeserializeSeed<'de>>(
+        &mut self,
+        seed: K,
+    ) -> Result<Option<K::Value>, M::Error> {
+        while let Some(key) = self.map.next_key::<String>()? {
+            if key != "path" {
+                return seed.deserialize(key.into_deserializer()).map(Some);
+            }
+            if self.seen {
+                return Err(serde::de::Error::duplicate_field("path"));
+            }
+            self.seen = true;
+            *self.path = self.map.next_value::<Option<YamlString>>()?.map(|p| p.0);
+        }
+        Ok(None)
+    }
+
+    fn next_value_seed<V: serde::de::DeserializeSeed<'de>>(
+        &mut self,
+        seed: V,
+    ) -> Result<V::Value, M::Error> {
+        self.map.next_value_seed(seed)
+    }
+}
+
+/// A URL or a mapping, and an error that says so (and what was wrong in the
+/// mapping) for anything else: an untagged enum's would only say no form
+/// matched.
+impl<'de> Deserialize<'de> for ProjectEntry {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        struct EntryVisitor;
+        impl<'de> serde::de::Visitor<'de> for EntryVisitor {
+            type Value = ProjectEntry;
+
+            fn expecting(&self, formatter: &mut std::fmt::Formatter) -> std::fmt::Result {
+                formatter.write_str(
+                    "a repo URL, or a mapping of repo, path, branch, tags (a list), provides \
+                     (a list), depends_on (a list) and meta (true or false)",
+                )
+            }
+
+            fn visit_str<E: serde::de::Error>(self, url: &str) -> Result<Self::Value, E> {
+                Ok(ProjectEntry {
+                    info: ProjectInfo {
+                        repo: Some(RepoUrl::from(url.to_string())),
+                        ..ProjectInfo::default()
+                    },
+                    path: None,
+                })
+            }
+
+            fn visit_map<M: serde::de::MapAccess<'de>>(
+                self,
+                map: M,
+            ) -> Result<Self::Value, M::Error> {
+                let mut path = None;
+                let taken = PathTaken {
+                    map,
+                    path: &mut path,
+                    seen: false,
+                };
+                let info =
+                    ProjectInfo::deserialize(serde::de::value::MapAccessDeserializer::new(taken))?;
+                Ok(ProjectEntry { info, path })
+            }
+        }
+        deserializer.deserialize_any(EntryVisitor)
+    }
+}
+
+/// A project: its entry in the .meta.yaml, then, once [`Workspace::load`]
+/// has named and checked it, what every command reads. Keys it doesn't know
+/// are left to other tools. Each string is one YAML wrote as a string: YAML
+/// would read `false` or `123` as "false" or "123".
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct ProjectInfo {
+    /// Its key in `projects`, not a field of its entry.
+    #[serde(skip_deserializing)]
+    pub name: String,
+    /// Where it lives; [`ProjectEntry`] reads it.
+    #[serde(skip_deserializing)]
+    pub path: String,
+    /// Git remote URL (optional for local-only projects).
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "some_string"
+    )]
+    pub repo: Option<RepoUrl>,
+    #[serde(default, deserialize_with = "strings")]
+    pub tags: Vec<String>,
+    /// What this project provides (e.g., APIs, libraries)
+    #[serde(default, deserialize_with = "strings")]
+    pub provides: Vec<String>,
+    /// What this project depends on (other project names or provided items)
+    #[serde(default, deserialize_with = "strings")]
+    pub depends_on: Vec<String>,
+    /// If true, this directory contains a nested .meta.yaml
+    #[serde(default)]
+    pub meta: bool,
+    /// The branch it starts from, as written: the one a clone checks out
+    /// and a worktree set's new branch starts from. None: its remote's
+    /// default branch. No command moves a checkout to it.
+    /// [`ProjectInfo::start_branch`] reads it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub branch: Option<BranchWritten>,
+    /// Why `branch` names no branch (not a string, or a name git refuses),
+    /// set by [`Workspace::load`]: the commands that would use it refuse
+    /// this project alone; the rest of the config still loads.
+    #[serde(skip)]
+    pub branch_problem: Option<String>,
+}
+
+/// A project's `branch:` as its config wrote it: the string, or what the
+/// value was instead (`a list`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BranchWritten(Result<String, String>);
+
+impl<'de> Deserialize<'de> for BranchWritten {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        struct Any;
+        impl<'de> serde::de::Visitor<'de> for Any {
+            type Value = Result<String, String>;
+
+            fn expecting(&self, formatter: &mut std::fmt::Formatter) -> std::fmt::Result {
+                formatter.write_str("a branch name")
+            }
+            fn visit_str<E: serde::de::Error>(self, s: &str) -> Result<Self::Value, E> {
+                Ok(Ok(s.to_string()))
+            }
+            fn visit_bool<E: serde::de::Error>(self, v: bool) -> Result<Self::Value, E> {
+                Ok(Err(format!("{v}, not a string")))
+            }
+            fn visit_i64<E: serde::de::Error>(self, v: i64) -> Result<Self::Value, E> {
+                Ok(Err(format!("{v}, not a string")))
+            }
+            fn visit_u64<E: serde::de::Error>(self, v: u64) -> Result<Self::Value, E> {
+                Ok(Err(format!("{v}, not a string")))
+            }
+            fn visit_f64<E: serde::de::Error>(self, v: f64) -> Result<Self::Value, E> {
+                Ok(Err(format!("{v}, not a string")))
+            }
+            fn visit_seq<A: serde::de::SeqAccess<'de>>(
+                self,
+                mut seq: A,
+            ) -> Result<Self::Value, A::Error> {
+                while seq.next_element::<serde::de::IgnoredAny>()?.is_some() {}
+                Ok(Err("a list, not a string".to_string()))
+            }
+            fn visit_map<A: serde::de::MapAccess<'de>>(
+                self,
+                mut map: A,
+            ) -> Result<Self::Value, A::Error> {
+                while map
+                    .next_entry::<serde::de::IgnoredAny, serde::de::IgnoredAny>()?
+                    .is_some()
+                {}
+                Ok(Err("a mapping, not a string".to_string()))
+            }
+        }
+        deserializer.deserialize_any(Any).map(BranchWritten)
+    }
+}
+
+impl Serialize for BranchWritten {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        match &self.0 {
+            Ok(name) => serializer.serialize_str(name),
+            Err(_) => serializer.serialize_none(),
+        }
+    }
+}
+
+impl From<&str> for BranchWritten {
+    fn from(name: &str) -> Self {
+        Self(Ok(name.to_string()))
+    }
+}
+
+impl ProjectInfo {
+    /// The branch this project starts from, if its config names one; none
+    /// means its remote's default branch; an error, why its `branch:` names
+    /// none. The one rule every command that picks a project's branch
+    /// follows.
+    pub fn start_branch(&self) -> Result<Option<&str>, &str> {
+        if let Some(problem) = &self.branch_problem {
+            return Err(problem);
+        }
+        Ok(match &self.branch {
+            Some(BranchWritten(Ok(name))) => Some(name),
+            _ => None,
+        })
+    }
+
+    /// Where this project's checkout sits in a worktree set, from the set's
+    /// root: its path when that stays below the config's directory, else
+    /// (absolute, or leading out with `..`) its name.
+    pub fn set_place(&self) -> &str {
+        let inside =
+            self.path.split('/').all(|part| part != "..") && !Path::new(&self.path).is_absolute();
+        if inside {
+            &self.path
+        } else {
+            &self.name
+        }
+    }
+}
+
+/// Default settings that can be configured in .meta.yaml
+#[derive(Debug, Deserialize, Clone)]
+#[serde(default, deny_unknown_fields)]
+pub struct MetaDefaults {
+    /// Run commands in parallel by default
+    pub parallel: bool,
+}
+
+impl Default for MetaDefaults {
+    fn default() -> Self {
+        Self { parallel: true }
+    }
+}
+
+/// The `worktree` section of .meta.yaml.
+#[derive(Debug, Deserialize, Clone, Default)]
+#[serde(deny_unknown_fields)]
+pub struct WorktreeConfig {
+    /// Shell commands run at worktree events, by event.
+    #[serde(default, deserialize_with = "commands")]
+    pub hooks: BTreeMap<HookEvent, String>,
+}
+
+/// The worktree events a hook can run at; any other name is an error.
+#[derive(Debug, Deserialize, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+#[serde(rename_all = "kebab-case")]
+pub enum HookEvent {
+    PostCreate,
+    PostDestroy,
+    PostPrune,
+}
+
+impl HookEvent {
+    /// Its name in the config.
+    pub fn name(self) -> &'static str {
+        match self {
+            HookEvent::PostCreate => "post-create",
+            HookEvent::PostDestroy => "post-destroy",
+            HookEvent::PostPrune => "post-prune",
+        }
+    }
+}
+
+/// A map of commands, each a YAML string: YAML would read `false` or `123`
+/// as the command "false" or "123".
+fn commands<'de, D: serde::Deserializer<'de>>(
+    deserializer: D,
+) -> Result<BTreeMap<HookEvent, String>, D::Error> {
+    BTreeMap::<HookEvent, serde_yaml_ng::Value>::deserialize(deserializer)?
+        .into_iter()
+        .map(|(event, value)| match value {
+            serde_yaml_ng::Value::String(command) => Ok((event, command)),
+            _ => Err(serde::de::Error::custom(format!(
+                "hook '{}' must be a command string",
+                event.name()
+            ))),
+        })
+        .collect()
+}
+
+/// The meta configuration file structure. A key it doesn't know is an
+/// error, so a misspelled one isn't silently ignored (project entries may
+/// carry keys of their own for other tools).
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct MetaConfig {
+    /// Projects in this meta repo. Values can be:
+    /// - A git URL string: `project: git@github.com:org/repo.git`
+    /// - A mapping of its fields: `project: { repo: ..., path: ..., meta: true }`
+    #[serde(default, deserialize_with = "unique_projects")]
+    projects: HashMap<String, ProjectEntry>,
+    #[serde(default)]
+    pub defaults: MetaDefaults,
+    /// Custom directory for worktrees (overrides default .worktrees/)
+    #[serde(default)]
+    pub worktrees_dir: Option<String>,
+    #[serde(default)]
+    pub worktree: WorktreeConfig,
+}
+
+/// A project map in which no key appears twice: serde would keep the last.
+fn unique_projects<'de, D: serde::Deserializer<'de>>(
+    deserializer: D,
+) -> Result<HashMap<String, ProjectEntry>, D::Error> {
+    struct ProjectsVisitor;
+    impl<'de> serde::de::Visitor<'de> for ProjectsVisitor {
+        type Value = HashMap<String, ProjectEntry>;
+
+        fn expecting(&self, formatter: &mut std::fmt::Formatter) -> std::fmt::Result {
+            formatter.write_str("a map of unique project keys")
+        }
+
+        fn visit_map<M: serde::de::MapAccess<'de>>(
+            self,
+            mut map: M,
+        ) -> Result<Self::Value, M::Error> {
+            let mut projects = HashMap::new();
+            while let Some(key) = map.next_key::<String>()? {
+                if projects.contains_key(&key) {
+                    return Err(serde::de::Error::custom(format!(
+                        "duplicate project key '{}'",
+                        escape(&key)
+                    )));
+                }
+                projects.insert(key, map.next_value()?);
+            }
+            Ok(projects)
+        }
+    }
+    deserializer.deserialize_map(ProjectsVisitor)
+}
+
+/// The config filename meta looks for.
+pub const META_CONFIG_NAME: &str = ".meta.yaml";
+
+/// `path` if it is a file; one that can't be examined or read is an error.
+fn config_file(path: PathBuf) -> anyhow::Result<Option<PathBuf>> {
+    let unreadable = |e| anyhow::anyhow!("Cannot read {}: {e}", escape_path(&path));
+    match std::fs::symlink_metadata(&path) {
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+        Err(e) => return Err(unreadable(e)),
+        Ok(_) => {}
+    }
+    if !std::fs::metadata(&path).map_err(unreadable)?.is_file() {
+        return Ok(None);
+    }
+    std::fs::File::open(&path).with_context(|| format!("Cannot read {}", escape_path(&path)))?;
+    Ok(Some(path))
+}
+
+/// The [`META_CONFIG_NAME`] file directly in `dir`. A candidate that cannot
+/// be examined is an error. A `.meta` directory (for plugins and skills) is
+/// never a config.
+pub fn find_meta_config_in(dir: &Path) -> anyhow::Result<Option<PathBuf>> {
+    match std::fs::metadata(dir) {
+        Ok(meta) if meta.is_dir() => {}
+        Ok(_) => return Ok(None),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+        Err(e) => return Err(e).with_context(|| format!("Cannot read {}", escape_path(dir))),
+    }
+    config_file(dir.join(META_CONFIG_NAME))
+}
+
+/// Find the nearest config, walking from `start_dir` to the filesystem root.
+/// Uses [`META_CONFIG_NAME`], refusing unreadable configs.
+/// An explicit `config_name` selects only that filename instead.
+pub fn find_meta_config(
+    start_dir: &Path,
+    config_name: Option<&PathBuf>,
+) -> anyhow::Result<Option<PathBuf>> {
+    for dir in start_dir.ancestors() {
+        let found = meta_config_at(dir, config_name)?;
+        if found.is_some() {
+            return Ok(found);
+        }
+    }
+    Ok(None)
+}
+
+/// The config in `dir` itself: `config_name` if given, else the default.
+pub fn meta_config_at(
+    dir: &Path,
+    config_name: Option<&PathBuf>,
+) -> anyhow::Result<Option<PathBuf>> {
+    let Some(name) = config_name else {
+        return find_meta_config_in(dir);
+    };
+    config_file(dir.join(name))
+}
+
+/// The meta directories of the workspace `meta_dir` belongs to, nearest
+/// first and its root last: `meta_dir`, then each meta directory above it
+/// whose own project list names the one before. A meta directory its parent
+/// doesn't list (or whose parent's config can't be read) is a workspace of
+/// its own. In a worktree set meta made, the set's own meta directories come
+/// first, then those of the checkout it stands for
+/// ([`crate::worktree::primary_dir`]) and its workspace.
+pub fn workspace_meta_dirs(meta_dir: &Path) -> anyhow::Result<Vec<PathBuf>> {
+    let mut dirs = listed_chain(meta_dir);
+    // A checkout in a set meta made goes on with the checkout it stands for
+    let mut source = None;
+    for dir in &dirs {
+        source = crate::worktree::primary_dir(dir)?
+            .filter(|source| matches!(find_meta_config_in(source), Ok(Some(_))));
+        if source.is_some() {
+            break;
+        }
+    }
+    for dir in source.as_deref().map(listed_chain).unwrap_or_default() {
+        if !dirs.contains(&dir) {
+            dirs.push(dir);
+        }
+    }
+    Ok(dirs)
+}
+
+/// `meta_dir`, then each meta directory above it whose own project list
+/// names the one before.
+fn listed_chain(meta_dir: &Path) -> Vec<PathBuf> {
+    let mut dirs = vec![meta_dir.to_path_buf()];
+    for parent in meta_dir.ancestors().skip(1) {
+        match find_meta_config_in(parent) {
+            Ok(None) => continue,
+            Ok(Some(config)) if dirs.last().is_some_and(|dir| lists(&config, dir)) => {
+                dirs.push(parent.to_path_buf())
+            }
+            _ => break,
+        }
+    }
+    dirs
+}
+
+/// The outermost meta directory whose project lists lead down to
+/// `meta_dir`: `meta_dir` itself when the one above doesn't list it.
+pub fn listed_root(meta_dir: &Path) -> PathBuf {
+    listed_chain(meta_dir)
+        .pop()
+        .unwrap_or_else(|| meta_dir.to_path_buf())
+}
+
+/// The root of the workspace `meta_dir` belongs to (see [`workspace_meta_dirs`]).
+pub fn workspace_root(meta_dir: &Path) -> anyhow::Result<PathBuf> {
+    Ok(workspace_meta_dirs(meta_dir)?
+        .pop()
+        .unwrap_or_else(|| meta_dir.to_path_buf()))
+}
+
+/// Whether the project list in `config` names the directory `dir`.
+fn lists(config: &Path, dir: &Path) -> bool {
+    let (Some(parent), Ok(workspace), Ok(dir)) =
+        (config.parent(), Workspace::load(config), dir.canonicalize())
+    else {
+        return false;
+    };
+    workspace.projects.iter().any(|p| {
+        parent
+            .join(&p.path)
+            .canonicalize()
+            .is_ok_and(|path| path == dir)
+    })
+}
+
+/// Nearest directory holding a config file: where `--local` plugins go.
+/// Plugin scope follows cwd, independently of a command's explicit `--config`.
+pub fn nearest_meta_dir(start_dir: &Path) -> anyhow::Result<Option<PathBuf>> {
+    Ok(find_meta_config(start_dir, None)?.and_then(|path| path.parent().map(Path::to_path_buf)))
+}
+
+/// A `.meta.yaml`, read and checked once: the workspace it describes.
+#[derive(Debug, Clone, Default)]
+pub struct Workspace {
+    /// The directory of the config, where project paths start.
+    pub dir: PathBuf,
+    pub config_path: PathBuf,
+    /// Checked and normalized, in name order.
+    pub projects: Vec<ProjectInfo>,
+    pub defaults: MetaDefaults,
+    /// `worktrees_dir` as configured, checked and in normal form: absolute,
+    /// or relative to `dir` (to the checkout a set stands for, inside a set).
+    pub worktrees_dir: Option<String>,
+    pub worktree: WorktreeConfig,
+}
+
+impl Workspace {
+    /// The workspace of the nearest config at or above `start` (see
+    /// [`find_meta_config`]).
+    pub fn find(start: &Path, config_name: Option<&PathBuf>) -> anyhow::Result<Option<Self>> {
+        find_meta_config(start, config_name)?
+            .map(|path| Self::load(&path))
+            .transpose()
+    }
+
+    /// The workspace whose config is directly in `dir`, if there is one.
+    pub fn in_dir(dir: &Path) -> anyhow::Result<Option<Self>> {
+        find_meta_config_in(dir)?
+            .map(|path| Self::load(&path))
+            .transpose()
+    }
+
+    /// The workspace at the top of the tree this one is nested in: the
+    /// outermost one whose project lists lead down to it ([`listed_root`]);
+    /// this one at the top, or when the one above doesn't list it (a
+    /// worktree set inside a workspace's `.worktrees`, an orphan).
+    pub fn root(self) -> anyhow::Result<Self> {
+        let root = listed_root(&self.dir);
+        if root == self.dir {
+            return Ok(self);
+        }
+        Ok(Self::in_dir(&root)?.unwrap_or(self))
+    }
+
+    /// Read and check the config at `meta_path`.
+    ///
+    /// Every project is checked by [`validate_project`] and no two projects
+    /// may share or nest paths ([`check_no_overlap`]); a bad entry fails the
+    /// load with the file and project named.
+    pub fn load(meta_path: &Path) -> anyhow::Result<Self> {
+        let config_str = std::fs::read_to_string(meta_path).with_context(|| {
+            format!(
+                "Failed to read meta config file: '{}'",
+                escape_path(meta_path)
+            )
+        })?;
+
+        let parse_error = || {
+            format!(
+                "Failed to parse YAML config file: {}",
+                escape_path(meta_path)
+            )
+        };
+        // YAML merge keys (`<<: *defaults`) are applied, not dropped: such a
+        // config is read through a value with them applied (which loses
+        // the line numbers of later errors); any other directly
+        let merged = match config_str.contains("<<") {
+            true => {
+                let mut value: serde_yaml_ng::Value =
+                    serde_yaml_ng::from_str(&config_str).with_context(parse_error)?;
+                value.apply_merge().with_context(parse_error)?;
+                Some(value)
+            }
+            false => None,
+        };
+        let config: MetaConfig = match merged {
+            Some(value) => serde_yaml_ng::from_value(value),
+            None => serde_yaml_ng::from_str(&config_str),
+        }
+        .with_context(parse_error)?;
+
+        // Name, normalize and validate the projects
+        // in name order, so the first bad entry reported is always the same one
+        let base_dir = meta_path
+            .parent()
+            .filter(|p| !p.as_os_str().is_empty())
+            .unwrap_or(Path::new("."));
+        // Where worktrees live (as written, and where that really is); no
+        // project may go there. It may be anywhere but the config's own
+        // directory or git's data.
+        let worktrees = match config.worktrees_dir.as_deref() {
+            Some(dir) if dir.chars().any(is_unsafe_char) => anyhow::bail!(
+                "Invalid worktrees_dir in {}: '{}' contains control characters",
+                escape_path(meta_path),
+                escape(dir)
+            ),
+            Some(dir) => {
+                let dir = normalize_path(dir);
+                // a set's copy of the config is inside its worktrees_dir
+                check_location(base_dir, &dir, false).map_err(|why| {
+                    anyhow::anyhow!("Invalid worktrees_dir in {}: {why}", escape_path(meta_path))
+                })?;
+                dir
+            }
+            None => meta_plugin::sets::WORKTREES_DIR.to_string(),
+        };
+        // Projects can't go there when it is in the config's directory; one
+        // around it (a set's copy of the config is in its worktrees_dir)
+        // holds checkouts of these projects by design
+        let base = location_of(base_dir);
+        let worktrees_at = Some(location(base_dir, &worktrees))
+            .filter(|at| at.starts_with(&base))
+            .map(|at| lowered(&at));
+        let mut entries: Vec<_> = config.projects.into_iter().collect();
+        entries.sort_by(|a, b| a.0.cmp(&b.0));
+        let checked: Vec<(ProjectInfo, PathBuf)> = entries
+            .into_iter()
+            .map(|(name, ProjectEntry { mut info, path })| {
+                info.path = path.unwrap_or_else(|| name.clone());
+                info.name = name;
+                // a branch: no command can use fails only the commands that
+                // act on this project, never the whole config
+                info.branch_problem = info.branch.as_ref().and_then(written_problem).map(|why| {
+                    format!(
+                        "Invalid branch of project '{}' in {}: {why}",
+                        escape(&info.name),
+                        escape_path(meta_path)
+                    )
+                });
+                let location =
+                    validate_project(base_dir, &worktrees, worktrees_at.as_deref(), &mut info)
+                        .map_err(|reason| {
+                            anyhow::anyhow!(
+                                "Invalid project '{}' in {}: {reason}",
+                                escape(&info.name),
+                                escape_path(meta_path)
+                            )
+                        })?;
+                Ok((info, location))
+            })
+            .collect::<anyhow::Result<_>>()?;
+        check_no_overlap(&checked)
+            .map_err(|e| anyhow::anyhow!("Invalid projects in {}: {e}", escape_path(meta_path)))?;
+        // Nor may the worktree directory sit inside a project's checkout
+        if let Some(at) = &worktrees_at {
+            for (info, location) in &checked {
+                if at.starts_with(lowered(location)) {
+                    anyhow::bail!(
+                        "Invalid worktrees_dir in {}: '{}' is inside project '{}'",
+                        escape_path(meta_path),
+                        escape(&worktrees),
+                        escape(&info.name)
+                    );
+                }
+            }
+        }
+        let projects = checked.into_iter().map(|(info, _)| info).collect();
+        Ok(Self {
+            dir: base_dir.to_path_buf(),
+            config_path: meta_path.to_path_buf(),
+            projects,
+            defaults: config.defaults,
+            worktrees_dir: config.worktrees_dir.map(|_| worktrees),
+            worktree: config.worktree,
+        })
+    }
+}
+
+/// Why a project's `branch:` names no branch: not a string, empty, holding
+/// control characters, or a name git refuses for a branch.
+fn written_problem(written: &BranchWritten) -> Option<String> {
+    let branch = match &written.0 {
+        Err(what) => return Some(format!("branch is {what}")),
+        Ok(branch) => branch,
+    };
+    if branch.is_empty() {
+        return Some("branch is empty".to_string());
+    }
+    if branch.chars().any(is_unsafe_char) {
+        return Some(format!(
+            "branch '{}' contains control characters",
+            escape(branch)
+        ));
+    }
+    branch_problem(branch).err()
+}
+
+/// Whether `branch` is a name git takes for a branch (`git check-ref-format
+/// --branch`), read in no repository, so `@{-1}` names nothing.
+fn branch_problem(branch: &str) -> Result<(), String> {
+    let mut check = crate::git::git(Path::new("."));
+    check
+        .args(["check-ref-format", "--branch", branch])
+        .env("GIT_DIR", "/nonexistent/meta-check-ref-format")
+        .stdin(std::process::Stdio::null());
+    match meta_plugin::process::output(&mut check) {
+        Ok(out) if out.status.success() => Ok(()),
+        Ok(_) => Err(format!(
+            "branch '{}' is not a name git takes for a branch",
+            escape(branch)
+        )),
+        Err(e) => Err(format!(
+            "branch '{}' can't be checked: git can't run ({e})",
+            escape(branch)
+        )),
+    }
+}
+
+/// Check one project entry and normalize its path, or say what is wrong.
+///
+/// These rules are checked once, when a config is parsed, so every caller can
+/// join `path` onto the directory of the `.meta.yaml` without checking again:
+/// - No value (name, path, repo, tags, provides, depends_on) is empty or holds
+///   a control or bidirectional-control character ([`is_unsafe_char`]).
+/// - `name` is a relative path in normal form (usually one component; a
+///   nested alias like `vendor/lib` names a nested repo), held to
+///   the same rules as `path`.
+/// - The name passes [`component_problem`] in each component: ASCII
+///   letters, digits, space and `._-+@` only, no trailing dot or space, no
+///   Windows device name, not `.git`. It does not start with `.worktrees`.
+/// - `path` (the name when omitted) is where the project lives, anywhere on
+///   disk (relative to the config's directory, `..` included, or absolute;
+///   links followed), but not that directory itself, not inside `.git`, and
+///   not inside the worktrees directory (see [`check_location`]). In a
+///   relative path `\` reads as `/`, and empty and `.` components are dropped.
+/// - `repo` does not start with `-`, so git cannot read it as an option.
+/// - Tags hold no whitespace and no `,`, which the `--tag` filter splits on.
+///
+/// Returns where the project lives on disk (see [`location`]).
+fn validate_project(
+    base_dir: &Path,
+    worktrees: &str,
+    worktrees_at: Option<&Path>,
+    info: &mut ProjectInfo,
+) -> Result<PathBuf, String> {
+    let lists = [
+        ("tag", &info.tags),
+        ("provides entry", &info.provides),
+        ("depends_on entry", &info.depends_on),
+    ];
+    for (what, value) in [("name", info.name.as_str()), ("path", &info.path)]
+        .into_iter()
+        .chain(info.repo.iter().map(|r| ("repo", r.raw())))
+        .chain(
+            lists
+                .into_iter()
+                .flat_map(|(what, l)| l.iter().map(move |v| (what, v.as_str()))),
+        )
+    {
+        if value.is_empty() {
+            return Err(format!("{what} is empty"));
+        }
+        if value.chars().any(is_unsafe_char) {
+            return Err(format!(
+                "{what} '{}' contains control characters",
+                // printed as a URL prints: the repo's credentials hidden
+                RepoUrl::from(value)
+            ));
+        }
+    }
+    // A name may be a relative path, such as `vendor/lib` for a nested
+    // repo, and names a project in commands. So it follows the path rules,
+    // and must already be in their normal form.
+    let normal = normalize_project_path(&info.name).map_err(|why| format!("name: {why}"))?;
+    if normal != info.name {
+        return Err(format!(
+            "name must be a plain relative path such as 'api' or 'vendor/lib', not '{}'",
+            info.name
+        ));
+    }
+    if info.repo.as_ref().is_some_and(|r| r.raw().starts_with('-')) {
+        return Err("repo must not start with '-'".into());
+    }
+    if let Some(tag) = info
+        .tags
+        .iter()
+        .find(|t| t.contains(|c: char| c.is_whitespace() || c == ','))
+    {
+        return Err(format!("tag '{tag}' contains whitespace or ','"));
+    }
+    info.path = normalize_path(&info.path);
+    // The configured worktree directory, and the default one always
+    let in_worktrees = |value: &str| {
+        let value = value.to_ascii_lowercase();
+        [
+            worktrees.to_ascii_lowercase(),
+            meta_plugin::sets::WORKTREES_DIR.to_string(),
+        ]
+        .iter()
+        .any(|dir| value == *dir || value.starts_with(&format!("{dir}/")))
+    };
+    for value in [&info.name, &info.path] {
+        if in_worktrees(value) {
+            return Err(format!(
+                "'{value}' is inside {worktrees}, where worktrees live"
+            ));
+        }
+    }
+    let location = check_location(base_dir, &info.path, true)?;
+    // Where it really goes must not be reserved either (`alias -> .worktrees`)
+    if worktrees_at.is_some_and(|at| lowered(&location).starts_with(at)) {
+        return Err(format!(
+            "path '{}' leads into {worktrees} through a symlink",
+            info.path
+        ));
+    }
+    Ok(location)
+}
+
+/// A path a config names (a project's, `worktrees_dir`) in normal form: an
+/// absolute one as written; in a relative one `\` reads as `/` and empty and
+/// `.` components are dropped (`..` stays: the path may lead anywhere).
+fn normalize_path(raw: &str) -> String {
+    if Path::new(raw).is_absolute() {
+        return raw.to_string();
+    }
+    let parts: Vec<&str> = raw
+        .split(['/', '\\'])
+        .filter(|part| !matches!(*part, "" | "."))
+        .collect();
+    if parts.is_empty() {
+        ".".to_string()
+    } else {
+        parts.join("/")
+    }
+}
+
+/// Where `path` (from `base_dir`) is, if a config may put something there:
+/// not `base_dir` (nor, with `around`, a directory around it), and not
+/// inside a `.git` directory.
+pub fn check_location(base_dir: &Path, path: &str, around: bool) -> Result<PathBuf, String> {
+    let location = location(base_dir, path);
+    let base = location_of(base_dir);
+    if base == location || around && base.starts_with(&location) {
+        return Err(format!(
+            "path '{}' leads to the directory of the .meta.yaml file itself, or one around it",
+            escape(path)
+        ));
+    }
+    let within = location.strip_prefix(&base).unwrap_or(&location);
+    if within
+        .components()
+        .any(|c| c.as_os_str().eq_ignore_ascii_case(".git"))
+    {
+        return Err(format!("path '{}' leads into .git", escape(path)));
+    }
+    Ok(location)
+}
+
+/// Where `path`, joined onto `base_dir`, is on disk: the real path of the
+/// longest part of it that exists (links followed, `..` taken as the OS
+/// takes it), then the rest as written.
+fn location(base_dir: &Path, path: &str) -> PathBuf {
+    location_of(&base_dir.join(path))
+}
+
+fn location_of(path: &Path) -> PathBuf {
+    path.ancestors()
+        .find_map(|existing| {
+            let mut real = existing.canonicalize().ok()?;
+            // what isn't there yet has no links to follow
+            for part in path.strip_prefix(existing).ok()?.components() {
+                match part {
+                    std::path::Component::ParentDir => {
+                        real.pop();
+                    }
+                    std::path::Component::CurDir => {}
+                    part => real.push(part),
+                }
+            }
+            Some(real)
+        })
+        .unwrap_or_else(|| path.to_path_buf())
+}
+
+/// A location compared without case, which some filesystems ignore.
+fn lowered(location: &Path) -> PathBuf {
+    PathBuf::from(location.to_string_lossy().to_lowercase())
+}
+
+/// Refuse two projects at one location, or one inside another's directory:
+/// a clone of the outer repo could check out a symlink that the inner path
+/// then follows out of the workspace. Locations are compared as resolved
+/// through existing symlinks, and without case, which some filesystems
+/// ignore. A repo inside another belongs in a nested `.meta.yaml` (`meta: true`).
+fn check_no_overlap(projects: &[(ProjectInfo, PathBuf)]) -> Result<(), String> {
+    // Paths, by where they resolve; and names, which must name one project
+    // each in commands
+    let by_location: Vec<_> = projects
+        .iter()
+        .map(|(info, location)| (lowered(location), info))
+        .collect();
+    if let Some((outer, inner)) = nested(&by_location) {
+        return Err(format!(
+            "project '{}' (path '{}') is at or inside project '{}' (path '{}'); \
+             list it in a nested .meta.yaml instead",
+            escape(&inner.name),
+            escape(&inner.path),
+            escape(&outer.name),
+            escape(&outer.path)
+        ));
+    }
+    let by_name: Vec<_> = projects
+        .iter()
+        .map(|(info, _)| (PathBuf::from(info.name.to_ascii_lowercase()), info))
+        .collect();
+    if let Some((outer, inner)) = nested(&by_name) {
+        return Err(format!(
+            "project name '{}' is the same as or inside '{}'; names must not overlap",
+            escape(&inner.name),
+            escape(&outer.name)
+        ));
+    }
+    Ok(())
+}
+
+/// The first pair whose keys are equal or nested, outer first.
+fn nested<'a>(keyed: &[(PathBuf, &'a ProjectInfo)]) -> Option<(&'a ProjectInfo, &'a ProjectInfo)> {
+    for (i, (outer_key, outer)) in keyed.iter().enumerate() {
+        for (inner_key, inner) in keyed.iter().skip(i + 1) {
+            if inner_key.starts_with(outer_key) {
+                return Some((outer, inner));
+            }
+            if outer_key.starts_with(inner_key) {
+                return Some((inner, outer));
+            }
+        }
+    }
+    None
+}
+
+/// What is wrong with a name or path component, if anything. The same
+/// `.meta.yaml` serves every platform, so each must name one and the same
+/// directory everywhere:
+/// - only ASCII letters, digits, space and `._-+@`, which no filesystem
+///   folds, normalizes or treats specially (Unicode names can alias each
+///   other on macOS and Windows; `<>:"|?*` and `C:` mean something on Windows);
+/// - no trailing dot or space, which Windows drops (`a.` is `a` there);
+/// - not a Windows device name such as `NUL` or `COM1`;
+/// - not `.git`, which would put a repo inside a git directory (hooks).
+fn component_problem(part: &str) -> Option<&'static str> {
+    if !part
+        .chars()
+        .all(|c| c.is_ascii_alphanumeric() || matches!(c, ' ' | '.' | '_' | '-' | '+' | '@'))
+    {
+        return Some("a character other than ASCII letters, digits, space and ._-+@");
+    }
+    if part.ends_with(['.', ' ']) {
+        return Some("a trailing dot or space, which Windows drops");
+    }
+    let stem = part
+        .split('.')
+        .next()
+        .unwrap_or(part)
+        .trim_end()
+        .to_ascii_uppercase();
+    let numbered = |prefix: &str| {
+        stem.strip_prefix(prefix)
+            .is_some_and(|n| n.len() == 1 && n.chars().all(|c| c.is_ascii_digit()))
+    };
+    if matches!(stem.as_str(), "CON" | "PRN" | "AUX" | "NUL") || numbered("COM") || numbered("LPT")
+    {
+        return Some("a Windows device name");
+    }
+    if part.eq_ignore_ascii_case(".git") {
+        return Some("the name .git");
+    }
+    None
+}
+
+/// Normalize a project path to `a/b` form, rejecting anything that is not a
+/// plain relative path below the config's directory.
+fn normalize_project_path(raw: &str) -> Result<String, String> {
+    let unified = raw.replace('\\', "/");
+    if unified.starts_with('/') {
+        return Err(format!("path '{}' must be relative", escape(raw)));
+    }
+    let mut parts = Vec::new();
+    for part in unified.split('/') {
+        match part {
+            "" | "." => {}
+            ".." => return Err(format!("path '{}' must not contain '..'", escape(raw))),
+            part => match component_problem(part) {
+                Some(why) => {
+                    return Err(format!("path '{}' has a component with {why}", escape(raw)))
+                }
+                None => parts.push(part),
+            },
+        }
+    }
+    if parts.is_empty() {
+        return Err(format!(
+            "path '{}' must name a directory below the .meta.yaml file",
+            escape(raw)
+        ));
+    }
+    Ok(parts.join("/"))
+}
+
+// ============================================================================
+// Tree Walking
+// ============================================================================
+
+/// A node in the meta project tree, representing a project and its nested children.
+#[derive(Debug, Clone, Serialize)]
+pub struct MetaTreeNode {
+    pub info: ProjectInfo,
+    pub is_meta: bool,
+    /// Why the project's folder couldn't be looked into for a nested
+    /// config: that project's problem, not the walk's.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub error: Option<String>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub children: Vec<MetaTreeNode>,
+}
+
+/// Walk a meta repository tree, discovering nested .meta.yaml repos.
+///
+/// Parses the .meta.yaml at `start_dir` and for each project checks
+/// if it has its own .meta.yaml file. Recursively expands children up to `max_depth`.
+/// Uses cycle detection via path canonicalization.
+///
+/// `max_depth` of `None` means unlimited recursion.
+/// `max_depth` of `Some(0)` means no recursion (only top-level projects).
+pub fn walk_meta_tree(
+    start_dir: &Path,
+    max_depth: Option<usize>,
+) -> anyhow::Result<Vec<MetaTreeNode>> {
+    let workspace = Workspace::find(start_dir, None)?
+        .ok_or_else(|| anyhow::anyhow!("No .meta.yaml found in {}", escape_path(start_dir)))?;
+    walk_projects(&workspace.dir, &workspace.projects, max_depth)
+}
+
+/// The meta tree whose top level is `projects`, the parsed config in
+/// `meta_dir` (such as one chosen with `--config`), walked like
+/// [`walk_meta_tree`]. A nested config that fails to parse is an error.
+pub fn walk_projects(
+    meta_dir: &Path,
+    projects: &[ProjectInfo],
+    max_depth: Option<usize>,
+) -> anyhow::Result<Vec<MetaTreeNode>> {
+    let mut visited = std::collections::HashSet::new();
+    visited.insert(meta_dir.canonicalize().unwrap_or(meta_dir.to_path_buf()));
+
+    let depth = max_depth.unwrap_or(usize::MAX);
+    walk_inner(meta_dir, projects, depth, 0, &mut visited)
+}
+
+/// The path of a project whose config lists it at `path`, from the
+/// directory that config's own project is at, `prefix` (empty for the top):
+/// a nested project may be absolute, or lead out with `..`.
+pub fn nested_path(prefix: &str, path: &str) -> String {
+    if prefix.is_empty() || Path::new(path).is_absolute() {
+        path.to_string()
+    } else {
+        format!("{prefix}/{path}")
+    }
+}
+
+/// Flatten a meta tree into fully-qualified path strings.
+///
+/// For nested children, paths are joined with their parent
+/// (e.g., a child with path "grandchild" under parent "child" becomes "child/grandchild").
+pub fn flatten_meta_tree(nodes: &[MetaTreeNode]) -> Vec<String> {
+    let mut paths = Vec::new();
+    flatten_inner(nodes, "", &mut paths);
+    paths
+}
+
+fn flatten_inner(nodes: &[MetaTreeNode], prefix: &str, paths: &mut Vec<String>) {
+    for node in nodes {
+        let full_path = nested_path(prefix, &node.info.path);
+        paths.push(full_path.clone());
+        flatten_inner(&node.children, &full_path, paths);
+    }
+}
+
+/// Build a map from full path to ProjectInfo for nested lookups, such as
+/// "vendor/nested-lib". A later node at the same path wins.
+pub fn build_project_map(
+    nodes: &[MetaTreeNode],
+    prefix: &str,
+) -> std::collections::BTreeMap<String, ProjectInfo> {
+    let mut map = std::collections::BTreeMap::new();
+    for node in nodes {
+        let full_path = nested_path(prefix, &node.info.path);
+        map.insert(full_path.clone(), node.info.clone());
+        map.extend(build_project_map(&node.children, &full_path));
+    }
+    map
+}
+
+// ============================================================================
+// Orphan Detection
+// ============================================================================
+
+/// Information about an orphaned nested meta repo.
+#[derive(Debug, Clone)]
+pub struct OrphanWarning {
+    /// Path to the current (orphaned) meta directory
+    pub current: PathBuf,
+    /// Path to the parent meta directory
+    pub parent: PathBuf,
+    /// Actual parent config path for the inclusion hint.
+    pub parent_config: PathBuf,
+    /// Suggested key to add to the parent's config
+    pub suggested_key: String,
+}
+
+/// Check if a meta directory is tracked by its parent meta config.
+///
+/// Returns `Some(OrphanWarning)` if there's a parent .meta.yaml that doesn't include
+/// this directory in its project list (directly or transitively).
+/// Returns `None` if tracked or if there's no parent meta.
+pub fn check_orphan_status(meta_dir: &Path) -> Option<OrphanWarning> {
+    let parent_config = find_meta_config(meta_dir.parent()?, None).ok()??;
+    let parent_meta_dir = parent_config.parent()?;
+
+    // Walk the parent's project tree to see what's tracked
+    let tree = walk_meta_tree(parent_meta_dir, None).ok()?;
+    let flat_paths = flatten_meta_tree(&tree);
+
+    // Get the relative path from parent to current
+    let relative = meta_dir.strip_prefix(parent_meta_dir).ok()?;
+    let relative_str = relative
+        .components()
+        .map(|c| c.as_os_str().to_string_lossy())
+        .collect::<Vec<_>>()
+        .join("/");
+
+    // Check if this path is in the flattened tree
+    if flat_paths.iter().any(|p| p == &*relative_str) {
+        None // Tracked, not orphan
+    } else {
+        // Extract the first path component as the suggested key
+        let suggested_key = relative
+            .components()
+            .next()?
+            .as_os_str()
+            .to_string_lossy()
+            .to_string();
+
+        Some(OrphanWarning {
+            current: meta_dir.to_path_buf(),
+            parent: parent_meta_dir.to_path_buf(),
+            parent_config: parent_config.clone(),
+            suggested_key,
+        })
+    }
+}
+
+fn walk_inner(
+    base_dir: &Path,
+    projects: &[ProjectInfo],
+    max_depth: usize,
+    current_depth: usize,
+    visited: &mut std::collections::HashSet<PathBuf>,
+) -> anyhow::Result<Vec<MetaTreeNode>> {
+    let mut nodes = Vec::new();
+
+    for project in projects {
+        let project_dir = base_dir.join(&project.path);
+
+        // Whether this project has its own .meta.yaml. A folder that can't
+        // be looked into is that project's problem; a config in it that
+        // can't be read stops the walk, which would otherwise leave its
+        // repos out (past the depth limit it is never read, so it only stops
+        // a walk that would recurse into it)
+        let unreadable = match project_dir.join(".").metadata() {
+            Err(e) if e.kind() == std::io::ErrorKind::PermissionDenied => Some(format!(
+                "cannot look into {}: {e}",
+                escape_path(&project_dir)
+            )),
+            _ => None,
+        };
+        let nested_config = if unreadable.is_some() {
+            None
+        } else if current_depth < max_depth {
+            find_meta_config_in(&project_dir)?
+        } else {
+            find_meta_config_in(&project_dir).ok().flatten()
+        };
+        let has_meta = nested_config.is_some();
+
+        // Recurse into children if within depth limit and this is a meta repo.
+        // A nested config that fails to parse or validate is an error, not an
+        // empty subtree: skipping it would silently drop its repos.
+        let mut children = vec![];
+        if let Some(nested_config_path) = nested_config {
+            let canonical = project_dir.canonicalize().unwrap_or(project_dir.clone());
+            // `visited` stops cycles through symlinks
+            if current_depth < max_depth && visited.insert(canonical) {
+                let nested = Workspace::load(&nested_config_path)?;
+                children = walk_inner(
+                    &project_dir,
+                    &nested.projects,
+                    max_depth,
+                    current_depth + 1,
+                    visited,
+                )?;
+            }
+        }
+
+        nodes.push(MetaTreeNode {
+            info: project.clone(),
+            is_meta: has_meta,
+            error: unreadable,
+            children,
+        });
+    }
+
+    nodes.sort_by(|a, b| a.info.name.cmp(&b.info.name));
+    Ok(nodes)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn meta_yaml(dir: &Path, projects: &str) {
+        std::fs::create_dir_all(dir).unwrap();
+        std::fs::write(
+            dir.join(".meta.yaml"),
+            format!(r#"{{"projects": {{{projects}}}}}"#),
+        )
+        .unwrap();
+    }
+
+    fn load(dir: &Path, yaml: &str) -> anyhow::Result<Workspace> {
+        std::fs::write(dir.join(".meta.yaml"), yaml).unwrap();
+        Workspace::load(&dir.join(".meta.yaml"))
+    }
+
+    #[test]
+    fn test_walk_meta_tree_no_config() {
+        let dir = tempfile::tempdir().unwrap();
+        let result = walk_meta_tree(dir.path(), None);
+        assert!(result.is_err());
+    }
+
+    #[test]
+    fn test_walk_meta_tree_empty_projects() {
+        let dir = tempfile::tempdir().unwrap();
+        meta_yaml(dir.path(), "");
+        let tree = walk_meta_tree(dir.path(), None).unwrap();
+        assert!(tree.is_empty());
+    }
+
+    #[test]
+    fn test_walk_meta_tree_multiple_projects_sorted() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::create_dir(dir.path().join("zebra")).unwrap();
+        std::fs::create_dir(dir.path().join("alpha")).unwrap();
+        std::fs::create_dir(dir.path().join("middle")).unwrap();
+        meta_yaml(
+            dir.path(),
+            r#""zebra": "git@github.com:org/zebra.git", "alpha": "git@github.com:org/alpha.git", "middle": "git@github.com:org/middle.git""#,
+        );
+
+        let tree = walk_meta_tree(dir.path(), None).unwrap();
+        assert_eq!(tree.len(), 3);
+        assert_eq!(tree[0].info.name, "alpha");
+        assert_eq!(tree[1].info.name, "middle");
+        assert_eq!(tree[2].info.name, "zebra");
+    }
+
+    #[test]
+    fn test_walk_meta_tree_is_meta_flag() {
+        let dir = tempfile::tempdir().unwrap();
+        let has_meta = dir.path().join("has_meta");
+        let no_meta = dir.path().join("no_meta");
+        std::fs::create_dir(&has_meta).unwrap();
+        std::fs::create_dir(&no_meta).unwrap();
+        meta_yaml(&has_meta, "");
+        meta_yaml(
+            dir.path(),
+            r#""has_meta": "git@github.com:org/has_meta.git", "no_meta": "git@github.com:org/no_meta.git""#,
+        );
+
+        let tree = walk_meta_tree(dir.path(), None).unwrap();
+        let has = tree.iter().find(|n| n.info.name == "has_meta").unwrap();
+        let no = tree.iter().find(|n| n.info.name == "no_meta").unwrap();
+        assert!(has.is_meta);
+        assert!(!no.is_meta);
+    }
+
+    #[test]
+    fn a_depth_limit_stops_the_walk_that_many_levels_down() {
+        let dir = tempfile::tempdir().unwrap();
+        meta_yaml(dir.path(), r#""child": "u""#);
+        meta_yaml(&dir.path().join("child"), r#""grandchild": "u""#);
+        meta_yaml(&dir.path().join("child/grandchild"), r#""great": "u""#);
+        let walk = |depth| flatten_meta_tree(&walk_meta_tree(dir.path(), depth).unwrap());
+
+        assert_eq!(walk(Some(0)), ["child"]);
+        // a meta repo the limit stops at is still one
+        let stopped = walk_meta_tree(dir.path(), Some(0)).unwrap();
+        assert!(stopped[0].is_meta && stopped[0].children.is_empty());
+        assert_eq!(walk(Some(1)), ["child", "child/grandchild"]);
+        assert_eq!(
+            walk(None),
+            ["child", "child/grandchild", "child/grandchild/great"]
+        );
+    }
+
+    #[test]
+    fn a_config_that_does_not_parse_is_an_error() {
+        let dir = tempfile::tempdir().unwrap();
+        for text in [
+            "{not json",
+            "projects: [unclosed",
+            "projects:\n  a: {repo: [}\n",
+        ] {
+            assert!(load(dir.path(), text).is_err(), "{text}");
+        }
+    }
+
+    #[test]
+    fn the_config_is_found_from_any_depth_below_it() {
+        let dir = tempfile::tempdir().unwrap();
+        let nested = dir.path().join("a/b/c");
+        std::fs::create_dir_all(&nested).unwrap();
+        meta_yaml(dir.path(), "");
+        assert_eq!(
+            find_meta_config(&nested, None).unwrap(),
+            Some(dir.path().join(".meta.yaml"))
+        );
+    }
+
+    #[test]
+    fn test_walk_meta_tree_rejects_symlink_cycles() {
+        // A nested project that links back to its own meta dir (or any
+        // ancestor) is refused, so the walk cannot loop
+        let dir = tempfile::tempdir().unwrap();
+        let child = dir.path().join("child");
+        std::fs::create_dir(&child).unwrap();
+        #[cfg(unix)]
+        std::os::unix::fs::symlink(&child, child.join("loop")).unwrap();
+
+        meta_yaml(dir.path(), r#""child": "git@github.com:org/child.git""#);
+        meta_yaml(&child, r#""loop": "git@github.com:org/loop.git""#);
+
+        #[cfg(unix)]
+        {
+            let err = walk_meta_tree(dir.path(), None).unwrap_err().to_string();
+            assert!(
+                err.contains("leads to the directory of the .meta.yaml file itself"),
+                "{err}"
+            );
+        }
+    }
+
+    #[test]
+    fn test_walk_meta_tree_nonexistent_project_dir() {
+        let dir = tempfile::tempdir().unwrap();
+        // Project listed in .meta.yaml but directory doesn't exist
+        meta_yaml(dir.path(), r#""missing": "git@github.com:org/missing.git""#);
+
+        let tree = walk_meta_tree(dir.path(), None).unwrap();
+        assert_eq!(tree.len(), 1);
+        assert_eq!(tree[0].info.name, "missing");
+        assert!(!tree[0].is_meta);
+        assert!(tree[0].children.is_empty());
+    }
+
+    #[test]
+    fn branch_is_the_start_branch_and_a_bad_one_fails_only_its_project() {
+        let tmp = tempfile::tempdir().unwrap();
+        let dir = tmp.path();
+        let loaded = load(
+            dir,
+            "projects:\n  a:\n    repo: x\n    branch: release/1.x\n  b: y\n",
+        )
+        .unwrap();
+        let start: Vec<_> = loaded.projects.iter().map(|p| p.start_branch()).collect();
+        assert_eq!(start, [Ok(Some("release/1.x")), Ok(None)]);
+        // a bad one fails only what would use it: the config still loads,
+        // and the project says why
+        for bad in [
+            "\"a..b\"",
+            "-x",
+            "\"@{-1}\"",
+            "HEAD",
+            "\"\"",
+            "x.lock",
+            "3",
+            "[main]",
+            "{x: 1}",
+        ] {
+            let loaded = load(
+                dir,
+                &format!("projects:\n  a:\n    repo: x\n    branch: {bad}\n  b: y\n"),
+            )
+            .unwrap();
+            let why = loaded.projects[0].start_branch().unwrap_err();
+            assert!(
+                why.contains("Invalid branch of project 'a'"),
+                "{bad}: {why}"
+            );
+            assert_eq!(loaded.projects[1].start_branch(), Ok(None), "{bad}");
+        }
+        // null is no branch: the remote's default
+        let loaded = load(dir, "projects:\n  a:\n    repo: x\n    branch: ~\n").unwrap();
+        assert_eq!(loaded.projects[0].start_branch(), Ok(None));
+    }
+
+    #[test]
+    fn defaults_and_unknown_keys() {
+        let tmp = tempfile::tempdir().unwrap();
+        let dir = tmp.path();
+        assert!(load(dir, "projects: {}\n").unwrap().defaults.parallel);
+        assert!(
+            !load(dir, "defaults:\n  parallel: false\n")
+                .unwrap()
+                .defaults
+                .parallel
+        );
+        let hooks = load(dir, "worktree:\n  hooks:\n    post-create: make\n").unwrap();
+        assert_eq!(
+            hooks
+                .worktree
+                .hooks
+                .get(&HookEvent::PostCreate)
+                .map(String::as_str),
+            Some("make")
+        );
+        // a misspelled key is an error, at any level meta owns
+        for typo in [
+            "worktree_dir: x\n",
+            // there is no ignore list: --exclude leaves repos out
+            "ignore:\n  - node_modules\n",
+            "defaults:\n  paralel: false\n",
+            "worktree:\n  hook: {}\n",
+            "worktree:\n  hooks:\n    post-create: false\n",
+            "worktree:\n  hooks:\n    post-create: 123\n",
+            "worktree:\n  hooks:\n    post-create:\n",
+        ] {
+            assert!(load(dir, typo).is_err(), "{typo}");
+        }
+        // a hook name meta doesn't run at is an error naming it
+        let err = load(dir, "worktree:\n  hooks:\n    post-cretae: make\n").unwrap_err();
+        let err = format!("{err:#}");
+        assert!(
+            err.contains("post-cretae") && err.contains(".meta.yaml"),
+            "{err}"
+        );
+        // keys other tools put on a project are theirs
+        assert!(load(dir, "projects:\n  a:\n    repo: x\n    owner: team-a\n").is_ok());
+        assert!(load(
+            dir,
+            "projects:\n  a:\n    path: \"123\"\n    tags: [\"1\"]\n"
+        )
+        .is_ok());
+        // a project of the wrong shape is named, with the shape it needs
+        for (yaml, says) in [
+            (
+                "projects:\n  api:\n",
+                "projects.api: invalid type: unit value, expected a repo URL, or a mapping",
+            ),
+            (
+                "projects:\n  api: 3\n",
+                "projects.api: invalid type: integer `3`, expected a repo URL, or a mapping",
+            ),
+            (
+                "projects:\n  api:\n    tags: backend\n",
+                "projects.api.tags: invalid type: string \"backend\", expected a sequence",
+            ),
+            (
+                "projects:\n  api:\n    meta: maybe\n",
+                "projects.api.meta: invalid type: string \"maybe\", expected a boolean",
+            ),
+            // YAML doesn't read a value of another type as a string
+            (
+                "projects:\n  api:\n    path: false\n",
+                "projects.api.path: invalid type: boolean `false`, expected a string",
+            ),
+            (
+                "projects:\n  api:\n    repo: 123\n",
+                "projects.api.repo: invalid type: integer `123`, expected a string",
+            ),
+            (
+                "projects:\n  api:\n    tags: [1]\n",
+                "projects.api.tags[0]: invalid type: integer `1`, expected a string",
+            ),
+        ] {
+            let err = format!("{:#}", load(dir, yaml).unwrap_err());
+            assert!(err.contains(says) && err.contains(".meta.yaml"), "{err}");
+        }
+        // an empty path is refused naming its project, in an entry a merge
+        // key fills too; a null one is left out
+        for yaml in [
+            "projects:\n  api:\n    path: \"\"\n",
+            "projects:\n  a: &b\n    repo: x.git\n  api:\n    <<: *b\n    path: \"\"\n",
+        ] {
+            let err = format!("{:#}", load(dir, yaml).unwrap_err());
+            assert!(
+                err.contains("Invalid project 'api' in") && err.ends_with(": path is empty"),
+                "{err}"
+            );
+        }
+        // a second path, null or not, is refused as any field written twice
+        for yaml in [
+            "projects:\n  api:\n    path: a\n    path: b\n",
+            "projects:\n  api:\n    path: ~\n    path: b\n",
+        ] {
+            let err = format!("{:#}", load(dir, yaml).unwrap_err());
+            assert!(err.contains("duplicate field `path`"), "{err}");
+        }
+        let null = load(dir, "projects:\n  api:\n    path: ~\n").unwrap();
+        assert_eq!(null.projects[0].path, "api");
+    }
+
+    #[test]
+    fn every_field_and_url_form_loads_with_defaults_for_the_rest() {
+        let dir = tempfile::tempdir().unwrap();
+        let loaded: Vec<_> = load(
+            dir.path(),
+            "projects:
+  scp: git@github.com:org/scp.git
+  url:
+    repo: https://github.com/org/url.git
+    path: libs/url
+    tags: [x, y]
+    provides: [api]
+    depends_on: [scp]
+    meta: true
+    branch: main
+  ssh:
+    repo: ssh://git@host:2222/ssh.git
+  helper: ext::ssh -p 2222 host %S helper
+  local:
+    repo: ../origin/local
+  none: {}
+",
+        )
+        .unwrap()
+        .projects
+        .into_iter()
+        .map(|p| {
+            let repo = p.repo.map(|r| r.raw().to_string());
+            (
+                p.name,
+                p.path,
+                repo,
+                p.tags,
+                p.provides,
+                p.depends_on,
+                p.meta,
+            )
+        })
+        .collect();
+        let none = Vec::<String>::new;
+        let strings = |l: &[&str]| l.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+        let entry = |name: &str, path: &str, repo: Option<&str>| {
+            let repo = repo.map(str::to_string);
+            (
+                name.to_string(),
+                path.to_string(),
+                repo,
+                none(),
+                none(),
+                none(),
+                false,
+            )
+        };
+        assert_eq!(
+            loaded,
+            vec![
+                entry("helper", "helper", Some("ext::ssh -p 2222 host %S helper")),
+                entry("local", "local", Some("../origin/local")),
+                entry("none", "none", None),
+                entry("scp", "scp", Some("git@github.com:org/scp.git")),
+                entry("ssh", "ssh", Some("ssh://git@host:2222/ssh.git")),
+                (
+                    "url".to_string(),
+                    "libs/url".to_string(),
+                    Some("https://github.com/org/url.git".to_string()),
+                    strings(&["x", "y"]),
+                    strings(&["api"]),
+                    strings(&["scp"]),
+                    true,
+                ),
+            ]
+        );
+    }
+
+    // ============================================================================
+    // Nested meta repos (meta: true field)
+    // ============================================================================
+
+    #[test]
+    fn test_walk_meta_tree_nested_meta_with_children() {
+        let dir = tempfile::tempdir().unwrap();
+        let vendor = dir.path().join("vendor");
+        let nested = vendor.join("tree-sitter-markdown");
+        std::fs::create_dir_all(&nested).unwrap();
+
+        // Root .meta.yaml with nested meta project (has repo URL + meta: true)
+        meta_yaml(
+            dir.path(),
+            r#""vendor": {"repo": "git@github.com:org/vendor.git", "meta": true}"#,
+        );
+
+        // Nested .meta.yaml inside vendor (simulates what exists after cloning)
+        meta_yaml(
+            &vendor,
+            r#""tree-sitter-markdown": "git@github.com:org/tsm.git""#,
+        );
+
+        let tree = walk_meta_tree(dir.path(), None).unwrap();
+        assert_eq!(tree.len(), 1);
+
+        let vendor_node = &tree[0];
+        assert_eq!(vendor_node.info.name, "vendor");
+        assert_eq!(
+            vendor_node.info.repo,
+            Some("git@github.com:org/vendor.git".into())
+        );
+        assert!(vendor_node.is_meta);
+        assert_eq!(vendor_node.children.len(), 1);
+
+        let nested_node = &vendor_node.children[0];
+        assert_eq!(nested_node.info.name, "tree-sitter-markdown");
+        assert!(nested_node.info.repo.is_some());
+    }
+
+    // ============================================================================
+    // Orphan detection tests
+    // ============================================================================
+
+    #[test]
+    fn test_check_orphan_status_not_orphan_when_tracked() {
+        let dir = tempfile::tempdir().unwrap();
+        let vendor = dir.path().join("vendor");
+        std::fs::create_dir(&vendor).unwrap();
+
+        // Parent .meta.yaml tracks vendor with repo URL and meta: true
+        meta_yaml(
+            dir.path(),
+            r#""vendor": {"repo": "git@github.com:org/vendor.git", "meta": true}"#,
+        );
+        // Nested .meta.yaml (simulates what exists after cloning vendor)
+        meta_yaml(&vendor, "");
+
+        let result = check_orphan_status(&vendor);
+        assert!(result.is_none(), "vendor should not be orphan when tracked");
+    }
+
+    #[test]
+    fn test_check_orphan_status_is_orphan_when_not_tracked() {
+        let dir = tempfile::tempdir().unwrap();
+        let vendor = dir.path().join("vendor");
+        std::fs::create_dir(&vendor).unwrap();
+
+        // Parent .meta.yaml does NOT track vendor
+        meta_yaml(dir.path(), r#""other": "git@github.com:org/other.git""#);
+        std::fs::create_dir(dir.path().join("other")).unwrap();
+        // Nested .meta.yaml
+        meta_yaml(&vendor, "");
+
+        let result = check_orphan_status(&vendor);
+        assert!(result.is_some(), "vendor should be orphan when not tracked");
+
+        let warning = result.unwrap();
+        assert_eq!(warning.current, vendor);
+        assert_eq!(warning.parent, dir.path());
+        assert_eq!(warning.suggested_key, "vendor");
+    }
+
+    #[test]
+    fn test_check_orphan_status_no_parent_means_not_orphan() {
+        let dir = tempfile::tempdir().unwrap();
+        meta_yaml(dir.path(), "");
+
+        // No parent .meta.yaml above this one
+        let result = check_orphan_status(dir.path());
+        assert!(result.is_none(), "should not be orphan if no parent exists");
+    }
+
+    #[test]
+    fn test_check_orphan_status_deeply_nested_tracked() {
+        // Test 3 levels deep: root -> vendor -> sub-vendor -> deep-lib
+        let dir = tempfile::tempdir().unwrap();
+        let vendor = dir.path().join("vendor");
+        let sub_vendor = vendor.join("sub-vendor");
+        let deep_lib = sub_vendor.join("deep-lib");
+        std::fs::create_dir_all(&deep_lib).unwrap();
+
+        // Root tracks vendor as nested meta
+        meta_yaml(
+            dir.path(),
+            r#""vendor": {"repo": "git@github.com:org/vendor.git", "meta": true}"#,
+        );
+
+        // Vendor tracks sub-vendor as nested meta
+        meta_yaml(
+            &vendor,
+            r#""sub-vendor": {"repo": "git@github.com:org/sub-vendor.git", "meta": true}"#,
+        );
+
+        // Sub-vendor tracks deep-lib
+        meta_yaml(
+            &sub_vendor,
+            r#""deep-lib": "git@github.com:org/deep-lib.git""#,
+        );
+
+        // Check from sub-vendor's perspective (should not be orphan - tracked by vendor)
+        let result = check_orphan_status(&sub_vendor);
+        assert!(
+            result.is_none(),
+            "sub-vendor should not be orphan when tracked by vendor"
+        );
+    }
+
+    #[test]
+    fn test_check_orphan_status_deeply_nested_orphan() {
+        // Test orphan detection at 2 levels deep
+        let dir = tempfile::tempdir().unwrap();
+        let vendor = dir.path().join("vendor");
+        let orphan_dir = vendor.join("orphan-project");
+        std::fs::create_dir_all(&orphan_dir).unwrap();
+        std::fs::create_dir(dir.path().join("backend")).unwrap();
+
+        // Root tracks vendor and backend
+        meta_yaml(
+            dir.path(),
+            r#""vendor": {"repo": "git@github.com:org/vendor.git", "meta": true}, "backend": "git@github.com:org/backend.git""#,
+        );
+
+        // Vendor does NOT track orphan-project
+        meta_yaml(&vendor, r#""lib": "git@github.com:org/lib.git""#);
+        std::fs::create_dir(vendor.join("lib")).unwrap();
+
+        // Orphan has its own .meta.yaml
+        meta_yaml(&orphan_dir, "");
+
+        // Check from orphan's perspective
+        let result = check_orphan_status(&orphan_dir);
+        assert!(
+            result.is_some(),
+            "orphan-project should be orphan when not tracked by vendor"
+        );
+
+        let warning = result.unwrap();
+        assert_eq!(warning.suggested_key, "orphan-project");
+        assert_eq!(warning.parent, vendor);
+    }
+
+    #[test]
+    fn test_walk_meta_tree_fails_on_malformed_nested_meta() {
+        // A broken nested .meta.yaml must surface, not silently drop its repos
+        let dir = tempfile::tempdir().unwrap();
+        let vendor = dir.path().join("vendor");
+        std::fs::create_dir(&vendor).unwrap();
+        meta_yaml(
+            dir.path(),
+            r#""vendor": {"repo": "git@github.com:org/vendor.git", "meta": true}"#,
+        );
+        meta_yaml(&vendor, r#""x": {"path": ".git/escape"}"#);
+
+        let err = walk_meta_tree(dir.path(), None).unwrap_err().to_string();
+        assert!(err.contains("Invalid project 'x'"), "{err}");
+        assert!(err.contains("vendor"), "{err}");
+    }
+
+    fn parse_err_in(dir: &Path, json: &str) -> String {
+        load(dir, json).unwrap_err().to_string()
+    }
+
+    fn parse_err(json: &str) -> String {
+        let dir = tempfile::tempdir().unwrap();
+        parse_err_in(dir.path(), json)
+    }
+
+    #[test]
+    fn a_url_with_credentials_reaches_git_unchanged() {
+        let dir = tempfile::tempdir().unwrap();
+        let loaded = load(
+            dir.path(),
+            "projects:\n  r: https://alice:ghp_SECRET@h/r.git\n",
+        );
+        let repo = loaded.unwrap().projects[0].repo.clone().unwrap();
+        assert_eq!(repo.as_git_arg(), "https://alice:ghp_SECRET@h/r.git");
+        assert_eq!(repo.to_string(), "https://***@h/r.git");
+    }
+
+    #[test]
+    fn test_parse_rejects_bad_names_tags_and_repos() {
+        for (json, what) in [
+            (
+                r#"{"projects": {"../../../../escaped-wt": {"repo": "u", "path": "a"}}}"#,
+                "name: path '../../../../escaped-wt' must not contain '..'",
+            ),
+            (
+                r#"{"projects": {"/abs": "u"}}"#,
+                "name: path '/abs' must be relative",
+            ),
+            (r#"{"projects": {"a//b": "u"}}"#, "plain relative path"),
+            (
+                r#"{"projects": {"..": {"repo": "u", "path": "a"}}}"#,
+                "must not contain '..'",
+            ),
+            (
+                r#"{"projects": {"x\u001b]0;T\u0007": "u"}}"#,
+                "control characters",
+            ),
+            (
+                r#"{"projects": {"a": {"repo": "u", "tags": ["n\nfake"]}}}"#,
+                "control characters",
+            ),
+            (
+                r#"{"projects": {"a": {"repo": "u", "tags": ["a,b"]}}}"#,
+                "whitespace or ','",
+            ),
+            (
+                r#"{"projects": {"a": {"repo": "u", "tags": [""]}}}"#,
+                "tag is empty",
+            ),
+            (
+                r#"{"projects": {"a": "--upload-pack=touch x"}}"#,
+                "must not start with '-'",
+            ),
+            (
+                r#"{"projects": {"a": {"repo": "u", "path": "t\u001b[2J"}}}"#,
+                "control characters",
+            ),
+            (
+                r#"{"projects": {"a": "https://ghp_SECRET@h/r\n"}}"#,
+                "repo 'https://***@h/r\\n' contains control characters",
+            ),
+        ] {
+            let err = parse_err(json);
+            assert!(err.contains(what), "{json}: {err}");
+            // The offending value is escaped in the message itself, and a
+            // URL's credentials aren't in it
+            assert!(!err.contains('\u{1b}'), "{json}: {err}");
+            assert!(!err.contains("ghp_SECRET"), "{json}: {err}");
+        }
+    }
+
+    /// Whether a directory with mode 000 still can't be entered here (as
+    /// root it can, and permission tests have nothing to check).
+    #[cfg(unix)]
+    fn locked_dir(path: &Path) -> bool {
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::create_dir_all(path).unwrap();
+        std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o000)).unwrap();
+        std::fs::read_dir(path).is_err()
+    }
+
+    #[cfg(unix)]
+    fn unlock_dir(path: &Path) {
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o700)).unwrap();
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_project_behind_a_directory_it_cannot_examine_still_loads() {
+        // one project folder meta can't look into is that project's problem
+        // (see `Checkout`), not the whole workspace's
+        let dir = tempfile::tempdir().unwrap();
+        let locked = dir.path().join("locked");
+        if !locked_dir(&locked) {
+            return;
+        }
+        meta_yaml(
+            dir.path(),
+            r#""p": {"repo": "u", "path": "locked/x"}, "q": "u""#,
+        );
+        let loaded = Workspace::load(&dir.path().join(".meta.yaml"));
+        unlock_dir(&locked);
+        assert_eq!(loaded.unwrap().projects.len(), 2);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn one_project_folder_it_cannot_look_into_is_that_projects_problem() {
+        let dir = tempfile::tempdir().unwrap();
+        meta_yaml(dir.path(), r#""locked": "u", "open": "u""#);
+        std::fs::create_dir(dir.path().join("open")).unwrap();
+        let locked = dir.path().join("locked");
+        if !locked_dir(&locked) {
+            return;
+        }
+        let tree = walk_meta_tree(dir.path(), None);
+        unlock_dir(&locked);
+        let tree = tree.unwrap();
+        let errors: Vec<_> = tree
+            .iter()
+            .map(|n| (n.info.name.as_str(), n.error.is_some()))
+            .collect();
+        assert_eq!(errors, [("locked", true), ("open", false)]);
+        // and a healthy node has no error to show
+        let json = serde_json::to_string(&tree[1]).unwrap();
+        assert!(!json.contains("error"), "{json}");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn test_walk_fails_on_a_nested_config_it_cannot_read() {
+        // group/.meta.yaml links into a directory that can't be entered: the walk
+        // must fail rather than leave group's repos out
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::create_dir_all(dir.path().join("group/core")).unwrap();
+        meta_yaml(dir.path(), r#""group": {"repo": "u", "meta": true}"#);
+        let private = dir.path().join("private");
+        std::fs::create_dir(&private).unwrap();
+        std::fs::write(
+            private.join("config.json"),
+            r#"{"projects": {"core": "u"}}"#,
+        )
+        .unwrap();
+        std::os::unix::fs::symlink(
+            "../private/config.json",
+            dir.path().join("group/.meta.yaml"),
+        )
+        .unwrap();
+        assert!(walk_meta_tree(dir.path(), None).is_ok());
+        if !locked_dir(&private) {
+            return;
+        }
+        let result = walk_meta_tree(dir.path(), None);
+        unlock_dir(&private);
+        let err = result.unwrap_err().to_string();
+        assert!(
+            err.contains("Cannot read") && err.contains(".meta.yaml"),
+            "{err}"
+        );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn test_parse_rejects_overlap_through_symlink_alias() {
+        // `alias` points at `real`, so `alias/outer/link/x` sits inside
+        // `real/outer`, whose clone could plant `link` pointing anywhere.
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::create_dir(dir.path().join("real")).unwrap();
+        std::os::unix::fs::symlink(dir.path().join("real"), dir.path().join("alias")).unwrap();
+        meta_yaml(
+            dir.path(),
+            r#""outer": {"repo": "u", "path": "real/outer"}, "inner": {"repo": "u", "path": "alias/outer/link/x"}"#,
+        );
+        let err = Workspace::load(&dir.path().join(".meta.yaml"))
+            .unwrap_err()
+            .to_string();
+        assert!(
+            err.contains(
+                "project 'inner' (path 'alias/outer/link/x') is at or inside project 'outer'"
+            ),
+            "{err}"
+        );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn test_parse_rejects_reserved_dirs_through_a_symlink() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::create_dir(dir.path().join(".git")).unwrap();
+        std::os::unix::fs::symlink(dir.path().join(".git"), dir.path().join("alias")).unwrap();
+        let err = parse_err_in(
+            dir.path(),
+            r#"{"projects": {"p": {"repo": "u", "path": "alias/hooks"}}}"#,
+        );
+        assert!(err.contains("leads into .git"), "{err}");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn test_parse_allows_symlink_alias_of_the_workspace_itself() {
+        // `here -> .` is harmless as a step on the way; only ending at the
+        // config's own directory is refused
+        let dir = tempfile::tempdir().unwrap();
+        std::os::unix::fs::symlink(dir.path(), dir.path().join("here")).unwrap();
+        let meta = dir.path().join(".meta.yaml");
+        std::fs::write(
+            &meta,
+            r#"{"projects": {"svc": {"repo": "u", "path": "here/service"}}}"#,
+        )
+        .unwrap();
+        assert!(Workspace::load(&meta).is_ok());
+
+        std::fs::write(
+            &meta,
+            r#"{"projects": {"svc": {"repo": "u", "path": "here"}}}"#,
+        )
+        .unwrap();
+        let err = Workspace::load(&meta).unwrap_err().to_string();
+        assert!(
+            err.contains("leads to the directory of the .meta.yaml file itself"),
+            "{err}"
+        );
+    }
+
+    #[cfg(unix)] // Windows refuses control characters in file names
+    #[test]
+    fn test_config_errors_escape_the_path() {
+        let dir = tempfile::tempdir().unwrap();
+        let ws = dir.path().join("ws\nfake line\u{1b}[2J");
+        std::fs::create_dir(&ws).unwrap();
+        let err = format!("{:#}", load(&ws, "{not json").unwrap_err());
+        assert!(!err.contains('\n') && !err.contains('\u{1b}'), "{err}");
+        assert!(err.contains("ws\\nfake line\\u{1b}[2J"), "{err}");
+    }
+
+    #[test]
+    fn test_parse_rejects_drive_prefixes_anywhere() {
+        // a name is no path: a drive prefix in one is refused
+        let json = r#"{"projects": {"C:outside": {"repo": "u", "path": "safe"}}}"#;
+        assert!(parse_err(json).contains("ASCII letters"), "{json}");
+    }
+
+    #[test]
+    fn test_parse_rejects_names_and_paths_that_alias_or_mislead() {
+        for (json, what) in [
+            (
+                r#"{"projects": {"p": {"repo": "u", "path": ".git/hooks"}}}"#,
+                "leads into .git",
+            ),
+            (
+                r#"{"projects": {"p": {"repo": "u", "path": "x/.GIT/hooks"}}}"#,
+                "leads into .git",
+            ),
+            (
+                r#"{"projects": {"p": {"repo": "u", "path": ".worktrees/t"}}}"#,
+                "inside .worktrees",
+            ),
+            (
+                r#"{"projects": {"p": {"repo": "u", "path": "sets/x"}}, "worktrees_dir": "sets"}"#,
+                "inside sets",
+            ),
+            (
+                r#"{"projects": {".worktrees/b": {"repo": "u", "path": "b"}}, "worktrees_dir": "sets"}"#,
+                "inside sets",
+            ),
+            (r#"{"projects": {"x|y": "u"}}"#, "ASCII letters"),
+            (
+                r#"{"projects": {"a.": {"repo": "u", "path": "b"}}}"#,
+                "trailing dot",
+            ),
+        ] {
+            let err = parse_err(json);
+            assert!(err.contains(what), "{json}: {err}");
+        }
+        // Ordinary names that only look similar are fine
+        let dir = tempfile::tempdir().unwrap();
+        meta_yaml(
+            dir.path(),
+            r#""console": "u", "a.b": "u", "com10": "u", "x y+z@w": "u", ".github": "u""#,
+        );
+        assert!(Workspace::load(&dir.path().join(".meta.yaml")).is_ok());
+    }
+
+    #[test]
+    fn test_parse_rejects_overlapping_paths() {
+        let err = parse_err(
+            r#"{"projects": {"outer": {"repo": "u", "path": "a"}, "inner": {"repo": "u", "path": "a/link/x"}}}"#,
+        );
+        assert!(
+            err.contains("project 'inner' (path 'a/link/x') is at or inside project 'outer'"),
+            "{err}"
+        );
+
+        let err = parse_err(
+            r#"{"projects": {"one": {"repo": "u", "path": "x"}, "two": {"repo": "u", "path": "./x/"}}}"#,
+        );
+        assert!(
+            err.contains("project 'two' (path 'x') is at or inside project 'one'"),
+            "{err}"
+        );
+
+        // Case differences don't separate paths (some filesystems ignore case)
+        let err = parse_err(
+            r#"{"projects": {"one": {"repo": "u", "path": "Lib"}, "two": {"repo": "u", "path": "lib/x"}}}"#,
+        );
+        assert!(err.contains("is at or inside project 'one'"), "{err}");
+
+        // A shared name prefix is not nesting
+        let dir = tempfile::tempdir().unwrap();
+        meta_yaml(
+            dir.path(),
+            r#""a": "u", "a-b": "u", "ab": {"repo": "u", "path": "a.b/c"}"#,
+        );
+        assert!(Workspace::load(&dir.path().join(".meta.yaml")).is_ok());
+    }
+
+    #[test]
+    fn test_parse_accepts_nested_alias_names() {
+        // as gitkb's .meta.yaml lists `vendor/tree-sitter-markdown`
+        let dir = tempfile::tempdir().unwrap();
+        let projects = load(
+            dir.path(),
+            "projects:\n  core: u\n  vendor/tree-sitter-markdown: u\n",
+        )
+        .unwrap()
+        .projects;
+        assert_eq!(projects[1].name, "vendor/tree-sitter-markdown");
+        assert_eq!(projects[1].path, "vendor/tree-sitter-markdown");
+    }
+
+    #[test]
+    fn worktrees_dir_may_be_anywhere_but_the_config_dir_or_git() {
+        let dir = tempfile::tempdir().unwrap();
+        let load = |worktrees: &str| {
+            let json = serde_json::json!({"projects": {}, "worktrees_dir": worktrees});
+            load(dir.path(), &json.to_string())
+        };
+        let outside = dir.path().parent().unwrap().join("sets");
+        for (worktrees, normal) in [
+            ("wt", "wt"),
+            ("./build//worktrees/", "build/worktrees"),
+            ("../sets", "../sets"),
+            (outside.to_str().unwrap(), outside.to_str().unwrap()),
+        ] {
+            assert_eq!(
+                load(worktrees).unwrap().worktrees_dir.as_deref(),
+                Some(normal)
+            );
+        }
+        for (worktrees, why) in [
+            (".", "itself"),
+            ("./", "itself"),
+            (".git/x", "leads into .git"),
+        ] {
+            let err = format!("{:#}", load(worktrees).unwrap_err());
+            assert!(
+                err.contains("Invalid worktrees_dir") && err.contains(why),
+                "{err}"
+            );
+        }
+        // a value from the config is escaped in the message
+        let err = format!("{:#}", load("../bad\nFORGED").unwrap_err());
+        assert!(!err.contains('\n') && err.contains("bad\\nFORGED"), "{err}");
+    }
+
+    #[test]
+    fn test_parse_rejects_nesting_or_colliding_names() {
+        let err = parse_err(
+            r#"{"projects": {"a": {"repo": "u", "path": "x"}, "a/b": {"repo": "u", "path": "y"}}}"#,
+        );
+        assert!(
+            err.contains("project name 'a/b' is the same as or inside 'a'"),
+            "{err}"
+        );
+        let err = parse_err(
+            r#"{"projects": {"API": {"repo": "u", "path": "x"}, "api": {"repo": "u", "path": "y"}}}"#,
+        );
+        assert!(err.contains("is the same as or inside"), "{err}");
+        let err = parse_err(
+            r#"{"projects": {"app": {"repo": "u", "path": "app"}}, "worktrees_dir": "app/wt"}"#,
+        );
+        assert!(err.contains("is inside project 'app'"), "{err}");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn test_parse_rejects_projects_where_the_worktree_root_resolves() {
+        // .worktrees is a symlink to storage/, so storage/review is in it
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::create_dir(dir.path().join("storage")).unwrap();
+        std::os::unix::fs::symlink(dir.path().join("storage"), dir.path().join(".worktrees"))
+            .unwrap();
+        let err = parse_err_in(
+            dir.path(),
+            r#"{"projects": {"app": {"repo": "u", "path": "storage/review"}}}"#,
+        );
+        assert!(err.contains("through a symlink"), "{err}");
+    }
+
+    #[test]
+    fn test_parse_normalizes_paths() {
+        let dir = tempfile::tempdir().unwrap();
+        meta_yaml(
+            dir.path(),
+            r#""a": {"repo": "u", "path": "./third_party//vendor/"}, "b": {"repo": "u", "path": "x\\y"}"#,
+        );
+        let projects = Workspace::load(&dir.path().join(".meta.yaml"))
+            .unwrap()
+            .projects;
+        assert_eq!(projects[0].path, "third_party/vendor");
+        assert_eq!(projects[1].path, "x/y");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_project_may_live_outside_the_workspace() {
+        let outside = tempfile::tempdir().unwrap();
+        let dir = tempfile::tempdir().unwrap();
+        std::os::unix::fs::symlink(outside.path(), dir.path().join("link")).unwrap();
+        let meta = dir.path().join(".meta.yaml");
+        let abs = outside.path().join("abs").to_string_lossy().into_owned();
+        for path in ["link", "link/sub", "../sib", "a/../../sib", abs.as_str()] {
+            std::fs::write(
+                &meta,
+                serde_json::json!({"projects": {"p": {"repo": "u", "path": path}}}).to_string(),
+            )
+            .unwrap();
+            let loaded = Workspace::load(&meta).unwrap();
+            assert_eq!(loaded.projects[0].path, path);
+        }
+        // but not in the config's own directory, nor in git's data
+        for (path, why) in [
+            ("a/..", "itself"),
+            (".", "itself"),
+            ("link/../link/../../", "itself"),
+            ("..", "one around it"),
+            (".git/hooks", "leads into .git"),
+        ] {
+            let path = if path.ends_with("../") {
+                format!("../{}", dir.path().file_name().unwrap().to_string_lossy())
+            } else {
+                path.to_string()
+            };
+            std::fs::write(
+                &meta,
+                serde_json::json!({"projects": {"p": {"repo": "u", "path": path}}}).to_string(),
+            )
+            .unwrap();
+            let err = format!("{:#}", Workspace::load(&meta).unwrap_err());
+            assert!(err.contains(why), "{path}: {err}");
+        }
+    }
+
+    #[test]
+    fn test_build_project_map_with_custom_path() {
+        // Test that custom paths are handled correctly in the map
+        let dir = tempfile::tempdir().unwrap();
+        let custom_path = dir.path().join("custom/path/to/project");
+        std::fs::create_dir_all(&custom_path).unwrap();
+
+        meta_yaml(
+            dir.path(),
+            r#""my-project": {"repo": "git@github.com:org/my-project.git", "path": "custom/path/to/project"}"#,
+        );
+
+        let tree = walk_meta_tree(dir.path(), None).unwrap();
+        let map = build_project_map(&tree, "");
+
+        // The key should be the path, not the name
+        let places: Vec<_> = map
+            .iter()
+            .map(|(place, info)| (place.as_str(), info.name.as_str()))
+            .collect();
+        assert_eq!(places, [("custom/path/to/project", "my-project")]);
+    }
+
+    // ============================================================================
+    // listed_root tests
+    // ============================================================================
+
+    #[test]
+    fn test_listed_root_no_parent() {
+        // Single-level meta dir (no parent) → returns self
+        let dir = tempfile::tempdir().unwrap();
+        meta_yaml(dir.path(), "");
+
+        assert_eq!(listed_root(dir.path()), dir.path());
+    }
+
+    #[test]
+    fn test_listed_root_two_levels_and_an_unlisted_one() {
+        // root → child: from child, should return root
+        let dir = tempfile::tempdir().unwrap();
+        let child = dir.path().join("child");
+        std::fs::create_dir(&child).unwrap();
+
+        meta_yaml(
+            dir.path(),
+            r#""child": {"repo": "git@github.com:org/child.git", "meta": true}"#,
+        );
+        meta_yaml(&child, "");
+
+        assert_eq!(listed_root(&child), dir.path());
+        // a meta repo the one above doesn't list (a worktree set in its
+        // .worktrees, an orphan) is its own root
+        let unlisted = dir.path().join(".worktrees/set");
+        std::fs::create_dir_all(&unlisted).unwrap();
+        meta_yaml(&unlisted, "");
+        assert_eq!(listed_root(&unlisted), unlisted);
+    }
+
+    #[test]
+    fn test_listed_root_three_levels() {
+        // root → child → grandchild: from grandchild, should return root
+        let dir = tempfile::tempdir().unwrap();
+        let child = dir.path().join("child");
+        let grandchild = child.join("grandchild");
+        std::fs::create_dir_all(&grandchild).unwrap();
+
+        meta_yaml(
+            dir.path(),
+            r#""child": {"repo": "git@github.com:org/child.git", "meta": true}"#,
+        );
+        meta_yaml(
+            &child,
+            r#""grandchild": {"repo": "git@github.com:org/gc.git", "meta": true}"#,
+        );
+        meta_yaml(&grandchild, "");
+
+        assert_eq!(listed_root(&grandchild), dir.path());
+    }
+
+    // ============================================================================
+    // A `.meta/` directory (meta's local folder) is never config
+    // ============================================================================
+
+    #[test]
+    fn the_root_climbs_only_through_parents_that_list_the_child() {
+        let tmp = tempfile::tempdir().unwrap();
+        let top = tmp.path().canonicalize().unwrap();
+        meta_yaml(&top, r#""inner": {"repo": "x", "meta": true}"#);
+        meta_yaml(&top.join("inner"), r#""deep": {"repo": "x", "meta": true}"#);
+        meta_yaml(&top.join("inner/deep"), "");
+        assert_eq!(workspace_root(&top.join("inner/deep")).unwrap(), top);
+        assert_eq!(workspace_root(&top.join("inner")).unwrap(), top);
+
+        // A workspace inside another that doesn't list it is its own
+        let unlisted = top.join("inner/elsewhere");
+        meta_yaml(&unlisted, "");
+        assert_eq!(workspace_root(&unlisted).unwrap(), unlisted);
+        // and so is one under a directory without a config
+        let below = top.join("plain/sub");
+        meta_yaml(&below, "");
+        assert_eq!(workspace_root(&below).unwrap(), below);
+    }
+
+    #[test]
+    fn a_set_belongs_to_the_workspace_whose_worktrees_folder_holds_it() {
+        let tmp = tempfile::tempdir().unwrap();
+        let top = tmp.path().canonicalize().unwrap();
+        meta_yaml(&top, r#""a": "x""#);
+        let set = top.join(".worktrees/s1");
+        meta_yaml(&set, r#""a": "x""#);
+        // In top's worktrees folder: top's set, owner file or not
+        assert_eq!(
+            workspace_meta_dirs(&set).unwrap(),
+            vec![set.clone(), top.clone()]
+        );
+        // Its owner file says the same
+        meta_plugin::sets::create(&set, "git", &top).unwrap();
+        assert_eq!(
+            workspace_meta_dirs(&set).unwrap(),
+            vec![set.clone(), top.clone()]
+        );
+    }
+
+    #[test]
+    fn a_nested_checkout_in_a_set_climbs_the_set_then_its_source() {
+        let tmp = tempfile::tempdir().unwrap();
+        let top = tmp.path().canonicalize().unwrap();
+        let listing_child = r#""child": {"repo": "x", "meta": true}"#;
+        meta_yaml(&top, listing_child);
+        meta_yaml(&top.join("child"), "");
+        let set = top.join(".worktrees/ctx");
+        meta_yaml(&set, listing_child);
+        meta_yaml(&set.join("child"), "");
+        meta_plugin::sets::create(&set, "git", &top).unwrap();
+        // The set's own meta dirs, then the folder it stands for and up
+        assert_eq!(
+            workspace_meta_dirs(&set.join("child")).unwrap(),
+            vec![
+                set.join("child"),
+                set.clone(),
+                top.join("child"),
+                top.clone()
+            ]
+        );
+    }
+
+    #[test]
+    fn a_folder_in_a_set_stands_for_the_folder_at_its_place() {
+        // alpha lives at beta: whatever is checked out at <set>/beta stands
+        // for <workspace>/beta
+        let tmp = tempfile::tempdir().unwrap();
+        let top = tmp.path().canonicalize().unwrap();
+        meta_yaml(&top, r#""alpha": {"repo": "x", "path": "beta"}"#);
+        let set = top.join(".worktrees/s");
+        let member = set.join("beta");
+        std::fs::create_dir_all(&member).unwrap();
+        meta_plugin::sets::create(&set, "git", &top).unwrap();
+        assert_eq!(
+            crate::worktree::primary_dir(&member).unwrap(),
+            Some(top.join("beta"))
+        );
+    }
+
+    #[test]
+    fn a_broken_sibling_config_does_not_split_the_workspace() {
+        let tmp = tempfile::tempdir().unwrap();
+        let top = tmp.path().canonicalize().unwrap();
+        meta_yaml(
+            &top,
+            r#""inner": {"repo": "x", "meta": true}, "other": {"repo": "x", "meta": true}"#,
+        );
+        meta_yaml(&top.join("inner"), "");
+        std::fs::create_dir_all(top.join("other")).unwrap();
+        std::fs::write(top.join("other/.meta.yaml"), "{not json").unwrap();
+        assert_eq!(
+            workspace_meta_dirs(&top.join("inner")).unwrap(),
+            vec![top.join("inner"), top.clone()]
+        );
+    }
+
+    #[test]
+    fn nearest_meta_dir_uses_nearest_config_not_bare_meta_directory() {
+        let dir = tempfile::tempdir().unwrap();
+        let inner = dir.path().join("inner");
+        let cwd = inner.join("child");
+        std::fs::create_dir_all(cwd.join(".meta/plugins")).unwrap();
+        std::fs::write(dir.path().join(".meta.yaml"), "projects: {}").unwrap();
+        assert_eq!(
+            nearest_meta_dir(&cwd).unwrap(),
+            Some(dir.path().to_path_buf())
+        );
+        std::fs::write(inner.join(".meta.yaml"), "{}").unwrap();
+        assert_eq!(nearest_meta_dir(&cwd).unwrap(), Some(inner));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn unreadable_config_is_an_error_in_both_discovery_paths() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join(".meta.yaml");
+        std::fs::write(&path, "{}").unwrap();
+        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o000)).unwrap();
+        if std::fs::File::open(&path).is_err() {
+            assert!(find_meta_config_in(dir.path()).is_err());
+            assert!(find_meta_config(dir.path(), None).is_err());
+        }
+        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o600)).unwrap();
+    }
+
+    #[test]
+    fn any_config_file_is_read_as_yaml() {
+        // whatever its name, as `--config alt.json` reads it
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("alt.json");
+        std::fs::write(&path, "projects:\n  app: git@x:o/app.git\n").unwrap();
+        let projects = Workspace::load(&path).unwrap().projects;
+        assert_eq!(projects[0].name, "app");
+    }
+
+    #[test]
+    fn test_meta_directory_is_not_config() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::create_dir_all(dir.path().join(".meta/skills")).unwrap();
+        assert!(find_meta_config_in(dir.path()).unwrap().is_none());
+
+        std::fs::write(dir.path().join(".meta.yaml"), "projects: {}\n").unwrap();
+        let expected = dir.path().join(".meta.yaml");
+        assert_eq!(find_meta_config_in(dir.path()).unwrap().unwrap(), expected);
+        assert_eq!(
+            find_meta_config(dir.path(), None).unwrap().unwrap(),
+            expected
+        );
+    }
+
+    #[test]
+    fn yaml_merge_keys_are_applied() {
+        let dir = tempfile::tempdir().unwrap();
+        let loaded = load(
+            dir.path(),
+            "projects:\n  r1:\n    <<: {repo: \"u\", tags: [backend]}\n    path: here\n",
+        )
+        .unwrap();
+        let r1 = &loaded.projects[0];
+        assert_eq!(
+            (r1.repo.as_ref().map(|r| r.raw()), r1.tags.as_slice()),
+            (Some("u"), &["backend".to_string()][..])
+        );
+        assert_eq!(r1.path, "here");
+        // under the keys that refuse unknown ones too
+        let loaded = load(
+            dir.path(),
+            "defaults:\n  <<: {parallel: false}\nprojects: {}\n",
+        )
+        .unwrap();
+        assert!(!loaded.defaults.parallel);
+        // a duplicate key is still one
+        assert!(load(dir.path(), "projects:\n  a: {<<: {repo: u}}\n  a: u\n").is_err());
+    }
+
+    #[test]
+    fn test_find_meta_config_walks_past_meta_directory() {
+        let dir = tempfile::tempdir().unwrap();
+        let child = dir.path().join("child");
+        std::fs::create_dir_all(child.join(".meta")).unwrap();
+        meta_yaml(dir.path(), r#""child": "x""#);
+
+        let path = find_meta_config(&child, None).unwrap().unwrap();
+        assert_eq!(path, dir.path().join(".meta.yaml"));
+
+        let tree = walk_meta_tree(dir.path(), None).unwrap();
+        assert!(!tree[0].is_meta);
+    }
+
+    #[test]
+    fn duplicate_project_keys_name_file_and_key() {
+        let dir = tempfile::tempdir().unwrap();
+        for content in [
+            "projects:\n  dup: first\n  dup: second\n",
+            r#"{"projects":{"dup":"first","dup":"second"}}"#,
+        ] {
+            let err = format!("{:#}", load(dir.path(), content).unwrap_err());
+            assert!(err.contains(".meta.yaml"), "{err}");
+            assert!(err.contains("duplicate project key 'dup'"), "{err}");
+        }
+    }
+}

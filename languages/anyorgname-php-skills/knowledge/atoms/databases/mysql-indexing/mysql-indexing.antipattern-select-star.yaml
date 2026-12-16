@@ -1,0 +1,19 @@
+atomVersion: 3
+id: mysql-indexing.antipattern-select-star
+title: SELECT * defeats covering indexes
+type: anti-pattern
+layer: 1
+skill: databases/mysql-indexing
+rule: |
+  Do not `SELECT *` on hot paths; pulling every column forces a lookup back into
+  the clustered row even when an index covers the columns you actually need.
+why: A covering index only helps when the selected columns all live in the index; `*` guarantees they do not.
+remediation: |
+  Select the explicit column list the code uses so a covering index can answer
+  the query, and let EXPLAIN confirm `Using index`.
+versions:
+  php: ">=7.4"
+tags: [mysql, indexing, covering-index, anti-pattern, performance, sql]
+confidence: high
+human-reviewed: true
+compile-target: references/anti-patterns.md

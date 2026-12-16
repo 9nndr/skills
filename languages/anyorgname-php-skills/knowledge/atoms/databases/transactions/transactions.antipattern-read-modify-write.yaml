@@ -1,0 +1,19 @@
+atomVersion: 3
+id: transactions.antipattern-read-modify-write
+title: Read-modify-write without locking loses updates
+type: anti-pattern
+layer: 1
+skill: databases/transactions
+rule: |
+  Do not `SELECT` a balance into PHP, add to it, then `UPDATE` — two concurrent
+  requests read the same value and the second write clobbers the first.
+why: The gap between read and write is a race window; without a lock the last writer silently wins and updates are lost.
+remediation: |
+  Use an atomic `UPDATE ... SET balance = balance + ?`, or `SELECT ... FOR UPDATE`
+  inside the transaction to lock the row before modifying it.
+versions:
+  php: ">=7.4"
+tags: [transactions, lost-update, concurrency, anti-pattern]
+confidence: high
+human-reviewed: true
+compile-target: references/anti-patterns.md

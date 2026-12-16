@@ -1,0 +1,197 @@
+{
+  "name": "chalk-skills",
+  "displayName": "Chalk Skills",
+  "description": "Gamified skill manager for AI agents and development workflows. Discover, craft, and level up reusable skills.",
+  "version": "0.10.0",
+  "publisher": "chalk-agents",
+  "license": "MIT",
+  "icon": "media/icon.png",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/GeneralJerel/chalk-skills"
+  },
+  "homepage": "https://github.com/GeneralJerel/chalk-skills#readme",
+  "bugs": {
+    "url": "https://github.com/GeneralJerel/chalk-skills/issues"
+  },
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Visualization",
+    "Machine Learning",
+    "Other"
+  ],
+  "keywords": [
+    "skills",
+    "agents",
+    "gamification",
+    "ai",
+    "productivity"
+  ],
+  "activationEvents": [
+    "workspaceContains:**/skills/*/SKILL.md",
+    "workspaceContains:.chalk/skills/*/SKILL.md",
+    "onCommand:chalkSkills.init",
+    "onCommand:chalkSkills.createSkill",
+    "onCommand:chalkSkills.syncBundledSkills",
+    "onStartupFinished"
+  ],
+  "main": "./dist/extension.js",
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "chalk-skills",
+          "title": "Chalk Skills",
+          "icon": "media/icon.svg"
+        }
+      ]
+    },
+    "views": {
+      "chalk-skills": [
+        {
+          "id": "chalkSkillTree",
+          "name": "Skill Tree",
+          "type": "tree"
+        }
+      ]
+    },
+    "commands": [
+      {
+        "command": "chalkSkills.openDashboard",
+        "title": "Chalk Skills: Open Dashboard"
+      },
+      {
+        "command": "chalkSkills.openInventory",
+        "title": "Chalk Skills: Open Inventory"
+      },
+      {
+        "command": "chalkSkills.openSkillTree",
+        "title": "Chalk Skills: Open Skill Tree"
+      },
+      {
+        "command": "chalkSkills.viewSkill",
+        "title": "Chalk Skills: View Skill Card"
+      },
+      {
+        "command": "chalkSkills.refreshSkills",
+        "title": "Chalk Skills: Refresh Skills"
+      },
+      {
+        "command": "chalkSkills.recordUsage",
+        "title": "Chalk Skills: Record Skill Usage"
+      },
+      {
+        "command": "chalkSkills.autoIndex",
+        "title": "Chalk Skills: Auto-Index Skills"
+      },
+      {
+        "command": "chalkSkills.openCatalog",
+        "title": "Chalk Skills: Open Skill Catalog"
+      },
+      {
+        "command": "chalkSkills.init",
+        "title": "Chalk Skills: Init — Scaffold Sample Skills"
+      },
+      {
+        "command": "chalkSkills.createSkill",
+        "title": "Chalk Skills: Create New Skill"
+      },
+      {
+        "command": "chalkSkills.syncBundledSkills",
+        "title": "Chalk Skills: Sync Curated Skills to Workspace"
+      }
+    ],
+    "configuration": {
+      "title": "Chalk Skills",
+      "properties": {
+        "chalkSkills.autoRecord.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Automatically record skill usage when an agent reads a SKILL.md file"
+        },
+        "chalkSkills.autoRecord.cooldownSeconds": {
+          "type": "number",
+          "default": 60,
+          "description": "Minimum seconds between auto-recordings of the same skill"
+        },
+        "chalkSkills.context.mode": {
+          "type": "string",
+          "default": "on-demand",
+          "enum": [
+            "on-demand",
+            "background",
+            "off"
+          ],
+          "enumDescriptions": [
+            "Assemble context when a skill is activated",
+            "Continuously refresh context in the background",
+            "Disable context injection"
+          ],
+          "description": "When to assemble workspace context for skills"
+        },
+        "chalkSkills.context.backgroundIntervalSeconds": {
+          "type": "number",
+          "default": 120,
+          "minimum": 30,
+          "maximum": 600,
+          "description": "How often to refresh background context (in seconds)"
+        },
+        "chalkSkills.context.maxLines": {
+          "type": "number",
+          "default": 500,
+          "minimum": 100,
+          "maximum": 2000,
+          "description": "Maximum lines in the generated context document"
+        },
+        "chalkSkills.animations.level": {
+          "type": "string",
+          "default": "full",
+          "enum": [
+            "full",
+            "reduced",
+            "off"
+          ],
+          "description": "Animation intensity level for the skills dashboard"
+        }
+      }
+    }
+  },
+  "scripts": {
+    "clean": "rm -rf dist",
+    "bundle-skills": "ts-node --project scripts/tsconfig.json scripts/bundle-skills.ts",
+    "compile": "npm run bundle-skills && webpack --mode production",
+    "vscode:prepublish": "npm run clean && npm run compile",
+    "watch": "webpack --mode development --watch",
+    "dev": "npm run bundle-skills && webpack --mode development",
+    "lint": "eslint src --ext ts,tsx",
+    "package": "npm run clean && npm run compile && vsce package --out build/",
+    "publish": "npm run clean && npm run compile && vsce publish"
+  },
+  "dependencies": {
+    "framer-motion": "^11.18.2",
+    "gray-matter": "^4.0.3",
+    "yaml": "^2.3.4"
+  },
+  "devDependencies": {
+    "@types/react": "^18.2.48",
+    "@types/react-dom": "^18.2.18",
+    "@types/vscode": "^1.85.0",
+    "autoprefixer": "^10.4.17",
+    "css-loader": "^6.9.1",
+    "mini-css-extract-plugin": "^2.7.7",
+    "postcss": "^8.4.33",
+    "postcss-loader": "^8.1.0",
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0",
+    "style-loader": "^3.3.4",
+    "tailwindcss": "^3.4.1",
+    "ts-loader": "^9.5.1",
+    "ts-node": "^10.9.2",
+    "typescript": "^5.3.3",
+    "webpack": "^5.90.0",
+    "copy-webpack-plugin": "^12.0.2",
+    "webpack-cli": "^5.1.4"
+  }
+}

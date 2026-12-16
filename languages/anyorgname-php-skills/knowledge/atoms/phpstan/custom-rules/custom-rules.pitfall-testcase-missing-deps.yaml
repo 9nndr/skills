@@ -1,0 +1,22 @@
+atomVersion: 3
+id: phpstan-custom-rules.pitfall-testcase-missing-deps
+title: RuleTestCase fails to construct rule dependencies
+type: pitfall
+layer: 2
+skill: phpstan/custom-rules
+rule: |
+  A RuleTestCase that news up the rule by hand breaks when the rule needs
+  PHPStan-provided services like `ReflectionProvider` or `RuleLevelHelper`.
+why: |
+  Those services come from PHPStan's container; instantiating them manually in the
+  test is fragile and diverges from how the rule runs in production.
+remediation: |
+  Obtain container services in `getRule()` via helpers such as
+  `self::getContainer()->getByType(ReflectionProvider::class)` (or
+  `self::createReflectionProvider()`), matching the real wiring.
+versions:
+  php: ">=8.1"
+tags: [phpstan, custom-rules, ruletestcase, testing, troubleshooting]
+confidence: medium
+human-reviewed: true
+compile-target: references/pitfalls.md

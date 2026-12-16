@@ -1,0 +1,19 @@
+atomVersion: 3
+id: sql-injection-prevention.rule-orm-query-builder
+title: Keep ORM and query-builder input in bindings, not raw fragments
+type: decision-rule
+layer: 2
+skill: security/sql-injection-prevention
+rule: |
+  In Eloquent or Doctrine, pass user input through builder methods that bind it
+  (`where('col', $value)`, Doctrine `setParameter()`); when a raw fragment is
+  unavoidable (`whereRaw`, DQL), still use placeholders and bind the values.
+why: |
+  Query builders parameterize by default, but raw expressions built with interpolated
+  input bypass that protection and are injectable just like hand-written SQL.
+versions:
+  php: ">=7.4"
+tags: [sql, injection, orm-safety, eloquent, doctrine, query-builder]
+confidence: high
+human-reviewed: true
+compile-target: skill-md

@@ -1,0 +1,205 @@
+name: Validate
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+# Minimal default token scope — these jobs only check out and diff files.
+permissions:
+  contents: read
+
+jobs:
+  no-symlinks-under-hooks:
+    name: No symlinks under plugins/<editor>/hooks/
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Find symlinks under hooks/
+        run: |
+          set -euo pipefail
+          symlinks=$(find plugins/claude-code plugins/cursor plugins/copilot plugins/codex plugins/cortex-code \
+            -path '*/hooks/*' -type l 2>/dev/null || true)
+          if [[ -n "$symlinks" ]]; then
+            echo "::error::Symlinks under plugins/<editor>/hooks/ break marketplace installation."
+            echo "::error::The plugin cache materializes <editor>/ but not sibling plugins/shared/,"
+            echo "::error::so relative symlinks pointing outside the editor's subtree become dangling."
+            echo "::error::Use real file copies; edit plugins/shared/<skill>/lib/ and run"
+            echo "::error::./scripts/bump-version.sh --sync-only to propagate."
+            echo ""
+            echo "Offending symlinks:"
+            echo "$symlinks"
+            exit 1
+          fi
+          echo "OK: no symlinks under plugins/<editor>/hooks/"
+
+  lib-in-sync:
+    name: Synced shared libs match plugins/shared
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Diff each plugin's shared lib against the shared source
+        run: |
+          set -euo pipefail
+          rc=0
+          for skill in prevent telemetry; do
+            shared="plugins/shared/$skill/lib"
+            [ -d "$shared" ] || continue
+            for libdir in plugins/*/hooks/$skill/lib; do
+              [ -d "$libdir" ] || continue
+              if ! diff -r -x '__pycache__' -x 'tests' -x '*.pyc' "$shared" "$libdir" >/dev/null; then
+                echo "::error::$libdir is out of sync with $shared."
+                echo "::error::Edit plugins/shared/$skill/lib/ and run ./scripts/bump-version.sh --sync-only."
+                echo "Drift:"
+                diff -r -x '__pycache__' -x 'tests' -x '*.pyc' "$shared" "$libdir" || true
+                rc=1
+              fi
+            done
+          done
+          if [[ "$rc" -eq 0 ]]; then
+            echo "OK: every plugin's shared libs match plugins/shared"
+          fi
+          exit $rc
+
+  skill-symlinks-in-sync:
+    name: Every editor plugin symlinks every skill
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check every editor plugin symlinks every skill
+        run: |
+          set -euo pipefail
+          rc=0
+          skills=$(find skills -mindepth 1 -maxdepth 1 -type d -printf '%f\n' | sort)
+          for editor in claude-code cursor codex opencode cortex-code; do
+            for skill in $skills; do
+              link="plugins/$editor/skills/$skill"
+              if [[ ! -L "$link" ]]; then
+                if [[ -e "$link" ]]; then
+                  echo "::error::$link exists but is not a symlink."
+                else
+                  echo "::error::$link is missing for editor '$editor', skill '$skill'."
+                fi
+                echo "::error::Per .claude/rules/skills.md: create symlinks in all editor"
+                echo "::error::plugins when adding a skill."
+                rc=1
+                continue
+              fi
+              resolved=$(readlink -f "$link")
+              if [[ "$resolved" != "$(pwd)/skills/$skill" ]]; then
+                echo "::error::$link resolves to '$resolved', expected 'skills/$skill'."
+                echo "::error::Per .claude/rules/skills.md: create symlinks in all editor"
+                echo "::error::plugins when adding a skill."
+                rc=1
+              fi
+            done
+          done
+          if [[ "$rc" -eq 0 ]]; then
+            echo "OK: every editor plugin symlinks every skill"
+          fi
+          exit $rc
+
+  plugin-json-valid:
+    name: Plugin manifests and eval files are valid JSON
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate plugin JSON files
+        run: |
+          set -euo pipefail
+          python3 - <<'EOF'
+          import glob
+          import json
+          import sys
+
+          patterns = [
+              "plugins/*/.claude-plugin/plugin.json",
+              "plugins/*/.cursor-plugin/plugin.json",
+              "plugins/*/.codex-plugin/plugin.json",
+              "plugins/*/.cortex-plugin/plugin.json",
+              "plugins/*/plugin.json",
+              "plugins/*/package.json",
+              "plugins/*/.mcp.json",
+              "plugins/*/mcp.json",
+              "plugins/*/hooks/hooks.json",
+              "plugins/*/hooks/*/hooks.json",
+              "plugins/claude-code/evals/*/trigger-evals.json",
+              "plugins/claude-code/evals/*/*.json",
+          ]
+          files = sorted({f for pattern in patterns for f in glob.glob(pattern)})
+          for path in files:
+              try:
+                  with open(path) as fh:
+                      json.load(fh)
+              except json.JSONDecodeError as e:
+                  print(f"::error::{path}: invalid JSON: {e}")
+                  sys.exit(1)
+          print(f"OK: {len(files)} JSON files are valid")
+          EOF
+
+  # The release tags v<version> from the Claude Code manifest alone, so a manifest left behind
+  # ships a release with no matching build for that editor.
+  plugin-versions-agree:
+    name: Every plugin manifest holds the same version
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Checker tests
+        run: python3 scripts/tests/test_check_plugin_versions.py
+
+      - name: Plugin manifests agree on the version
+        run: python3 scripts/check_plugin_versions.py
+
+  skill-tool-routing:
+    name: Skills route Monte Carlo MCP tools without client tool IDs
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run the routing tests
+        run: |
+          set -euo pipefail
+          python3 -m unittest discover -s scripts/tests -p 'test_skill_tool_routing.py' -v 2>&1 | tee test.log
+          # discover exits 0 when it finds no tests; require that they ran.
+          grep -Eq '^Ran [1-9][0-9]* tests?' test.log
+
+  prevent-skill-markers:
+    name: Prevent skill and deny reasons say where and when to write markers
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run the marker tests
+        run: |
+          set -euo pipefail
+          python3 -m unittest discover -s scripts/tests -p 'test_prevent_*.py' -v 2>&1 | tee test.log
+          # discover exits 0 when it finds no tests; require that they ran.
+          grep -Eq '^Ran [1-9][0-9]* tests?' test.log
+
+  skill-frontmatter-valid-yaml:
+    name: Skill frontmatter is valid YAML
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install PyYAML
+        run: python -m pip install PyYAML==6.0.3
+
+      - name: Checker tests
+        run: python3 scripts/tests/test_check_skill_frontmatter.py
+
+      - name: Every SKILL.md frontmatter parses and has a name and description
+        run: python3 scripts/check_skill_frontmatter.py

@@ -1,0 +1,313 @@
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: "Version bump type"
+        required: true
+        type: choice
+        options:
+          - patch
+          - minor
+          - major
+      # Keep these options in sync with the model input of evals-matrix.yml,
+      # and the default with EVAL_MODEL in evals/custom/versions.env.
+      model:
+        description: "Model the release eval matrix runs the agent with"
+        required: true
+        type: choice
+        default: claude-opus-5-5
+        options:
+          - claude-opus-5-5
+          - claude-sonnet-5-5
+          - claude-haiku-5-5
+          - claude-fable-5-1
+          - claude-opus-4-8
+
+permissions:
+  contents: write
+
+jobs:
+  # The release SHA is resolved once at dispatch: the eval matrix and the
+  # publish both run against it, so the workflow's own version-bump commits
+  # (which never touch skills/) stay outside the evaluated range.
+  resolve:
+    name: Pin release SHA
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      sha: ${{ steps.pin.outputs.sha }}
+    steps:
+      - name: Resolve the dispatched HEAD SHA
+        id: pin
+        run: |
+          echo "sha=${GITHUB_SHA}" >> "$GITHUB_OUTPUT"
+          echo "Release pinned to ${GITHUB_SHA}."
+
+  validate:
+    name: Validate skills
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Verify skill structure
+        run: |
+          exit_code=0
+          for skill_dir in skills/*/; do
+            skill_name=$(basename "$skill_dir")
+            if [ ! -f "$skill_dir/SKILL.md" ]; then
+              echo "::error::Skill '$skill_name' is missing SKILL.md"
+              exit_code=1
+            fi
+          done
+          exit $exit_code
+
+  # Release gate (R12): the full scenario matrix runs against the pinned SHA
+  # (see evals-matrix.yml). This is the only place that runs the full matrix
+  # now that the nightly schedule is gone; evals-matrix.yml's jobs read
+  # ANTHROPIC_API_KEY as a repository secret rather than an environment-scoped
+  # one, precisely so this run never blocks on a manual approval.
+  evals:
+    name: Eval full matrix
+    needs: resolve
+    uses: ./.github/workflows/evals-matrix.yml
+    # id-token: write lets the matrix's aws-scenarios job assume the eval AWS
+    # role through GitHub OIDC; a called workflow cannot exceed these.
+    permissions:
+      contents: read
+      id-token: write
+    with:
+      ref: ${{ needs.resolve.outputs.sha }}
+      model: ${{ inputs.model }}
+    secrets: inherit
+
+  release:
+    name: Create GitHub release
+    needs:
+      - resolve
+      - validate
+      - evals
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
+    permissions:
+      id-token: write
+      # write (not read): this job pushes the version-bump and changelog
+      # commits and the release tag back to the branch (main is unprotected),
+      # so github-actions[bot] needs contents write or the push 403s.
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          # The SHA the eval matrix validated; bump commits are created on
+          # top of it and pushed to the dispatched branch explicitly.
+          ref: ${{ needs.resolve.outputs.sha }}
+          fetch-depth: 0
+
+      - uses: tesslio/setup-tessl@v2
+        with:
+          token: ${{ secrets.TESSL_TOKEN }}
+
+      - name: Compute next version
+        id: version
+        run: |
+          LAST_TAG=$(git describe --tags --abbrev=0 2>/dev/null || echo "v0.0.0")
+          MAJOR=$(echo "$LAST_TAG" | sed 's/^v//' | cut -d. -f1)
+          MINOR=$(echo "$LAST_TAG" | sed 's/^v//' | cut -d. -f2)
+          PATCH=$(echo "$LAST_TAG" | sed 's/^v//' | cut -d. -f3)
+
+          case "${{ inputs.bump }}" in
+            major)
+              MAJOR=$((MAJOR + 1))
+              MINOR=0
+              PATCH=0
+              ;;
+            minor)
+              MINOR=$((MINOR + 1))
+              PATCH=0
+              ;;
+            patch)
+              PATCH=$((PATCH + 1))
+              ;;
+          esac
+
+          echo "tag=v${MAJOR}.${MINOR}.${PATCH}" >> "$GITHUB_OUTPUT"
+          echo "last_tag=$LAST_TAG" >> "$GITHUB_OUTPUT"
+
+      - name: Update plugin manifests
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          # The script owns the manifest list and the per-manifest spelling of
+          # the version; the "Validate manifest versions" job in pr.yml checks
+          # the same list.
+          .github/scripts/manifest-versions.sh set "${TAG}"
+          .github/scripts/manifest-versions.sh paths | xargs git add --
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git diff --cached --quiet; then
+            echo "plugin manifests unchanged, skipping commit."
+          else
+            git commit -m "chore: update plugin manifests for ${TAG}"
+            # HEAD is detached at the pinned SHA; push to the dispatched
+            # branch explicitly.
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          fi
+
+      - name: Update CHANGELOG.md
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
+          LAST_TAG: ${{ steps.version.outputs.last_tag }}
+        run: |
+          if [ "$LAST_TAG" = "v0.0.0" ]; then
+            RANGE="HEAD"
+          else
+            RANGE="${LAST_TAG}..HEAD"
+          fi
+
+          FEATS=""
+          FIXES=""
+          OTHER=""
+
+          while IFS= read -r line || [ -n "$line" ]; do
+            # Strip conventional commit prefix and optional scope for the summary
+            summary=$(echo "$line" | sed -E 's/^[a-z]+(\([^)]*\))?!?: //')
+            case "$line" in
+              feat*)  FEATS="${FEATS}- ${summary}\n" ;;
+              fix*)   FIXES="${FIXES}- ${summary}\n" ;;
+              *)      OTHER="${OTHER}- ${summary}\n" ;;
+            esac
+          done < <(git log --pretty=format:"%s" "$RANGE")
+
+          generate_entry() {
+            echo "## ${TAG} ($(date +%Y-%m-%d))"
+            echo ""
+            if [ -n "$FEATS" ]; then
+              echo "### Added"
+              echo ""
+              echo -e "$FEATS"
+            fi
+            if [ -n "$FIXES" ]; then
+              echo "### Fixed"
+              echo ""
+              echo -e "$FIXES"
+            fi
+            if [ -n "$OTHER" ]; then
+              echo "### Changed"
+              echo ""
+              echo -e "$OTHER"
+            fi
+          }
+
+          if [ -f CHANGELOG.md ]; then
+            {
+              head -1 CHANGELOG.md
+              echo ""
+              generate_entry
+              tail -n +2 CHANGELOG.md
+            } > CHANGELOG.tmp
+            mv CHANGELOG.tmp CHANGELOG.md
+          else
+            {
+              echo "# Changelog"
+              echo ""
+              generate_entry
+            } > CHANGELOG.md
+          fi
+
+      - name: Commit changelog
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add CHANGELOG.md
+          if git diff --cached --quiet; then
+            echo "CHANGELOG.md unchanged, skipping commit."
+          else
+            git commit -m "chore: update changelog for ${TAG}"
+            # HEAD is detached at the pinned SHA; push to the dispatched
+            # branch explicitly.
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          fi
+
+      - name: Verify publish exclusions
+        run: |
+          # R20: published artifacts must exclude the eval harness and docs
+          # (enforced by the repository-root .tesslignore; see RELEASE.md).
+          if ! output=$(tessl plugin publish . --dry-run --verbose 2>&1); then
+            echo "$output"
+            echo "::error::tessl plugin publish --dry-run failed"
+            exit 1
+          fi
+          echo "$output"
+          if echo "$output" | grep -E '(^|[[:space:]"'"'"'])(\./)?(evals|docs)/' ; then
+            echo "::error::tessl plugin publish would include evals/ or docs/ paths; fix .tesslignore before releasing"
+            exit 1
+          fi
+          echo "Publish exclusions verified: no evals/ or docs/ paths in the dry-run output."
+
+      # Built before anything is published so a packaging failure stops the
+      # release, and attached by `gh release create` so the release never
+      # appears without its archives. package-skills.yml retrofits older tags.
+      - name: Package skills
+        run: .github/scripts/package-skills.sh "${RUNNER_TEMP}/skill-archives"
+
+      - name: Publish to Tessl
+        run: |
+          # Score the authored Tessl scenarios at publish time. --eval-scenarios
+          # points the publisher at evals/tessl/ in the working tree; the packaged
+          # plugin still excludes all of evals/ (R20, verified above). See RELEASE.md.
+          tessl plugin publish . --eval-scenarios evals/tessl
+
+      - name: Create tag
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          git tag -a "${TAG}" -m "${TAG}"
+          git push origin "${TAG}"
+
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          gh release create "${TAG}" \
+            --title "${TAG}" \
+            --generate-notes \
+            "${RUNNER_TEMP}"/skill-archives/*
+
+  # After the GitHub release so the tag/release stay the source of truth; a
+  # failed publish is retried by dispatching publish-npm.yml with the tag,
+  # without re-releasing.
+  #
+  # Dispatched rather than called as a reusable workflow: npm's trusted
+  # publisher for @dash0/agent-skills is pinned to publish-npm.yml, and npm
+  # validates the top-level workflow's filename — a workflow_call here would
+  # present release.yml and be rejected. workflow_dispatch is one of the two
+  # event types the default GITHUB_TOKEN is allowed to trigger, so this does
+  # not need a PAT. The publish run's outcome is reported on its own run,
+  # not on this one.
+  publish-npm:
+    name: Dispatch npm publish
+    needs: release
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - name: Dispatch publish-npm.yml
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ needs.release.outputs.tag }}
+        run: |
+          gh workflow run publish-npm.yml \
+            --repo "${GITHUB_REPOSITORY}" \
+            -f tag="${TAG}"
+          echo "Dispatched publish-npm.yml for ${TAG}; its result appears on that workflow's own run."

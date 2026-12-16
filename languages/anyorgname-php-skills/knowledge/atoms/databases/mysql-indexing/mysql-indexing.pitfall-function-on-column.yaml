@@ -1,0 +1,20 @@
+atomVersion: 3
+id: mysql-indexing.pitfall-function-on-column
+title: Wrapping the indexed column in a function kills the index
+type: pitfall
+layer: 1
+skill: databases/mysql-indexing
+rule: |
+  A predicate like `WHERE DATE(created_at) = '2026-07-02'` or
+  `WHERE LOWER(email) = ?` makes the query non-sargable, so MySQL scans every row
+  even though `created_at` or `email` is indexed.
+why: The optimizer cannot match a stored index value against a computed expression, so it abandons the index.
+remediation: |
+  Rewrite as a sargable range (`created_at >= '2026-07-02' AND created_at < '2026-07-03'`),
+  store a normalized column, or add a functional/generated-column index on the expression.
+versions:
+  php: ">=7.4"
+tags: [mysql, indexing, sargable, performance, sql]
+confidence: high
+human-reviewed: true
+compile-target: references/pitfalls.md

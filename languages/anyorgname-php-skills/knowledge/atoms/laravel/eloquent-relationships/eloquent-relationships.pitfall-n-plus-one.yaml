@@ -1,0 +1,22 @@
+atomVersion: 3
+id: eloquent-relationships.pitfall-n-plus-one
+title: N+1 queries from lazy loading in a loop
+type: pitfall
+layer: 2
+skill: laravel/eloquent-relationships
+rule: |
+  Accessing `$post->author` inside a `foreach ($posts as $post)` loop issues one
+  extra query per post — the classic N+1 problem.
+why: |
+  Each lazy access is a separate query, so a page listing 100 posts runs 101
+  queries and scales linearly with row count.
+remediation: |
+  Eager load up front — `Post::with('author')->get()` — or `$posts->load('author')`
+  on an already-loaded collection, collapsing it to two queries.
+versions:
+  framework:
+    laravel: ">=10.0"
+tags: [eloquent, relationships, n+1, eager-loading, performance]
+confidence: high
+human-reviewed: true
+compile-target: references/pitfalls.md

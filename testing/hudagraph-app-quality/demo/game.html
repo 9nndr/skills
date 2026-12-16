@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Demo Game: Before vs After</title>
+  <meta name="description" content="Coba 4 demo live canvas: Bug 60Hz vs 144Hz, Kontrol HP 48px + WASD, Lag vs Object Pooling, dan Auto-Pause + Save Rusak.">
+  <link rel="canonical" href="https://hudagraph.github.io/app-quality/demo/game.html">
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://hudagraph.github.io/app-quality/demo/game.html">
+  <meta property="og:title" content="Demo Game Mobile &amp; Desktop: Before vs After (game-quality-standard)">
+  <meta property="og:description" content="Coba 4 demo live canvas: Bug 60Hz vs 144Hz, Kontrol HP 48px + WASD, Lag vs Object Pooling, dan Auto-Pause + Save Rusak.">
+  <meta property="og:image" content="https://hudagraph.github.io/app-quality/demo/og-game.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Demo Game Mobile &amp; Desktop: Before vs After (game-quality-standard)">
+  <meta name="twitter:description" content="Uji langsung 4 simulasi game di browser: 60Hz vs 144Hz, Touch 48px, Object Pooling, dan Auto-Pause.">
+  <meta name="twitter:image" content="https://hudagraph.github.io/app-quality/demo/og-game.png">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Langsung ke demo game</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="brand-group">
+        <h1 class="site-title">Before vs After: Game</h1>
+        <p class="site-subtitle">Coba 4 demo di HP dan laptop.</p>
+      </div>
+      <nav class="header-toolbar" aria-label="Menu utama">
+        <a href="./index.html" class="toolbar-btn">Web/App</a>
+        <a href="./game.html" class="toolbar-btn is-active" aria-current="page">Game</a>
+        <a href="https://github.com/hudagraph/app-quality/blob/main/docs/INSTALL.md" class="toolbar-btn" target="_blank" rel="noopener noreferrer">Install</a>
+        <a href="https://github.com/hudagraph/app-quality" class="toolbar-btn toolbar-btn-primary" target="_blank" rel="noopener noreferrer" aria-label="Kasih Star repo app-quality di GitHub">★ <span data-star-count>44</span></a>
+      </nav>
+    </div>
+  </header>
+
+  <nav class="sticky-nav" aria-label="Lompat ke demo game">
+    <div class="container sticky-nav-inner">
+      <div class="nav-pills-scroll">
+        <div class="nav-pills">
+          <a href="#gdemo-1" class="nav-pill is-active">1. 60Hz vs 144Hz</a>
+          <a href="#gdemo-2" class="nav-pill">2. Kontrol HP &amp; PC</a>
+          <a href="#gdemo-3" class="nav-pill">3. Lag &amp; Memori</a>
+          <a href="#gdemo-4" class="nav-pill">4. Auto-Pause &amp; Save</a>
+        </div>
+      </div>
+      <a
+        href="https://github.com/hudagraph/app-quality"
+        class="sticky-star-pill"
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label="Star repo app-quality di GitHub untuk membuka rilis v1.3"
+      >
+        ★ <span data-star-count>44</span>/100<span class="sticky-star-extra"> · v1.3</span>
+      </a>
+    </div>
+  </nav>
+
+  <main id="main-content" class="container main-stack">
+
+    <!-- GAME DEMO 1: 60Hz vs 144Hz DELTA-TIME -->
+    <section id="gdemo-1" class="demo-card" aria-labelledby="gdemo1-title">
+      <div class="demo-head">
+        <div>
+          <span class="demo-step">1 / 4</span>
+          <h2 id="gdemo1-title">Kecepatan 60Hz vs 144Hz</h2>
+          <p class="demo-lead">Pilih layar lalu mulai balapan.</p>
+        </div>
+      </div>
+
+      <div class="control-row-4" role="group" aria-label="Kontrol balapan dan refresh rate">
+        <button type="button" id="btn-gd1-run" class="ctrl-btn ctrl-btn-primary">▶ Mulai</button>
+        <button type="button" id="btn-gd1-reset" class="ctrl-btn">Reset</button>
+        <button type="button" id="btn-hz-60" class="ctrl-btn" aria-pressed="false">60 Hz</button>
+        <button type="button" id="btn-hz-144" class="ctrl-btn is-active" aria-pressed="true">144 Hz</button>
+      </div>
+
+      <div class="compare-grid">
+        <article class="side-panel side-bad">
+          <header class="side-header">
+            <span class="side-badge badge-bad">❌ Tanpa Skill</span>
+          </header>
+          <div class="mini-app">
+            <div class="game-hud-row">
+              <span id="gd1-bad-hz" class="hud-chip">144 Hz</span>
+              <span id="gd1-bad-speed" class="hud-chip hud-chip-bad">2.4x Terlalu Cepat</span>
+            </div>
+            <canvas id="gd1-bad-canvas" class="game-canvas" width="440" height="76" aria-label="Arena balapan tanpa deltaTime"></canvas>
+            <div id="gd1-bad-status" class="alert-box alert-warn" aria-live="polite">
+              Klik Mulai untuk uji di 144 Hz.
+            </div>
+          </div>
+        </article>
+
+        <article class="side-panel side-good">
+          <header class="side-header">
+            <span class="side-badge badge-good">✅ Pakai Skill</span>
+          </header>
+          <div class="mini-app">
+            <div class="game-hud-row">
+              <span id="gd1-good-hz" class="hud-chip">144 Hz</span>
+              <span id="gd1-good-speed" class="hud-chip hud-chip-good">1.0x Stabil</span>
+            </div>
+            <canvas id="gd1-good-canvas" class="game-canvas" width="440" height="76" aria-label="Arena balapan dengan deltaTime"></canvas>
+            <div id="gd1-good-status" class="alert-box alert-good" aria-live="polite">
+              Kecepatan sama di 60 Hz dan 144 Hz.
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- GAME DEMO 2: KONTROL MOBILE & DESKTOP -->
+    <section id="gdemo-2" class="demo-card" aria-labelledby="gdemo2-title">
+      <div class="demo-head">
+        <div>
+          <span class="demo-step">2 / 4</span>
+          <h2 id="gdemo2-title">Kontrol HP vs Laptop</h2>
+          <p class="demo-lead">Gerakkan kotak kanan pakai tombol layar atau keyboard.</p>
+        </div>
+      </div>
+
+      <div class="compare-grid">
+        <article class="side-panel side-bad">
+          <header class="side-header">
+            <span class="side-badge badge-bad">❌ Tanpa Skill</span>
+          </header>
+          <div class="mini-app">
+            <div class="game-hud-row">
+              <span class="hud-chip">Panah saja</span>
+              <span class="hud-chip hud-chip-bad">Tanpa Pause</span>
+            </div>
+            <canvas id="gd2-bad-canvas" class="game-canvas" width="440" height="104" tabindex="0" aria-label="Arena kontrol tanpa dukungan mobile"></canvas>
+            <div class="alert-box alert-bad">
+              Tidak ada tombol sentuh untuk main di HP.
+            </div>
+          </div>
+        </article>
+
+        <article class="side-panel side-good">
+          <header class="side-header">
+            <span class="side-badge badge-good">✅ Pakai Skill</span>
+          </header>
+          <div class="mini-app">
+            <div class="game-hud-row">
+              <span id="gd2-score-chip" class="hud-chip hud-chip-good">Koin: 0</span>
+              <div class="hud-btn-group">
+                <button type="button" id="btn-gd2-pause" class="hud-mini-btn" aria-pressed="false">⏸ Pause</button>
+                <button type="button" id="btn-gd2-mute" class="hud-mini-btn" aria-pressed="false">🔊 Suara On</button>
+              </div>
+            </div>
+            <div class="arena-wrap">
+              <canvas id="gd2-good-canvas" class="game-canvas" width="440" height="104" tabindex="0" aria-label="Arena interaktif dengan kontrol mobile dan desktop"></canvas>
+              <div id="gd2-pause-overlay" class="game-overlay" hidden>
+                <strong>Game Dijeda</strong>
+                <button type="button" id="btn-gd2-resume" class="btn btn-primary">Lanjutkan</button>
+              </div>
+            </div>
+            <div class="dpad-row">
+              <div class="dpad-grid" role="group" aria-label="Tombol arah virtual 48px">
+                <span class="dpad-spacer" aria-hidden="true"></span>
+                <button type="button" class="dpad-btn" data-dir="up" aria-label="Gerak Atas">▲</button>
+                <span class="dpad-spacer" aria-hidden="true"></span>
+                <button type="button" class="dpad-btn" data-dir="left" aria-label="Gerak Kiri">◄</button>
+                <button type="button" class="dpad-btn" data-dir="down" aria-label="Gerak Bawah">▼</button>
+                <button type="button" class="dpad-btn" data-dir="right" aria-label="Gerak Kanan">►</button>
+              </div>
+              <p class="dpad-hint">Sentuh 48px · Keyboard WASD / Panah</p>
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- GAME DEMO 3: MEMORY LEAK VS OBJECT POOLING -->
+    <section id="gdemo-3" class="demo-card" aria-labelledby="gdemo3-title">
+      <div class="demo-head">
+        <div>
+          <span class="demo-step">3 / 4</span>
+          <h2 id="gdemo3-title">Game Makin Lama Makin Lag</h2>
+          <p class="demo-lead">Tembak peluru lalu cek jumlah objek dan FPS.</p>
+        </div>
+      </div>
+
+      <div class="control-row-2" role="group" aria-label="Kontrol tembak peluru">
+        <button type="button" id="btn-gd3-fire" class="ctrl-btn ctrl-btn-primary">▶ Tembak 150 Peluru</button>
+        <button type="button" id="btn-gd3-reset" class="ctrl-btn">Reset</button>
+      </div>
+
+      <div class="compare-grid">
+        <article class="side-panel side-bad">
+          <header class="side-header">
+            <span class="side-badge badge-bad">❌ Tanpa Skill</span>
+          </header>
+          <div class="mini-app">
+            <div class="game-hud-row">
+              <span id="gd3-bad-count" class="hud-chip hud-chip-bad">Objek Aktif: 0</span>
+              <span id="gd3-bad-fps" class="hud-chip hud-chip-bad">FPS: 60</span>
+            </div>
+            <canvas id="gd3-bad-canvas" class="game-canvas" width="440" height="96" aria-label="Simulasi memory leak"></canvas>
+            <div id="gd3-bad-status" class="alert-box alert-warn" aria-live="polite">
+              Klik Tembak 150 Peluru untuk lihat memori menumpuk.
+            </div>
+          </div>
+        </article>
+
+        <article class="side-panel side-good">
+          <header class="side-header">
+            <span class="side-badge badge-good">✅ Pakai Skill</span>
+          </header>
+          <div class="mini-app">
+            <div class="game-hud-row">
+              <span id="gd3-good-count" class="hud-chip hud-chip-good">Pool: 0 / 24</span>
+              <span id="gd3-good-fps" class="hud-chip hud-chip-good">FPS: 60</span>
+            </div>
+            <canvas id="gd3-good-canvas" class="game-canvas" width="440" height="96" aria-label="Simulasi object pooling stabil"></canvas>
+            <div id="gd3-good-status" class="alert-box alert-good" aria-live="polite">
+              Peluru keluar layar langsung didaur ulang.
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- GAME DEMO 4: AUTO-PAUSE & SAVE DATA RUSAK -->
+    <section id="gdemo-4" class="demo-card" aria-labelledby="gdemo4-title">
+      <div class="demo-head">
+        <div>
+          <span class="demo-step">4 / 4</span>
+          <h2 id="gdemo4-title">Pindah Tab &amp; Data Save Rusak</h2>
+          <p class="demo-lead">Coba tinggal game sebentar atau rusak data save.</p>
+        </div>
+      </div>
+
+      <div class="control-row-3" role="group" aria-label="Simulasi pindah tab dan save rusak">
+        <button type="button" id="btn-gd4-tab" class="ctrl-btn ctrl-btn-primary">▶ Pindah Tab</button>
+        <button type="button" id="btn-gd4-save" class="ctrl-btn">▶ Rusak Save</button>
+        <button type="button" id="btn-gd4-reset" class="ctrl-btn">Reset</button>
+      </div>
+
+      <div class="compare-grid">
+        <article class="side-panel side-bad">
+          <header class="side-header">
+            <span class="side-badge badge-bad">❌ Tanpa Skill</span>
+          </header>
+          <div id="gd4-bad-stage" class="mini-app" aria-live="polite"></div>
+        </article>
+
+        <article class="side-panel side-good">
+          <header class="side-header">
+            <span class="side-badge badge-good">✅ Pakai Skill</span>
+          </header>
+          <div id="gd4-good-stage" class="mini-app" aria-live="polite"></div>
+        </article>
+      </div>
+    </section>
+
+    <!-- LIPATAN OPSIONAL KHUSUS GAME DEVELOPER -->
+    <details class="dev-details">
+      <summary class="dev-summary">
+        Khusus Developer: Ringkasan Teknis &amp; 15 Checklist Game
+      </summary>
+      <div class="dev-body">
+        <h3>Standar Mobile vs Desktop</h3>
+        <div class="table-scroll">
+          <table class="dev-table">
+            <thead>
+              <tr>
+                <th scope="col">Aspek Game</th>
+                <th scope="col">Tanpa Skill (❌)</th>
+                <th scope="col">Pakai game-quality-standard (✅)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Loop &amp; DPR</strong></td>
+                <td><code>setInterval</code> / gerak tanpa <code>dt</code>, DPR 4x bikin HP panas.</td>
+                <td><code>requestAnimationFrame</code> + clamped <code>deltaTime</code>, DPR maks <code>2</code>.</td>
+              </tr>
+              <tr>
+                <td><strong>Kontrol &amp; Audio</strong></td>
+                <td>Panah saja (scroll hijack), suara error di iOS Safari.</td>
+                <td>WASD + Panah + Touch <code>48px</code> (<code>touch-action: none</code>) + Audio Unlock + Mute.</td>
+              </tr>
+              <tr>
+                <td><strong>Save &amp; Anti-Cheat</strong></td>
+                <td><code>JSON.parse</code> tanpa <code>try/catch</code>, skor leaderboard percaya client.</td>
+                <td><code>schemaVersion</code> + fallback aman, skor online divalidasi server.</td>
+              </tr>
+              <tr>
+                <td><strong>A11y &amp; Store</strong></td>
+                <td>Cuma andalkan warna, tombol Back Android langsung keluar paksa.</td>
+                <td>Colorblind-safe (ikon/bentuk), opsi no screen shake, handle Android Back.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 class="dev-subhead">15-Poin Game Go-Live Checklist</h3>
+        <div class="table-scroll">
+          <table class="dev-table">
+            <thead>
+              <tr>
+                <th scope="col">No</th>
+                <th scope="col">Kategori</th>
+                <th scope="col">Kriteria</th>
+                <th scope="col">Tanpa Skill</th>
+                <th scope="col">Pakai Skill</th>
+              </tr>
+            </thead>
+            <tbody id="dev-game-checklist-tbody"></tbody>
+          </table>
+        </div>
+
+        <h3 class="dev-subhead">Delivery Gate Game (<code>PASS/FAIL</code>) &amp; Audit Otomatis</h3>
+        <p>
+          AI wajib menutup pekerjaan dengan laporan <strong>G1–G7</strong> berbukti:
+          <strong>G1</strong> <code>deltaTime</code> · <strong>G2</strong> Auto-Pause · <strong>G3</strong> Kontrol HP/PC · <strong>G4</strong> Pooling · <strong>G5</strong> Save aman · <strong>G6</strong> Server-authoritative · <strong>G7</strong> Terverifikasi.
+          Tersedia juga <code>scripts/audit.mjs --profile game</code> untuk cek <code>setInterval</code> loop, DPR tanpa batas, <code>touch-action: none</code>, dan secret.
+        </p>
+      </div>
+    </details>
+
+    <!-- CTA INSTALL -->
+    <section class="cta-card" data-skill="game-quality-standard" aria-labelledby="cta-title">
+      <div class="star-goal-box">
+        <div class="star-goal-head">
+          <span>🎯 Target v1.3 Security Audit (Supabase &amp; Firebase)</span>
+          <strong class="star-goal-fraction"><span data-star-count>44</span> / 100 ⭐</strong>
+        </div>
+        <div
+          class="star-goal-track"
+          role="progressbar"
+          aria-label="Progress Star GitHub menuju rilis v1.3"
+          aria-valuemin="0"
+          aria-valuemax="100"
+          aria-valuenow="44"
+          data-star-progressbar
+        >
+          <div class="star-goal-fill" data-star-bar style="width: 44%"></div>
+        </div>
+        <p class="star-goal-meta">
+          <span data-star-remaining>Kurang 56 ⭐ lagi untuk unlock v1.3</span>
+          ·
+          <a href="https://github.com/hudagraph/app-quality/issues/1" target="_blank" rel="noopener noreferrer">Lihat Roadmap v1.3 →</a>
+        </p>
+      </div>
+
+      <h2 id="cta-title">Pasang Skill Web &amp; Game Sekaligus</h2>
+      <p>
+        Jalan di Gemini Web, ChatGPT, Claude Web (tanpa terminal), serta plugin native untuk Antigravity, Claude Code, Codex, dan Cursor. Lengkap dengan Delivery Gate <code>PASS/FAIL</code> dan script <code>audit.mjs</code>.
+      </p>
+
+      <div class="install-mode-tabs" role="tablist" aria-label="Pilih cara pakai">
+        <button type="button" class="install-mode-tab" role="tab" aria-selected="false" data-install-tab="web">
+          HP / Browser AI (Tanpa Terminal)
+        </button>
+        <button type="button" class="install-mode-tab is-active" role="tab" aria-selected="true" data-install-tab="cli">
+          Terminal / AI IDE
+        </button>
+      </div>
+
+      <div id="panel-install-web" class="install-panel" role="tabpanel" hidden>
+        <p class="install-panel-hint">
+          Pakai <strong>Gemini Web</strong>, <strong>ChatGPT</strong>, atau <strong>Claude Web</strong> (gratis)? Klik tombol di bawah lalu paste di awal chat baru:
+        </p>
+        <div class="web-copy-actions">
+          <button type="button" id="btn-copy-web-skill" class="btn btn-primary">
+            📋 Salin Prompt + SKILL.md (Siap Paste)
+          </button>
+          <a
+            class="btn btn-secondary"
+            href="https://raw.githubusercontent.com/hudagraph/app-quality/main/skills/game-quality-standard/SKILL.md"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Buka Raw
+          </a>
+        </div>
+        <div id="web-copy-error" class="web-copy-error" role="alert" hidden>
+          Gagal menyalin otomatis. Buka <a href="https://raw.githubusercontent.com/hudagraph/app-quality/main/skills/game-quality-standard/SKILL.md" target="_blank" rel="noopener noreferrer">Raw SKILL.md</a> lalu tekan Select All &amp; Copy.
+        </div>
+      </div>
+
+      <div id="panel-install-cli" class="install-panel" role="tabpanel">
+        <div class="cmd-preset-row" role="group" aria-label="Pilih perintah CLI atau plugin">
+          <button type="button" class="cmd-preset-btn is-active" aria-pressed="true" data-cmd-preset="npx skills add hudagraph/app-quality">CLI (Semua Agent)</button>
+          <button type="button" class="cmd-preset-btn" aria-pressed="false" data-cmd-preset="agy plugin install https://github.com/hudagraph/app-quality">Antigravity Plugin</button>
+          <button type="button" class="cmd-preset-btn" aria-pressed="false" data-cmd-preset="/plugin marketplace add https://github.com/hudagraph/app-quality&#10;/plugin install app-quality@app-quality">Claude Code Plugin</button>
+          <button type="button" class="cmd-preset-btn" aria-pressed="false" data-cmd-preset="node .agents/skills/game-quality-standard/scripts/audit.mjs . --profile game">Audit Game</button>
+        </div>
+        <div class="copy-box">
+          <code id="install-cmd">npx skills add hudagraph/app-quality</code>
+          <button type="button" id="btn-copy-cmd" class="btn btn-primary">Salin</button>
+        </div>
+      </div>
+
+      <div id="copy-star-nudge" class="copy-nudge" role="status" aria-live="polite" hidden>
+        <span id="copy-nudge-text">Perintah tersalin!</span> Kalau skill ini kepakai, bantu
+        <a href="https://github.com/hudagraph/app-quality" target="_blank" rel="noopener noreferrer">⭐ Star di GitHub</a>
+        biar gampang dicari lagi saat deploy &amp; bantu tembus 100 Star untuk rilis v1.3.
+      </div>
+      <p class="cta-star-note">Gratis &amp; open-source (MIT). Bantu <strong>⭐ Star di GitHub</strong> untuk bookmark gratis dan ikut buka target <strong>100 Star → rilis v1.3 Security Deep Audit (Supabase &amp; Firebase)</strong>.</p>
+      <div class="cta-links">
+        <a class="btn btn-star" href="https://github.com/hudagraph/app-quality" target="_blank" rel="noopener noreferrer">
+          ⭐ Star di GitHub (<span data-star-count>44</span>)
+        </a>
+        <a class="btn btn-secondary" href="https://github.com/hudagraph/app-quality/blob/main/docs/INSTALL.md" target="_blank" rel="noopener noreferrer">
+          Panduan Install
+        </a>
+        <a class="btn btn-secondary" href="https://github.com/hudagraph/app-quality/blob/main/skills/game-quality-standard/SKILL.md" target="_blank" rel="noopener noreferrer">
+          Lihat Rules Game
+        </a>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p>
+        Dibuat oleh <a href="https://github.com/hudagraph" target="_blank" rel="noopener noreferrer">hudagraph</a> · Lisensi MIT.
+      </p>
+    </div>
+  </footer>
+
+  <script src="./game.js"></script>
+  <script src="./funnel.js"></script>
+</body>
+</html>

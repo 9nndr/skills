@@ -1,0 +1,50 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Validate (Python ${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12"]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      # scripts/check_local.py is the single source of truth for repository
+      # validation and runs the unit tests itself, so `python
+      # scripts/check_local.py` locally reproduces this job exactly.
+      - name: Validate repository
+        run: python scripts/check_local.py
+
+      - name: Scan own docs for mixed-form smells
+        run: python scripts/audit_docs.py . --exclude 'CHANGELOG.md' --fail-on high
+
+      # Both modes are exercised: --compact and the full export take different
+      # paths through the size-limit fallback, so one passing does not imply the
+      # other does.
+      - name: Verify rule export is runnable
+        run: |
+          python scripts/export_rules.py --list
+          python scripts/export_rules.py --target "$(mktemp -d)" --dry-run
+          python scripts/export_rules.py --target "$(mktemp -d)" --dry-run --compact

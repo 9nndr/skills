@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>agent-task-decomposer — Manuel d'utilisation | Claude Skills Collection</title>
+<meta name="description" content="Décomposition automatique de tâches complexes en sous-tâches pour distribution aux sous-agents.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0a0a0f;--bg-card:#12121a;--border:#1e1e30;--text:#e4e4ed;--text-muted:#8888a0;--text-dim:#555570;--accent:#7c5cfc;--accent-light:#9b7fff;--green:#34d399;--cyan:#22d3ee}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Inter',-apple-system,sans-serif;background:var(--bg);color:var(--text);line-height:1.7}
+a{color:var(--accent-light)}
+nav{position:sticky;top:0;z-index:50;padding:1rem 2rem;background:rgba(10,10,15,.85);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:1rem}
+.nav-brand{font-weight:800;color:var(--text);text-decoration:none}.nav-brand span{color:var(--accent-light)}
+.nav-links{display:flex;gap:1.5rem;list-style:none;flex-wrap:wrap}
+.nav-links a{color:var(--text-muted);text-decoration:none;font-size:.875rem;font-weight:500}.nav-links a:hover{color:var(--text)}
+main{max-width:880px;margin:0 auto;padding:2.5rem 1.5rem 5rem}
+.badge{display:inline-flex;align-items:center;gap:.4rem;font-size:.78rem;font-weight:600;padding:.25rem .7rem;border-radius:999px;border:1px solid var(--border);background:var(--bg-card);color:var(--text-muted)}
+h1.skill-title{font-size:2.2rem;font-weight:800;margin:.8rem 0 .4rem;font-family:'JetBrains Mono',monospace}
+.lead{color:var(--text-muted);font-size:1.05rem;margin-bottom:1.5rem}
+.panel{background:var(--bg-card);border:1px solid var(--border);border-radius:14px;padding:1.4rem 1.6rem;margin:1.2rem 0}
+.panel h2{font-size:1.05rem;margin-bottom:.8rem;color:var(--accent-light)}
+.triggers{display:flex;flex-wrap:wrap;gap:.5rem}
+.trigger{font-family:'JetBrains Mono',monospace;font-size:.78rem;padding:.3rem .65rem;border-radius:8px;background:rgba(124,92,252,.12);border:1px solid rgba(124,92,252,.3);color:var(--accent-light)}
+.invoke{font-family:'JetBrains Mono',monospace;background:#0d0d14;border:1px solid var(--border);border-radius:10px;padding:.8rem 1rem;color:var(--green);font-size:.9rem;overflow-x:auto}
+article.manual{margin-top:2.5rem}
+article.manual h1{font-size:1.7rem;margin:2rem 0 1rem;padding-bottom:.5rem;border-bottom:1px solid var(--border)}
+article.manual h2{font-size:1.35rem;margin:2rem 0 .8rem;color:var(--accent-light)}
+article.manual h3{font-size:1.1rem;margin:1.5rem 0 .6rem}
+article.manual p{margin:.8rem 0;color:var(--text)}
+article.manual ul,article.manual ol{margin:.8rem 0 .8rem 1.5rem}
+article.manual li{margin:.3rem 0}
+article.manual code{font-family:'JetBrains Mono',monospace;font-size:.85em;background:rgba(124,92,252,.12);padding:.15em .4em;border-radius:5px;color:var(--accent-light)}
+article.manual pre{background:#0d0d14;border:1px solid var(--border);border-radius:12px;padding:1.1rem 1.3rem;overflow-x:auto;margin:1rem 0}
+article.manual pre code{background:none;padding:0;color:#c8c8d8;font-size:.83rem;line-height:1.6}
+article.manual table{width:100%;border-collapse:collapse;margin:1rem 0;font-size:.9rem}
+article.manual th,article.manual td{border:1px solid var(--border);padding:.5rem .8rem;text-align:left}
+article.manual th{background:var(--bg-card);color:var(--accent-light)}
+article.manual blockquote{border-left:3px solid var(--accent);padding:.4rem 1rem;margin:1rem 0;color:var(--text-muted);background:var(--bg-card);border-radius:0 10px 10px 0}
+article.manual hr{border:none;border-top:1px solid var(--border);margin:2rem 0}
+footer{border-top:1px solid var(--border);padding:2rem;text-align:center;color:var(--text-dim);font-size:.85rem}
+/* catalogue */
+.search{width:100%;padding:.9rem 1.2rem;border-radius:12px;border:1px solid var(--border);background:var(--bg-card);color:var(--text);font-size:1rem;margin:1.5rem 0;outline:none}
+.search:focus{border-color:var(--accent)}
+.cat-section{margin:2.2rem 0}
+.cat-title{font-size:1.2rem;font-weight:700;margin-bottom:1rem;display:flex;align-items:center;gap:.5rem}
+.cat-count{font-size:.78rem;color:var(--text-dim);font-weight:500}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:.8rem}
+.card{display:block;background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:1rem 1.1rem;text-decoration:none;transition:all .15s}
+.card:hover{border-color:var(--accent);transform:translateY(-2px)}
+.card .name{font-family:'JetBrains Mono',monospace;font-size:.88rem;font-weight:600;color:var(--text);margin-bottom:.3rem}
+.card .desc{font-size:.8rem;color:var(--text-muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.hidden{display:none}
+/* copy blocks */
+.cmd-block{position:relative;margin:.6rem 0}
+.cmd-block .invoke{padding-right:5.2rem;white-space:pre-wrap;word-break:break-all}
+.cmd-label{font-size:.72rem;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--text-dim);margin-bottom:.3rem}
+.copy-btn{position:absolute;top:.5rem;right:.5rem;background:var(--bg-card);border:1px solid var(--border);color:var(--text-muted);font-size:.72rem;font-weight:600;padding:.3rem .7rem;border-radius:7px;cursor:pointer;font-family:'Inter',sans-serif;transition:all .15s}
+.copy-btn:hover{border-color:var(--accent);color:var(--text)}
+.copy-btn.ok{border-color:var(--green);color:var(--green)}
+</style>
+</head>
+<body>
+<nav><a class="nav-brand" href="../index.html">Claude <span>Skills</span></a><ul class="nav-links"><li><a href="./index.html">Manuels</a></li><li><a href="./usecases.html">Cas d'usage</a></li><li><a href="../index.html">Accueil</a></li><li><a href="https://github.com/vantaflow/claude-skills-collection" target="_blank">GitHub</a></li></ul></nav>
+<main>
+<span class="badge">🤖 Agents IA</span>
+<h1 class="skill-title">agent-task-decomposer</h1>
+<p class="lead">Décomposition automatique de tâches complexes en sous-tâches pour distribution aux sous-agents.</p>
+
+
+
+<div class="panel">
+<h2>⚡ Installation &amp; lancement en 1 commande</h2>
+<p style="color:var(--text-muted);font-size:.9rem;margin-bottom:.8rem">Copiez-collez dans votre terminal : le skill s'installe dans <code style="font-family:'JetBrains Mono',monospace;font-size:.82em">~/.claude/skills</code> et Claude Code se lance directement dessus.</p>
+<div class="cmd-label">macOS / Linux</div>
+<div class="cmd-block"><div class="invoke">curl -fsSL https://raw.githubusercontent.com/vantaflow/claude-skills-collection/main/install.sh | sh -s -- agent-task-decomposer --launch</div><button class="copy-btn">Copier</button></div>
+<div class="cmd-label" style="margin-top:.8rem">Windows (PowerShell)</div>
+<div class="cmd-block"><div class="invoke">iex &quot;&amp; { $(iwr -useb https://raw.githubusercontent.com/vantaflow/claude-skills-collection/main/install.ps1) } agent-task-decomposer -Launch&quot;</div><button class="copy-btn">Copier</button></div>
+</div>
+
+<div class="panel">
+<h2>🚀 Déjà installé ?</h2>
+<div class="cmd-block"><div class="invoke">claude &quot;/agent-task-decomposer&quot;</div><button class="copy-btn">Copier</button></div>
+<p style="margin-top:.8rem;color:var(--text-muted);font-size:.9rem">Ou tapez <code style="font-family:'JetBrains Mono',monospace;font-size:.82em">/agent-task-decomposer</code> dans une session Claude Code, ou décrivez simplement votre besoin — le skill se déclenche automatiquement via le <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/agent-skills/skill-router">skill-router</a>.</p>
+</div>
+
+<div class="panel"><h2>🔑 Déclencheurs automatiques</h2><p style="color:var(--text-muted);font-size:.9rem;margin-bottom:.8rem">Le skill s'active automatiquement quand votre demande contient :</p><div class="triggers"><span class="trigger">décomposer tâche</span><span class="trigger">task decomposition</span><span class="trigger">découper en sous-tâches</span><span class="trigger">diviser le travail</span><span class="trigger">plan d'exécution agent</span><span class="trigger">agent planner</span><span class="trigger">work breakdown agent</span><span class="trigger">break down a task</span><span class="trigger">split work for agents</span></div></div>
+
+<div class="panel">
+<h2>📦 Installation manuelle</h2>
+<div class="cmd-block"><div class="invoke">git clone https://github.com/vantaflow/claude-skills-collection.git
+cp -r claude-skills-collection/skills/agent-task-decomposer ~/.claude/skills/</div><button class="copy-btn">Copier</button></div>
+<p style="margin-top:.8rem;color:var(--text-muted);font-size:.9rem">Payload du plugin : <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/skills/agent-task-decomposer" target="_blank">skills/agent-task-decomposer</a> · source éditable : <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/agent-skills/task-decomposer" target="_blank">agent-skills/task-decomposer</a></p>
+</div>
+
+<article class="manual">
+<h1 style="margin-top:2.5rem">📖 Manuel</h1>
+<h1>Agent Task Decomposer</h1>
+<h2>Quand l'utiliser</h2>
+<p>Utiliser ce skill quand une tâche est trop vaste ou hétérogène pour un seul agent : longue durée estimée, compétences multiples requises, ou parties indépendantes parallélisables. Indispensable avant tout dispatch vers des sous-agents.</p>
+<p><strong>Seuil pratique</strong> : si la tâche dépasse ~3 min d'exécution ou implique &gt;2 domaines distincts (recherche + code + validation), décomposer.</p>
+<h2>Choisir la bonne stratégie</h2>
+<table><thead><tr><th>Stratégie</th><th>Quand l'utiliser</th><th>Exemple</th></tr></thead><tbody><tr><td><code>sequential</code></td><td>Chaque étape dépend de la précédente</td><td>Pipeline ETL : extract → transform → load</td></tr><tr><td><code>parallel</code></td><td>Toutes les parties sont indépendantes</td><td>Analyser 10 fichiers log simultanément</td></tr><tr><td><code>tree</code></td><td>Décomposition récursive avec agrégation finale</td><td>Rapport multi-sections avec résumé global</td></tr><tr><td><code>dag</code></td><td>Mix de parallèle et séquentiel, dépendances complexes</td><td>Build CI : tests parallèles → package → deploy</td></tr></tbody></table>
+<p>Critère de décision rapide :</p>
+<pre><code>toutes indépendantes → parallel
+chaîne stricte → sequential
+branches qui se rejoignent → tree ou dag</code></pre>
+<h2>Workflow</h2>
+<h3>1. Analyser la tâche principale</h3>
+<p>Avant de couper quoi que ce soit, répondre à ces questions :</p>
+<ul>
+<li><strong>Livrable attendu</strong> : format exact, critères de qualité, destinataire</li>
+<li><strong>Contraintes</strong> : budget tokens, deadline, outils disponibles</li>
+<li><strong>Données d'entrée</strong> : quelles informations sont disponibles dès le départ, lesquelles viennent d'autres sous-tâches</li>
+<li><strong>Risques</strong> : quelle sous-tâche peut bloquer l'ensemble si elle échoue</li>
+</ul>
+<p>Si l'objectif est ambigu, clarifier d'abord. Une mauvaise décomposition coûte plus cher qu'une question posée.</p>
+<h3>2. Identifier et nommer les sous-tâches</h3>
+<p>Règles d'atomicité :</p>
+<ul>
+<li>Une sous-tâche = un seul agent, pas de sous-décomposition interne</li>
+<li>Elle produit un livrable intermédiaire <strong>vérifiable</strong> (fichier, JSON, résultat booléen)</li>
+<li>Elle est nommée avec un verbe d'action : <code>extraire_entités</code>, <code>générer_rapport</code>, <code>valider_schema</code></li>
+</ul>
+<p>Modèle de données minimal :</p>
+<pre><code class="lang-python">class SubTask(BaseModel):
+    id: str                        # ex: &quot;T1&quot;, &quot;T2&quot;
+    name: str                      # verbe + complément
+    description: str
+    depends_on: list[str]          # IDs des sous-tâches dont le résultat est requis
+    expected_output: str           # format précis du livrable
+    capability: str                # &quot;search&quot; | &quot;code&quot; | &quot;write&quot; | &quot;validate&quot; | &quot;transform&quot;
+    complexity: Literal[&quot;low&quot;, &quot;medium&quot;, &quot;high&quot;]</code></pre>
+<h3>3. Modéliser les dépendances (DAG)</h3>
+<p>Construire le graphe et vérifier l'absence de cycles avant toute exécution :</p>
+<pre><code class="lang-python">import networkx as nx
+
+def build_and_validate_dag(subtasks: list[SubTask]) -&gt; nx.DiGraph:
+    G = nx.DiGraph()
+    for t in subtasks:
+        G.add_node(t.id, label=t.name)
+        for dep in t.depends_on:
+            G.add_edge(dep, t.id)
+    if not nx.is_directed_acyclic_graph(G):
+        cycles = list(nx.simple_cycles(G))
+        raise ValueError(f&quot;Cycles détectés : {cycles}&quot;)
+    return G
+
+def execution_batches(G: nx.DiGraph) -&gt; list[list[str]]:
+    &quot;&quot;&quot;Retourne des groupes de tâches exécutables en parallèle.&quot;&quot;&quot;
+    return [list(gen) for gen in nx.topological_generations(G)]
+
+def critical_path(G: nx.DiGraph) -&gt; list[str]:
+    return nx.dag_longest_path(G)</code></pre>
+<p>Exemple de plan Mermaid généré automatiquement :</p>
+<pre><code class="lang-python">def to_mermaid(subtasks: list[SubTask]) -&gt; str:
+    lines = [&quot;graph TD&quot;]
+    for t in subtasks:
+        lines.append(f'  {t.id}[&quot;{t.name}&quot;]')
+        for dep in t.depends_on:
+            lines.append(f&quot;  {dep} --&gt; {t.id}&quot;)
+    return &quot;\n&quot;.join(lines)</code></pre>
+<p>Résultat :</p>
+<pre><code class="lang-mermaid">graph TD
+  T1[&quot;extraire_entités&quot;]
+  T2[&quot;analyser_sentiments&quot;]
+  T3[&quot;générer_rapport&quot;]
+  T1 --&gt; T3
+  T2 --&gt; T3</code></pre>
+<h3>4. Estimer complexité et allouer les ressources</h3>
+<table><thead><tr><th>Complexité</th><th>Modèle recommandé</th><th>Tokens estimés</th><th>Timeout</th></tr></thead><tbody><tr><td><code>low</code></td><td>claude-haiku / gpt-4o-mini</td><td>~500</td><td>15 s</td></tr><tr><td><code>medium</code></td><td>claude-sonnet / gpt-4o</td><td>~2 000</td><td>60 s</td></tr><tr><td><code>high</code></td><td>claude-opus / o3</td><td>~8 000</td><td>180 s</td></tr></tbody></table>
+<p>Calculer le coût total estimé sur le chemin critique uniquement — les branches parallèles ne s'additionnent pas.</p>
+<h3>5. Assigner aux sous-agents</h3>
+<p>Mapper <code>capability</code> → agent spécialisé. Load-balancing si plusieurs agents ont la même capacité :</p>
+<pre><code class="lang-python">def assign_tasks(subtasks: list[SubTask], agents: dict[str, list]) -&gt; dict[str, str]:
+    &quot;&quot;&quot;agents = {&quot;search&quot;: [AgentA, AgentB], &quot;code&quot;: [AgentC]}&quot;&quot;&quot;
+    workload: dict = {}
+    assignments: dict = {}
+    for t in subtasks:
+        candidates = agents.get(t.capability, [])
+        if not candidates:
+            raise ValueError(f&quot;Aucun agent disponible pour '{t.capability}'&quot;)
+        agent = min(candidates, key=lambda a: workload.get(a.id, 0))
+        assignments[t.id] = agent.id
+        workload[agent.id] = workload.get(agent.id, 0) + 1
+    return assignments</code></pre>
+<h3>6. Exécuter avec checkpoints inter-batches</h3>
+<p>Ne jamais lancer le batch N+1 sans valider le batch N :</p>
+<pre><code class="lang-python">async def execute_plan(batches: list[list[str]], run_task, validate):
+    results = {}
+    for batch in batches:
+        batch_results = await asyncio.gather(
+            *[run_task(task_id, results) for task_id in batch],
+            return_exceptions=True
+        )
+        for task_id, result in zip(batch, batch_results):
+            if isinstance(result, Exception) or not validate(task_id, result):
+                raise RuntimeError(f&quot;Échec sur {task_id} : {result}&quot;)
+            results[task_id] = result
+    return results</code></pre>
+<h3>7. Re-planning dynamique en cas d'échec</h3>
+<p>Si une sous-tâche échoue sur le chemin critique :</p>
+<ol>
+<li><strong>Retry</strong> avec paramètres différents (modèle plus puissant, prompt reformulé)</li>
+<li><strong>Sous-décomposition</strong> : découper cette sous-tâche en parties plus petites</li>
+<li><strong>Fallback</strong> : résultat dégradé acceptable pour continuer</li>
+<li><strong>Arrêt contrôlé</strong> : remonter l'erreur avec contexte complet (ne pas échouer silencieusement)</li>
+</ol>
+<pre><code class="lang-python">async def handle_task_failure(task: SubTask, plan, results):
+    # Tentative 1 : retry avec modèle supérieur
+    if task.complexity != &quot;high&quot;:
+        return await retry_with_upgrade(task, results)
+    # Tentative 2 : sous-décomposition
+    finer = decompose_further(task)
+    return await execute_plan(build_and_validate_dag(finer), ...)</code></pre>
+<h2>Anti-patterns et garde-fous</h2>
+<table><thead><tr><th>Anti-pattern</th><th>Symptôme</th><th>Correction</th></tr></thead><tbody><tr><td><strong>Sous-tâches trop couplées</strong></td><td>État partagé mutable entre tâches</td><td>Chaque sous-tâche reçoit ses inputs en paramètre, retourne ses outputs sans side-effect</td></tr><tr><td><strong>Décomposition trop fine</strong></td><td>Dizaines de micro-tâches de &lt;2 s</td><td>Fusionner : granularité cible ≥ 10 s d'exécution par sous-tâche</td></tr><tr><td><strong>Dépendances ignorées</strong></td><td>Exécution &quot;tout parallèle&quot; qui produit des résultats incohérents</td><td>Toujours modéliser le DAG, même pour 3 tâches</td></tr><tr><td><strong>Plan rigide</strong></td><td>Échec total au premier imprévu</td><td>Prévoir retry + fallback sur chaque nœud du chemin critique</td></tr><tr><td><strong>Livrable non vérifiable</strong></td><td>Échec silencieux non détecté</td><td><code>expected_output</code> doit être testable (schéma JSON, assertion, checksum)</td></tr><tr><td><strong>Re-planning infini</strong></td><td>Boucle de sous-décompositions récursives</td><td>Limiter à 2 niveaux de re-planning ; au-delà, escalader à l'humain</td></tr></tbody></table>
+<h2>Bonnes pratiques 2026</h2>
+<ul>
+<li><strong>Nommer les sous-tâches avec un verbe</strong> — facilite la traçabilité dans les logs et les audits d'agents.</li>
+<li><strong>Chemin critique en priorité</strong> — lancer les tâches du chemin critique en premier, même si d'autres sont prêtes.</li>
+<li><strong>Contexte minimal par sous-tâche</strong> — ne passer que les données strictement nécessaires ; pas de dump complet du contexte parent (coût tokens, risque de confusion).</li>
+<li><strong>Idempotence</strong> — chaque sous-tâche doit pouvoir être relancée sans effet de bord : écriture dans un fichier nommé par son <code>id</code>, pas append dans un fichier partagé.</li>
+<li><strong>Traces structurées</strong> — logger <code>task_id</code>, <code>batch</code>, <code>duration_ms</code>, <code>tokens_used</code>, <code>status</code> pour chaque sous-tâche : indispensable pour diagnostiquer les lenteurs et optimiser les plans futurs.</li>
+</ul>
+</article>
+</main>
+<footer>Fait par <a href="https://github.com/vantaflow" target="_blank">@vantaflow</a> — MIT License</footer>
+<script>
+document.querySelectorAll('.copy-btn').forEach(b=>b.addEventListener('click',()=>{
+  navigator.clipboard.writeText(b.previousElementSibling.textContent).then(()=>{
+    b.textContent='Copié ✓';b.classList.add('ok');
+    setTimeout(()=>{b.textContent='Copier';b.classList.remove('ok')},1800);
+  });
+}));
+</script>
+</body>
+</html>

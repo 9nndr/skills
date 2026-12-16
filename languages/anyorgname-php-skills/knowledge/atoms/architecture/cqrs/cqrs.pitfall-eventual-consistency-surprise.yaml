@@ -1,0 +1,21 @@
+atomVersion: 3
+id: cqrs.pitfall-eventual-consistency-surprise
+title: Surprising staleness from an async read model
+type: pitfall
+layer: 1
+skill: architecture/cqrs
+rule: |
+  Updating the read model asynchronously and then reading it immediately after a command can
+  show stale data, confusing users who expect their change to appear at once.
+why: |
+  An eventually consistent read side lags the write side, so a naive read-after-write returns the
+  pre-command state and looks like a bug.
+remediation: |
+  Keep the read model synchronous until you truly need async, and where it is async, signal the
+  pending state in the UI or read from the write side for the just-changed record.
+versions:
+  php: ">=8.1"
+tags: [cqrs, consistency, read-model]
+confidence: medium
+human-reviewed: true
+compile-target: references/pitfalls.md

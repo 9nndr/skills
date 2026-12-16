@@ -1,0 +1,21 @@
+atomVersion: 3
+id: slim-middleware.pitfall-mutating-request
+skill: slim/middleware
+title: Expecting request changes to propagate without passing them on
+type: pitfall
+layer: 1
+rule: |
+  Attributes added with `$request->withAttribute(...)` do not reach the handler unless the new request is passed to `$handler->handle()`.
+why: PSR-7 requests are immutable, so with* returns a new object that must be forwarded explicitly.
+remediation: |
+  Capture the new request and delegate with it: `$request = $request->withAttribute(...); return $handler->handle($request)`.
+versions:
+  php: '>=7.4'
+tags:
+  - slim
+  - middleware
+  - psr7
+  - immutability
+confidence: high
+human-reviewed: true
+compile-target: references/pitfalls.md

@@ -1,0 +1,21 @@
+atomVersion: 3
+id: rate-limiting.pitfall-trusting-xff
+title: Trusting a spoofable client IP as the key
+type: pitfall
+layer: 2
+skill: security/rate-limiting
+rule: |
+  Keying the limiter on a raw `X-Forwarded-For` header (or the wrong proxy hop)
+  lets an attacker rotate the header value to get a fresh quota per request.
+why: |
+  `X-Forwarded-For` is client-controlled unless a trusted proxy sets it; naively
+  reading `$_SERVER['HTTP_X_FORWARDED_FOR']` trusts attacker input for the key.
+remediation: |
+  Resolve the real client IP through your trusted-proxy configuration and take only
+  the hop your infrastructure sets, or key on an authenticated user id where possible.
+versions:
+  php: ">=7.4"
+tags: [rate-limiting, ip, x-forwarded-for, input, spoofing]
+confidence: high
+human-reviewed: true
+compile-target: references/pitfalls.md

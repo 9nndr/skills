@@ -1,0 +1,21 @@
+atomVersion: 3
+id: audit-laravel.table-env-leak
+title: Detecting leaked .env secrets
+type: decision-table-row
+layer: 1
+skill: audit/laravel
+engine-id: audit-laravel-engine
+condition: |
+  A `.env` with real credentials is committed to the repo, secrets are hard-coded in config
+  or code, or `env()` is called outside config files so cached config drops the value.
+action: |
+  Emit a high-severity AUD-LARAVEL security finding citing the file:line; remediation is to
+  git-ignore .env, rotate the exposed secrets, and read config only through `config()`.
+verify: |
+  No real secrets remain in version control, exposed credentials are rotated, and the app
+  reads them via `config()` so `config:cache` is safe.
+rule: Leaked .env secrets become a high-severity security finding remediated by rotation and config().
+tags: [audit, laravel, env, secrets, security, findings, decision-engine]
+confidence: high
+human-reviewed: true
+compile-target: references/decision-engine.md

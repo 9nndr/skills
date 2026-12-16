@@ -1,0 +1,21 @@
+atomVersion: 3
+id: sql-injection-prevention.antipattern-string-concatenation
+title: Concatenating input into the SQL string
+type: anti-pattern
+layer: 1
+skill: security/sql-injection-prevention
+rule: |
+  Do not build queries by concatenating or interpolating user input, e.g.
+  `"SELECT * FROM users WHERE email = '" . $email . "'"`.
+why: |
+  The input becomes part of the executable SQL, so a crafted value like
+  `' OR '1'='1` rewrites the query — this is the canonical injection.
+remediation: |
+  Use a prepared statement with a bound parameter:
+  `$stmt = $pdo->prepare('SELECT * FROM users WHERE email = ?'); $stmt->execute([$email]);`.
+versions:
+  php: ">=7.4"
+tags: [sql, injection, concatenation, anti-pattern]
+confidence: high
+human-reviewed: true
+compile-target: references/anti-patterns.md

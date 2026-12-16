@@ -1,0 +1,22 @@
+atomVersion: 3
+id: rate-limiting.pitfall-race-condition
+title: Non-atomic get-then-set undercounts under load
+type: pitfall
+layer: 1
+skill: security/rate-limiting
+rule: |
+  Reading the counter, checking it in PHP, then writing it back is a race: two
+  concurrent requests both read the same value and both pass, so the client exceeds
+  the limit under load.
+why: |
+  The check and the increment are separate operations across the network; without
+  atomicity the limiter is only approximate exactly when it matters — during a burst.
+remediation: |
+  Use an atomic `INCR` (with `EXPIRE`) or a single Lua script so the increment and
+  limit check happen as one server-side operation.
+versions:
+  php: ">=7.4"
+tags: [rate-limiting, redis, concurrency, race-condition]
+confidence: high
+human-reviewed: true
+compile-target: references/pitfalls.md

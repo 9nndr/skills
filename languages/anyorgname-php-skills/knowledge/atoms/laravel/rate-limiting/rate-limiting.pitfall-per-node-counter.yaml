@@ -1,0 +1,20 @@
+atomVersion: 3
+id: laravel-rate-limiting.pitfall-per-node-counter
+title: Per-node cache multiplies the effective limit
+type: pitfall
+layer: 2
+skill: laravel/rate-limiting
+rule: |
+  With a `file` or `array` cache store and several web servers, each node counts
+  hits locally, so a 60/min limit becomes 60 per server.
+why: A non-shared store keeps independent counters, so the global limit is silently multiplied by the server count.
+remediation: |
+  Set the cache (or a dedicated limiter store) to Redis so every server increments
+  the same counter and the cap is enforced globally.
+versions:
+  framework:
+    laravel: ">=10.0"
+tags: [rate-limiting, redis, cache, performance]
+confidence: high
+human-reviewed: true
+compile-target: references/pitfalls.md

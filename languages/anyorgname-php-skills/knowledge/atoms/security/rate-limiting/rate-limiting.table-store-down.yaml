@@ -1,0 +1,19 @@
+atomVersion: 3
+id: security-rate-limiting.table-store-down
+title: The counter store is unreachable
+type: decision-table-row
+layer: 2
+skill: security/rate-limiting
+engine-id: rate-limit-choice
+condition: Redis or the shared counter store is down when a request arrives
+action: |
+  Apply the endpoint's pre-decided mode — fail open for availability-critical public
+  routes, fail closed for sensitive routes — and log the degraded state.
+verify: |
+  Behavior matches the documented mode for that endpoint and an alert fires on the
+  outage.
+rule: Follow a per-endpoint fail-open/fail-closed policy on store outage.
+tags: [rate-limiting, redis, availability, table]
+confidence: high
+human-reviewed: true
+compile-target: references/decision-engine.md

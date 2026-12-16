@@ -1,0 +1,59 @@
+atomVersion: 3
+id: service-container.example-bind-interface
+title: Bind an interface and inject it by contract
+type: example
+canonical: true
+layer: 2
+skill: laravel/service-container
+context: A service needs a report generator that must be swappable per environment and mockable in tests.
+good: |
+  ```php version=8.2
+  // AppServiceProvider::register()
+  $this->app->bind(ReportGenerator::class, PdfReportGenerator::class);
+
+  // Consumer — depends on the contract, injected automatically
+  final class InvoiceController
+  {
+      public function __construct(private ReportGenerator $reports) {}
+
+      public function download(): Response
+      {
+          return response($this->reports->render());
+      }
+  }
+  ```
+edge-cases:
+  - title: Two consumers need different implementations
+    when: One controller needs PDF, another needs CSV, of the same interface
+    code: |
+      ```php version=8.2
+      $this->app->when(InvoiceController::class)
+          ->needs(ReportGenerator::class)
+          ->give(PdfReportGenerator::class);
+      $this->app->when(ExportController::class)
+          ->needs(ReportGenerator::class)
+          ->give(CsvReportGenerator::class);
+      ```
+wrong: |
+  ```php version=8.2
+  final class InvoiceController
+  {
+      public function download(): Response
+      {
+          // hard-codes the concrete — not swappable, not mockable
+          $reports = new PdfReportGenerator();
+          return response($reports->render());
+      }
+  }
+  ```
+why: |
+  Binding the interface lets the container inject any implementation, so tests swap
+  a fake and environments swap concretes without editing the controller. Newing the
+  concrete inside the class bypasses the container and hard-couples the dependency.
+versions:
+  framework:
+    laravel: ">=10.0"
+tags: [service-container, example, canonical, binding, dependency-injection]
+confidence: high
+human-reviewed: true
+compile-target: references/examples.md

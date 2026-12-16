@@ -1,0 +1,19 @@
+atomVersion: 3
+id: databases-redis.antipattern-giant-value
+title: Storing giant blobs or one huge collection in a single key
+type: anti-pattern
+layer: 2
+skill: databases/redis
+rule: Do not stuff multi-megabyte blobs or millions of members into one key.
+why: |
+  Big keys make every op on them slow and block the server, replication ships the
+  whole value, and eviction of one key can drop a large slice of state at once.
+remediation: |
+  Split large data into smaller keys or Hash fields, cap collection sizes, and keep
+  values small; store large binaries in object storage and cache only a pointer.
+versions:
+  php: ">=7.4"
+tags: [redis, big-key, performance, anti-pattern]
+confidence: high
+human-reviewed: true
+compile-target: references/anti-patterns.md

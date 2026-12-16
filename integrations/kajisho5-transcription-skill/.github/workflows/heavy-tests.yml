@@ -1,0 +1,192 @@
+# The heavy test jobs, manual trigger only (owner decision on Actions minutes, ADR-036): `integration`
+# downloads the faster-whisper `base` model (on Python 3.11 and 3.13, ADR-044), `engines` downloads speech.cpp and pulls its models, `qwen3_asr`
+# installs qwen-asr and fetches Qwen3-ASR-1.7B and Qwen3-ForcedAligner-0.6B (ADR-041), `stable_ts` installs stable-ts and runs the script-alignment fixtures (ADR-052). They are
+# kept out of tests.yml, which runs the unit matrix on every pull request and push to main, so a PR never
+# spends minutes (or bandwidth) on them and never shows them as checks. Run from the Actions tab or
+# `gh workflow run heavy-tests.yml --ref <branch>`.
+name: heavy tests
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: heavy-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  integration:
+    # Two Pythons (ADR-044): PyAV 19 has wheels for Python 3.12+ only, so a 3.11 job alone never installs the newest
+    # PyAV and missed the faster-whisper 1.2.1 / PyAV 19 break. The newest Python gets whatever pip resolves today.
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.11", "3.13"]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: {python-version: "${{ matrix.python }}"}
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - uses: actions/cache@v6
+        with:
+          path: ~/.cache/huggingface/hub
+          key: faster-whisper-base-${{ runner.os }}-py${{ matrix.python }}
+      - run: pip install -e ".[faster-whisper]"
+      - name: The resolved faster-whisper, PyAV and CTranslate2 (job summary)
+        run: pip show faster-whisper av ctranslate2 | grep -E "^(Name|Version):" | paste - - | tee -a "$GITHUB_STEP_SUMMARY"
+      - run: transcription doctor
+      - run: python -m unittest -v tests/test_integration.py
+      - run: python evals/run.py
+  engines:
+    # The real speech.cpp (ADR-035): the Linux CPU build of release v0.10.0, checked against the SHA-256 its
+    # SHA256SUMS lists, and a small model of each kind (timed parakeet-ja, untimed Qwen3-ASR, the European
+    # parakeet-tdt-0.6b-v3 of ADR-040) plus the silero-vad detector, fetched here with `speech pull` (CI only; the
+    # skill itself never downloads). The real-engine tests that skip in every other job must run and pass here.
+    runs-on: ubuntu-latest
+    env:
+      SPEECH_VERSION: "0.10.0"
+      SPEECH_ZIP_SHA256: 0194c2a9a7285429c5b363b9a35853967c31fbbe9ad470432fe266aa48d2608e
+      SPEECH_NO_UPDATE_CHECK: "1"
+      TRANSCRIPTION_TEST_SPEECHCPP_TIMED: "parakeet-tdt_ctc-0.6b-ja:q4_k"
+      TRANSCRIPTION_TEST_SPEECHCPP_UNTIMED: "qwen3-asr-0.6b:q4_k"
+      TRANSCRIPTION_TEST_SPEECHCPP_EUROPEAN: "parakeet-tdt-0.6b-v3:q4_k"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: {python-version: "3.11"}
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg unzip
+      - name: Install speech.cpp (pinned release, SHA-256 checked)
+        run: |
+          set -eu
+          dir="$RUNNER_TEMP/speechcpp"
+          mkdir -p "$dir"
+          curl -fsSL --retry 3 -o "$dir/speech.zip" \
+            "https://github.com/nyosegawa/speech.cpp/releases/download/v$SPEECH_VERSION/speech-$SPEECH_VERSION-linux-x64-cpu.zip"
+          echo "$SPEECH_ZIP_SHA256  $dir/speech.zip" | sha256sum -c -
+          unzip -q "$dir/speech.zip" -d "$dir/bin"
+          echo "$dir/bin" >> "$GITHUB_PATH"
+      - uses: actions/cache@v6
+        with:
+          path: ~/.cache/speech.cpp/models
+          key: speechcpp-models-${{ env.SPEECH_VERSION }}-parakeet-ja-q4_k-qwen3-asr-0.6b-q4_k-parakeet-v3-q4_k-silero-vad
+      - name: The real CLI (the subcommands and flags ADR-035 builds on)
+        run: |
+          speech --version
+          speech asr --help
+          speech vad --help
+          speech devices --json
+      - name: Fetch the test models (CI only)
+        run: speech pull "$TRANSCRIPTION_TEST_SPEECHCPP_TIMED" "$TRANSCRIPTION_TEST_SPEECHCPP_UNTIMED" "$TRANSCRIPTION_TEST_SPEECHCPP_EUROPEAN" silero-vad
+      - run: pip install -e .
+      - name: doctor reports the binary, its backend and the models
+        run: |
+          transcription doctor --json | tee doctor.json
+          python -c "import json; r={c['check']: c for c in json.load(open('doctor.json'))['checks']}; assert r['engine:speechcpp']['status']=='AVAILABLE', r['engine:speechcpp']; assert r['speechcpp:binary']['status']=='AVAILABLE'; assert r['speechcpp:backend']['status']=='AVAILABLE'; assert r['model:speechcpp:silero-vad']['status']=='AVAILABLE'"
+      - name: speechcpp tests, the real-engine ones included
+        run: |
+          set -o pipefail
+          python -m unittest -v tests/test_speechcpp.py 2>&1 | tee test.log
+          if grep -E "\.\.\. skipped" test.log; then
+            echo "::error::a test was skipped; the real-engine tests must run here"
+            exit 1
+          fi
+          for t in test_real_cli_has_the_subcommands_and_flags_the_engine_uses test_real_timed_model_transcribes_japanese_with_word_timestamps \
+                   test_real_untimed_model_gives_region_segments_with_null_words test_real_european_model_transcribes_english_with_word_timestamps \
+                   test_real_doctor_reports_binary_backend_and_models; do
+            grep -E "^$t .*\.\.\. ok$" test.log || { echo "::error::$t did not run and pass"; exit 1; }
+          done
+      - name: The Japanese and English fixtures through the CLI (job summary)
+        run: |
+          for run in "ja_short.wav ja $TRANSCRIPTION_TEST_SPEECHCPP_TIMED" "ja_short.wav ja $TRANSCRIPTION_TEST_SPEECHCPP_UNTIMED" \
+                     "en_short.wav en $TRANSCRIPTION_TEST_SPEECHCPP_EUROPEAN"; do
+            set -- $run
+            transcription transcribe "tests/fixtures/$1" --engine speechcpp --model "$3" --language "$2" --word-timestamps --no-cache -o out.json
+            transcription check out.json
+            python -c "import json,sys; d=json.load(open('out.json')); print('|', sys.argv[1], '|', ' '.join(s['text'] for s in d['segments']), '|', [(s['start'], s['end'], len(s['words'] or [])) for s in d['segments']], '|')" "$3" | tee -a "$GITHUB_STEP_SUMMARY"
+          done
+  qwen3_asr:
+    # The optional qwen3_asr engine for real (ADR-041): qwen-asr 0.0.6 from PyPI on the CPU build of PyTorch, both models
+    # fetched once with `transcription models pull` at the revisions the engine pins (CI only; transcription itself never
+    # downloads), then the Japanese and English fixtures offline on the runner's CPU in bfloat16 (about 6.5 GB of weights
+    # in memory). The real-model tests that skip in every other job must run and pass here.
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      TRANSCRIPTION_TEST_QWEN3_ASR: "1"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: {python-version: "3.11"}
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg time
+      - name: Make room for PyTorch and the models
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          df -h /
+      - name: Install qwen-asr with the CPU build of PyTorch
+        run: |
+          pip install --no-cache-dir torch --index-url https://download.pytorch.org/whl/cpu
+          pip install --no-cache-dir -e ".[qwen3-asr]"
+          pip show qwen-asr torch transformers | grep -E "^(Name|Version):"
+      - uses: actions/cache@v6
+        with:
+          path: ~/.cache/huggingface/hub
+          key: qwen3-asr-1.7b-7278e1e7-forcedaligner-0.6b-c7cbfc20
+      - name: Fetch both models at the pinned revisions (CI only)
+        run: transcription models pull Qwen3-ASR-1.7B --engine qwen3_asr
+      - name: doctor reports the engine, the model, the aligner and the device
+        run: |
+          transcription doctor --offline --json | tee doctor.json
+          python -c "import json; r={c['check']: c for c in json.load(open('doctor.json'))['checks']}; assert r['engine:qwen3_asr']['status']=='AVAILABLE', r['engine:qwen3_asr']; assert r['model:qwen3_asr:Qwen3-ASR-1.7B']['availability']=='MODEL_AVAILABLE', r['model:qwen3_asr:Qwen3-ASR-1.7B']; assert r['model:qwen3_asr:aligner']['status']=='AVAILABLE'; print(r['qwen3_asr:device']['detail'])"
+      - name: qwen3_asr tests, the real-model ones included
+        run: |
+          set -o pipefail
+          python -m unittest -v tests/test_qwen3_asr.py 2>&1 | tee test.log
+          if grep -E "\.\.\. skipped" test.log; then
+            echo "::error::a test was skipped; the real-engine tests must run here"
+            exit 1
+          fi
+          for t in test_real_japanese_with_word_timestamps test_real_english_with_word_timestamps; do
+            grep -E "^$t .*\.\.\. ok$" test.log || { echo "::error::$t did not run and pass"; exit 1; }
+          done
+      - name: The Japanese and English fixtures through the CLI (job summary)
+        run: |
+          for run in "ja_short.wav ja" "en_short.wav en"; do
+            set -- $run
+            /usr/bin/time -v transcription transcribe "tests/fixtures/$1" --engine qwen3_asr --language "$2" --word-timestamps --offline --no-cache -o out.json 2> time.log
+            grep -E "Elapsed|Maximum resident" time.log
+            transcription check out.json
+            python -c "import json,sys; d=json.load(open('out.json')); print('|', sys.argv[1], '|', ' '.join(s['text'] for s in d['segments']), '|', [(w['text'], w['start'], w['end']) for s in d['segments'] for w in (s['words'] or [])], '|', d['warnings'], '|')" "$1" | tee -a "$GITHUB_STEP_SUMMARY"
+          done
+  stable_ts:
+    # The optional stable_ts engine for real (ADR-052): stable-ts on the CPU build of PyTorch with faster-whisper `tiny`,
+    # fetched once with `transcription models pull` (CI only; alignment itself never downloads), then the script-alignment
+    # fixtures offline: the median word-start error under 0.1 s in English and Japanese, and the line that is not spoken
+    # reported as unaligned. The real-model tests that skip in every other job must run and pass here.
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      TRANSCRIPTION_REQUIRE_STABLE_TS: "1"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: {python-version: "3.11"}
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - name: Install stable-ts with the CPU build of PyTorch
+        run: |
+          pip install --no-cache-dir torch torchaudio --index-url https://download.pytorch.org/whl/cpu
+          pip install --no-cache-dir -e ".[stable-ts]"
+          pip show stable-ts faster-whisper torch | grep -E "^(Name|Version):"
+      - uses: actions/cache@v6
+        with:
+          path: ~/.cache/huggingface/hub
+          key: faster-whisper-tiny-${{ runner.os }}
+      - run: transcription models pull tiny --engine stable_ts
+      - name: stable_ts tests, the real-model ones included
+        run: |
+          set -o pipefail
+          python -m unittest -v tests/test_stable_ts.py 2>&1 | tee test.log
+          if grep -E "\.\.\. skipped" test.log; then
+            echo "::error::a test was skipped; the real-engine tests must run here"
+            exit 1
+          fi
+          grep -E "median start error" test.log | tee -a "$GITHUB_STEP_SUMMARY"

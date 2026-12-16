@@ -1,0 +1,56 @@
+atomVersion: 3
+id: spiral-dependency-injection.example-bind-inject
+title: Bind an interface and inject it by constructor
+type: example
+canonical: true
+layer: 1
+skill: spiral/dependency-injection
+context: A Spiral service depends on an interface bound in a bootloader and injected by the container.
+good: |
+  ```php version=8.1
+  final class NotificationBootloader extends Bootloader
+  {
+      public function defineBindings(): array
+      {
+          return [MailerInterface::class => SmtpMailer::class];
+      }
+  }
+
+  final class SignupService
+  {
+      public function __construct(private readonly MailerInterface $mailer) {}
+  }
+  ```
+edge-cases:
+  - title: Stateless singleton
+    when: The service holds no per-request state
+    code: |
+      ```php version=8.1
+      public function defineSingletons(): array
+      {
+          return [MailerInterface::class => SmtpMailer::class];
+      }
+      ```
+wrong: |
+  ```php version=8.1
+  final class SignupService
+  {
+      public function __construct(private ContainerInterface $c) {}
+      public function register(): void
+      {
+          // service location hides the real dependency and is hard to test
+          $mailer = $this->c->get(MailerInterface::class);
+      }
+  }
+  ```
+why: |
+  The good version depends on the interface through the constructor, so the dependency
+  is explicit and swappable. The wrong version injects the container and pulls the
+  service at runtime (service location), hiding the dependency and defeating autowiring.
+versions:
+  framework:
+    spiral: ">=3.0"
+tags: [spiral, example, canonical, dependency-injection, container]
+confidence: high
+human-reviewed: true
+compile-target: references/examples.md

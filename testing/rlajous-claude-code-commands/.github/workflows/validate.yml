@@ -1,0 +1,98 @@
+name: Validate Git Workflow package
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Validate Codex plugin contract
+        run: python3 scripts/validate-codex-plugin.py
+
+      - name: Check generated Codex agents
+        run: node scripts/generate-codex-agents.mjs --check
+
+      - name: Validate package, hooks, and synchronization
+        run: bash scripts/validate.sh
+
+  validate-site:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+
+      - name: Install site dependencies
+        working-directory: site
+        run: npm ci
+
+      # The deploy workflow (withastro/action) runs `npm install`, which re-resolves peer
+      # dependencies; `npm ci` above does not, so a lockfile that installs here can still fail
+      # to deploy with ERESOLVE. Run the deploy's resolution and require an unchanged lockfile.
+      - name: Check lockfile matches the deploy's npm install
+        working-directory: site
+        run: |
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+          git diff --exit-code -- package-lock.json
+
+      - name: Audit site dependencies
+        working-directory: site
+        run: npm audit --audit-level=high
+
+      - name: Install Chromium
+        working-directory: site
+        run: npx playwright install --with-deps chromium
+
+      - name: Check and build documentation site
+        working-directory: site
+        env:
+          ASTRO_TELEMETRY_DISABLED: "1"
+        run: npm run check && npm run build
+
+      - name: Test Astro development routes
+        working-directory: site
+        run: npm run test:dev-route
+
+      - name: Validate self-contained decision brief
+        run: python3 scripts/validate-self-contained-html.py docs/examples/change-brief-pr-23.html
+
+      - name: Test responsive layouts and accessibility
+        working-directory: site
+        run: npm run test:site
+
+      - name: Audit performance, accessibility, best practices, and SEO
+        working-directory: site
+        run: npm run test:lighthouse
+
+      - name: Upload static site preview
+        uses: actions/upload-artifact@v4
+        with:
+          name: agent-tooling-site-preview
+          path: site/dist
+          retention-days: 7
+          if-no-files-found: error

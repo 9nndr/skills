@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>agent-hierarchy-designer — Manuel d'utilisation | Claude Skills Collection</title>
+<meta name="description" content="Design de hiérarchies d'agents multi-niveaux (orchestrateur → managers → workers → sous-agents spécialisés).">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0a0a0f;--bg-card:#12121a;--border:#1e1e30;--text:#e4e4ed;--text-muted:#8888a0;--text-dim:#555570;--accent:#7c5cfc;--accent-light:#9b7fff;--green:#34d399;--cyan:#22d3ee}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Inter',-apple-system,sans-serif;background:var(--bg);color:var(--text);line-height:1.7}
+a{color:var(--accent-light)}
+nav{position:sticky;top:0;z-index:50;padding:1rem 2rem;background:rgba(10,10,15,.85);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:1rem}
+.nav-brand{font-weight:800;color:var(--text);text-decoration:none}.nav-brand span{color:var(--accent-light)}
+.nav-links{display:flex;gap:1.5rem;list-style:none;flex-wrap:wrap}
+.nav-links a{color:var(--text-muted);text-decoration:none;font-size:.875rem;font-weight:500}.nav-links a:hover{color:var(--text)}
+main{max-width:880px;margin:0 auto;padding:2.5rem 1.5rem 5rem}
+.badge{display:inline-flex;align-items:center;gap:.4rem;font-size:.78rem;font-weight:600;padding:.25rem .7rem;border-radius:999px;border:1px solid var(--border);background:var(--bg-card);color:var(--text-muted)}
+h1.skill-title{font-size:2.2rem;font-weight:800;margin:.8rem 0 .4rem;font-family:'JetBrains Mono',monospace}
+.lead{color:var(--text-muted);font-size:1.05rem;margin-bottom:1.5rem}
+.panel{background:var(--bg-card);border:1px solid var(--border);border-radius:14px;padding:1.4rem 1.6rem;margin:1.2rem 0}
+.panel h2{font-size:1.05rem;margin-bottom:.8rem;color:var(--accent-light)}
+.triggers{display:flex;flex-wrap:wrap;gap:.5rem}
+.trigger{font-family:'JetBrains Mono',monospace;font-size:.78rem;padding:.3rem .65rem;border-radius:8px;background:rgba(124,92,252,.12);border:1px solid rgba(124,92,252,.3);color:var(--accent-light)}
+.invoke{font-family:'JetBrains Mono',monospace;background:#0d0d14;border:1px solid var(--border);border-radius:10px;padding:.8rem 1rem;color:var(--green);font-size:.9rem;overflow-x:auto}
+article.manual{margin-top:2.5rem}
+article.manual h1{font-size:1.7rem;margin:2rem 0 1rem;padding-bottom:.5rem;border-bottom:1px solid var(--border)}
+article.manual h2{font-size:1.35rem;margin:2rem 0 .8rem;color:var(--accent-light)}
+article.manual h3{font-size:1.1rem;margin:1.5rem 0 .6rem}
+article.manual p{margin:.8rem 0;color:var(--text)}
+article.manual ul,article.manual ol{margin:.8rem 0 .8rem 1.5rem}
+article.manual li{margin:.3rem 0}
+article.manual code{font-family:'JetBrains Mono',monospace;font-size:.85em;background:rgba(124,92,252,.12);padding:.15em .4em;border-radius:5px;color:var(--accent-light)}
+article.manual pre{background:#0d0d14;border:1px solid var(--border);border-radius:12px;padding:1.1rem 1.3rem;overflow-x:auto;margin:1rem 0}
+article.manual pre code{background:none;padding:0;color:#c8c8d8;font-size:.83rem;line-height:1.6}
+article.manual table{width:100%;border-collapse:collapse;margin:1rem 0;font-size:.9rem}
+article.manual th,article.manual td{border:1px solid var(--border);padding:.5rem .8rem;text-align:left}
+article.manual th{background:var(--bg-card);color:var(--accent-light)}
+article.manual blockquote{border-left:3px solid var(--accent);padding:.4rem 1rem;margin:1rem 0;color:var(--text-muted);background:var(--bg-card);border-radius:0 10px 10px 0}
+article.manual hr{border:none;border-top:1px solid var(--border);margin:2rem 0}
+footer{border-top:1px solid var(--border);padding:2rem;text-align:center;color:var(--text-dim);font-size:.85rem}
+/* catalogue */
+.search{width:100%;padding:.9rem 1.2rem;border-radius:12px;border:1px solid var(--border);background:var(--bg-card);color:var(--text);font-size:1rem;margin:1.5rem 0;outline:none}
+.search:focus{border-color:var(--accent)}
+.cat-section{margin:2.2rem 0}
+.cat-title{font-size:1.2rem;font-weight:700;margin-bottom:1rem;display:flex;align-items:center;gap:.5rem}
+.cat-count{font-size:.78rem;color:var(--text-dim);font-weight:500}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:.8rem}
+.card{display:block;background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:1rem 1.1rem;text-decoration:none;transition:all .15s}
+.card:hover{border-color:var(--accent);transform:translateY(-2px)}
+.card .name{font-family:'JetBrains Mono',monospace;font-size:.88rem;font-weight:600;color:var(--text);margin-bottom:.3rem}
+.card .desc{font-size:.8rem;color:var(--text-muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.hidden{display:none}
+/* copy blocks */
+.cmd-block{position:relative;margin:.6rem 0}
+.cmd-block .invoke{padding-right:5.2rem;white-space:pre-wrap;word-break:break-all}
+.cmd-label{font-size:.72rem;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--text-dim);margin-bottom:.3rem}
+.copy-btn{position:absolute;top:.5rem;right:.5rem;background:var(--bg-card);border:1px solid var(--border);color:var(--text-muted);font-size:.72rem;font-weight:600;padding:.3rem .7rem;border-radius:7px;cursor:pointer;font-family:'Inter',sans-serif;transition:all .15s}
+.copy-btn:hover{border-color:var(--accent);color:var(--text)}
+.copy-btn.ok{border-color:var(--green);color:var(--green)}
+</style>
+</head>
+<body>
+<nav><a class="nav-brand" href="../index.html">Claude <span>Skills</span></a><ul class="nav-links"><li><a href="./index.html">Manuels</a></li><li><a href="./usecases.html">Cas d'usage</a></li><li><a href="../index.html">Accueil</a></li><li><a href="https://github.com/vantaflow/claude-skills-collection" target="_blank">GitHub</a></li></ul></nav>
+<main>
+<span class="badge">🤖 Agents IA</span>
+<h1 class="skill-title">agent-hierarchy-designer</h1>
+<p class="lead">Design de hiérarchies d'agents multi-niveaux (orchestrateur → managers → workers → sous-agents spécialisés).</p>
+
+
+
+<div class="panel">
+<h2>⚡ Installation &amp; lancement en 1 commande</h2>
+<p style="color:var(--text-muted);font-size:.9rem;margin-bottom:.8rem">Copiez-collez dans votre terminal : le skill s'installe dans <code style="font-family:'JetBrains Mono',monospace;font-size:.82em">~/.claude/skills</code> et Claude Code se lance directement dessus.</p>
+<div class="cmd-label">macOS / Linux</div>
+<div class="cmd-block"><div class="invoke">curl -fsSL https://raw.githubusercontent.com/vantaflow/claude-skills-collection/main/install.sh | sh -s -- agent-hierarchy-designer --launch</div><button class="copy-btn">Copier</button></div>
+<div class="cmd-label" style="margin-top:.8rem">Windows (PowerShell)</div>
+<div class="cmd-block"><div class="invoke">iex &quot;&amp; { $(iwr -useb https://raw.githubusercontent.com/vantaflow/claude-skills-collection/main/install.ps1) } agent-hierarchy-designer -Launch&quot;</div><button class="copy-btn">Copier</button></div>
+</div>
+
+<div class="panel">
+<h2>🚀 Déjà installé ?</h2>
+<div class="cmd-block"><div class="invoke">claude &quot;/agent-hierarchy-designer&quot;</div><button class="copy-btn">Copier</button></div>
+<p style="margin-top:.8rem;color:var(--text-muted);font-size:.9rem">Ou tapez <code style="font-family:'JetBrains Mono',monospace;font-size:.82em">/agent-hierarchy-designer</code> dans une session Claude Code, ou décrivez simplement votre besoin — le skill se déclenche automatiquement via le <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/agent-skills/skill-router">skill-router</a>.</p>
+</div>
+
+<div class="panel"><h2>🔑 Déclencheurs automatiques</h2><p style="color:var(--text-muted);font-size:.9rem;margin-bottom:.8rem">Le skill s'active automatiquement quand votre demande contient :</p><div class="triggers"><span class="trigger">hiérarchie agent</span><span class="trigger">agent hierarchy</span><span class="trigger">manager agent</span><span class="trigger">worker agent</span><span class="trigger">arbre d'agents</span><span class="trigger">organisation agents</span><span class="trigger">agent tree</span><span class="trigger">niveaux d'agents</span><span class="trigger">supervisor worker agents</span><span class="trigger">multi-level agents</span></div></div>
+
+<div class="panel">
+<h2>📦 Installation manuelle</h2>
+<div class="cmd-block"><div class="invoke">git clone https://github.com/vantaflow/claude-skills-collection.git
+cp -r claude-skills-collection/skills/agent-hierarchy-designer ~/.claude/skills/</div><button class="copy-btn">Copier</button></div>
+<p style="margin-top:.8rem;color:var(--text-muted);font-size:.9rem">Payload du plugin : <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/skills/agent-hierarchy-designer" target="_blank">skills/agent-hierarchy-designer</a> · source éditable : <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/agent-skills/hierarchy-designer" target="_blank">agent-skills/hierarchy-designer</a></p>
+</div>
+
+<article class="manual">
+<h1 style="margin-top:2.5rem">📖 Manuel</h1>
+<h1>Agent Hierarchy Designer</h1>
+<h2>1. Décider si une hiérarchie est justifiée</h2>
+<table><thead><tr><th>Signal</th><th>Action</th></tr></thead><tbody><tr><td>Tâche linéaire, &lt; 5 agents, domaine homogène</td><td>Agent unique ou flat pipeline — pas de hiérarchie</td></tr><tr><td>5–15 agents, 2–3 domaines distincts</td><td>Hiérarchie 2 niveaux (orchestrateur + workers)</td></tr><tr><td>&gt; 15 agents, domaines hétérogènes, charge variable</td><td>Hiérarchie 3 niveaux avec managers intermédiaires</td></tr><tr><td>Sous-tâches complètement isolées</td><td>Préférer une orchestration par événements plutôt qu'une pyramide</td></tr></tbody></table>
+<p>Coût réel d'une hiérarchie : +30–50 % de latence, débogage exponentiellement plus complexe, surface d'erreur plus large. N'ajouter un niveau que si le gain de parallélisme ou de spécialisation le justifie clairement.</p>
+<h2>2. Définir les niveaux et leur rôle</h2>
+<pre><code>Orchestrateur  (1 seul)
+├── Manager A  (domaine : recherche)
+│   ├── Specialist Web
+│   └── Specialist BDD
+├── Manager B  (domaine : rédaction)
+│   ├── Worker Draft
+│   └── Worker Révision
+└── Manager C  (domaine : validation)
+    └── Specialist Fact-checker</code></pre>
+<p>Règle absolue : <strong>maximum 4 niveaux</strong>. Au-delà, le gain de spécialisation ne compense plus le coût de coordination.</p>
+<table><thead><tr><th>Niveau</th><th>Rôle unique</th><th>Peut créer des agents ?</th><th>Portée des outils</th></tr></thead><tbody><tr><td>Orchestrateur</td><td>Stratégie, décomposition, agrégation finale</td><td>Oui (managers)</td><td>Toutes ressources</td></tr><tr><td>Manager</td><td>Coordination d'un domaine, allocation de budget</td><td>Oui (workers dans son domaine)</td><td>Ressources du domaine</td></tr><tr><td>Specialist</td><td>Expertise profonde dans une niche</td><td>Non</td><td>Outils spécialisés seulement</td></tr><tr><td>Worker</td><td>Exécution atomique, sans décision complexe</td><td>Non</td><td>Scope minimal</td></tr></tbody></table>
+<h2>3. Formaliser les responsabilités (prompt système de chaque niveau)</h2>
+<p>Chaque agent reçoit un system prompt qui précise <strong>exactement</strong> :</p>
+<ul>
+<li>Son rôle et ses limites d'autorité</li>
+<li>Ce qu'il peut décider seul vs ce qu'il doit escalader</li>
+<li>Le format des messages entrants et sortants</li>
+<li>Son budget token/API calls</li>
+</ul>
+<pre><code class="lang-python">ORCHESTRATOR_PROMPT = &quot;&quot;&quot;
+Tu es l'orchestrateur. Tu reçois un objectif global.
+1. Décompose en sous-objectifs par domaine.
+2. Assigne chaque sous-objectif à un manager via un message JSON.
+3. Attends les résultats, agrège, et produis la réponse finale.
+Tu NE réalises pas de tâche atomique toi-même.
+Budget max : {budget_tokens} tokens pour toute la session.
+&quot;&quot;&quot;
+
+MANAGER_PROMPT = &quot;&quot;&quot;
+Tu es le manager du domaine {domain}.
+Tu reçois un sous-objectif. Décompose-le en tâches atomiques.
+Assigne chaque tâche à un worker. Supervise et agrège les résultats.
+Budget alloué : {child_budget} tokens. Escalade si insuffisant.
+&quot;&quot;&quot;</code></pre>
+<h2>4. Protocole de communication inter-niveaux</h2>
+<ul>
+<li><strong>Top-down</strong> : l'orchestrateur envoie des objectifs de haut niveau aux managers uniquement.</li>
+<li><strong>Bottom-up</strong> : les workers remontent résultats et erreurs vers leur manager direct (jamais directement à l'orchestrateur).</li>
+<li><strong>Lateral</strong> : interdit entre niveaux différents ; toléré entre agents du même manager si le manager l'autorise explicitement.</li>
+</ul>
+<pre><code class="lang-python">from pydantic import BaseModel
+
+class AgentMessage(BaseModel):
+    msg_id: str
+    trace_id: str          # Trace bout-en-bout (propagé depuis l'orchestrateur)
+    sender_id: str
+    receiver_id: str
+    message_type: str      # &quot;task&quot; | &quot;result&quot; | &quot;error&quot; | &quot;status&quot; | &quot;escalate&quot;
+    payload: dict
+    budget_remaining: int  # Budget restant transmis à chaque message
+    depth: int             # Niveau hiérarchique du sender (0 = orchestrateur)</code></pre>
+<h2>5. Budget et délégation (éviter les dépassements de coût)</h2>
+<pre><code class="lang-python">class BudgetAllocator:
+    PARENT_RESERVE = 0.20  # Le parent garde 20% pour son propre traitement
+
+    def allocate(self, parent_budget: int, num_children: int) -&gt; int:
+        available = int(parent_budget * (1 - self.PARENT_RESERVE))
+        per_child = available // num_children
+        return max(per_child, 1_000)  # Minimum viable par enfant
+
+# Exemple : budget total 100k tokens, 3 managers
+# Manager reçoit : 100_000 * 0.8 / 3 = ~26_666 tokens chacun
+# Chaque manager applique la même règle pour ses workers</code></pre>
+<p>Règle : si un agent atteint 80 % de son budget sans résultat, il émet un message <code>escalate</code> vers son manager plutôt que de continuer.</p>
+<h2>6. Supervision et health checks</h2>
+<pre><code class="lang-python">import asyncio
+
+class ManagerAgent:
+    async def supervise(self):
+        while self.active:
+            for worker in self.workers:
+                status = await worker.ping(timeout=3)
+                if status.failed or status.stalled:
+                    await self.replace_worker(worker)
+                    self.log_event(&quot;worker_replaced&quot;, worker.id)
+            await asyncio.sleep(5)
+
+    async def replace_worker(self, failed_worker):
+        self.workers.remove(failed_worker)
+        new_worker = self.spawn_worker(spec=failed_worker.spec)
+        self.workers.append(new_worker)</code></pre>
+<p>Métriques minimales à collecter par manager :</p>
+<ul>
+<li>Taux de succès des workers (cible &gt; 95 %)</li>
+<li>Temps moyen de traitement par tâche</li>
+<li>Nombre d'escalades vers l'orchestrateur</li>
+</ul>
+<h2>7. Scaling dynamique</h2>
+<pre><code class="lang-python">class HierarchyScaler:
+    SCALE_UP_RATIO = 3    # Ajouter un worker si queue &gt; workers * 3
+    IDLE_TIMEOUT_S = 30   # Supprimer un worker inactif depuis 30s
+
+    def scale_up(self, manager):
+        if len(manager.task_queue) &gt; len(manager.workers) * self.SCALE_UP_RATIO:
+            manager.workers.append(manager.spawn_worker())
+
+    def scale_down(self, manager):
+        idle = [w for w in manager.workers if w.idle_since &gt; self.IDLE_TIMEOUT_S]
+        for w in idle[:-1]:  # Garder au moins 1 worker actif
+            w.terminate()</code></pre>
+<h2>8. Implémentation par framework (2026)</h2>
+<p><strong>LangGraph Supervisor</strong> (recommandé pour hiérarchies dynamiques) :</p>
+<pre><code class="lang-python">from langgraph.prebuilt import create_react_agent
+from langgraph_supervisor import create_supervisor
+
+research = create_react_agent(model, [web_search, db_query], name=&quot;researcher&quot;)
+writer   = create_react_agent(model, [write_doc], name=&quot;writer&quot;)
+
+supervisor = create_supervisor(
+    agents=[research, writer],
+    model=model,
+    prompt=&quot;Coordonne la recherche et la rédaction. Agrège les résultats.&quot;
+)
+result = supervisor.invoke({&quot;messages&quot;: [{&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: task}]})</code></pre>
+<p><strong>CrewAI Hierarchical Process</strong> (recommandé pour équipes à rôles fixes) :</p>
+<pre><code class="lang-python">from crewai import Crew, Process
+
+crew = Crew(
+    agents=[manager_agent, researcher, writer, validator],
+    tasks=[research_task, write_task, validate_task],
+    process=Process.hierarchical,
+    manager_llm=ChatOpenAI(model=&quot;gpt-4o&quot;),
+)
+result = crew.kickoff()</code></pre>
+<p><strong>AutoGen GroupChatManager imbriqués</strong> (pour hiérarchies à 3+ niveaux) :</p>
+<pre><code class="lang-python">from autogen import GroupChat, GroupChatManager
+
+inner_group = GroupChat(agents=[worker1, worker2], messages=[], max_round=5)
+inner_mgr   = GroupChatManager(groupchat=inner_group, llm_config=llm_cfg)
+
+outer_group = GroupChat(agents=[orchestrator, inner_mgr], messages=[], max_round=10)
+outer_mgr   = GroupChatManager(groupchat=outer_group, llm_config=llm_cfg)</code></pre>
+<h2>9. Visualisation et debug</h2>
+<pre><code class="lang-python">def to_dot(orchestrator) -&gt; str:
+    &quot;&quot;&quot;Génère un graphe Graphviz de la hiérarchie courante.&quot;&quot;&quot;
+    lines = ['digraph AgentTree {', '  rankdir=TB;']
+    def walk(agent, parent=None):
+        label = f'{agent.role}\\n{agent.id[:8]}'
+        lines.append(f'  &quot;{agent.id}&quot; [label=&quot;{label}&quot;];')
+        if parent:
+            lines.append(f'  &quot;{parent.id}&quot; -&gt; &quot;{agent.id}&quot;;')
+        for child in getattr(agent, 'children', []):
+            walk(child, agent)
+    walk(orchestrator)
+    lines.append('}')
+    return '\n'.join(lines)
+
+# Rendre le graphe : echo &quot;$(python gen_dot.py)&quot; | dot -Tsvg -o hierarchy.svg</code></pre>
+<p>Pour le débogage en production : propager un <code>trace_id</code> unique depuis l'orchestrateur dans chaque message. Filtrer les logs par <code>trace_id</code> pour reconstituer la chaîne complète d'une exécution.</p>
+<h2>Anti-patterns / Pièges</h2>
+<ul>
+<li><strong>Hiérarchie pour une tâche simple</strong> : si la tâche peut tenir en &lt; 5 agents flat, la hiérarchie ajoute de la latence sans valeur. Vérifier d'abord si un flat pipeline suffit.</li>
+<li><strong>Manager qui exécute des tâches atomiques</strong> : le manager devient un goulot d'étranglement et annule le bénéfice du parallélisme. Les managers délèguent exclusivement.</li>
+<li><strong>Pas de feedback bottom-up</strong> : sans remontée d'état, l'orchestrateur est aveugle. Même un simple <code>status: running</code> toutes les 30 s est indispensable.</li>
+<li><strong>Budget non propagé</strong> : un agent sans contrainte de budget peut monopoliser les ressources et bloquer les autres. Toujours transmettre le budget restant dans chaque message.</li>
+<li><strong>Communication latérale non encadrée</strong> : un worker qui contacte directement un autre worker hors de son domaine crée des dépendances cachées impossibles à tracer. Tout flux latéral passe par le manager commun.</li>
+<li><strong>5+ niveaux</strong> : la latence cumulée (chaque niveau = 1+ LLM call) rend la hiérarchie inacceptablement lente. Aplatir ou regrouper des responsabilités.</li>
+</ul>
+<h2>Règles non négociables</h2>
+<ol>
+<li><strong>Maximum 4 niveaux</strong> dans toute hiérarchie.</li>
+<li><strong>Un seul manager direct par agent</strong> (pas de double hiérarchie).</li>
+<li><strong>Communications respectent la chaîne</strong> : un worker remonte vers son manager, jamais directement à l'orchestrateur.</li>
+<li><strong>Budget explicite à chaque niveau</strong>, transmis par le parent.</li>
+<li><strong>Chaque agent a un system prompt distinct</strong> définissant son scope et ses limites d'escalade.</li>
+<li><strong>Trace ID bout-en-bout</strong> pour chaque exécution (observabilité non optionnelle en production).</li>
+</ol>
+</article>
+</main>
+<footer>Fait par <a href="https://github.com/vantaflow" target="_blank">@vantaflow</a> — MIT License</footer>
+<script>
+document.querySelectorAll('.copy-btn').forEach(b=>b.addEventListener('click',()=>{
+  navigator.clipboard.writeText(b.previousElementSibling.textContent).then(()=>{
+    b.textContent='Copié ✓';b.classList.add('ok');
+    setTimeout(()=>{b.textContent='Copier';b.classList.remove('ok')},1800);
+  });
+}));
+</script>
+</body>
+</html>

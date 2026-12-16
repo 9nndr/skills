@@ -1,0 +1,20 @@
+atomVersion: 3
+id: laravel-rate-limiting.pitfall-missing-limiter
+title: throttle:name with no registered limiter passes silently
+type: pitfall
+layer: 2
+skill: laravel/rate-limiting
+rule: |
+  Applying `throttle:reports` when no `RateLimiter::for('reports', ...)` is
+  registered does not throttle as expected, so the endpoint runs unlimited.
+why: An unknown named limiter resolves to no limit, so the middleware is effectively a no-op.
+remediation: |
+  Register every named limiter in a service provider's boot and assert in a test
+  that a burst against the route returns 429.
+versions:
+  framework:
+    laravel: ">=10.0"
+tags: [rate-limiting, named-limiters, throttle]
+confidence: high
+human-reviewed: true
+compile-target: references/pitfalls.md

@@ -1,0 +1,18 @@
+atomVersion: 3
+id: custom-post-types.rule-flush-on-activation
+title: Flush rewrite rules once on activation, not on every request
+type: decision-rule
+layer: 2
+skill: wordpress/custom-post-types
+rule: |
+  Register the post type inside the activation callback and then call
+  `flush_rewrite_rules()` once during `register_activation_hook`; never call it
+  on `init` or on every page load.
+why: |
+  Flushing regenerates all rewrite rules, which is expensive; doing it on each
+  request degrades performance, while activation-only flushing registers the new
+  permalinks exactly once.
+tags: [wordpress, rewrite-rules, activation, flush-rewrite-rules, performance]
+confidence: high
+human-reviewed: true
+compile-target: skill-md

@@ -1,0 +1,21 @@
+atomVersion: 3
+id: migrate-php74-to-php80.pitfall-comparison-flip
+title: Saner comparisons silently flip a branch
+type: pitfall
+layer: 2
+skill: php/migrate-php74-to-php80
+rule: |
+  PHP 8.0 changed number-to-string comparison, so `0 == 'foo'` is now false; code that
+  relied on the old juggling can take a different branch with no error.
+why: |
+  There is no exception or warning — the value simply differs, so the regression hides
+  until a test or a user hits the changed path.
+remediation: |
+  Grep for loose `==` against mixed types, make the intent explicit with `===` or a cast,
+  and lean on tests that exercise the equality on the PHP 8.0 runner.
+versions:
+  php: ">=8.0"
+tags: [migrate, comparison, semantics]
+confidence: high
+human-reviewed: true
+compile-target: references/pitfalls.md

@@ -1,0 +1,20 @@
+atomVersion: 3
+id: orm-basics.rule-clear-in-batch
+title: Flush and clear in batches to bound memory
+type: decision-rule
+layer: 1
+skill: doctrine/orm-basics
+rule: |
+  When processing many entities in a loop, `flush()` every N iterations (for
+  example 100) and then `$em->clear()` to detach the flushed entities so the unit
+  of work does not accumulate every object in memory.
+why: |
+  The unit of work keeps a reference to every managed entity; without periodic
+  `clear()`, a large batch grows memory linearly and slows dirty checking on
+  each flush.
+versions:
+  php: ">=8.1"
+tags: [doctrine, batch, performance, memory, flush]
+confidence: high
+human-reviewed: true
+compile-target: skill-md

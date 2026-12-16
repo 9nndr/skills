@@ -1,0 +1,19 @@
+atomVersion: 3
+id: testing-security-testing.table-csrf-disabled-in-tests
+title: CSRF protection silently disabled in the test env
+type: decision-table-row
+layer: 1
+skill: testing/security-testing
+engine-id: testing-security-testing-engine
+condition: |
+  CSRF middleware is globally disabled in the test environment, so no test ever
+  exercises token rejection and a broken guard ships green.
+action: |
+  Add at least one test that keeps CSRF enabled and asserts a tokenless state-changing
+  request is rejected, rather than disabling the middleware everywhere.
+verify: The dedicated CSRF test fails if the middleware is removed from the route.
+rule: Keep CSRF on for a targeted test that a tokenless write is rejected.
+tags: [security, csrf, negative-tests, troubleshooting]
+confidence: high
+human-reviewed: true
+compile-target: references/decision-engine.md

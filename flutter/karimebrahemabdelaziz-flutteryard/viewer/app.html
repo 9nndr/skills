@@ -1,0 +1,678 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FlutterYard — agent state</title>
+<style>
+  :root {
+    --ground:#F5F7F9; --surface:#FFFFFF; --surface-2:#E9EEF3; --surface-3:#DEE5EC;
+    --ink:#0B1017; --ink-2:#38434F; --muted:#66727F;
+    --line:#D9DFE7; --line-2:#B2BDC9;
+    --accent:#2E3BA6; --accent-soft:#E6E9F9;
+    --pass:#12703C; --pass-soft:#E2F2E8;
+    --fail:#A82B22; --fail-soft:#FBE9E7;
+    --skip:#7A5A0E; --skip-soft:#FAF0DA;
+    --run:#1F5F8B;  --run-soft:#E2EEF6;
+    --shadow:0 1px 2px rgba(11,16,23,.05), 0 4px 16px rgba(11,16,23,.04);
+    --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,system-ui,sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --ground:#0B0F15; --surface:#12181F; --surface-2:#1A222C; --surface-3:#232C38;
+      --ink:#E9EDF3; --ink-2:#BCC6D2; --muted:#8794A3;
+      --line:#222A35; --line-2:#3A4653;
+      --accent:#94A0F8; --accent-soft:#191F44;
+      --pass:#4EC486; --pass-soft:#11301F;
+      --fail:#F2796D; --fail-soft:#3A1714;
+      --skip:#DBAC3E; --skip-soft:#33270A;
+      --run:#6FB2DE;  --run-soft:#0F2634;
+      --shadow:0 1px 2px rgba(0,0,0,.35), 0 4px 16px rgba(0,0,0,.22);
+    }
+  }
+  :root[data-theme="dark"] {
+    --ground:#0B0F15; --surface:#12181F; --surface-2:#1A222C; --surface-3:#232C38;
+    --ink:#E9EDF3; --ink-2:#BCC6D2; --muted:#8794A3;
+    --line:#222A35; --line-2:#3A4653;
+    --accent:#94A0F8; --accent-soft:#191F44;
+    --pass:#4EC486; --pass-soft:#11301F;
+    --fail:#F2796D; --fail-soft:#3A1714;
+    --skip:#DBAC3E; --skip-soft:#33270A;
+    --run:#6FB2DE;  --run-soft:#0F2634;
+    --shadow:0 1px 2px rgba(0,0,0,.35), 0 4px 16px rgba(0,0,0,.22);
+  }
+
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;background:var(--ground);color:var(--ink);
+    font-family:var(--sans);font-size:15px;line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+    display:flex;flex-direction:column;
+  }
+  :focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:3px}
+
+  /* ── top bar ─────────────────────────────────────────────────── */
+  header{
+    display:flex;align-items:center;gap:.9rem;flex-wrap:wrap;
+    padding:.7rem clamp(.9rem,2.5vw,1.5rem);
+    background:var(--surface);border-bottom:1px solid var(--line);
+    position:sticky;top:0;z-index:20;
+  }
+  .mark{font-family:var(--mono);font-weight:650;font-size:.9rem;letter-spacing:-.02em}
+  .mark i{color:var(--accent);font-style:normal}
+  .pulse{display:inline-flex;align-items:center;gap:.4rem;font-family:var(--mono);font-size:.72rem;
+    letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+  .pulse .led{width:8px;height:8px;border-radius:50%;background:var(--muted)}
+  .pulse.on .led{background:var(--pass);animation:beat 1.6s ease-in-out infinite}
+  .pulse.on{color:var(--pass)}
+  .pulse.err .led{background:var(--fail)} .pulse.err{color:var(--fail)}
+  @keyframes beat{0%,100%{opacity:1}50%{opacity:.35}}
+  .ctx{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;font-family:var(--mono);font-size:.78rem;color:var(--ink-2)}
+  .ctx .sep{color:var(--line-2)}
+  .ctx b{font-weight:600;color:var(--accent)}
+  header .sp{flex:1}
+  .btn{
+    font-family:var(--mono);font-size:.72rem;letter-spacing:.04em;
+    padding:.3rem .6rem;border-radius:5px;cursor:pointer;
+    background:var(--surface-2);color:var(--ink-2);border:1px solid var(--line);
+  }
+  .btn:hover{color:var(--ink);border-color:var(--line-2)}
+  .btn[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent);border-color:var(--accent)}
+
+  /* ── layout ──────────────────────────────────────────────────── */
+  main{
+    flex:1;min-height:0;display:grid;
+    grid-template-columns:minmax(0,1fr) 300px;
+    gap:0;
+  }
+  @media (max-width:1000px){ main{grid-template-columns:1fr} aside{display:none} }
+  .col{min-height:0;display:flex;flex-direction:column;overflow:hidden}
+  aside{border-left:1px solid var(--line);background:var(--surface);overflow-y:auto;padding:1rem}
+
+  .pad{padding:clamp(.9rem,2.5vw,1.4rem)}
+  .lab{
+    font-family:var(--mono);font-size:.64rem;letter-spacing:.15em;text-transform:uppercase;
+    color:var(--muted);margin:0 0 .6rem;display:flex;align-items:center;gap:.5rem;
+  }
+  .lab .n{color:var(--ink-2);font-weight:600;letter-spacing:.05em}
+
+  /* ── gate board ──────────────────────────────────────────────── */
+  .gates{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:.5rem}
+  @media (max-width:820px){.gates{grid-template-columns:repeat(3,minmax(0,1fr))}}
+  @media (max-width:480px){.gates{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  .gate{
+    background:var(--surface);border:1px solid var(--line);border-radius:7px;
+    padding:.6rem .65rem .65rem;display:flex;flex-direction:column;gap:.15rem;
+    position:relative;overflow:hidden;transition:border-color .3s,background .3s;
+  }
+  .gate::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--line-2);transition:background .3s}
+  .gate .gid{font-family:var(--mono);font-size:.68rem;color:var(--muted);letter-spacing:.06em}
+  .gate .gnm{font-family:var(--mono);font-size:.82rem;font-weight:620;letter-spacing:-.01em}
+  .gate .gdt{font-size:.72rem;color:var(--muted);line-height:1.35;margin-top:.15rem;
+    overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+  .gate .gst{
+    margin-top:auto;padding-top:.4rem;font-family:var(--mono);font-size:.62rem;
+    letter-spacing:.1em;text-transform:uppercase;font-weight:600;color:var(--muted);
+  }
+  .gate[data-s="pass"]::before{background:var(--pass)}
+  .gate[data-s="pass"] .gst{color:var(--pass)}
+  .gate[data-s="fail"]::before{background:var(--fail)}
+  .gate[data-s="fail"]{background:var(--fail-soft);border-color:var(--fail)}
+  .gate[data-s="fail"] .gst{color:var(--fail)}
+  .gate[data-s="skipped"]::before{background:var(--skip)}
+  .gate[data-s="skipped"] .gst{color:var(--skip)}
+  .gate[data-s="running"]::before{background:var(--run);animation:beat 1.2s ease-in-out infinite}
+  .gate[data-s="running"] .gst{color:var(--run)}
+  .gate[data-s="awaiting-you"]::before{background:var(--accent)}
+  .gate[data-s="awaiting-you"]{background:var(--accent-soft);border-color:var(--accent)}
+  .gate[data-s="awaiting-you"] .gst{color:var(--accent)}
+  .gate[data-s="awaiting-you"] .gnm{color:var(--accent)}
+
+  /* ── now strip ───────────────────────────────────────────────── */
+  .now{
+    display:flex;align-items:flex-start;gap:.7rem;
+    background:var(--surface);border:1px solid var(--line);border-left:3px solid var(--accent);
+    border-radius:0 7px 7px 0;padding:.75rem .9rem;box-shadow:var(--shadow);
+  }
+  .now .spin{
+    width:13px;height:13px;flex:none;margin-top:.18rem;border-radius:50%;
+    border:2px solid var(--line-2);border-top-color:var(--accent);animation:spin .9s linear infinite;
+  }
+  body.idle .now .spin{animation:none;border-top-color:var(--line-2)}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .now .txt{min-width:0}
+  .now .t1{font-family:var(--mono);font-size:.86rem;font-weight:600;letter-spacing:-.01em;
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .now .t2{font-size:.78rem;color:var(--muted);margin-top:.1rem;
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+  /* ── timeline ────────────────────────────────────────────────── */
+  .tl-wrap{flex:1;min-height:0;overflow-y:auto;padding:0 clamp(.9rem,2.5vw,1.4rem) 1.4rem}
+  .tl{display:flex;flex-direction:column;gap:2px}
+  .row{
+    display:grid;grid-template-columns:62px 82px minmax(0,1fr) auto;
+    gap:.6rem;align-items:baseline;
+    padding:.4rem .55rem;border-radius:5px;
+    font-size:.82rem;border-left:2px solid transparent;
+    cursor:default;
+  }
+  .row.has:hover{background:var(--surface-2)}
+  .row.has{cursor:pointer}
+  .row .ts{font-family:var(--mono);font-size:.72rem;color:var(--muted);font-variant-numeric:tabular-nums}
+  .row .kd{
+    font-family:var(--mono);font-size:.62rem;letter-spacing:.1em;text-transform:uppercase;
+    font-weight:600;color:var(--muted);
+  }
+  .row .ms{font-family:var(--mono);font-size:.86rem;color:var(--ink);
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .row .ms .dim{color:var(--muted)}
+  .row .rs{
+    font-family:var(--mono);font-size:.64rem;letter-spacing:.08em;text-transform:uppercase;
+    font-weight:600;padding:.05em .4em;border-radius:3px;white-space:nowrap;
+  }
+  .row[data-s="pass"] .rs{color:var(--pass);background:var(--pass-soft)}
+  .row[data-s="fail"]{border-left-color:var(--fail);background:var(--fail-soft)}
+  .row[data-s="fail"] .rs{color:var(--fail);background:transparent}
+  .row[data-s="fail"] .kd{color:var(--fail)}
+  .row[data-s="block"]{border-left-color:var(--fail);background:var(--fail-soft)}
+  .row[data-s="block"] .rs,.row[data-s="block"] .kd{color:var(--fail)}
+  .row[data-s="note"]{border-left-color:var(--skip)}
+  .row[data-s="note"] .rs,.row[data-s="note"] .kd{color:var(--skip)}
+  .row[data-s="wait"]{border-left-color:var(--accent);background:var(--accent-soft)}
+  .row[data-s="wait"] .rs,.row[data-s="wait"] .kd{color:var(--accent)}
+  .row[data-s="info"] .rs{color:var(--muted)}
+  .row .det{
+    grid-column:1/-1;margin:.35rem 0 .15rem;padding:.5rem .65rem;
+    background:var(--surface-3);border-radius:4px;
+    font-family:var(--mono);font-size:.74rem;line-height:1.55;color:var(--ink-2);
+    white-space:pre-wrap;word-break:break-word;display:none;
+  }
+  .row.open .det{display:block}
+  .empty{padding:3rem 1rem;text-align:center;color:var(--muted);font-family:var(--mono);font-size:.82rem;line-height:1.9}
+  .empty b{color:var(--ink-2);display:block;margin-bottom:.5rem;font-size:.9rem}
+
+  /* ── side ────────────────────────────────────────────────────── */
+  .stat{display:grid;grid-template-columns:1fr 1fr;gap:.5rem;margin-bottom:1.25rem}
+  .st{background:var(--surface-2);border-radius:6px;padding:.55rem .65rem}
+  .st .v{font-family:var(--mono);font-size:1.25rem;font-weight:650;letter-spacing:-.03em;line-height:1.1;font-variant-numeric:tabular-nums}
+  .st .k{font-family:var(--mono);font-size:.62rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-top:.15rem}
+  .st.bad .v{color:var(--fail)}
+  .st.warn .v{color:var(--skip)}
+  .files{display:flex;flex-direction:column;gap:1px}
+  .f{display:flex;align-items:baseline;gap:.5rem;padding:.3rem .4rem;border-radius:4px;font-size:.78rem}
+  .f:hover{background:var(--surface-2)}
+  .f .dot{width:6px;height:6px;border-radius:50%;flex:none;background:var(--pass)}
+  .f.bad .dot{background:var(--fail)}
+  .f .p{font-family:var(--mono);font-size:.75rem;overflow:hidden;text-overflow:ellipsis;
+    white-space:nowrap;direction:rtl;text-align:left;flex:1;min-width:0}
+  .f .c{font-family:var(--mono);font-size:.66rem;color:var(--muted);font-variant-numeric:tabular-nums}
+
+  .banner{
+    margin:0 clamp(.9rem,2.5vw,1.4rem) .9rem;padding:.6rem .8rem;border-radius:6px;
+    font-family:var(--mono);font-size:.76rem;line-height:1.5;
+    background:var(--skip-soft);color:var(--skip);border:1px solid var(--skip);
+    display:none;
+  }
+  .banner.show{display:block}
+  @media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body class="idle">
+
+<header>
+  <span class="mark">flutter<i>yard</i></span>
+  <span class="pulse" id="pulse"><span class="led"></span><span id="pulseTxt">connecting</span></span>
+  <span class="ctx" id="ctx"></span>
+  <span class="sp"></span>
+  <button class="btn" id="fAttn" type="button" aria-pressed="false" title="Hide everything that passed">Needs attention</button>
+  <button class="btn" id="fFollow" type="button" aria-pressed="true" title="Keep the newest step in view">Follow</button>
+  <button class="btn" id="fClear" type="button" title="Clear the view (does not touch the event file)">Clear</button>
+</header>
+
+<div class="banner" id="banner"></div>
+
+<main>
+  <div class="col">
+    <div class="pad" style="padding-bottom:.9rem">
+      <p class="lab">Gates <span class="n" id="gsum"></span></p>
+      <div class="gates" id="gates"></div>
+    </div>
+    <div class="pad" style="padding-top:0;padding-bottom:.9rem">
+      <div class="now">
+        <span class="spin"></span>
+        <span class="txt">
+          <div class="t1" id="nowT">Waiting for the agent</div>
+          <div class="t2" id="nowS">Nothing has happened yet in this run.</div>
+        </span>
+      </div>
+    </div>
+    <p class="lab pad" style="padding-top:0;padding-bottom:.4rem">Steps <span class="n" id="stepN">0</span></p>
+    <div class="tl-wrap" id="tlWrap">
+      <div class="tl" id="tl"></div>
+      <div class="empty" id="empty">
+        <b>No steps yet.</b>
+        Steps appear as the agent writes files, runs checks,<br>and hits gates. Nothing is polled from logs.
+      </div>
+    </div>
+  </div>
+
+  <aside>
+    <p class="lab">This run</p>
+    <div class="stat">
+      <div class="st"><div class="v" id="sFiles">0</div><div class="k">files</div></div>
+      <div class="st"><div class="v" id="sChecks">0</div><div class="k">checks</div></div>
+      <div class="st" id="stBlocks"><div class="v" id="sBlocks">0</div><div class="k">blocked</div></div>
+      <div class="st" id="stNotes"><div class="v" id="sNotes">0</div><div class="k">advisories</div></div>
+    </div>
+    <p class="lab">Files touched <span class="n" id="fN">0</span></p>
+    <div class="files" id="files"></div>
+  </aside>
+</main>
+
+<script>
+/* A recorded figma-to-widget run, replayed when this file is opened directly
+   instead of served by viewer/serve.dart. Same event shapes the hooks emit —
+   this is a real run's stream, not a mock of one, so the page demonstrates
+   itself with nothing installed. It ends where the interesting runs end: at a
+   gate only a human can close. */
+window.__FY_DEMO__ = [
+  { kind:'session.start', harness:'claude', project:'acme_shop', __wait:700 },
+  { kind:'skill.enter', skill:'figma-to-widget', __wait:600 },
+  { kind:'agent.enter', agent:'flutter-ui-engineer', __wait:750 },
+  { kind:'step', message:'reading the Widgetbook catalogue before building anything', __wait:950 },
+  { kind:'step', message:'node 412:88 — screenshot, variables, metadata, code connect', __wait:900 },
+  { kind:'step', message:'mapping 9 Figma variables to token accessors', __wait:850 },
+  { kind:'block', hook:'block-generated-edit', target:'quantity_stepper.freezed.dart',
+    reason:'generated by build_runner — edit quantity_stepper.dart and regenerate', __wait:1150 },
+  { kind:'file.write', path:'lib/ui/components/quantity_stepper.dart', lines:148, __wait:550 },
+  { kind:'check', name:'analyze', target:'lib/ui/components/quantity_stepper.dart',
+    status:'fail', errors:2, gate:0, blocking:true, ms:1840,
+    detail:"The argument type 'Color?' can't be assigned to the parameter type 'Color'.", __wait:1250 },
+  { kind:'file.write', path:'lib/ui/components/quantity_stepper.dart', lines:151, __wait:550 },
+  { kind:'check', name:'analyze', target:'lib/ui/components/quantity_stepper.dart',
+    status:'pass', errors:0, warnings:0, gate:0, ms:1610, __wait:800 },
+  { kind:'note', hook:'require-story-for-widget', target:'quantity_stepper.dart', gate:1,
+    message:'no Widgetbook story for: QuantityStepper', __wait:950 },
+  { kind:'file.write', path:'widgetbook/stories/quantity_stepper.story.dart', lines:94, __wait:600 },
+  { kind:'check', name:'analyze', target:'widgetbook/stories/quantity_stepper.story.dart',
+    status:'pass', errors:0, warnings:0, gate:0, ms:1290, __wait:850 },
+  { kind:'command.run', class:'test', label:'flutter test', cmd:'flutter test test/goldens',
+    status:'pass', detail:'34 passed', gate:1, ms:21400, __wait:500 },
+  { kind:'gate', gate:1, name:'Widgetbook', status:'pass', source:'observed',
+    detail:'34 goldens · 2 themes · 3 locales + RTL · text scale 2.0', __wait:900 },
+  { kind:'gate', gate:0, name:'Static', status:'pass', source:'observed',
+    detail:'analyze clean on 2 changed file(s)', __wait:800 },
+  { kind:'gate', gate:2, name:'Figma parity', status:'pass', source:'reported',
+    detail:'matches node 412:88 · 0 hardcoded values', __wait:900 },
+  { kind:'command.run', class:'test', label:'flutter test', cmd:'flutter test test/widget',
+    status:'pass', detail:'12 passed', gate:4, ms:9100, __wait:500 },
+  { kind:'gate', gate:4, name:'Behaviour', status:'pass', source:'observed',
+    detail:'12 passed', __wait:900 },
+  { kind:'gate', gate:5, name:'Performance', status:'skipped', source:'reported',
+    detail:'no device attached — not run, and not assumed', __wait:1000 },
+  { kind:'gate', gate:3, name:'Device', status:'awaiting-you', source:'reported',
+    detail:'iteration 2 — is the settle right, or still a frame too slow?' }
+];
+</script>
+
+<script>
+(function () {
+  'use strict';
+
+  var GATES = [
+    { id: 0, name: 'Static' },      { id: 1, name: 'Widgetbook' },
+    { id: 2, name: 'Figma parity' },{ id: 3, name: 'Device' },
+    { id: 4, name: 'Behaviour' },   { id: 5, name: 'Performance' }
+  ];
+
+  var $ = function (id) { return document.getElementById(id); };
+  var state, follow = true, attnOnly = false;
+
+  function reset() {
+    state = {
+      gates: {}, files: {}, steps: 0,
+      n: { files: 0, checks: 0, blocks: 0, notes: 0 },
+      skill: null, agent: null, project: null, harness: null, live: false
+    };
+    $('tl').innerHTML = '';
+    $('files').innerHTML = '';
+    $('empty').style.display = '';
+    renderGates(); renderStats(); renderCtx();
+    setNow('Waiting for the agent', 'Nothing has happened yet in this run.');
+    document.body.classList.add('idle');
+  }
+
+  /* ── gate board ───────────────────────────────────────────── */
+  function renderGates() {
+    var host = $('gates');
+    if (!host.children.length) {
+      GATES.forEach(function (g) {
+        var el = document.createElement('div');
+        el.className = 'gate';
+        el.id = 'g' + g.id;
+        el.innerHTML = '<span class="gid">Gate ' + g.id + '</span>' +
+                       '<span class="gnm">' + g.name + '</span>' +
+                       '<span class="gdt"></span><span class="gst">—</span>';
+        host.appendChild(el);
+      });
+    }
+    var done = 0;
+    GATES.forEach(function (g) {
+      var s = state.gates[g.id];
+      var el = $('g' + g.id);
+      if (!s) { el.removeAttribute('data-s'); el.querySelector('.gst').textContent = 'not reported';
+                el.querySelector('.gdt').textContent = ''; return; }
+      el.setAttribute('data-s', s.status);
+      el.querySelector('.gst').textContent =
+        s.status === 'awaiting-you' ? 'awaiting you' : s.status;
+      el.querySelector('.gdt').textContent = s.detail || '';
+      if (s.status === 'pass' || s.status === 'skipped') done++;
+    });
+    var fails = GATES.filter(function (g) {
+      return state.gates[g.id] && state.gates[g.id].status === 'fail'; }).length;
+    var wait = GATES.filter(function (g) {
+      return state.gates[g.id] && state.gates[g.id].status === 'awaiting-you'; }).length;
+    $('gsum').textContent = done + ' settled' + (fails ? ' · ' + fails + ' failing' : '') +
+                            (wait ? ' · ' + wait + ' awaiting you' : '');
+  }
+
+  /* ── header context ───────────────────────────────────────── */
+  function renderCtx() {
+    var bits = [];
+    if (state.project) bits.push(esc(state.project));
+    if (state.skill)   bits.push('<b>' + esc(state.skill) + '</b>');
+    if (state.agent)   bits.push(esc(state.agent));
+    // The harness is not another step in the chain, so it gets its own
+    // separator rather than joining the › trail.
+    $('ctx').innerHTML = bits.join(' <span class="sep">›</span> ') +
+      (state.harness ? ' <span class="sep">·</span> ' + esc(state.harness) : '');
+  }
+
+  function renderStats() {
+    $('sFiles').textContent  = state.n.files;
+    $('sChecks').textContent = state.n.checks;
+    $('sBlocks').textContent = state.n.blocks;
+    $('sNotes').textContent  = state.n.notes;
+    $('stBlocks').className = 'st' + (state.n.blocks ? ' bad' : '');
+    $('stNotes').className  = 'st' + (state.n.notes ? ' warn' : '');
+    $('stepN').textContent  = state.steps;
+    $('fN').textContent     = Object.keys(state.files).length;
+  }
+
+  function renderFiles() {
+    var host = $('files'), keys = Object.keys(state.files);
+    host.innerHTML = '';
+    keys.sort().forEach(function (p) {
+      var f = state.files[p];
+      var el = document.createElement('div');
+      el.className = 'f' + (f.bad ? ' bad' : '');
+      el.innerHTML = '<span class="dot"></span>' +
+                     '<span class="p" title="' + esc(p) + '">' + esc(p) + '</span>' +
+                     '<span class="c">' + f.writes + '\u00d7</span>';
+      host.appendChild(el);
+    });
+  }
+
+  function setNow(t1, t2) { $('nowT').textContent = t1; $('nowS').textContent = t2 || ''; }
+
+  /* ── timeline ─────────────────────────────────────────────── */
+  function addRow(o) {
+    $('empty').style.display = 'none';
+    state.steps++;
+    var el = document.createElement('div');
+    el.className = 'row' + (o.detail ? ' has' : '');
+    el.setAttribute('data-s', o.sev || 'info');
+    if (o.sev === 'pass') el.setAttribute('data-quiet', '1');
+    el.innerHTML =
+      '<span class="ts">' + esc(o.ts) + '</span>' +
+      '<span class="kd">' + esc(o.kind) + '</span>' +
+      '<span class="ms">' + o.msg + '</span>' +
+      '<span class="rs">' + esc(o.res || '') + '</span>' +
+      (o.detail ? '<span class="det">' + esc(o.detail) + '</span>' : '');
+    if (o.detail) {
+      el.addEventListener('click', function () { el.classList.toggle('open'); });
+    }
+    $('tl').appendChild(el);
+    applyFilter(el);
+    if (follow) $('tlWrap').scrollTop = $('tlWrap').scrollHeight;
+    renderStats();
+  }
+
+  function applyFilter(el) {
+    var quiet = el.getAttribute('data-quiet') === '1';
+    el.style.display = (attnOnly && quiet) ? 'none' : '';
+  }
+  function applyFilterAll() {
+    Array.prototype.forEach.call($('tl').children, applyFilter);
+  }
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
+    });
+  }
+  function clock(iso) {
+    var m = /T(\d\d:\d\d:\d\d)/.exec(iso || '');
+    return m ? m[1] : new Date().toTimeString().slice(0, 8);
+  }
+  function base(p) { return String(p || '').split('/').pop(); }
+  function dur(ms) { return ms == null ? '' : (ms < 1000 ? ms + 'ms' : (ms / 1000).toFixed(1) + 's'); }
+
+  /* ── the reducer: one event in, one visible change out ────── */
+  function apply(e) {
+    var ts = clock(e.ts);
+
+    switch (e.kind) {
+      case 'session.start':
+        reset();
+        state.live = true; state.project = e.project; state.harness = e.harness;
+        renderCtx();
+        document.body.classList.remove('idle');
+        addRow({ ts: ts, kind: 'session', msg: 'run started <span class="dim">· ' +
+                 esc(e.harness || '') + '</span>', res: 'live', sev: 'info' });
+        setNow('Run started', (e.project || '') + ' · ' + (e.harness || ''));
+        break;
+
+      case 'session.end':
+        state.live = false;
+        document.body.classList.add('idle');
+        pulse(false);
+        addRow({ ts: ts, kind: 'session', msg: 'run ended', res: e.status || 'done', sev: 'info' });
+        setNow('Run ended', e.detail || e.status || '');
+        break;
+
+      case 'skill.enter':
+        state.skill = e.skill; renderCtx();
+        addRow({ ts: ts, kind: 'skill', msg: esc(e.skill), res: 'active', sev: 'info' });
+        setNow(e.skill, 'skill active');
+        break;
+
+      case 'agent.enter':
+        state.agent = e.agent; renderCtx();
+        addRow({ ts: ts, kind: 'agent', msg: esc(e.agent), res: 'working', sev: 'info' });
+        setNow(e.agent, 'agent working');
+        break;
+
+      case 'step':
+        addRow({ ts: ts, kind: 'step', msg: esc(e.message), res: '', sev: 'info' });
+        setNow(e.message, state.skill || '');
+        break;
+
+      case 'file.write': {
+        var p = e.path || '?';
+        var f = state.files[p] || (state.files[p] = { writes: 0, bad: false });
+        f.writes++;
+        state.n.files = Object.keys(state.files).length;
+        renderFiles();
+        addRow({ ts: ts, kind: 'write', msg: '<span class="dim">' + esc(dirOf(p)) + '</span>' +
+                 esc(base(p)), res: e.lines ? e.lines + ' ln' : '', sev: 'pass' });
+        setNow('Writing ' + base(p), p);
+        break;
+      }
+
+      case 'check': {
+        state.n.checks++;
+        var ok = e.status === 'pass';
+        if (!ok && e.target && state.files[e.target]) { state.files[e.target].bad = true; renderFiles(); }
+        if (ok && e.target && state.files[e.target]) { state.files[e.target].bad = false; renderFiles(); }
+        var extra = ok
+          ? (e.warnings ? e.warnings + ' warn' : 'clean')
+          : (e.errors || 1) + ' error' + ((e.errors || 1) > 1 ? 's' : '');
+        addRow({
+          ts: ts, kind: e.name || 'check',
+          msg: esc(base(e.target)) + ' <span class="dim">· ' + extra + '</span>',
+          res: ok ? 'pass' : 'fail', sev: ok ? 'pass' : 'fail',
+          detail: e.detail || null
+        });
+        if (!ok) {
+          setNow('Analyzer failed on ' + base(e.target),
+                 e.blocking === false ? 'not blocking on this harness — the stop gate will catch it'
+                                      : 'the agent was blocked and must fix it');
+        }
+        break;
+      }
+
+      case 'command.run': {
+        var okc = e.status === 'pass';
+        addRow({
+          ts: ts, kind: e.class || 'run',
+          msg: esc(e.label || e.cmd) + (e.detail ? ' <span class="dim">· ' + esc(e.detail) + '</span>' : ''),
+          res: e.status === 'unknown' ? 'ran' : (okc ? 'pass' : 'fail'),
+          sev: e.status === 'unknown' ? 'info' : (okc ? 'pass' : 'fail'),
+          detail: e.cmd || null
+        });
+        setNow(e.label || 'running a command', e.cmd || '');
+        break;
+      }
+
+      case 'gate': {
+        state.gates[e.gate] = { status: e.status, detail: e.detail || '' };
+        renderGates();
+        var sev = e.status === 'fail' ? 'fail'
+                : e.status === 'awaiting-you' ? 'wait'
+                : e.status === 'skipped' ? 'note' : 'pass';
+        addRow({
+          ts: ts, kind: 'gate ' + e.gate,
+          msg: esc(e.name || '') + (e.detail ? ' <span class="dim">· ' + esc(e.detail) + '</span>' : ''),
+          res: e.status === 'awaiting-you' ? 'you' : e.status, sev: sev
+        });
+        if (e.status === 'awaiting-you') {
+          setNow('Gate ' + e.gate + ' is waiting on you', e.detail || 'give a verdict to continue');
+          banner('Gate ' + e.gate + ' (' + (e.name || '') + ') is awaiting your verdict — ' +
+                 (e.detail || 'the agent cannot close this itself.'));
+        }
+        break;
+      }
+
+      case 'block':
+        state.n.blocks++;
+        addRow({
+          ts: ts, kind: 'blocked', msg: esc(e.target || '') +
+            ' <span class="dim">· ' + esc(e.hook || '') + '</span>',
+          res: 'denied', sev: 'block', detail: e.reason || null
+        });
+        setNow('Blocked: ' + (e.target || ''), e.reason || '');
+        break;
+
+      case 'note':
+        state.n.notes++;
+        addRow({
+          ts: ts, kind: 'advisory',
+          msg: esc(e.message || '') + (e.target ? ' <span class="dim">· ' + esc(e.target) + '</span>' : ''),
+          res: e.gate != null ? 'gate ' + e.gate : 'note', sev: 'note'
+        });
+        break;
+
+      default:
+        addRow({ ts: ts, kind: String(e.kind || 'event').slice(0, 12), msg: esc(JSON.stringify(e)), sev: 'info' });
+    }
+    renderStats();
+  }
+
+  function dirOf(p) {
+    var i = String(p).lastIndexOf('/');
+    return i < 0 ? '' : String(p).slice(0, i + 1);
+  }
+
+  var bannerTimer;
+  function banner(msg) {
+    var b = $('banner');
+    b.textContent = msg; b.classList.add('show');
+    clearTimeout(bannerTimer);
+    bannerTimer = setTimeout(function () { b.classList.remove('show'); }, 20000);
+  }
+
+  function pulse(on, txt, err) {
+    var p = $('pulse');
+    p.className = 'pulse' + (on ? ' on' : '') + (err ? ' err' : '');
+    $('pulseTxt').textContent = txt || (on ? 'live' : 'idle');
+  }
+
+  /* ── controls ─────────────────────────────────────────────── */
+  $('fAttn').addEventListener('click', function () {
+    attnOnly = !attnOnly;
+    this.setAttribute('aria-pressed', String(attnOnly));
+    applyFilterAll();
+  });
+  $('fFollow').addEventListener('click', function () {
+    follow = !follow;
+    this.setAttribute('aria-pressed', String(follow));
+    if (follow) $('tlWrap').scrollTop = $('tlWrap').scrollHeight;
+  });
+  $('fClear').addEventListener('click', reset);
+  $('tlWrap').addEventListener('scroll', function () {
+    var w = $('tlWrap');
+    var atEnd = w.scrollHeight - w.scrollTop - w.clientHeight < 40;
+    if (!atEnd && follow) { follow = false; $('fFollow').setAttribute('aria-pressed', 'false'); }
+  });
+
+  /* ── transport ────────────────────────────────────────────────
+     Served by viewer/serve.dart → live SSE. Opened as a standalone
+     file (no server) → fall back to the bundled sample run so the
+     page still demonstrates itself.                              */
+  reset();
+
+  var connected = false;
+
+  function live() {
+    var es;
+    try { es = new EventSource('/events'); } catch (_) { return demo(); }
+
+    var giveUp = setTimeout(function () {
+      if (!connected) { try { es.close(); } catch (_) {} demo(); }
+    }, 1500);
+
+    es.addEventListener('hello', function () {
+      connected = true; clearTimeout(giveUp); pulse(true, 'live');
+    });
+    es.addEventListener('reset', reset);
+    es.addEventListener('event', function (m) {
+      connected = true; clearTimeout(giveUp); pulse(true, 'live');
+      try { apply(JSON.parse(m.data)); } catch (_) {}
+    });
+    es.onerror = function () {
+      if (!connected) { clearTimeout(giveUp); try { es.close(); } catch (_) {} return demo(); }
+      pulse(false, 'reconnecting', true);
+    };
+  }
+
+  function demo() {
+    pulse(true, 'sample run');
+    var data = window.__FY_DEMO__ || [];
+    if (!data.length) { pulse(false, 'no server'); return; }
+    var i = 0;
+    (function tick() {
+      if (i >= data.length) { pulse(false, 'sample ended'); return; }
+      var ev = data[i++];
+      apply(ev);
+      setTimeout(tick, ev.__wait || 620);
+    })();
+  }
+
+  live();
+})();
+</script>
+</body>
+</html>

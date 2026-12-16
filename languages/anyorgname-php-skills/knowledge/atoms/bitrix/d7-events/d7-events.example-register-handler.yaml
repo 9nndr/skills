@@ -1,0 +1,84 @@
+atomVersion: 3
+id: d7-events.example-register-handler
+title: Register a D7 event handler and veto with an EventResult
+type: example
+canonical: true
+layer: 1
+skill: bitrix/d7-events
+context: |
+  A module must react to iblock element updates on every request, run before other
+  handlers, validate the element id from the event, and be able to veto the change.
+good: |
+  ```php version=8.2
+  // include.php — registered once, on every request the module is active for
+  use Bitrix\Main\EventManager;
+  use Vendor\Module\EventHandlers;
+
+  EventManager::getInstance()->addEventHandler(
+      'iblock',
+      'OnBeforeIBlockElementUpdate',
+      [EventHandlers::class, 'onBeforeUpdate'],
+      false, // not a system-wide unique handler
+      50     // sort: lower runs earlier
+  );
+
+  // EventHandlers.php
+  namespace Vendor\Module;
+
+  use Bitrix\Main\Event;
+  use Bitrix\Main\EventResult;
+
+  final class EventHandlers
+  {
+      public static function onBeforeUpdate(Event $event): EventResult
+      {
+          $fields = $event->getParameter('fields');
+          $id = (int) ($fields['ID'] ?? 0); // event params are untrusted
+          if ($id <= 0) {
+              return new EventResult(EventResult::ERROR, ['message' => 'Bad id']);
+          }
+          return new EventResult(EventResult::SUCCESS);
+      }
+  }
+  ```
+edge-cases:
+  - title: One-off runtime hook for a single script
+    when: Only the current request needs the handler
+    code: |
+      ```php version=8.2
+      \Bitrix\Main\EventManager::getInstance()->addEventHandler(
+          'main', 'OnAfterEpilog', [Debug::class, 'dump']
+      );
+      ```
+  - title: Legacy handler being patched, not rewritten
+    when: Fixing a bug in an old handler registration
+    code: |
+      ```php version=8.2
+      // Keep the legacy call; just correct the module/event id locally.
+      AddEventHandler('iblock', 'OnBeforeIBlockElementUpdate', ['MyLegacy', 'handle']);
+      ```
+wrong: |
+  ```php version=8.2
+  // Closure in include.php, no sort, throws to cancel, trusts input
+  \Bitrix\Main\EventManager::getInstance()->addEventHandler(
+      'iblock', 'OnBeforeIBlockElementUpdate',
+      function ($event) {
+          $id = $event->getParameter('fields')['ID'];
+          if (!$id) { throw new \Exception('bad'); } // throwing to veto breaks dispatch
+      }
+  );
+  ```
+why: |
+  The good path registers an autoloadable static handler from include.php with an
+  explicit sort, treats the event parameters as untrusted (casting and checking the
+  id), and vetoes cleanly by returning an EventResult. The bad path registers an
+  inline closure (eagerly loaded, untestable), sets no sort, trusts the raw
+  parameter, and throws to cancel — which bypasses the event protocol and can abort
+  unrelated handlers. The legacy edge case keeps AddEventHandler when only patching
+  old code.
+versions:
+  bitrix: ">=14.0"
+tags: [bitrix, events, example, canonical, eventmanager, eventresult, input]
+confidence: high
+human-reviewed: true
+compile-target: references/examples.md

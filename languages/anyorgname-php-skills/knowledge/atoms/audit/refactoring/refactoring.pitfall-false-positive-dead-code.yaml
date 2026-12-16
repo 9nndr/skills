@@ -1,0 +1,20 @@
+atomVersion: 3
+id: refactoring.pitfall-false-positive-dead-code
+title: Dynamic calls flagged as dead code
+type: pitfall
+layer: 2
+skill: audit/refactoring
+rule: |
+  Code invoked only via reflection, magic methods, `call_user_func`, container
+  autowiring, or framework routing looks unreferenced to a static analyzer and gets
+  wrongly flagged as dead.
+why: PHP resolves many calls at runtime, so static reachability under-reports what is actually used.
+remediation: |
+  Before deleting, grep for the symbol as a string, check DI config, routes, event maps,
+  and Bitrix agents/handlers; lower confidence on the finding when dynamic use is plausible.
+versions:
+  php: ">=7.4"
+tags: [audit, refactoring, dead-code, findings, false-positive]
+confidence: high
+human-reviewed: true
+compile-target: references/pitfalls.md

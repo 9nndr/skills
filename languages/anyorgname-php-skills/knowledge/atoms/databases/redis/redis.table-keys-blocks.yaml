@@ -1,0 +1,19 @@
+atomVersion: 3
+id: databases-redis.table-keys-blocks
+title: KEYS scan blocks the server and stalls requests
+type: decision-table-row
+layer: 1
+skill: databases/redis
+engine-id: databases-redis-engine
+condition: |
+  Latency spikes across all clients because code runs `KEYS pattern*`, which scans
+  the whole keyspace and blocks the single-threaded server.
+action: |
+  Replace `KEYS` with `SCAN` and a cursor to iterate in small batches, or model the
+  lookup with a Set/Hash index so you never scan the keyspace at runtime.
+verify: "Grep the codebase shows no `KEYS` in hot paths and latency stays flat under load."
+rule: Never use KEYS in production; iterate with SCAN or maintain an index.
+tags: [redis, keys, scan, performance, latency]
+confidence: high
+human-reviewed: true
+compile-target: references/decision-engine.md

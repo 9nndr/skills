@@ -1,0 +1,46 @@
+atomVersion: 3
+id: yii2-structure-basics.example-component
+skill: yii2/structure-basics
+title: Configure a component and bind a dependency
+type: example
+canonical: true
+layer: 1
+context: An app registers a cache component and binds a repository interface in the container.
+good: |
+  ```php version=7.4
+  // config/web.php
+  use yii\helpers\ArrayHelper;
+
+  $base = [
+      'id' => 'app',
+      'basePath' => dirname(__DIR__),
+      'bootstrap' => ['di'],
+      'components' => [
+          'cache' => ['class' => yii\caching\FileCache::class],
+      ],
+      'params' => ['supportEmail' => 'help@example.com'],
+  ];
+  return ArrayHelper::merge($base, require __DIR__ . '/web-local.php');
+
+  // bootstrap: bind the interface
+  Yii::$container->set(UserRepositoryInterface::class, DbUserRepository::class);
+  ```
+wrong: |
+  ```php version=7.4
+  // '+' union drops nested overrides; service stored in params + built with new.
+  $config = $base + require __DIR__ . '/web-local.php';
+  $config['params']['repo'] = new DbUserRepository(new Connection());
+  ```
+why: |
+  ArrayHelper::merge() recursively merges nested component config so environment overrides apply. Binding the interface in the container lets type-hinted constructors resolve the implementation. The wrong version uses '+' (which keeps only left-hand nested keys), stores a service in params (no lazy loading), and instantiates it with new (hidden dependencies).
+versions:
+  php: '>=7.4'
+tags:
+  - yii2
+  - example
+  - canonical
+  - components
+  - di-container
+confidence: high
+human-reviewed: true
+compile-target: references/examples.md

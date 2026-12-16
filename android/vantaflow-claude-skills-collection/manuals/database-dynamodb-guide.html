@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>database-dynamodb-guide — Manuel d'utilisation | Claude Skills Collection</title>
+<meta name="description" content="Modélisation et requêtes DynamoDB incluant single-table design, GSI, LSI, capacity modes et streams.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0a0a0f;--bg-card:#12121a;--border:#1e1e30;--text:#e4e4ed;--text-muted:#8888a0;--text-dim:#555570;--accent:#7c5cfc;--accent-light:#9b7fff;--green:#34d399;--cyan:#22d3ee}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Inter',-apple-system,sans-serif;background:var(--bg);color:var(--text);line-height:1.7}
+a{color:var(--accent-light)}
+nav{position:sticky;top:0;z-index:50;padding:1rem 2rem;background:rgba(10,10,15,.85);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:1rem}
+.nav-brand{font-weight:800;color:var(--text);text-decoration:none}.nav-brand span{color:var(--accent-light)}
+.nav-links{display:flex;gap:1.5rem;list-style:none;flex-wrap:wrap}
+.nav-links a{color:var(--text-muted);text-decoration:none;font-size:.875rem;font-weight:500}.nav-links a:hover{color:var(--text)}
+main{max-width:880px;margin:0 auto;padding:2.5rem 1.5rem 5rem}
+.badge{display:inline-flex;align-items:center;gap:.4rem;font-size:.78rem;font-weight:600;padding:.25rem .7rem;border-radius:999px;border:1px solid var(--border);background:var(--bg-card);color:var(--text-muted)}
+h1.skill-title{font-size:2.2rem;font-weight:800;margin:.8rem 0 .4rem;font-family:'JetBrains Mono',monospace}
+.lead{color:var(--text-muted);font-size:1.05rem;margin-bottom:1.5rem}
+.panel{background:var(--bg-card);border:1px solid var(--border);border-radius:14px;padding:1.4rem 1.6rem;margin:1.2rem 0}
+.panel h2{font-size:1.05rem;margin-bottom:.8rem;color:var(--accent-light)}
+.triggers{display:flex;flex-wrap:wrap;gap:.5rem}
+.trigger{font-family:'JetBrains Mono',monospace;font-size:.78rem;padding:.3rem .65rem;border-radius:8px;background:rgba(124,92,252,.12);border:1px solid rgba(124,92,252,.3);color:var(--accent-light)}
+.invoke{font-family:'JetBrains Mono',monospace;background:#0d0d14;border:1px solid var(--border);border-radius:10px;padding:.8rem 1rem;color:var(--green);font-size:.9rem;overflow-x:auto}
+article.manual{margin-top:2.5rem}
+article.manual h1{font-size:1.7rem;margin:2rem 0 1rem;padding-bottom:.5rem;border-bottom:1px solid var(--border)}
+article.manual h2{font-size:1.35rem;margin:2rem 0 .8rem;color:var(--accent-light)}
+article.manual h3{font-size:1.1rem;margin:1.5rem 0 .6rem}
+article.manual p{margin:.8rem 0;color:var(--text)}
+article.manual ul,article.manual ol{margin:.8rem 0 .8rem 1.5rem}
+article.manual li{margin:.3rem 0}
+article.manual code{font-family:'JetBrains Mono',monospace;font-size:.85em;background:rgba(124,92,252,.12);padding:.15em .4em;border-radius:5px;color:var(--accent-light)}
+article.manual pre{background:#0d0d14;border:1px solid var(--border);border-radius:12px;padding:1.1rem 1.3rem;overflow-x:auto;margin:1rem 0}
+article.manual pre code{background:none;padding:0;color:#c8c8d8;font-size:.83rem;line-height:1.6}
+article.manual table{width:100%;border-collapse:collapse;margin:1rem 0;font-size:.9rem}
+article.manual th,article.manual td{border:1px solid var(--border);padding:.5rem .8rem;text-align:left}
+article.manual th{background:var(--bg-card);color:var(--accent-light)}
+article.manual blockquote{border-left:3px solid var(--accent);padding:.4rem 1rem;margin:1rem 0;color:var(--text-muted);background:var(--bg-card);border-radius:0 10px 10px 0}
+article.manual hr{border:none;border-top:1px solid var(--border);margin:2rem 0}
+footer{border-top:1px solid var(--border);padding:2rem;text-align:center;color:var(--text-dim);font-size:.85rem}
+/* catalogue */
+.search{width:100%;padding:.9rem 1.2rem;border-radius:12px;border:1px solid var(--border);background:var(--bg-card);color:var(--text);font-size:1rem;margin:1.5rem 0;outline:none}
+.search:focus{border-color:var(--accent)}
+.cat-section{margin:2.2rem 0}
+.cat-title{font-size:1.2rem;font-weight:700;margin-bottom:1rem;display:flex;align-items:center;gap:.5rem}
+.cat-count{font-size:.78rem;color:var(--text-dim);font-weight:500}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:.8rem}
+.card{display:block;background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:1rem 1.1rem;text-decoration:none;transition:all .15s}
+.card:hover{border-color:var(--accent);transform:translateY(-2px)}
+.card .name{font-family:'JetBrains Mono',monospace;font-size:.88rem;font-weight:600;color:var(--text);margin-bottom:.3rem}
+.card .desc{font-size:.8rem;color:var(--text-muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.hidden{display:none}
+/* copy blocks */
+.cmd-block{position:relative;margin:.6rem 0}
+.cmd-block .invoke{padding-right:5.2rem;white-space:pre-wrap;word-break:break-all}
+.cmd-label{font-size:.72rem;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--text-dim);margin-bottom:.3rem}
+.copy-btn{position:absolute;top:.5rem;right:.5rem;background:var(--bg-card);border:1px solid var(--border);color:var(--text-muted);font-size:.72rem;font-weight:600;padding:.3rem .7rem;border-radius:7px;cursor:pointer;font-family:'Inter',sans-serif;transition:all .15s}
+.copy-btn:hover{border-color:var(--accent);color:var(--text)}
+.copy-btn.ok{border-color:var(--green);color:var(--green)}
+</style>
+</head>
+<body>
+<nav><a class="nav-brand" href="../index.html">Claude <span>Skills</span></a><ul class="nav-links"><li><a href="./index.html">Manuels</a></li><li><a href="./usecases.html">Cas d'usage</a></li><li><a href="../index.html">Accueil</a></li><li><a href="https://github.com/vantaflow/claude-skills-collection" target="_blank">GitHub</a></li></ul></nav>
+<main>
+<span class="badge">🗄️ Bases de données</span>
+<h1 class="skill-title">database-dynamodb-guide</h1>
+<p class="lead">Modélisation et requêtes DynamoDB incluant single-table design, GSI, LSI, capacity modes et streams.</p>
+
+
+
+<div class="panel">
+<h2>⚡ Installation &amp; lancement en 1 commande</h2>
+<p style="color:var(--text-muted);font-size:.9rem;margin-bottom:.8rem">Copiez-collez dans votre terminal : le skill s'installe dans <code style="font-family:'JetBrains Mono',monospace;font-size:.82em">~/.claude/skills</code> et Claude Code se lance directement dessus.</p>
+<div class="cmd-label">macOS / Linux</div>
+<div class="cmd-block"><div class="invoke">curl -fsSL https://raw.githubusercontent.com/vantaflow/claude-skills-collection/main/install.sh | sh -s -- database-dynamodb-guide --launch</div><button class="copy-btn">Copier</button></div>
+<div class="cmd-label" style="margin-top:.8rem">Windows (PowerShell)</div>
+<div class="cmd-block"><div class="invoke">iex &quot;&amp; { $(iwr -useb https://raw.githubusercontent.com/vantaflow/claude-skills-collection/main/install.ps1) } database-dynamodb-guide -Launch&quot;</div><button class="copy-btn">Copier</button></div>
+</div>
+
+<div class="panel">
+<h2>🚀 Déjà installé ?</h2>
+<div class="cmd-block"><div class="invoke">claude &quot;/database-dynamodb-guide&quot;</div><button class="copy-btn">Copier</button></div>
+<p style="margin-top:.8rem;color:var(--text-muted);font-size:.9rem">Ou tapez <code style="font-family:'JetBrains Mono',monospace;font-size:.82em">/database-dynamodb-guide</code> dans une session Claude Code, ou décrivez simplement votre besoin — le skill se déclenche automatiquement via le <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/agent-skills/skill-router">skill-router</a>.</p>
+</div>
+
+<div class="panel"><h2>🔑 Déclencheurs automatiques</h2><p style="color:var(--text-muted);font-size:.9rem;margin-bottom:.8rem">Le skill s'active automatiquement quand votre demande contient :</p><div class="triggers"><span class="trigger">DynamoDB</span><span class="trigger">NoSQL AWS</span><span class="trigger">single-table design</span><span class="trigger">GSI</span><span class="trigger">partition key. Also triggers on</span></div></div>
+
+<div class="panel">
+<h2>📦 Installation manuelle</h2>
+<div class="cmd-block"><div class="invoke">git clone https://github.com/vantaflow/claude-skills-collection.git
+cp -r claude-skills-collection/skills/database-dynamodb-guide ~/.claude/skills/</div><button class="copy-btn">Copier</button></div>
+<p style="margin-top:.8rem;color:var(--text-muted);font-size:.9rem">Payload du plugin : <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/skills/database-dynamodb-guide" target="_blank">skills/database-dynamodb-guide</a> · source éditable : <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/database-skills/dynamodb-guide" target="_blank">database-skills/dynamodb-guide</a></p>
+</div>
+
+<article class="manual">
+<h1 style="margin-top:2.5rem">📖 Manuel</h1>
+<h1>DynamoDB Guide</h1>
+<h2>1. Identifier les access patterns (obligatoire en premier)</h2>
+<p>Avant tout schéma, lister <strong>chaque pattern</strong> : entité cible, clés de filtrage, tri, cardinalité, fréquence.</p>
+<table><thead><tr><th>Pattern</th><th>PK</th><th>SK</th><th>Index</th></tr></thead><tbody><tr><td>Récupérer user par ID</td><td><code>USER#&lt;userId&gt;</code></td><td><code>#PROFILE</code></td><td>table</td></tr><tr><td>Commandes d'un user (par date)</td><td><code>USER#&lt;userId&gt;</code></td><td><code>ORDER#&lt;isoDate&gt;</code></td><td>table</td></tr><tr><td>Commandes par statut</td><td><code>STATUS#&lt;status&gt;</code></td><td><code>&lt;isoDate&gt;</code></td><td>GSI1</td></tr><tr><td>Produits par catégorie</td><td><code>CAT#&lt;categoryId&gt;</code></td><td><code>PRODUCT#&lt;productId&gt;</code></td><td>GSI2</td></tr></tbody></table>
+<p>Règle : <strong>ne jamais commencer par le modèle relationnel</strong> ; partir exclusivement des patterns de lecture.</p>
+<hr>
+<h2>2. Concevoir le single-table design</h2>
+<pre><code>Table: MyApp
+PK (partition key): string
+SK (sort key):      string
+GSI1PK / GSI1SK:   attributs surchargés pour GSI1
+entity_type:        &quot;USER&quot; | &quot;ORDER&quot; | &quot;PRODUCT&quot; (facilite les projections)
+ttl:                epoch unix (optionnel, activation TTL côté table)</code></pre>
+<p>Préfixes d'entité conseillés : <code>USER#</code>, <code>ORDER#</code>, <code>PRODUCT#</code>, <code>SESSION#</code>, <code>STATUS#</code>.</p>
+<p>Modèle overloaded key (un item = plusieurs types) :</p>
+<pre><code class="lang-python"># Python (boto3) — créer un user
+table.put_item(Item={
+    &quot;PK&quot;: f&quot;USER#{user_id}&quot;,
+    &quot;SK&quot;: &quot;#PROFILE&quot;,
+    &quot;entity_type&quot;: &quot;USER&quot;,
+    &quot;email&quot;: email,
+    &quot;created_at&quot;: iso_now,
+})
+
+# Créer une commande liée à ce user
+table.put_item(Item={
+    &quot;PK&quot;: f&quot;USER#{user_id}&quot;,
+    &quot;SK&quot;: f&quot;ORDER#{order_date}#{order_id}&quot;,
+    &quot;entity_type&quot;: &quot;ORDER&quot;,
+    &quot;GSI1PK&quot;: f&quot;STATUS#{status}&quot;,
+    &quot;GSI1SK&quot;: order_date,
+    &quot;amount&quot;: Decimal(&quot;99.90&quot;),
+})</code></pre>
+<hr>
+<h2>3. Définir les index secondaires</h2>
+<p><strong>GSI (Global Secondary Index)</strong> — clé de partition différente de la table principale, bonne pour les lookups cross-partition.</p>
+<pre><code class="lang-bash"># Créer un GSI via AWS CLI
+aws dynamodb update-table \
+  --table-name MyApp \
+  --attribute-definitions AttributeName=GSI1PK,AttributeType=S AttributeName=GSI1SK,AttributeType=S \
+  --global-secondary-index-updates '[{
+    &quot;Create&quot;: {
+      &quot;IndexName&quot;: &quot;GSI1&quot;,
+      &quot;KeySchema&quot;: [
+        {&quot;AttributeName&quot;:&quot;GSI1PK&quot;,&quot;KeyType&quot;:&quot;HASH&quot;},
+        {&quot;AttributeName&quot;:&quot;GSI1SK&quot;,&quot;KeyType&quot;:&quot;RANGE&quot;}
+      ],
+      &quot;Projection&quot;: {&quot;ProjectionType&quot;:&quot;ALL&quot;},
+      &quot;BillingMode&quot;: &quot;PAY_PER_REQUEST&quot;
+    }
+  }]'</code></pre>
+<p><strong>LSI (Local Secondary Index)</strong> — même PK que la table, SK alternatif. Doit être déclaré <strong>à la création</strong> de la table, impossible d'en ajouter après.</p>
+<p>Critères de choix :</p>
+<table><thead><tr><th>Besoin</th><th>Choix</th></tr></thead><tbody><tr><td>Tri alternatif dans la même partition</td><td>LSI</td></tr><tr><td>Lookup sur une entité différente</td><td>GSI</td></tr><tr><td>Accès fortement cohérent</td><td>LSI (cohérence forte possible)</td></tr><tr><td>Scalabilité indépendante</td><td>GSI</td></tr></tbody></table>
+<p>Limite : max 20 GSI par table, max 5 LSI par table.</p>
+<hr>
+<h2>4. Choisir le mode de capacité</h2>
+<table><thead><tr><th>Critère</th><th>On-Demand</th><th>Provisioned + Auto-scaling</th></tr></thead><tbody><tr><td>Trafic imprévisible / startup</td><td>✅</td><td>risque throttling</td></tr><tr><td>Charge stable et prévisible</td><td>trop cher</td><td>✅</td></tr><tr><td>Burst soudain</td><td>✅</td><td>configurer burst capacity</td></tr><tr><td>Contrôle budgétaire strict</td><td>difficile</td><td>✅</td></tr></tbody></table>
+<pre><code class="lang-bash"># Passer en provisioned avec auto-scaling (target 70%)
+aws application-autoscaling register-scalable-target \
+  --service-namespace dynamodb \
+  --resource-id &quot;table/MyApp&quot; \
+  --scalable-dimension &quot;dynamodb:table:ReadCapacityUnits&quot; \
+  --min-capacity 5 --max-capacity 1000
+
+aws application-autoscaling put-scaling-policy \
+  --policy-name &quot;DynamoDBReadScaling&quot; \
+  --service-namespace dynamodb \
+  --resource-id &quot;table/MyApp&quot; \
+  --scalable-dimension &quot;dynamodb:table:ReadCapacityUnits&quot; \
+  --policy-type TargetTrackingScaling \
+  --target-tracking-scaling-policy-configuration \
+    '{&quot;TargetValue&quot;:70.0,&quot;PredefinedMetricSpecification&quot;:{&quot;PredefinedMetricType&quot;:&quot;DynamoDBReadCapacityUtilization&quot;}}'</code></pre>
+<hr>
+<h2>5. Implémenter les opérations CRUD</h2>
+<pre><code class="lang-python">import boto3
+from boto3.dynamodb.conditions import Key, Attr
+
+dynamodb = boto3.resource(&quot;dynamodb&quot;)
+table = dynamodb.Table(&quot;MyApp&quot;)
+
+# Query (toujours préférer à Scan)
+resp = table.query(
+    KeyConditionExpression=Key(&quot;PK&quot;).eq(f&quot;USER#{user_id}&quot;) &amp; Key(&quot;SK&quot;).begins_with(&quot;ORDER#&quot;),
+    ScanIndexForward=False,   # tri DESC
+    Limit=20,
+    ExclusiveStartKey=last_key,  # pagination
+)
+items, next_key = resp[&quot;Items&quot;], resp.get(&quot;LastEvaluatedKey&quot;)
+
+# Query sur GSI
+resp = table.query(
+    IndexName=&quot;GSI1&quot;,
+    KeyConditionExpression=Key(&quot;GSI1PK&quot;).eq(f&quot;STATUS#PENDING&quot;),
+)
+
+# Écriture conditionnelle (optimistic locking)
+table.put_item(
+    Item={...},
+    ConditionExpression=Attr(&quot;PK&quot;).not_exists(),  # insert only
+)
+
+# Transaction atomique (jusqu'à 100 items, 4 MB)
+dynamodb.meta.client.transact_write(Items=[
+    {&quot;Put&quot;: {&quot;TableName&quot;: &quot;MyApp&quot;, &quot;Item&quot;: {...}}},
+    {&quot;Update&quot;: {&quot;TableName&quot;: &quot;MyApp&quot;, &quot;Key&quot;: {...},
+                &quot;UpdateExpression&quot;: &quot;SET balance = balance - :amount&quot;,
+                &quot;ConditionExpression&quot;: &quot;balance &gt;= :amount&quot;,
+                &quot;ExpressionAttributeValues&quot;: {&quot;:amount&quot;: Decimal(&quot;50&quot;)}}},
+])</code></pre>
+<hr>
+<h2>6. Configurer DynamoDB Streams</h2>
+<pre><code class="lang-bash"># Activer le stream NEW_AND_OLD_IMAGES
+aws dynamodb update-table \
+  --table-name MyApp \
+  --stream-specification StreamEnabled=true,StreamViewType=NEW_AND_OLD_IMAGES</code></pre>
+<p>Cas d'usage courants :</p>
+<ul>
+<li><strong>CDC → OpenSearch</strong> : indexer les champs full-text via Lambda trigger</li>
+<li><strong>Invalidation de cache</strong> : purger DAX/Redis sur modification</li>
+<li><strong>Audit log</strong> : persister OLD_IMAGE dans S3/Glacier</li>
+<li><strong>Event sourcing</strong> : publier dans EventBridge depuis Lambda</li>
+</ul>
+<p>View types : <code>KEYS_ONLY</code> (minimal) | <code>NEW_IMAGE</code> | <code>OLD_IMAGE</code> | <code>NEW_AND_OLD_IMAGES</code> (audit complet).</p>
+<hr>
+<h2>7. Optimiser les coûts et performances</h2>
+<pre><code class="lang-python"># DAX (DynamoDB Accelerator) — microseconde latency, drop-in replacement
+import amazondax
+dax = amazondax.AmazonDaxClient(endpoints=[&quot;my-dax.xxx.dax-clusters.amazonaws.com:8111&quot;])
+table = dax.Table(&quot;MyApp&quot;)
+
+# TTL — expiration automatique (epoch unix)
+table.put_item(Item={
+    &quot;PK&quot;: f&quot;SESSION#{session_id}&quot;,
+    &quot;SK&quot;: &quot;#DATA&quot;,
+    &quot;ttl&quot;: int(time.time()) + 3600,  # expire dans 1h
+    ...
+})</code></pre>
+<p>Autres leviers :</p>
+<ul>
+<li><strong>Compression</strong> : gzip les blobs JSON &gt; 1 KB avant stockage, référencer les fichiers &gt; 100 KB dans S3.</li>
+<li><strong>Batch operations</strong> : <code>batch_get_item</code> (jusqu'à 100 items) et <code>batch_write_item</code> (25 items) réduisent les roundtrips.</li>
+<li><strong>Projection GSI</strong> : préférer <code>INCLUDE</code> avec les attributs nécessaires plutôt que <code>ALL</code> pour réduire la RCU/WCU.</li>
+</ul>
+<hr>
+<h2>8. Tester et valider</h2>
+<pre><code class="lang-bash"># DynamoDB Local (Docker)
+docker run -p 8000:8000 amazon/dynamodb-local
+
+# Pointer boto3 sur local
+boto3.resource(&quot;dynamodb&quot;, endpoint_url=&quot;http://localhost:8000&quot;)
+
+# NoSQL Workbench — visualiser le modèle et simuler les queries (GUI)
+# Téléchargement : https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/workbench.settingup.html</code></pre>
+<p>Checklist de validation :</p>
+<ul>
+<li>[ ] Chaque access pattern résolu par <code>Query</code> (pas <code>Scan</code>)</li>
+<li>[ ] Distribution des PK vérifiée (pas de hot partition)</li>
+<li>[ ] PITR activé en production</li>
+<li>[ ] Alarmes CloudWatch sur <code>ThrottledRequests</code> et <code>SystemErrors</code></li>
+</ul>
+<hr>
+<h2>Garde-fous / anti-patterns / pièges</h2>
+<table><thead><tr><th>Anti-pattern</th><th>Conséquence</th><th>Remède</th></tr></thead><tbody><tr><td><code>Scan</code> en production</td><td>Full table read, coûts explosifs</td><td>Remodéliser avec GSI</td></tr><tr><td>PK à faible cardinalité (ex: <code>status</code>)</td><td>Hot partition, throttling</td><td>Ajouter un suffixe de sharding <code>STATUS#&lt;hash%10&gt;</code></td></tr><tr><td>Modéliser comme une BDD relationnelle</td><td>Jointures impossibles, Scans</td><td>Partir des access patterns</td></tr><tr><td>Item &gt; 400 KB</td><td>Erreur <code>ItemSizeTooLarge</code></td><td>Externaliser vers S3</td></tr><tr><td>Trop de GSI (&gt; 5-6)</td><td>Coûts WCU doublés, complexité</td><td>Fusionner via attributs surchargés</td></tr><tr><td>Lectures fortement cohérentes partout</td><td>2x le coût en RCU</td><td>Utiliser eventual consistency sauf besoin strict</td></tr><tr><td>Ignorer <code>LastEvaluatedKey</code></td><td>Résultats tronqués silencieux</td><td>Toujours paginer jusqu'à <code>null</code></td></tr><tr><td>Transactions &gt; 25 items (ancien quota)</td><td>Erreur — nouveau quota 100 items 4 MB</td><td>Vérifier version SDK et quota région</td></tr></tbody></table>
+<hr>
+<h2>Bonnes pratiques 2026</h2>
+<ul>
+<li><strong>Single-table design par défaut</strong> sauf si équipes séparées ou domaines totalement indépendants.</li>
+<li><strong><code>entity_type</code> attribute</strong> sur chaque item : facilite le filtering, les projections Lambda, et le debugging.</li>
+<li><strong>Zero-ETL integration</strong> : DynamoDB → Aurora/Redshift zero-ETL disponible dans la plupart des régions, éviter les pipelines custom.</li>
+<li><strong>DynamoDB import/export S3</strong> : utiliser pour les migrations et les seeds de données en masse (pas de WCU consommées pour l'import).</li>
+<li><strong>Resource-based policies</strong> (2024+) : préférer aux VPC endpoints seuls pour le contrôle d'accès inter-comptes.</li>
+<li><strong>PartiQL</strong> : acceptable pour les requêtes ad-hoc et migrations, pas pour le code applicatif critique (moins performant que l'API native).</li>
+</ul>
+</article>
+</main>
+<footer>Fait par <a href="https://github.com/vantaflow" target="_blank">@vantaflow</a> — MIT License</footer>
+<script>
+document.querySelectorAll('.copy-btn').forEach(b=>b.addEventListener('click',()=>{
+  navigator.clipboard.writeText(b.previousElementSibling.textContent).then(()=>{
+    b.textContent='Copié ✓';b.classList.add('ok');
+    setTimeout(()=>{b.textContent='Copier';b.classList.remove('ok')},1800);
+  });
+}));
+</script>
+</body>
+</html>

@@ -1,0 +1,236 @@
+---
+layout: doc
+title: "Root Managers, Zygisk & Root Hiding"
+description: Browse root managers, module managers and metamodules for Magisk, KernelSU and APatch, plus LSPosed, Zygisk, root hiding, Susfs and Play Integrity tools.
+head:
+  - - meta
+    - name: robots
+      content: index, follow
+  - - meta
+    - name: author
+      content: Awesome Android Root
+  - - meta
+    - name: twitter:description
+      content: Browse root managers, module managers and metamodules for Magisk, KernelSU and APatch, plus LSPosed, Zygisk, root hiding, Susfs and Play Integrity tools.
+---
+
+# Root Managers, Zygisk & Root Hiding
+
+Browse managers for Magisk, KernelSU and APatch, temporary-root tools, module managers, metamodules, LSPosed/Xposed and Zygisk, plus root-detection, Play Integrity and SUSFS tools. Compatibility depends on your device and setup.
+
+> [!TIP]
+> New to rooting? Read the [Complete Rooting Guide](/rooting-guides/) first, then come back for the tools.
+
+## Root Managers
+
+- **[⭐ KernelSU](https://github.com/tiann/KernelSU)** - Provides kernel-based root access and module management. `FOSS`
+- **[APatch](https://github.com/bmax121/APatch)** - Provides kernel-based root access with userspace and kernel module support. `FOSS`
+- **[Aster](https://github.com/LyraVoid/Aster)** - Root manager built on KernelPatch and continuing the APatch capability chain, with APM and KPM modules, a module repository and protected runtime operations. `FOSS`
+- **[Magisk](https://github.com/topjohnwu/Magisk)** - Provides systemless root access and module management. `FOSS`
+
+### KernelSU Forks
+
+- **[BakaSU](https://github.com/Baka-SU/BakaSU)** - Kernel-based root solution formerly known as ReSukiSU, with metamodule mounting, tracepoint, manual and SUSFS inline hook modes, and built-in SUSFS management. `FOSS`
+- **[FinaSU](https://github.com/LyraVoid/FinaSU)** - KernelSU fork with the built-in FolkZygisk engine, a Sui Shizuku backend, Folk-Mount with an optional NoMount backend, kernel-level hiding and a theme store. `FOSS`
+- **[FolkPatch](https://github.com/LyraVoid/FolkPatch)** - Manages root access and modules using an APatch-based interface. `FOSS`
+- **[KazeSU](https://github.com/KazeSU/KazeSU)** - From SukiSU lineage, with per-app profiles, KPM modules, a built-in Zygisk, SUSFS tooling, themes and a kernel extension center in the manager. `FOSS`
+- **[KernelSU-next](https://github.com/KernelSU-Next/KernelSU-Next)** - Provides kernel-based root access, module management and SUSFS LKM support. `FOSS`
+- **[KOWSU](https://github.com/KOWX712/KernelSU)** - KernelSU fork with a re-themed manager and wider translation coverage; its manager can also administrate BakaSU kernels. `FOSS`
+- **[MKSU](https://github.com/5ec1cff/KernelSU)** - KernelSU maintainer's research branches where Magic Mount and the no-mount and no-tmpfs options were developed; builds are research releases rather than versioned forks. `FOSS`
+- **[QuestStack](https://github.com/starseed12345/QuestStack)** - Roots Meta Quest 1 and Quest 2 headsets using GhostLock chain and the CVE-2021-1931 ABL/fastboot bug, with temporary boot of a vulnerable ABL. `FOSS`
+- **[RKSU](https://github.com/rksuorg/KernelSU)** - KernelSU fork that keeps non-GKI and GKI 1.0 support, with Magic Mount, manual hooks and spoofed-package manager builds. `FOSS`
+- **[SakiSU](https://github.com/XingChenRS/SakiSU)** - KernelSU downstream for vivo and iQOO devices that adapts one generic LKM's vermagic at runtime and removes conflicting vendor modules from `vendor_boot`. `FOSS`
+- **[SukiSU Nova](https://github.com/SukiSU-Nova/SukiSU-Nova)** - KernelSU fork formerly known as SukiSU-Ultra, with KPM support, a bundled mount engine, built-in NyaZygisk, SUSFS controls and a theme store. `FOSS`
+- **[XECKernel Ultra](https://github.com/byBOOK10086/XECKernelPro)** - Supports per-app profiles, hot-loadable `kernelsu.ko` per KMI, a late-load route that avoids flashing boot, module backup and restore, and SUSFS support in GKI builds. `FOSS`
+- **[YukiSU](https://github.com/Rouyashiki/YukiSU)** - Kernel-based root solution forked from SukiSU-Ultra with the userspace manager rewritten in C++, external MetaModule lifecycle and script integration, app profiles and dynamic manager support. `FOSS`
+
+
+## Temporary Root (Locked Bootloader)
+
+<details>
+
+<summary><strong>What is temporary root?</strong></summary>
+
+Exploits such as **DirtyFrag (CVE-2026-43284)** and **GhostLock (CVE-2026-43499)** can grant root in memory on specific vulnerable builds while the bootloader stays locked. A full reboot clears the active root session, but files and settings changed during it may remain. Kernel crashes and bootloops are possible; a locked bootloader or patch date does not guarantee device support, Knox behavior or Play Integrity.
+
+<br>
+</details>
+
+- **[⭐ DirtyFrag](https://github.com/mitschud/DirtyFrag)** - Ephemeral root exploit for CVE-2026-43284 that grants in-memory root via page-cache and can load KernelSU without bootloader unlock. `FOSS`
+- **[⭐ Root My Galaxy](https://github.com/BuSung-dev/Root-My-Galaxy)** - Temporary root via GhostLock on supported Samsung Galaxy device and firmware combinations, with the bootloader locked. `FOSS`
+- **[⭐ Shark-en](https://github.com/kpgc10kai/Shark-en)** - One-click temporary root and manager-switching tool for multiple Android devices based on Yunnijian/Shark-Releases in English. `FOSS`
+- **[Roo My Galaxy Next](https://github.com/rushiranpise/Root-My-Galaxy-Next)** - Based on Root My Galaxy app with some improvements and actively maintained. `FOSS`
+- **[Shark](https://github.com/Yunnijian/Shark-Releases)** - Uses Shizuku or Stellar and a POSIX-timer exploit to load a KernelSU-compatible module on selected vulnerable OnePlus, OPPO, Realme and iQOO builds. `Proprietary`
+
+> [!TIP]
+> For a complete list please visit: [Awesome Temporary Root Tools section ↗](https://awesome-temporary-root.pages.dev/guide#exploit-loaders-and-device-specific-ports).
+
+> [!NOTE]
+> Also see [Root Without Unlocking the Bootloader](../rooting-guides/root-without-unlocking-bootloader.md) and [Bootloader Mods & Temporary Root Solutions](../rooting-guides/temporary-root-solutions.md).
+
+
+## Bootloop Protection
+
+- **[AshReXcue - Bootloop Protector](https://github.com/RipperHybrid/AshLooper)** - Prevents boot loops caused by problematic root modules. `FOSS` `[M]` `[K]` `[A]`
+- **[YetAnotherBootloopProtector](https://github.com/Magisk-Modules-Alt-Repo/YetAnotherBootloopProtector)** - Monitors for boot loops and SystemUI failures and attempts recovery. `FOSS` `[M]` `[A]`
+
+## LSPosed & Xposed
+
+> [!INFO]
+> LSPosed allows you to use Xposed modules, that can modify or extend the functionality of your Android system and apps.
+
+- **[⭐ Vector](https://github.com/JingMatrix/Vector)** - Provides an LSPosed-based hooking framework with dynamic module loading. `FOSS` `[M]`
+- **[Cofflon](https://github.com/LyraVoid/Cofflon)** - Provides an Xposed hooking framework as a Zygisk module for Magisk or KernelSU. `FOSS` `[M]` `[K]`
+- **[LSPosed](https://lsposed.zip)** - Actively maintained closed-source ART hooking framework supporting libxposed and legacy Xposed modules through Zygisk on Android 8.1 to 17. `Proprietary`
+- **[Vector-SR](https://github.com/byemaxx/Vector-SR)** - Improves soft-restart recovery for Vector's ART hooking framework under Magisk or KernelSU with Zygisk. Android 8.1 to 17. `FOSS` `[M]` `[K]`
+
+> [!TIP]
+> See our [LSPosed installation guide ↗](../rooting-guides/lsposed-guide.md) for setup instructions.
+
+## Metamodules
+
+> [!NOTE]
+> **Metamodules** provides the core mounting infrastructure for the module system. Unlike regular modules that modify system files, metamodules control *how* regular modules are installed and mounted.
+
+- **[⭐ NoMount](https://github.com/maxsteeel/nomount)** - Mountless module injection: kernel VFS path redirection with per-app UID isolation and a WebUI, so injected files never appear in `/proc/mounts`. Needs kernel integration; prebuilt modules cover GKI kernels. `FOSS` `[K]` `[A]`
+- **[Magic Mount Metamodule](https://github.com/Tools-cx-app/meta-magic_mount-rs)** - Mounts root modules using an MKSU-based Magic Mount implementation. `FOSS` `[M]` `[K]` `[A]`
+- **[Meta-hybrid_mount](https://github.com/Hybrid-Mount/meta-hybrid_mount)** - Three-engine mount orchestration (OverlayFS + Magic Mount + Kasumi LKM) with conflict monitor, SolidJS WebUI, auto-fallback, and EROFS storage backend support. `FOSS` `[K]` `[A]`
+- **[NoMount Suite](https://github.com/Bouteillepleine/NoMount-Suite)** - Mountless module loading: the Prism kernel engine redirects VFS lookups. Engine built into the kernel, or a bundled LKM on stock GKI android12-5.10 to android17-6.18; beta. `FOSS` `[M]` `[K]`
+- **[OverlayFS Enhanced](https://github.com/RipperHybrid/meta-overlayfsx)** - Manages modules on an ext4 image overlay with a WebUI, mount inspector and conflict detection. `FOSS` `[K]`
+- **[ZeroMount](https://github.com/Enginex0/zeromount)** - Mountless module loading with Kernel-level VFS path redirection & SUSFS integration, WebUI, bootloop guard, and strategy fallback. `FOSS` `[M]` `[K]` `[A]`
+
+## Module Managers
+
+- **[⭐ MMRL](https://github.com/MMRLApp/MMRL)** - Manages module repositories. `FOSS` `[M]` `[K]` `[A]` | [▶️](https://play.google.com/store/apps/details?id=com.dergoogler.mmrl)
+- **[AROMA-Next-Installer](https://github.com/Miustone/AROMA-Next-Installer)** - Provides a touch installer and file manager for custom recovery, with templates for root modules. `FOSS`
+- **[KPatch Next Module](https://github.com/KernelSU-Next/KPatch-Next-Module)** - Standalone implementation of KPM (KernelSU Patch Module) support for Magisk/KernelSU with WebUI. `FOSS` `[M]` `[K]` `[A]`
+- **[LSP Store](https://github.com/tophtab/lsp-store)** - Updater and browser for LSPosed modules. `FOSS` `[LSP]`
+- **[Magisk Manager for Recovery Mode](https://github.com/Rikj000/Magisk-Manager-for-Recovery-Mode)** - Manages Magisk modules from a custom recovery terminal. `FOSS` `[M]`
+- **[Modules Manager](https://github.com/rushiranpise/lsposed-modules-manager)** - Finds, installs and updates Xposed/LSPosed modules. Declares itself as a self-scoped module for updates but does not hook apps. `FOSS` `[LSP]`
+- **[ScopeView](https://github.com/Xposed-Modules-Repo/io.github.zhongjitianqianguai.scopeview)** - Shows which LSPosed modules target an app and updates installed modules individually or in batch. `Proprietary` `[LSP]`
+- **[STingerLab-SN](https://github.com/dnascorpionofficial/STingerLab-SN)** - Manages Magisk, KernelSU and APatch modules with a store, installer and built-in WebUI host. `FOSS` `[M]` `[K]` `[A]`
+- **[WebUI X Portable](https://github.com/MMRLApp/WebUI-X-Portable)** - Runs module WebUIs outside a module manager, with a DOM inspector, network monitor, file editor and plugin support across KernelSU, Magisk, APatch and ADB setups. `FOSS`
+
+## Root Detection & Testing
+
+- **[⭐ Android-Native-Root-Detector](https://github.com/reveny/Android-Native-Root-Detector)** - Detects root on Android devices. `FOSS`
+- **[⭐ Duck Detector Fork](https://github.com/rrr333nnn333/Duck-Detector-Refactoring)** - Checks Android devices for root, hooking, boot-state, attestation and virtualization signals. `FOSS`
+- **[Android-Device-Trust](https://github.com/reveny/Android-Device-Trust)** - Android device attestation and fingerprinting tool. `FOSS`
+- **[Chunqiu Detector](https://github.com/mingzun09/Chunqiu-Detector-Problem-solution)** - Solutions, scripts, and modules for bypassing and troubleshooting Chunqiu Detector checks on rooted Android devices. `FOSS`
+- **[Detection](https://github.com/rushiranpise/detection)** - Lists Android apps and tools that test a device for root, Xposed/LSPosed modules, custom ROMs, unlocked bootloaders, SafetyNet and Play Integrity, with package names and versions. `Proprietary`
+- **[DirtySepolicy](https://github.com/LSPosed/DirtySepolicy)** - Queries the device SELinux policy from an app zygote and reports the dirty rules injected by userspace root and hooking solutions. `FOSS`
+- **[Duck Detector](https://github.com/eltavine/Duck-Detector-Refactoring)** - Android environment integrity inspection tool for root, hook, bootloader, SELinux, virtualization, and attestation signals. `FOSS`
+- **[FOSS Root Checker](https://github.com/Chill-Astro/FOSS-Root-Checker)** - Root checker that shows the checks it runs, with an offline build that leaves out the update checker. `FOSS`
+- **[GarudaDefender](https://github.com/kikyps/GarudaDefender)** - RASP sample that reports root, hooking, emulator, debugger and memory-patch signals, shipped as an APK to test the framework's detection. `Proprietary`
+- **[JingMatrix Demo App](https://github.com/JingMatrix/Demo)** - A demo app to detect Zygote injections. `FOSS`
+- **[Key Attestation](https://github.com/VisionR1/KeyAttestation)** - Generates, saves, parses and verifies Android key and ID attestation certificate chains for self-testing and diagnostics. `FOSS`
+- **[Kknd Root Detector](https://github.com/juanma0511/Kknd_Root_Detector)** - Deep root, hook framework, SELinux and system integrity detection combining native C++ and Kotlin checks. `FOSS`
+- **[MagiskDetection](https://github.com/apkunpacker/MagiskDetection)** - Collects proof-of-concept apps for detecting root and Magisk. `Proprietary`
+- **[PIF Detector](https://github.com/IR0NBYTE/playIntegrityFixDetector)** - Detects modifications, bypasses or fixes applied to the Google Play Integrity API. `FOSS` `[M]` `[K]` `[A]`
+- **[Play Integrity Alert](https://github.com/Xiddoc/PlayIntegrityAlert)** - Notifies when an app calls the Play Integrity API. `FOSS` `[LSP]`
+- **[Securify](https://github.com/RabehX/Securify)** - Checks root-related modifications and Play Integrity results. `FOSS`
+- **[TB Checker](https://play.google.com/store/apps/details?id=krypton.tbsafetychecker)** - Safety checker that reports root, hooking, Play Integrity and SafetyNet attestation results. `Proprietary`
+- **[ZygoteNextProbe](https://github.com/XiaoTong6666/ZygoteNextProbe)** - Research probe that checks whether Android 17's `zygote_next` native isolated services leak a global mount view - potentially exposing Magisk/Zygisk/LSPosed mounts to apps. `FOSS`
+
+## Root Hiding & Play Integrity
+
+<details><summary><strong>What is Play Integrity?</strong></summary>
+
+A Google API that lets apps verify a device is "genuine" - unmodified, Play-certified, and bootloader-locked. Apps use it to block rooted/modified devices. Verdicts: `MEETS_BASIC_INTEGRITY` < `MEETS_DEVICE_INTEGRITY` < `MEETS_STRONG_INTEGRITY`.
+</details>
+
+<details><summary><strong>Why hide root?</strong></summary>
+
+Banking, payment, and some streaming/game apps detect root and refuse to run. Hiding root lets them work on a rooted device.
+</details>
+
+<details><summary><strong>What's realistic in 2026?</strong></summary>
+
+Since Google's mid-2025 changes, `DEVICE_INTEGRITY` requires a **locked bootloader on Android 13+**, and `STRONG_INTEGRITY` needs an **unrevoked hardware keybox** (increasingly scarce). For most rooted users, passing `BASIC` + `DEVICE` integrity (via PIF + TrickyStore) is the practical ceiling - chasing `STRONG` is a deep, often futile rabbit hole.
+</details>
+
+- **[⭐ HMA-OSS](https://github.com/frknkrc44/HMA-OSS)** - FOSS rewrite of Hide My Applist; hides your app list, settings, and package installers. `FOSS` `[M]` `[K]`
+- **[⭐ TEESimulator](https://github.com/JingMatrix/TEESimulator)** - Provides a software KeyMint for selected apps and signs attestations using a user-supplied keybox. `FOSS` `[M]` `[K]` `[A]`
+- **[Always Strong](https://gitlab.com/Evokerr/AlwaysStrong)** - Bundles TEESimulator-RS and PlayIntegrityFork into a single module for strong integrity on rooted devices. `FOSS` `[M]` `[K]` `[A]`
+- **[AuditPatch](https://github.com/silvzr/AuditPatch)** - Hooks `logd` to replace sensitive SELinux contexts in the audit log, fixing AVC log leak detection without SUSFS or ZygiskNext. `Proprietary` `[M]` `[K]`
+- **[COPG-VD](https://github.com/VD171/COPG-VD)** - Global device fingerprint spoofing for Play Integrity across the whole device, including system apps, with per-app scope and a WebUI. `FOSS` `[M]` `[K]` `[A]`
+- **[DirtySepolicy Bypass](https://github.com/flipphoneguy/DirtySepolicy_Bypass)** - Bypasses new DirtySepolicy on rooted Android devices to keep apps working. `FOSS` `[M]` `[K]` `[A]`
+- **[Duck ToolBox](https://github.com/eltavine/Duck-ToolBox)** - Provides a WebUI for Tricky Store, TEESimulator and OhMyKeymint configuration, Remote Key Provisioning CSR creation and verification, and Qualcomm Keymaster device ID provisioning. `FOSS` `[M]` `[K]` `[A]`
+- **[fgetpriority](https://github.com/aerath-stuff/fgetpriority)** - Filters getpriority calls to assist app-list hiding; requires a matching loadable kernel module. `FOSS`
+- **[Integrity-Box](https://github.com/MeowDump/Integrity-Box)** - Combines Play Integrity fixes with keybox and target management, property spoofing and system environment cleanup in one module with a WebUI. `FOSS` `[M]` `[K]`
+- **[IsolPolicy](https://github.com/MhmRdd/Isolation-Policy)** - Blocks `useAppZygote` service spawns for selected apps in `system_server` to prevent `app_zygote` SELinux probing; archived. `FOSS` `[LSP]`
+- **[KernelNoSu](https://github.com/fatalcoder524/kernelnosu)** - Replaces KernelSU's kprobe-based su compatibility with a stealth su binary. Needs a kernel carrying the KernelNoSU core_hook patch. `FOSS` `[K]`
+- **[Komodo Build Props](https://github.com/Elcapitanoe/Komodo-Build-Prop#komodo-build-props)** - Spoofs your device as a Pixel 9 Pro XL (komodo). `FOSS` `[M]` `[K]` `[A]`
+- **[OhMyKeymint](https://github.com/qwq233/OhMyKeymint)** - Custom keystore implementation for Android Keystore Spoofer. `FOSS` `[M]` `[K]`
+- **[Play Integrity Fix (inject)](https://github.com/KOWX712/PlayIntegrityFix)** - Actively maintained fork using injected GMS/Play Store spoofing with a WebUI. `FOSS` `[M]`
+- **[Play Integrity Fork (PIF)](https://github.com/osm0sis/PlayIntegrityFork)** - Spoofs device properties to help obtain a Play Integrity device verdict; results depend on Google and the configured fingerprint. `FOSS` `[M]` `[A]`
+- **[PlaycurlNEXT](https://github.com/daboynb/playcurlNEXT)** - Downloads and refreshes fingerprints for a supported Play Integrity Fix module. `FOSS` `[M]` `[K]`
+- **[ReZygisk's Treat Wheel](https://github.com/PerformanC/Treat-Wheel-Zygisk)** - Hides Magisk and root traces for ReZygisk. `FOSS` `[M]` `[K]` `[A]`
+- **[RKP Manufacturer Auto-Match](https://github.com/Najip/RKP-Mfr-Auto-Match)** - Matches manufacturer properties to the active RKP keybox at boot for supported keystore modules. `FOSS` `[M]` `[K]` `[A]`
+- **[Sensitive Props](https://github.com/Pixel-Props/sensitive-props)** - Modifies system properties and applies device-specific fixes to bypass SafetyNet/Play Integrity. `FOSS` `[M]` `[A]`
+- **[Shamiko](https://github.com/LSPosed/LSPosed.github.io/releases)** - Hides Magisk root from detection. `Proprietary` `[M]`
+- **[Specter](https://github.com/dpejoh/specter)** - Unified Play Integrity and root hiding stack for Android. Successor of Yurikey. `FOSS` `[M]` `[K]` `[A]`
+- **[TEESimulator-RS](https://github.com/Enginex0/TEESimulator-RS)** - Fork of TEESimulator with native Rust certificate generation, key persistence, and AOSP-compliant attestation behavior. `FOSS` `[M]` `[K]` `[A]`
+- **[Tricky Addon – Update Target List](https://github.com/KOWX712/Tricky-Addon-Update-Target-List)** - KSU WebUI to configure TrickyStore's `target.txt`. `FOSS` `[K]` `[A]`
+- **[TrickyStore](https://github.com/5ec1cff/TrickyStore)** - Modifies the Android key attestation certificate chain using a keybox. `Proprietary` `[M]` `[K]`
+- **[TrickyStore OSS](https://github.com/beakthoven/TrickyStoreOSS)** - Modifies Android key attestations using an optional keybox and configurable target apps. `FOSS` `[M]`
+- **[UID Filter](https://github.com/longze777/UID-)** - Filters getpriority UID checks for selected apps using Zygisk on arm64 Android 13+. `FOSS`
+- **[YuriKey](https://github.com/dpejoh/yurikey)** - Configures keybox-based attestation with Tricky Store or TEESimulator for Play Integrity. `FOSS` `[M]` `[K]` `[A]`
+- **[Zygisk Assistant](https://github.com/snake-4/Zygisk-Assistant)** - Hides root on KernelSU, Magisk and APatch using Zygisk. `FOSS` `[M]` `[K]` `[A]`
+
+---
+
+## Susfs
+
+<details><summary><strong>What is SUSFS?</strong></summary>
+
+SUSFS (Systemless User Space File System) is a kernel-level module that allows root-hiding and system modifications without altering the system partition.
+
+</details>
+
+- **[⭐ BRENE](https://github.com/rrr333nnn333/BRENE)** - Provides root hiding and spoofing using SUSFS on patched KernelSU kernels. `FOSS` `[K]`
+- **[⭐ SUSFS for KernelSU](https://github.com/sidex15/susfs4ksu-module)** - Provides userspace controls and root hiding for SUSFS-patched KernelSU kernels. `FOSS` `[K]`
+- **[SusDock](https://github.com/Nixie24/susdock)** - Picks and installs the prebuilt SUSFS loadable kernel module that matches the device from upstream releases, with a WebUI for status, updates, log level and boot autoload. KernelSU, arm64, Android 12+. `FOSS` `[K]`
+- **[SUSFS LKM Loader](https://github.com/matsuzaka-yuki/susfs-lkm-module)** - KernelSU ZIP wrapper around a pinned inforcqb SUSFS LKM release, selecting the matching arm64 binary from `/proc/sys/kernel/osrelease` at install and every boot with no nearest-version fallback. `FOSS` `[K]`
+- **[SUSFS Studio](https://github.com/LyraVoid/SUSFS-Studio)** - Independent WebUI for SUSFS-capable devices with capability diagnostics, versioned rule archives and per-operation result reports. It does not install SUSFS itself. `FOSS` `[K]`
+- **[susfs4ksu-lkm](https://github.com/inforcqb/susfs4ksu-for-lkm/)** - SUSFS ported to a loadable kernel module (LKM) for GKI/CFI devices, loaded via KernelSU ksud. `FOSS` `[K]` 
+- ~~ReSuSFS~~: Removed on author's request
+
+> [!TIP]
+> New to SUSFS? Check out [SUSFS Root Hiding Guide](../rooting-guides/susfs-guide.md) for requirements, configuration and verification etc.
+
+---
+
+## Zygisk
+
+<details>
+
+<summary><strong>What is Zygisk?</strong></summary>
+
+A feature that lets modules inject code into Android's Zygote process for system-level modifications like root hiding and app patching.
+
+<br>
+</details>
+
+- **[⭐ Zygisk Next](https://github.com/Dr-TSNG/ZygiskNext)** - Provides a standalone Zygisk implementation for root managers and a WebUI. `Proprietary` `[M]` `[K]` `[A]`
+- **[NeoZygisk](https://github.com/JingMatrix/NeoZygisk)** - Loads Zygisk modules using ptrace injection, with per-app mount isolation and trace-cleaning features. `FOSS` `[M]` `[K]` `[A]`
+- **[NyaZygisk](https://github.com/HSSkyBoy/NyaZygisk)** - Loads Magisk Zygisk and Zygisk Next API modules in one ptrace-based implementation, with HyperOS runtime support and a WebUI. `FOSS` `[M]` `[K]` `[A]`
+- **[OnyxZygisk](https://github.com/OnyxZygisk/OnyxZygisk/)** - Loads Zygisk modules using ptrace, with a WebUI, hot-swappable FN modules and a denylist. `FOSS` `[M]` `[K]` `[A]`
+- **[ReZygisk](https://github.com/PerformanC/ReZygisk)** - Provides a standalone Zygisk implementation with custom linkers and a status WebUI. `FOSS` `[M]` `[K]` `[A]`
+- **[VexZygisk](https://github.com/LxyaoX/VexZygisk/)** - Standalone Zygisk implementation for KernelSU, APatch and Magisk. `FOSS` `[M]` `[K]` `[A]`
+- **[YukiZygisk](https://github.com/Rouyashiki/YukiZygisk)** - Runs Zygisk and ZN native modules using a kernel-based implementation with a status and settings WebUI. KernelSU, YukiSU and APatch only; Magisk is not supported. `FOSS` `[K]` `[A]`
+- **[ZNNext](https://github.com/VeryBaaad/ZNNext)** - Loads Zygisk Next API modules on Android 5 and newer through Magisk, KernelSU or APatch. Not a Zygisk implementation itself. `FOSS` `[M]` `[K]` `[A]`
+
+<details><summary><strong>Comparison table</strong></summary><br>
+
+| | **Magisk built-in** | **Zygisk Next** | **NeoZygisk** | **ReZygisk** |
+| :--- | :--- | :--- | :--- | :--- |
+| **License** | GPL-3.0 | Proprietary | GPL-3.0 | AGPL-3.0 |
+| **Root support** | Magisk | Magisk, KernelSU | Magisk, KernelSU, APatch | Magisk, KernelSU, APatch |
+| **Implementation** | Built into Magisk | Standalone prebuilt module | ptrace injection | Standalone module written in C |
+| **Hiding** | DenyList unmounts module mounts in denied processes | Custom linker and anonymous memory maps; works with Shamiko | Unmounts module mounts for denied apps and cleans traces | Custom linker and maps hiding |
+| **Strengths** | Official; broad architecture support | Zygisk Next API and HyperOS runtime callbacks | Open source; trace cleaning | Open source; avoids the system linker |
+| **Trade-offs** | Magisk only; mount traces can be detected | Closed source; prebuilt only | Ptrace-based; smaller ecosystem | Newer project; smaller ecosystem |
+
+<br>
+</details>

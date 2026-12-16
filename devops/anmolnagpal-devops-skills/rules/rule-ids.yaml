@@ -1,0 +1,316 @@
+# Canonical rule-ID registry — shared vocabulary for ClouDrove DevOps tooling.
+#
+# This is the single source of truth for the rule IDs that review skills emit.
+# Both this repo (the `clouddrove` Claude Code plugin) and the auditkit audit
+# engine reference these IDs so findings line up and never drift.
+#
+# Format: <DOMAIN>-<CATEGORY>-<NNN>. Each entry is `id: one-line meaning`.
+# CI (`scripts/check-rule-ids.sh`) asserts every ID used in any
+# skills/<name>/SKILL.md Rule Catalog exists here.
+#
+# Scope: this public registry covers the shared review vocabulary. auditkit may
+# define additional private-only domains; it checks its overlapping IDs against
+# this file.
+
+version: 1
+
+# ── Terraform (generic) ───────────────────────────────────────────────────────
+TF:
+  TF-STATE-001: 'no remote backend'
+  TF-STATE-002: 'no state locking'
+  TF-STATE-003: 'state file committed'
+  TF-PROV-001: 'providers not version-pinned'
+  TF-PROV-002: 'no required_providers / terraform version block'
+  TF-MOD-001: 'no module reuse'
+  TF-MOD-002: 'modules not versioned'
+  TF-VAR-001: 'hardcoded secret'
+  TF-VAR-002: 'sensitive var not marked sensitive'
+  TF-VAR-003: 'variable missing description/type'
+  TF-VAR-004: 'hardcoded env-specific value (region/account/ARN/env/CIDR) outside backend'
+  TF-OUT-001: 'output missing description'
+  TF-OUT-002: 'sensitive output not marked sensitive'
+  TF-RES-001: 'missing required tags'
+  TF-RES-002: 'missing lifecycle rules on stateful resources'
+  TF-QUAL-001: 'repetition (no locals)'
+  TF-QUAL-002: 'no README'
+  # Plan-time rules: judged against `terraform show -json <planfile>`, not source.
+  TF-PLAN-001: 'plan destroys or replaces a data-bearing resource'
+  TF-PLAN-002: 'secret or credential readable in plan output'
+  TF-PLAN-003: 'out-of-band drift (resource changed outside Terraform)'
+  TF-PLAN-004: 'blast radius: oversized or cross-environment change set in one apply'
+  TF-PLAN-005: 'provider or module version bump bundled with resource changes'
+  TF-PLAN-006: 'apply not bound to the reviewed plan artifact'
+
+# ── Security ──────────────────────────────────────────────────────────────────
+SEC:
+  SEC-NET-001: '0.0.0.0/0 ingress on non-80/443'
+  SEC-NET-002: 'DB in public subnet'
+  SEC-NET-003: 'no VPC segmentation'
+  SEC-ENC-001: 'encryption at rest disabled'
+  SEC-ENC-002: 'TLS < 1.2'
+  SEC-ENC-003: 'no WAF on public endpoint'
+  SEC-IAM-001: 'wildcard action/resource'
+  SEC-IAM-002: 'long-lived IAM keys'
+  SEC-IAM-003: 'MFA not enforced'
+  SEC-PUB-001: 'bucket public'
+  SEC-LOG-001: 'CloudTrail/Audit Logs disabled'
+  SEC-LOG-002: 'VPC flow logs disabled'
+  SEC-LOG-003: 'CloudTrail without log-file validation or not multi-region'
+  SEC-LOG-004: 'audit-log S3 bucket not immutable (no Object Lock / versioning)'
+  SEC-LOG-005: 'EKS control-plane audit logging disabled'
+  SEC-LOG-006: 'internet-facing ALB or exposed S3 bucket without access logging'
+  SEC-SEC-001: 'secret in current files'
+  SEC-SEC-002: 'secret in git history'
+  SEC-SEC-003: '.env committed'
+  SEC-SEC-004: 'private key in repo'
+  SEC-SEC-005: 'no pre-commit secret scanning'
+  SEC-DEP-001: 'vulnerable dependency'
+  SEC-APP-001: 'missing security headers'
+  SEC-APP-002: 'CORS wildcard'
+  SEC-K8S-001: 'pod securityContext missing/incomplete (runAsNonRoot, no privilege escalation, read-only rootfs)'
+  SEC-K8S-002: 'privileged container / hostPath / host PID·IPC·Network namespace'
+  SEC-K8S-003: 'RBAC over-grant (wildcard verb/resource, cluster-admin binding to SA/user)'
+  SEC-K8S-004: 'no NetworkPolicy / namespace not network-segmented'
+  SEC-K8S-005: 'missing CPU/memory limits or requests on workload'
+  SEC-K8S-006: 'exposed/insecure service (NodePort to internet, kubernetes-dashboard, anonymous API)'
+  SEC-K8S-007: 'automountServiceAccountToken enabled / secret exposed via env or unmounted'
+  SEC-DNS-001: 'DNSSEC not enabled'
+  SEC-DNS-002: 'no CAA record'
+  SEC-DNS-003: 'DNS zone transfer (AXFR) open'
+  SEC-EMAIL-001: 'SPF missing or weak'
+  SEC-EMAIL-002: 'DMARC missing or weak (policy/subdomain policy)'
+
+# ── CI/CD ─────────────────────────────────────────────────────────────────────
+CICD:
+  CICD-PIN-001: 'action not SHA-pinned'
+  CICD-PERM-001: 'GITHUB_TOKEN over-privileged'
+  CICD-PERM-002: 'no contents:read baseline'
+  CICD-PERM-003: 'pipeline variables overridable by developers'
+  CICD-PERM-004: 'CI job token accepted from any project (no inbound allowlist)'
+  CICD-SEC-001: 'secret hardcoded in workflow'
+  CICD-SEC-002: 'pull_request_target checks out PR head'
+  CICD-SEC-003: 'script injection via ${{ github.event.* }}'
+  CICD-SEC-004: 'self-hosted runner unrestricted on public repo'
+  CICD-SEC-005: 'secret printed to job logs'
+  CICD-DOCK-001: '":latest" base image'
+  CICD-DOCK-002: 'container runs as root'
+  CICD-DOCK-003: 'no multi-stage build'
+  CICD-DOCK-004: 'ADD remote URL'
+  CICD-DOCK-005: 'no --no-install-recommends'
+  CICD-DOCK-006: 'shell-form CMD/ENTRYPOINT'
+  CICD-DOCK-007: 'ADD where COPY suffices'
+  CICD-DOCK-008: 'unpinned OS packages'
+  CICD-DOCK-009: 'layer order busts cache'
+  CICD-DOCK-010: 'heavy base image'
+  CICD-DOCK-011: 'package cache not cleaned in same RUN'
+  CICD-DOCK-012: 'no HEALTHCHECK'
+  CICD-DOCK-013: 'no .dockerignore'
+  CICD-DOCK-014: 'compose privileged/host network'
+  CICD-DOCK-015: 'compose no restart policy'
+  CICD-DOCK-016: 'depends_on without service_healthy'
+  CICD-FLOW-001: 'tests not gating deploy'
+  CICD-FLOW-002: 'no prod approval gate'
+  CICD-FLOW-003: 'staging/prod not separate jobs'
+  CICD-FLOW-004: 'deploy job missing environment tracking'
+  CICD-HELM-001: 'no helm lint before deploy'
+  CICD-HELM-002: 'helm upgrade without --atomic'
+  CICD-HELM-003: 'helm without explicit --namespace'
+  CICD-HELM-004: 'helm image tag hardcoded (not a variable)'
+  CICD-OPS-001: 'no concurrency group'
+  CICD-OPS-002: 'no timeout-minutes'
+  CICD-OPS-003: 'no tool caching'
+  CICD-OPS-004: 'matrix without fail-fast:false'
+  CICD-OPS-005: 'workflow logic not reused (workflow_call)'
+  CICD-OPS-006: 'reusable workflow call cannot start (missing file or ref, or caller grants too few permissions)'
+  CICD-SCAN-001: 'no SAST/DAST'
+  CICD-SCAN-002: 'no dependency scanning'
+  CICD-SCAN-003: 'no image scanning'
+  # GitOps (Argo CD / Flux): continuous reconciliation from a Git source.
+  CICD-GITOPS-001: 'source ref is mutable, deployed state not reproducible'
+  CICD-GITOPS-002: 'AppProject/tenant grants wildcard repos, destinations, or cluster resources'
+  CICD-GITOPS-003: 'auto-prune can delete live resources unguarded (allowEmpty / no sync window)'
+  CICD-GITOPS-004: 'no sync waves or dependency ordering, so CRDs race their consumers'
+  CICD-GITOPS-005: 'automated sync without selfHeal, so out-of-band edits persist silently'
+  CICD-GITOPS-006: 'environments not separated (one Application or overlay serving several)'
+
+# ── Cost (static) ─────────────────────────────────────────────────────────────
+COST:
+  COST-COMP-001: 'oversized instance'
+  COST-COMP-002: 'no autoscaling'
+  COST-COMP-003: 'non-prod 24/7'
+  COST-COMP-004: 'non-Graviton where ARM supported'
+  COST-STOR-001: 'no S3 lifecycle'
+  COST-STOR-002: 'orphaned EBS/snapshots'
+  COST-STOR-003: 'gp2 not migrated to gp3'
+  COST-DB-001: 'Multi-AZ in non-prod'
+  COST-DB-002: 'Aurora not I/O-Optimized when I/O-heavy'
+  COST-NET-001: 'per-AZ NAT gateways'
+  COST-NET-002: 'idle EIPs'
+  COST-K8S-001: 'no requests/limits'
+  COST-K8S-002: 'no spot nodes'
+  COST-K8S-003: 'memory limit below request'
+  COST-TAG-001: 'no cost-allocation tags'
+
+# ── Cost (live — from real billing/optimizer data) ────────────────────────────
+COST-LIVE:
+  COST-LIVE-RESERVE-001: 'RI/Savings-Plan coverage gap (live)'
+  COST-LIVE-RIGHTSIZE-001: 'optimizer-confirmed over-provisioned compute'
+  COST-LIVE-IDLE-001: 'idle/orphaned resource with live spend'
+  COST-LIVE-ANOMALY-001: 'cost spike/anomaly'
+  COST-LIVE-VISIBILITY-001: 'optimizer/billing feature disabled (LOW)'
+
+# ── Architecture ──────────────────────────────────────────────────────────────
+ARCH:
+  ARCH-HA-001: 'single AZ'
+  ARCH-HA-002: 'no auto-scaling'
+  ARCH-HA-003: 'no readiness/liveness probes'
+  ARCH-DR-001: 'no backup policy'
+  ARCH-DR-002: 'no DR/RTO/RPO'
+  ARCH-SPOF-001: 'single-instance DB'
+  ARCH-SPOF-002: '< 2 replicas for staging/prod'
+  ARCH-SCAL-001: 'vertical-only scaling'
+
+# ── Observability ─────────────────────────────────────────────────────────────
+OBS:
+  OBS-LOG-001: 'no centralized logging'
+  OBS-LOG-002: 'no log retention'
+  OBS-MON-001: 'no metrics'
+  OBS-MON-002: 'no alerting'
+  OBS-TRC-001: 'no tracing'
+  OBS-DASH-001: 'no dashboards'
+  OBS-SLO-001: 'no SLO/SLI'
+
+# ── Audit / access logging (k8s + multi-cloud) ────────────────────────────────
+# Security-relevant logging posture: is the audit/access/admin-activity record
+# enabled, complete, shipped off-host, and tamper-resistant. AWS IaC specifics
+# live under SEC-LOG-* (the tf skill); operability logging under OBS-LOG-*.
+LOG:
+  LOG-K8S-001: 'kube-apiserver audit logging not enabled (no audit-policy/audit-log-path)'
+  LOG-K8S-002: 'audit policy too coarse (catch-all None, or Metadata-only for secrets/RBAC)'
+  LOG-K8S-003: 'audit log kept only on the control-plane node (no webhook/off-node backend)'
+  LOG-GCP-001: 'GKE cluster logging disabled or missing control-plane/workload components'
+  LOG-GCP-002: 'GCP Data Access audit logs not enabled (no iam_audit_config DATA_READ/WRITE)'
+  LOG-AZ-001: 'AKS diagnostic setting missing kube-audit / control-plane categories'
+  LOG-AZ-002: 'Azure Activity Log not collected to a Log Analytics workspace'
+  LOG-AWS-001: 'CloudWatch log group for audit/sensitive logs not KMS-encrypted (kms_key_id unset)'
+  LOG-CLOUD-001: 'audit-log sink/bucket mutable or unretained (GCP bucket unlocked, workspace retention short)'
+
+# ── Repo hygiene ──────────────────────────────────────────────────────────────
+REPO:
+  REPO-BP-001: 'no branch protection'
+  REPO-BP-002: 'force-push allowed'
+  REPO-BP-003: 'branch deletion allowed on default'
+  REPO-BP-004: 'delete_branch_on_merge off'
+  REPO-PR-001: 'no required reviews'
+  REPO-PR-002: 'no required status checks'
+  REPO-PR-003: 'fork PRs run workflows without approval'
+  REPO-PR-004: 'squash-merge not enforced'
+  REPO-PR-005: 'authors or committers can approve their own change'
+  REPO-PR-006: 'approvals not reset when new commits are pushed'
+  REPO-DOC-001: 'no README'
+  REPO-DOC-002: 'no CONTRIBUTING/runbook'
+  REPO-DOC-003: 'no PR/issue templates'
+  REPO-TEST-001: 'no test coverage'
+  REPO-CODE-001: 'no CODEOWNERS'
+  REPO-DEP-001: 'automated dependency security updates disabled (Dependabot, Renovate, dependency scanning)'
+  REPO-DEP-002: 'no version-update config (dependabot.yml, Renovate)'
+
+# ── Terraform module authoring (reusable modules, not roots) ───────────────────
+TFMOD:
+  TFMOD-STRUCT-001: 'module missing a standard file or examples/'
+  TFMOD-STRUCT-002: 'provider configuration or backend inside a reusable module'
+  TFMOD-VER-001: 'module has no required_version or no provider minimum'
+  TFMOD-VER-002: 'module pins a provider to an exact or patch-level version'
+  TFMOD-VER-003: 'open upper bound across an untested provider major'
+  TFMOD-TOG-001: 'output breaks when the module is disabled (unguarded [0] index)'
+  TFMOD-TOG-002: 'no enabled toggle, or a resource ignores it'
+  TFMOD-SAFE-001: 'variable default exposes or weakens a resource'
+  TFMOD-EX-001: 'example cannot init standalone or does not use the local module'
+  TFMOD-TEST-001: 'no terraform tests, tests need real credentials, or no assertions'
+  TFMOD-REL-001: 'release label or commit type missing or lower than the change needs'
+  TFMOD-DOC-001: 'README missing or stale, or module metadata names the wrong repo'
+
+# ── Ansible ───────────────────────────────────────────────────────────────────
+ANS:
+  ANS-VER-001: 'role, collection or ansible tooling not pinned to a version'
+  ANS-VER-002: 'role duplicates a clouddrove ansible-role-* that covers the job'
+  ANS-IDEM-001: 'shell or command task with no creates, removes, changed_when or when guard'
+  ANS-IDEM-002: 'shell or command used where a module exists'
+  ANS-SEC-001: 'secret as a plain literal in tasks, vars or inventory'
+  ANS-SEC-002: 'task handling a secret without no_log'
+  ANS-SEC-003: 'install script or executable downloaded and run with no checksum'
+  ANS-SEC-004: 'SSH host key checking disabled for a non-ephemeral host'
+  ANS-CI-001: 'no ansible-lint and syntax check on pull requests'
+  ANS-CI-002: 'CI applies a playbook to a real host without check mode or an approval gate'
+  ANS-TEST-001: 'local role with no Molecule scenario or no idempotence step'
+
+# ── Vulnerability management ──────────────────────────────────────────────────
+VULN:
+  VULN-TRI-001: 'known exploited CVE (CISA KEV) open with a fix available'
+  VULN-TRI-002: 'critical CVE with a fix available on an internet-facing production path'
+  VULN-TRI-003: 'vulnerability suppression without a reason or expiry'
+  VULN-SCAN-001: 'CI vulnerability scan can never fail'
+  VULN-SCAN-002: 'scanner pinned to a floating tag in a job with deploy credentials'
+  VULN-EOL-001: 'end-of-life base image or runtime'
+  VULN-SBOM-001: 'release artifacts built without an SBOM'
+
+# ── Skill-local: CloudDrove wrapper Terraform (wrapper-tf only) ────────────────
+# These are specific to the /clouddrove:terraform-wrapper skill and not part of the
+# generic shared audit vocabulary. Skill-local means the skill's own Rule
+# Catalog table is the source of truth for meaning — this registry mirrors it
+# so check-rule-ids.sh has something to validate IDs against, but if the two
+# ever disagree again, skills/terraform-wrapper/SKILL.md wins and this file gets
+# corrected to match (not the other way around).
+CDTF:
+  CDTF-WRAP-001: 'module not wrapping a clouddrove/*/aws source'
+  CDTF-WRAP-002: 'wrapper missing the standard module "labels" block'
+  CDTF-WRAP-003: 'wrapper bypasses labels for naming/tags'
+  CDTF-MOD-001: 'waf_scop upstream typo (silently no-ops instead of waf_scope)'
+  CDTF-MOD-002: 'web_acl_association=true set inside the WAF module (belongs on ALB)'
+  CDTF-MOD-003: 'module "acm" hardcoded zone_id instead of module.dns.zone_id'
+  CDTF-MOD-004: 'subject_alternative_names passed to module "dns" (SANs belong on acm)'
+  CDTF-MOD-005: 'allow_default_action=true on WAF without validating no legitimate traffic is blocked'
+  CDTF-MOD-006: 'enable_dns_validation=false not commented (correct for the pattern, but should explain why)'
+  CDTF-MOD-007: '_modules/<name>/ missing a required file (main/variables/outputs.tf)'
+  CDTF-MOD-008: 'wrapper variable not threaded into the wrapped module call, or vice versa'
+  CDTF-NAME-001: 'resource name not derived from module.labels'
+  CDTF-NAME-002: 'environment/name not parameterized'
+  CDTF-STATE-001: 'environment state not isolated per the wrapper convention'
+
+# ── Skill-local: meta / suppression ───────────────────────────────────────────
+META:
+  META-SUP-001: 'suppression comment missing a "-- reason"'
+
+# ── Unemitted IDs ─────────────────────────────────────────────────────────────
+# Every ID above must either be emitted by a skill or be declared here with a
+# reason. check-rule-ids.sh FAILS on an unused, undeclared ID.
+#
+# Before this existed the check printed a silent "note: 22 IDs not referenced"
+# that nobody read, so dead vocabulary accumulated: a registry entry with no
+# skill behind it looks like coverage and is not. Declaring it forces the
+# decision to be visible.
+#
+# _unemitted is not a domain. Tooling that flattens domains must skip keys
+# starting with an underscore.
+_unemitted:
+
+  # Not implementable from files. These need a live DNS query, so they belong to
+  # auditkit's external-surface auditor, which can actually resolve a zone.
+  # This repo reviews source; it cannot see a DNS record.
+  reserved:
+    SEC-DNS-001: 'DNSSEC state is a live zone property, not a file'
+    SEC-DNS-002: 'CAA records require resolving the zone'
+    SEC-DNS-003: 'AXFR openness can only be tested by attempting a transfer'
+    SEC-EMAIL-001: 'SPF lives in a TXT record, not in the repo'
+    SEC-EMAIL-002: 'DMARC lives in a TXT record, not in the repo'
+    SEC-SEC-002: 'needs a repo history; an eval fixture directory sits inside this
+      repo and cannot carry its own, so this is only checkable against a live repo'
+
+  # Implementable from files, not implemented yet. Each names the skill that
+  # should own it, so this doubles as the worklist. Moving one out of here means
+  # adding the rule to that skill's catalog with fixtures, per CONTRIBUTING.
+  #
+  # Empty as of 1.4.2: every registry ID is either emitted by a skill or reserved
+  # because it cannot be checked from files. Add entries here rather than letting
+  # an unused ID sit undeclared, which check-rule-ids.sh rejects.
+  planned: {}

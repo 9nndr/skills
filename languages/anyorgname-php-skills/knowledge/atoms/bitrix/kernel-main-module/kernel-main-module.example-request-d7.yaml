@@ -1,0 +1,61 @@
+atomVersion: 3
+id: kernel-main-module.example-request-d7
+title: Read and validate request input via the D7 kernel
+type: example
+canonical: true
+layer: 1
+skill: bitrix/kernel-main-module
+context: |
+  A controller needs an integer `id` from the query string in a Bitrix project and
+  must include a module before using its ORM.
+good: |
+  ```php version=8.2
+  use Bitrix\Main\Application;
+  use Bitrix\Main\Loader;
+
+  if (!Loader::includeModule('iblock')) {
+      throw new \RuntimeException('iblock module is not installed');
+  }
+
+  $request = Application::getInstance()->getContext()->getRequest();
+  $id = (int) $request->getQuery('id');
+  if ($id <= 0) {
+      throw new \InvalidArgumentException('Invalid id');
+  }
+  // $id is now validated; safe to pass to the ORM
+  ```
+edge-cases:
+  - title: Legacy code path being patched, not rewritten
+    when: You are fixing a bug in an old file that already uses the legacy API
+    code: |
+      ```php version=8.2
+      // Keep the legacy call; just fix the checked value locally.
+      if (!CModule::IncludeModule('iblock')) {
+          return;
+      }
+      $id = (int) ($_REQUEST['id'] ?? 0);
+      ```
+  - title: CLI or agent entry with no HTTP request
+    when: Running from cron/agent where there is no query string
+    code: |
+      ```php version=8.2
+      // Read the id from arguments instead of the Request in a CLI context.
+      $id = (int) ($argv[1] ?? 0);
+      ```
+wrong: |
+  ```php version=8.2
+  // No inclusion check + raw superglobal → fatal if module missing, unvalidated input
+  \Bitrix\Iblock\ElementTable::getById($_GET['id']);
+  ```
+why: |
+  The good path checks `Loader::includeModule` before using the module's ORM and reads
+  input through the kernel Request, then validates it. The bad path skips the inclusion
+  check (fatal class-not-found when the module is absent) and feeds an unvalidated
+  superglobal straight into a query. The legacy edge case shows a minimal in-place fix
+  that keeps the existing API rather than rewriting it.
+versions:
+  bitrix: ">=14.0"
+tags: [bitrix, kernel, example, canonical, request, input]
+confidence: high
+human-reviewed: true
+compile-target: references/examples.md

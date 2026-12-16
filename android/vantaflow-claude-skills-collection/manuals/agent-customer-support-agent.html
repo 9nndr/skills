@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>agent-customer-support-agent — Manuel d'utilisation | Claude Skills Collection</title>
+<meta name="description" content="Construction d'agents de support client intelligents avec knowledge base, escalade et personnalisation.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0a0a0f;--bg-card:#12121a;--border:#1e1e30;--text:#e4e4ed;--text-muted:#8888a0;--text-dim:#555570;--accent:#7c5cfc;--accent-light:#9b7fff;--green:#34d399;--cyan:#22d3ee}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Inter',-apple-system,sans-serif;background:var(--bg);color:var(--text);line-height:1.7}
+a{color:var(--accent-light)}
+nav{position:sticky;top:0;z-index:50;padding:1rem 2rem;background:rgba(10,10,15,.85);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:1rem}
+.nav-brand{font-weight:800;color:var(--text);text-decoration:none}.nav-brand span{color:var(--accent-light)}
+.nav-links{display:flex;gap:1.5rem;list-style:none;flex-wrap:wrap}
+.nav-links a{color:var(--text-muted);text-decoration:none;font-size:.875rem;font-weight:500}.nav-links a:hover{color:var(--text)}
+main{max-width:880px;margin:0 auto;padding:2.5rem 1.5rem 5rem}
+.badge{display:inline-flex;align-items:center;gap:.4rem;font-size:.78rem;font-weight:600;padding:.25rem .7rem;border-radius:999px;border:1px solid var(--border);background:var(--bg-card);color:var(--text-muted)}
+h1.skill-title{font-size:2.2rem;font-weight:800;margin:.8rem 0 .4rem;font-family:'JetBrains Mono',monospace}
+.lead{color:var(--text-muted);font-size:1.05rem;margin-bottom:1.5rem}
+.panel{background:var(--bg-card);border:1px solid var(--border);border-radius:14px;padding:1.4rem 1.6rem;margin:1.2rem 0}
+.panel h2{font-size:1.05rem;margin-bottom:.8rem;color:var(--accent-light)}
+.triggers{display:flex;flex-wrap:wrap;gap:.5rem}
+.trigger{font-family:'JetBrains Mono',monospace;font-size:.78rem;padding:.3rem .65rem;border-radius:8px;background:rgba(124,92,252,.12);border:1px solid rgba(124,92,252,.3);color:var(--accent-light)}
+.invoke{font-family:'JetBrains Mono',monospace;background:#0d0d14;border:1px solid var(--border);border-radius:10px;padding:.8rem 1rem;color:var(--green);font-size:.9rem;overflow-x:auto}
+article.manual{margin-top:2.5rem}
+article.manual h1{font-size:1.7rem;margin:2rem 0 1rem;padding-bottom:.5rem;border-bottom:1px solid var(--border)}
+article.manual h2{font-size:1.35rem;margin:2rem 0 .8rem;color:var(--accent-light)}
+article.manual h3{font-size:1.1rem;margin:1.5rem 0 .6rem}
+article.manual p{margin:.8rem 0;color:var(--text)}
+article.manual ul,article.manual ol{margin:.8rem 0 .8rem 1.5rem}
+article.manual li{margin:.3rem 0}
+article.manual code{font-family:'JetBrains Mono',monospace;font-size:.85em;background:rgba(124,92,252,.12);padding:.15em .4em;border-radius:5px;color:var(--accent-light)}
+article.manual pre{background:#0d0d14;border:1px solid var(--border);border-radius:12px;padding:1.1rem 1.3rem;overflow-x:auto;margin:1rem 0}
+article.manual pre code{background:none;padding:0;color:#c8c8d8;font-size:.83rem;line-height:1.6}
+article.manual table{width:100%;border-collapse:collapse;margin:1rem 0;font-size:.9rem}
+article.manual th,article.manual td{border:1px solid var(--border);padding:.5rem .8rem;text-align:left}
+article.manual th{background:var(--bg-card);color:var(--accent-light)}
+article.manual blockquote{border-left:3px solid var(--accent);padding:.4rem 1rem;margin:1rem 0;color:var(--text-muted);background:var(--bg-card);border-radius:0 10px 10px 0}
+article.manual hr{border:none;border-top:1px solid var(--border);margin:2rem 0}
+footer{border-top:1px solid var(--border);padding:2rem;text-align:center;color:var(--text-dim);font-size:.85rem}
+/* catalogue */
+.search{width:100%;padding:.9rem 1.2rem;border-radius:12px;border:1px solid var(--border);background:var(--bg-card);color:var(--text);font-size:1rem;margin:1.5rem 0;outline:none}
+.search:focus{border-color:var(--accent)}
+.cat-section{margin:2.2rem 0}
+.cat-title{font-size:1.2rem;font-weight:700;margin-bottom:1rem;display:flex;align-items:center;gap:.5rem}
+.cat-count{font-size:.78rem;color:var(--text-dim);font-weight:500}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:.8rem}
+.card{display:block;background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:1rem 1.1rem;text-decoration:none;transition:all .15s}
+.card:hover{border-color:var(--accent);transform:translateY(-2px)}
+.card .name{font-family:'JetBrains Mono',monospace;font-size:.88rem;font-weight:600;color:var(--text);margin-bottom:.3rem}
+.card .desc{font-size:.8rem;color:var(--text-muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.hidden{display:none}
+/* copy blocks */
+.cmd-block{position:relative;margin:.6rem 0}
+.cmd-block .invoke{padding-right:5.2rem;white-space:pre-wrap;word-break:break-all}
+.cmd-label{font-size:.72rem;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--text-dim);margin-bottom:.3rem}
+.copy-btn{position:absolute;top:.5rem;right:.5rem;background:var(--bg-card);border:1px solid var(--border);color:var(--text-muted);font-size:.72rem;font-weight:600;padding:.3rem .7rem;border-radius:7px;cursor:pointer;font-family:'Inter',sans-serif;transition:all .15s}
+.copy-btn:hover{border-color:var(--accent);color:var(--text)}
+.copy-btn.ok{border-color:var(--green);color:var(--green)}
+</style>
+</head>
+<body>
+<nav><a class="nav-brand" href="../index.html">Claude <span>Skills</span></a><ul class="nav-links"><li><a href="./index.html">Manuels</a></li><li><a href="./usecases.html">Cas d'usage</a></li><li><a href="../index.html">Accueil</a></li><li><a href="https://github.com/vantaflow/claude-skills-collection" target="_blank">GitHub</a></li></ul></nav>
+<main>
+<span class="badge">🤖 Agents IA</span>
+<h1 class="skill-title">agent-customer-support-agent</h1>
+<p class="lead">Construction d'agents de support client intelligents avec knowledge base, escalade et personnalisation.</p>
+
+
+
+<div class="panel">
+<h2>⚡ Installation &amp; lancement en 1 commande</h2>
+<p style="color:var(--text-muted);font-size:.9rem;margin-bottom:.8rem">Copiez-collez dans votre terminal : le skill s'installe dans <code style="font-family:'JetBrains Mono',monospace;font-size:.82em">~/.claude/skills</code> et Claude Code se lance directement dessus.</p>
+<div class="cmd-label">macOS / Linux</div>
+<div class="cmd-block"><div class="invoke">curl -fsSL https://raw.githubusercontent.com/vantaflow/claude-skills-collection/main/install.sh | sh -s -- agent-customer-support-agent --launch</div><button class="copy-btn">Copier</button></div>
+<div class="cmd-label" style="margin-top:.8rem">Windows (PowerShell)</div>
+<div class="cmd-block"><div class="invoke">iex &quot;&amp; { $(iwr -useb https://raw.githubusercontent.com/vantaflow/claude-skills-collection/main/install.ps1) } agent-customer-support-agent -Launch&quot;</div><button class="copy-btn">Copier</button></div>
+</div>
+
+<div class="panel">
+<h2>🚀 Déjà installé ?</h2>
+<div class="cmd-block"><div class="invoke">claude &quot;/agent-customer-support-agent&quot;</div><button class="copy-btn">Copier</button></div>
+<p style="margin-top:.8rem;color:var(--text-muted);font-size:.9rem">Ou tapez <code style="font-family:'JetBrains Mono',monospace;font-size:.82em">/agent-customer-support-agent</code> dans une session Claude Code, ou décrivez simplement votre besoin — le skill se déclenche automatiquement via le <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/agent-skills/skill-router">skill-router</a>.</p>
+</div>
+
+<div class="panel"><h2>🔑 Déclencheurs automatiques</h2><p style="color:var(--text-muted);font-size:.9rem;margin-bottom:.8rem">Le skill s'active automatiquement quand votre demande contient :</p><div class="triggers"><span class="trigger">agent support</span><span class="trigger">chatbot support</span><span class="trigger">customer support agent</span><span class="trigger">agent service client</span><span class="trigger">helpdesk agent</span><span class="trigger">FAQ bot</span><span class="trigger">support automatique</span><span class="trigger">ticket agent</span><span class="trigger">customer service bot</span></div></div>
+
+<div class="panel">
+<h2>📦 Installation manuelle</h2>
+<div class="cmd-block"><div class="invoke">git clone https://github.com/vantaflow/claude-skills-collection.git
+cp -r claude-skills-collection/skills/agent-customer-support-agent ~/.claude/skills/</div><button class="copy-btn">Copier</button></div>
+<p style="margin-top:.8rem;color:var(--text-muted);font-size:.9rem">Payload du plugin : <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/skills/agent-customer-support-agent" target="_blank">skills/agent-customer-support-agent</a> · source éditable : <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/agent-skills/customer-support-agent" target="_blank">agent-skills/customer-support-agent</a></p>
+</div>
+
+<article class="manual">
+<h1 style="margin-top:2.5rem">📖 Manuel</h1>
+<h1>Customer Support Agent</h1>
+<h2>Quand utiliser ce skill</h2>
+<p>Conçois un agent de support client autonome qui répond aux questions fréquentes via RAG, classe les intentions, gère l'empathie conversationnelle, escalade vers un humain selon des règles explicites, et s'intègre au CRM/ticketing. Applicable à tout secteur à fort volume : SaaS, e-commerce, télécoms, fintech, services.</p>
+<h2>Stack de référence 2026</h2>
+<table><thead><tr><th>Couche</th><th>Options recommandées</th></tr></thead><tbody><tr><td>Orchestration</td><td>LangGraph, Rasa Pro, CrewAI</td></tr><tr><td>RAG</td><td>LlamaIndex + pgvector, Weaviate, Pinecone</td></tr><tr><td>Embeddings</td><td><code>text-embedding-3-small</code> (OpenAI), Cohere <code>embed-v4</code></td></tr><tr><td>LLM réponse rapide</td><td>Claude Haiku 3.5</td></tr><tr><td>LLM question complexe</td><td>Claude Sonnet 4</td></tr><tr><td>CRM/Ticketing</td><td>Zendesk, Intercom, Freshdesk, HubSpot</td></tr><tr><td>Canaux</td><td>Chat web, Email (Sendgrid), WhatsApp Business, Slack B2B</td></tr></tbody></table>
+<h2>Workflow en étapes</h2>
+<h3>1. Définir l'architecture (Jour 1)</h3>
+<p>Cinq composantes obligatoires :</p>
+<ul>
+<li><strong>RAG</strong> : pipeline d'indexation + query sur la knowledge base</li>
+<li><strong>State machine</strong> : gestion de l'état de conversation (topic, turns, résolution)</li>
+<li><strong>Classifieur d'intention</strong> : sujet + sentiment + urgence</li>
+<li><strong>Moteur d'escalade</strong> : règles déterministes + score de confiance</li>
+<li><strong>Connecteur CRM</strong> : lecture contexte client + écriture ticket/activité</li>
+</ul>
+<p>Choix d'architecture selon le cas d'usage :</p>
+<table><thead><tr><th>Besoin</th><th>Architecture</th></tr></thead><tbody><tr><td>Chat temps réel (&lt; 2 s)</td><td>Synchrone, streaming LLM, Haiku en front</td></tr><tr><td>Email/ticket async</td><td>Queue (Redis/SQS) + worker LLM</td></tr><tr><td>Mix canal</td><td>Gateway unifié + state partagé (Redis)</td></tr></tbody></table>
+<h3>2. Construire le pipeline RAG</h3>
+<p>Sources à ingérer : articles d'aide, FAQ, politiques de remboursement, notes de version, guides produit.</p>
+<pre><code class="lang-python">from llama_index.core import VectorStoreIndex, SimpleDirectoryReader
+from llama_index.core.node_parser import SentenceSplitter
+
+# Chunking sémantique : 800 tokens, overlap 100
+parser = SentenceSplitter(chunk_size=800, chunk_overlap=100)
+documents = SimpleDirectoryReader(&quot;./knowledge_base&quot;).load_data()
+index = VectorStoreIndex.from_documents(documents, transformations=[parser])
+query_engine = index.as_query_engine(
+    similarity_top_k=5,
+    response_mode=&quot;compact&quot;
+)
+
+def retrieve_answer(question: str) -&gt; tuple[str, float]:
+    response = query_engine.query(question)
+    score = response.source_nodes[0].score if response.source_nodes else 0.0
+    return str(response), score</code></pre>
+<p>Mise à jour de l'index : webhook sur chaque commit de la doc → re-indexation incrémentale, pas full rebuild.</p>
+<h3>3. Classification d'intention</h3>
+<p>Prompt de classification structuré (JSON forcé) :</p>
+<pre><code class="lang-python">CLASSIFY_PROMPT = &quot;&quot;&quot;
+Analyse ce message client et retourne UNIQUEMENT ce JSON :
+{
+  &quot;topic&quot;: &quot;billing|bug|feature|account|shipping|legal|other&quot;,
+  &quot;sentiment&quot;: &quot;positive|neutral|frustrated|angry&quot;,
+  &quot;urgency&quot;: &quot;blocking|high|low&quot;,
+  &quot;response_type&quot;: &quot;information|action|escalate&quot;
+}
+Message : {message}
+&quot;&quot;&quot;</code></pre>
+<p>Règle de routing rapide :</p>
+<ul>
+<li><code>sentiment=angry</code> + <code>urgency=blocking</code> → escalade immédiate</li>
+<li><code>topic=legal</code> ou <code>topic=billing</code> (montant &gt; seuil) → escalade immédiate</li>
+<li><code>response_type=information</code> + score RAG ≥ 0.75 → réponse autonome</li>
+<li>score RAG &lt; 0.60 → admettre l'ignorance + escalade proposée</li>
+</ul>
+<h3>4. State machine de conversation</h3>
+<p>5 états séquentiels avec transitions explicites :</p>
+<pre><code>WELCOME → UNDERSTAND → RESOLVE → CONFIRM → CLOSE
+                ↓ (ambiguïté)
+           CLARIFY → RESOLVE
+                          ↓ (non résolu × 2)
+                      ESCALATE</code></pre>
+<p>Implémentation LangGraph :</p>
+<pre><code class="lang-python">from langgraph.graph import StateGraph, END
+
+builder = StateGraph(ConversationState)
+builder.add_node(&quot;welcome&quot;, welcome_node)
+builder.add_node(&quot;understand&quot;, understand_node)
+builder.add_node(&quot;resolve&quot;, resolve_node)
+builder.add_node(&quot;confirm&quot;, confirm_node)
+builder.add_node(&quot;escalate&quot;, escalate_node)
+builder.add_node(&quot;close&quot;, close_node)
+
+builder.add_conditional_edges(&quot;understand&quot;, route_after_understand)
+builder.add_conditional_edges(&quot;resolve&quot;, route_after_resolve)
+builder.set_entry_point(&quot;welcome&quot;)
+graph = builder.compile()</code></pre>
+<h3>5. Personnalisation contextuelle via CRM</h3>
+<pre><code class="lang-python">def build_system_prompt(customer_id: str, company: str) -&gt; str:
+    ctx = crm.get_customer(customer_id)
+    tickets = crm.get_recent_tickets(customer_id, limit=3)
+    return f&quot;&quot;&quot;Tu es l'assistant support de {company}.
+Client : {ctx['name']} — Plan : {ctx['plan']} — Inscrit depuis : {ctx['since']}
+Derniers tickets : {tickets}
+Adapte ton niveau de service au plan. Ne répète pas ce que le client a déjà dit.&quot;&quot;&quot;</code></pre>
+<p>Données utiles à injecter : plan (free/premium/enterprise), historique tickets (3 derniers), produits actifs, préférences langue, SLA applicable.</p>
+<h3>6. Règles d'escalade (déterministes en priorité)</h3>
+<p>Escalade <strong>immédiate</strong> (sans LLM) :</p>
+<ul>
+<li>Sujet = <code>legal</code>, <code>churn_threat</code>, <code>data_privacy</code></li>
+<li>Remboursement &gt; seuil configuré (ex. 200 €)</li>
+<li>Client demande explicitement un humain</li>
+<li>Même problème signalé ≥ 3 fois sans résolution</li>
+</ul>
+<p>Escalade <strong>automatique</strong> (basée sur scoring) :</p>
+<ul>
+<li>Score de confiance RAG &lt; 0.60 après 2 tentatives</li>
+<li>Sentiment <code>angry</code> persistant après 2 échanges sans résolution</li>
+<li>Aucune réponse satisfaisante après 4 turns</li>
+</ul>
+<pre><code class="lang-python">def should_escalate(state: ConversationState) -&gt; bool:
+    return (
+        state.intent.topic in ESCALATE_TOPICS
+        or state.rag_score &lt; 0.60 and state.turns &gt;= 2
+        or state.sentiment == &quot;angry&quot; and state.unresolved_turns &gt;= 2
+        or state.explicit_human_request
+    )</code></pre>
+<p>Handoff vers humain : envoyer résumé structuré (intention, sentiment, tentatives, contexte client, historique complet).</p>
+<h3>7. Intégration CRM et ticketing</h3>
+<pre><code class="lang-python"># Zendesk — création ticket à la clôture ou escalade
+def create_ticket(conv: Conversation) -&gt; dict:
+    return zendesk.tickets.create({
+        &quot;subject&quot;: f&quot;[Agent] {conv.intent.topic} — {conv.customer_name}&quot;,
+        &quot;comment&quot;: {&quot;body&quot;: conv.summary()},
+        &quot;priority&quot;: &quot;urgent&quot; if conv.intent.urgency == &quot;blocking&quot; else &quot;normal&quot;,
+        &quot;tags&quot;: [conv.intent.topic, conv.intent.sentiment, &quot;auto-agent&quot;],
+        &quot;custom_fields&quot;: [{&quot;id&quot;: FIELD_AGENT_HANDLED, &quot;value&quot;: not conv.escalated}]
+    })</code></pre>
+<p>Connecteurs disponibles : Zendesk REST API v2, Intercom API v2.11, Freshdesk v2, HubSpot Conversations API. Actions autorisées par défaut : créer/lire/MAJ ticket, logger activité CRM, envoyer email de suivi. Actions nécessitant approbation humaine : remboursement, suppression compte, modification contrat.</p>
+<h3>8. Guardrails et tone of voice</h3>
+<p>System prompt à toujours inclure :</p>
+<pre><code>INTERDIT : inventer une information, promettre un délai non confirmé,
+dénigrer la concurrence, divulguer des données d'autres clients,
+répondre à une question hors support (politique, religion, etc.).
+En cas de doute : escalade, ne pas improviser.</code></pre>
+<p>Filtre de sortie (post-LLM) : regex sur numéros de carte, mots interdits, mentions de noms d'employés internes. Logge chaque réponse filtrée pour audit.</p>
+<h3>9. Métriques et alertes</h3>
+<table><thead><tr><th>Métrique</th><th>Cible</th><th>Alerte si</th></tr></thead><tbody><tr><td>Containment rate</td><td>&gt; 70 %</td><td>&lt; 60 % sur 7 j</td></tr><tr><td>CSAT post-agent</td><td>&gt; 4.0 / 5</td><td>&lt; 3.5</td></tr><tr><td>First Response Time</td><td>&lt; 10 s</td><td>&gt; 30 s</td></tr><tr><td>Taux d'escalade</td><td>&lt; 25 %</td><td>&gt; 40 %</td></tr><tr><td>Faux positifs classification</td><td>&lt; 5 %</td><td>&gt; 10 %</td></tr></tbody></table>
+<p>Instrumente avec OpenTelemetry : trace par conversation, span par étape (RAG query, classify, CRM call, LLM call).</p>
+<h2>Anti-patterns et pièges</h2>
+<ul>
+<li><strong>Confiance aveugle dans le RAG</strong> : un score élevé ne garantit pas la pertinence si la question est ambiguë. Ajoute toujours une étape de reformulation avant la query.</li>
+<li><strong>State machine implicite</strong> : gérer l'état dans le prompt seul (sans structure externe) mène à des incohérences sur les conversations longues. Utilise un store explicite (Redis, DB).</li>
+<li><strong>Escalade trop tardive</strong> : ne pas escalader par peur de &quot;gaspiller&quot; un agent humain coûte plus cher en CSAT dégradé. Calibre les seuils sur données réelles, pas au doigt mouillé.</li>
+<li><strong>Pas de handoff structuré</strong> : l'agent humain qui reçoit la conversation sans résumé perd du temps et redemande au client. Le résumé est obligatoire.</li>
+<li><strong>Guardrails uniquement côté prompt</strong> : un prompt peut être contourné. Ajoute un filtre de sortie programmatique pour les données sensibles.</li>
+<li><strong>Index RAG jamais rafraîchi</strong> : une base de connaissance obsolète de 3 mois génère des réponses erronées. Automatise la re-indexation sur chaque push docs.</li>
+<li><strong>Même modèle pour tout</strong> : Haiku pour les questions simples et le streaming, Sonnet pour l'analyse complexe et la classification. Mixer économise 60-70 % de coût LLM.</li>
+</ul>
+<h2>Checklist de mise en production</h2>
+<ul>
+<li>[ ] Index RAG validé sur 50 questions de test avec score ≥ 0.75</li>
+<li>[ ] Classifieur testé sur 200 messages réels (precision ≥ 90 %)</li>
+<li>[ ] Règles d'escalade relues par l'équipe support métier</li>
+<li>[ ] Guardrails filtre de sortie activé et loggé</li>
+<li>[ ] Intégration CRM testée : lecture + écriture ticket en staging</li>
+<li>[ ] Métriques Prometheus/Grafana opérationnelles</li>
+<li>[ ] Plan de rollback : fallback vers formulaire statique si agent down</li>
+<li>[ ] Revue RGPD : aucune donnée client stockée dans les logs LLM bruts</li>
+</ul>
+</article>
+</main>
+<footer>Fait par <a href="https://github.com/vantaflow" target="_blank">@vantaflow</a> — MIT License</footer>
+<script>
+document.querySelectorAll('.copy-btn').forEach(b=>b.addEventListener('click',()=>{
+  navigator.clipboard.writeText(b.previousElementSibling.textContent).then(()=>{
+    b.textContent='Copié ✓';b.classList.add('ok');
+    setTimeout(()=>{b.textContent='Copier';b.classList.remove('ok')},1800);
+  });
+}));
+</script>
+</body>
+</html>

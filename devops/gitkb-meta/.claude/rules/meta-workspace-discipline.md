@@ -1,0 +1,1 @@
+../../meta_cli/.claude/rules/meta-workspace-discipline.md

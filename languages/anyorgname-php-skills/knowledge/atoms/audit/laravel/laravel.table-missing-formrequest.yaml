@@ -1,0 +1,21 @@
+atomVersion: 3
+id: audit-laravel.table-missing-formrequest
+title: Detecting a missing FormRequest
+type: decision-table-row
+layer: 1
+skill: audit/laravel
+engine-id: audit-laravel-engine
+condition: |
+  A controller action reads `$request->input()` / `$request->all()` and either skips
+  validation or validates inline, instead of type-hinting a FormRequest.
+action: |
+  Emit an AUD-LARAVEL finding citing the action as evidence; remediation is to extract a
+  FormRequest with `rules()` and `authorize()` and type-hint it in the action signature.
+verify: |
+  The action receives a FormRequest, invalid input is rejected before the action body runs,
+  and authorization is enforced in one place.
+rule: Missing or inline validation becomes a finding remediated by an extracted FormRequest.
+tags: [audit, laravel, formrequest, validation, security, findings, decision-engine]
+confidence: high
+human-reviewed: true
+compile-target: references/decision-engine.md

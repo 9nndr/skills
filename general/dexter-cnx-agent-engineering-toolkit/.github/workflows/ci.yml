@@ -1,0 +1,52 @@
+name: Toolkit CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  os-governance:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Enforce OS invariants
+        run: python3 tools/ci/os_invariant_check.py
+      - name: Validate canonical docs and links
+        run: |
+          python3 tools/ci/doc_lint.py
+          python3 tools/ci/link_check.py
+      - name: Validate overlays, prompts, and memory contracts
+        run: |
+          python3 tools/ci/overlay_lint.py
+          python3 tools/ci/prompt_lint.py
+          python3 tools/ci/memory_lint.py
+      - name: Enforce compiled prompt consistency
+        run: |
+          python3 tools/prompts/compile_prompts.py
+          python3 tools/prompts/validate_prompt_pack.py
+          git diff --exit-code prompts/compiled
+      - name: Quickstart smoke verification
+        run: |
+          python3 tools/memory/state_rollup.py
+          test -f prompts/compiled/codex-runtime.md
+          test -f prompts/compiled/claude-runtime.md
+          test -f prompts/compiled/gemini-runtime.md
+          test -f artifacts/memory-state-rollup.md
+
+  structure-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check public repo files
+        run: |
+          bash scripts/check-public-repo.sh
+          test -d docs
+          test -d agents
+          test -d memory
+          test -d system
+          test -d prompts
+          test -d overlays
+          test -d tools

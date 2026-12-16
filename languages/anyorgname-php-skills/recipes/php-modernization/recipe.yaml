@@ -1,0 +1,43 @@
+recipeVersion: 1
+id: php-modernization
+title: PHP 7.4 → 8.x Modernization
+description: >-
+  Modernize a legacy PHP 7.4 codebase to PHP 8.x: run the migration workflow, adopt enums,
+  readonly and typed properties, and lock in behavior with Pest tests. Use when upgrading
+  language level on an existing project.
+license: MIT
+version: "1.0.0"
+status: stable
+review-by: "2027-06-01"
+layer: 2
+metadata:
+  php: ">=7.4"
+  tags: [php, migration, modernization, enums, testing]
+skills:
+  required:
+    - path: php/migrate-php74-to-php80
+      role: Breaking-change migration workflow
+    - path: php/typed-properties
+      role: Add explicit property types
+    - path: php/enums
+      role: Replace magic constants with enums
+    - path: php/readonly-properties
+      role: Immutability where it fits
+    - path: testing/pest-basics
+      role: Characterization tests before and after
+load-order:
+  - testing/pest-basics
+  - php/migrate-php74-to-php80
+  - php/typed-properties
+  - php/enums
+  - php/readonly-properties
+extends: null
+wiring:
+  - skills: [testing/pest-basics, php/migrate-php74-to-php80]
+    integration: Write characterization tests first; keep them green across the upgrade.
+  - skills: [php/enums, php/readonly-properties]
+    integration: Adopt enums and readonly only after tests pass on 8.x.
+checklist:
+  - Characterization tests exist before refactoring
+  - CI runs on target PHP version
+  - No use of removed 7.x APIs

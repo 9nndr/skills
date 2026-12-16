@@ -1,0 +1,101 @@
+name: CI
+
+on:
+  push:
+    branches: [main, 'codex/**']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: ${{ matrix.os }} / Python ${{ matrix.python }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Python 3.9 binaries are available for 24.04, not ubuntu-latest's 26.04.
+          - {os: ubuntu-24.04, python: '3.9'}
+          - {os: ubuntu-latest, python: '3.12'}
+          - {os: ubuntu-latest, python: '3.14'}
+          - {os: macos-latest, python: '3.12'}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7
+        with:
+          python-version: ${{ matrix.python }}
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: '24'
+      - name: Install check dependencies
+        run: python3 -m pip install -r requirements-dev.txt
+      - name: Public checks (no model evaluation)
+        run: bash scripts/check.sh
+
+  spec:
+    # 官方 Agent Skills 规范校验（agentskills.io 的 skills-ref 参考实现）。顶层键是封闭集合，
+    # validate_skills.py 钉同一规则；这里用官方实现做外部对照，规范更新后口径漂移能第一时间暴露
+    name: Agent Skills 规范校验（skills-ref）
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7
+        with:
+          python-version: '3.12'
+      - run: python3 -m pip install "skills-ref==0.1.1"
+      - name: Validate every skill with the official validator
+        run: |
+          status=0
+          for d in skills/*/; do
+            agentskills validate "$d" || status=1
+          done
+          exit $status
+
+  validate:
+    # Stable branch-protection name: all matrix jobs must succeed.
+    name: 架构红线与语法校验
+    if: always()
+    needs: [checks, browser, spec]
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - run: test "$CHECKS_RESULT" = success && test "$BROWSER_RESULT" = success && test "$SPEC_RESULT" = success
+        env:
+          CHECKS_RESULT: ${{ needs.checks.result }}
+          BROWSER_RESULT: ${{ needs.browser.result }}
+          SPEC_RESULT: ${{ needs.spec.result }}
+
+  browser:
+    name: Website behavior
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7
+        with:
+          python-version: '3.12'
+      - run: python3 -m pip install -r tests/browser/requirements.txt
+      - run: python3 -m playwright install --with-deps chromium
+      - run: python3 tests/browser/smoke.py
+
+  label:
+    name: PR 自动打标
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.fork == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/labeler@bf12e9b00b37c5c0ca2b87b79b2daf7891dbda13 # v7
+        with:
+          configuration-path: .github/labeler.yml

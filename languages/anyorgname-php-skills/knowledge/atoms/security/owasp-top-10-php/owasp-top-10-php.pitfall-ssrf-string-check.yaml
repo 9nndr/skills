@@ -1,0 +1,22 @@
+atomVersion: 3
+id: owasp-top-10-php.pitfall-ssrf-string-check
+title: Validating an SSRF URL by string prefix only
+type: pitfall
+layer: 2
+skill: security/owasp-top-10-php
+rule: |
+  Checking that a user URL merely "starts with https://example.com" is bypassable
+  via redirects, `@`-userinfo tricks, DNS rebinding, or hosts that resolve to
+  internal IPs.
+why: |
+  String checks validate the text, not the destination the server actually connects
+  to, so the request can still reach internal services — an A10 SSRF.
+remediation: |
+  Parse the URL, allow-list the scheme and host, resolve the IP and reject
+  private/loopback/link-local/metadata ranges, and disable following redirects.
+versions:
+  php: ">=7.4"
+tags: [owasp, ssrf, input, a10, pitfall]
+confidence: high
+human-reviewed: true
+compile-target: references/pitfalls.md

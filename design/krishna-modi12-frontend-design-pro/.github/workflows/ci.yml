@@ -1,0 +1,435 @@
+name: A+ Gate Chain
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+# Least privilege for the whole file, which had no `permissions:` block at all
+# and therefore inherited whatever the repository default happens to be. Nothing
+# in this workflow needs more: every job checks out, installs, and runs a check.
+# There is no `gh`, no `GITHUB_TOKEN` reference, and no push; the one artifact
+# upload authenticates with the runtime's own token rather than this one.
+#
+# `pages.yml` and `release.yml` already scope themselves this way. This file was
+# the outlier, which is the useful half of the review finding that prompted it —
+# `persist-credentials: false` on each of the six checkouts is the other half,
+# and is left off deliberately: with the token already read-only, a persisted
+# read-only credential in `.git/config` buys little for six lines of noise. If
+# any job here ever needs write access, raise it on that job, not here.
+permissions:
+  contents: read
+
+jobs:
+  gates:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: 'npm'
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.11'
+      # No requirements.txt — every script here is stdlib, so there is nothing
+      # to pip install and nothing to cache on the Python side.
+
+      - name: Install dependencies
+        run: npm ci
+
+      # `build_release.py --dry-run` IS the contract: it runs all 11 gates in
+      # order, fails fast, and is the same entry point that builds a release.
+      # Everything below is diagnostics for when this step fails.
+      - name: Full gate chain (dry run — no archive)
+        id: chain
+        run: python3 scripts/build_release.py --dry-run
+
+      # Individual gates, each guarded on the chain having failed.
+      #
+      # Without the guard these were dead weight: a failing chain fails the job,
+      # GitHub skips every later step by default, and so the "readable output on
+      # failure" steps only ever ran on a green build — doing the whole suite a
+      # second time and reporting nothing new. `if: failure() && ...` inverts
+      # that. Green runs skip them entirely; red runs get the per-gate breakdown
+      # they were always meant to provide.
+      # Not a gate — `.githooks/pre-commit` is a per-clone developer guard and
+      # never runs in CI. It is checked here because nothing else would: its
+      # dirty-path listing shipped seeing 3 of the 11 porcelain states, and that
+      # was found by a reviewer reading the regex rather than by any check.
+      # `!cancelled()` rather than plain ordering, so a red chain still reports
+      # this too instead of skipping it.
+      - name: Guard fixtures — pre-commit dirty-path listing
+        if: ${{ !cancelled() }}
+        run: bash scripts/hook_status_test.sh
+
+      - name: Gate 3 — TypeScript strict compile
+        if: failure() && steps.chain.outcome == 'failure'
+        run: python3 scripts/typecheck_golds.py
+
+      - name: Gate 4 — Semantic AST constraints
+        if: failure() && steps.chain.outcome == 'failure'
+        run: |
+          for f in catalog/*/examples/good-*.tsx; do
+            case "$f" in *.test.tsx) continue;; esac
+            node scripts/parser_constraints.js "$f"
+          done
+
+      - name: Gate 5 — Syntactic constraints
+        if: failure() && steps.chain.outcome == 'failure'
+        run: python3 scripts/test_constraints.py --dir catalog
+
+      - name: Gate 6 — Pipeline smoke test
+        if: failure() && steps.chain.outcome == 'failure'
+        run: python3 scripts/test_v12_pipeline.py
+
+      - name: Gate 7a — Eval self-test
+        if: failure() && steps.chain.outcome == 'failure'
+        run: python3 scripts/run_evals.py --self-test --no-semantic
+
+      # Gate 7 has two halves. The contract half asserts every gold has a 1:1
+      # test file and that all of them compile strict. The runtime half executes
+      # them: peer libraries resolve to `test/stubs/` through `vitest.config.ts`,
+      # so the suite runs green at 39/39 files and 124/124 tests. Both halves are
+      # already covered by the chain above — this is the readable breakdown.
+      - name: Gate 7b — Test coverage (1:1 + strict compile)
+        if: failure() && steps.chain.outcome == 'failure'
+        run: |
+          missing=0
+          for gold in catalog/*/examples/good-*.tsx; do
+            case "$gold" in *.test.tsx) continue;; esac
+            test -f "${gold%.tsx}.test.tsx" || { echo "missing test for $gold"; missing=1; }
+          done
+          [ "$missing" = 0 ] || exit 1
+          npx tsc --noEmit --strict --noImplicitAny --jsx react-jsx \
+            --moduleResolution bundler --target ES2022 --module ESNext \
+            --esModuleInterop --skipLibCheck --types react,react-dom \
+            catalog/*/examples/*.test.tsx catalog/*/examples/*.d.ts
+
+      # `basic` was REMOVED in Vitest 4 (this repo is on ^4.1.10), so this step
+      # errored instead of printing anything — the diagnostic that exists to
+      # explain a failure produced no output on exactly the runs that needed it.
+      # `verbose` is the closest replacement that is settable from the CLI:
+      # reporter options like `default`+`summary:false` (the documented `basic`
+      # equivalent) can only be set in vitest.config.ts, and verbose prints every
+      # test as it finishes, which is what a post-mortem step wants anyway.
+      - name: Gate 7c — Test suite execution
+        if: failure() && steps.chain.outcome == 'failure'
+        run: npx vitest run --reporter=verbose
+
+      # Broken out even though Gate 10 is not, because a figure failure is only
+      # actionable as a list. The chain tail-truncates its output, and "64
+      # drifts" without the 64 file:line pairs tells you nothing you can fix.
+      - name: Gate 11 — Documented figures
+        if: failure() && steps.chain.outcome == 'failure'
+        run: python3 scripts/check_figures.py
+
+      - name: Parser regression proof
+        if: failure() && steps.chain.outcome == 'failure'
+        run: node scripts/parser_regression_test.js
+
+      # Broken out for the same reason as Gate 11 above: when the figure
+      # patterns stop reading a prose form, the chain says "Figure patterns
+      # FAILED" and nothing else, and the fixture that broke is the whole
+      # diagnosis.
+      - name: Figure pattern proof
+        if: failure() && steps.chain.outcome == 'failure'
+        run: python3 scripts/figure_pattern_test.py
+
+      # The README banner draws the pack's headline figures, and Gate 11 cannot
+      # police it: the patterns match inside SVG, but every match is dropped by
+      # the forbid look-back window, which in markup is attribute soup rather
+      # than sentence. Proved with a negative control before this step existed —
+      # see the note in scripts/check_figures.py where the SCAN entry would have
+      # gone.
+      #
+      # So the banner is checked the way generated artifacts should be: re-render
+      # from the current truth table and byte-compare.
+      #
+      # `!cancelled()` rather than no condition at all. Every diagnostic step
+      # above is guarded on `failure()`, and this one is not a diagnostic — but
+      # an unguarded step is not an unconditional one: GitHub skips every later
+      # step once a step fails, so on a red chain this would never have run. A
+      # stale banner is a wrong number on the most-read page in the project and
+      # nothing else in this workflow can see it, so it has to be checked on
+      # red runs too. Not `always()`, which would also fire on cancellation and
+      # report a failure nobody caused.
+      - name: README banner is current
+        if: ${{ !cancelled() }}
+        run: node tools/readme-router/generate.mjs --check
+
+      # Same reasoning one surface over. `home/lib/data.generated.json` drives
+      # the two interactive panels on the Pages site — the registry the router
+      # resolves against and the budgets it reports — and Gate 11 cannot see
+      # it, because its SCAN list covers `home/`'s components and lib source,
+      # not a generated JSON payload. So a stale payload there is a wrong
+      # number on a public page with nothing behind it.
+      #
+      # pages.yml checks this too, but only when a deploy runs, and a deploy
+      # only runs when something under home/ or demo/ changes. Moving a figure
+      # anywhere else in the pack is exactly the change that staleness comes
+      # from and exactly the one that would not trigger it.
+      - name: Pages data is current
+        if: ${{ !cancelled() }}
+        run: node tools/pages-data/generate.mjs --check
+
+  # demo/showcase/ is the one demo that claims to RUN. It has its own package.json
+  # and real dependencies, so the stub-typed gates above cannot verify it and
+  # build_release.py skips it on a machine without its node_modules. This job is
+  # what makes the README's "real runnable Next.js app" an enforced claim rather
+  # than a hopeful one.
+  showcase:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: 'npm'
+          cache-dependency-path: demo/showcase/package-lock.json
+
+      # `npm ci` alone, with no `|| npm install` fallback. The fallback made a
+      # lockfile that no longer matched package.json look like a passing build,
+      # which is the opposite of what a lockfile is for.
+      - name: Install showcase dependencies
+        working-directory: demo/showcase
+        run: npm ci
+
+      - name: Typecheck (real vendor typings, strict)
+        working-directory: demo/showcase
+        run: npx tsc --noEmit
+
+      - name: next build
+        working-directory: demo/showcase
+        run: npx next build
+
+  # No SEC-* category exists in test_constraints.py — docs/AUDIT.md found a
+  # real stored-XSS bug once by manual audit and it was fixed as a prose
+  # edit, never gated. This is three narrow, proven-clean-against-the-real-
+  # corpus patterns (scripts/check_security.py); a normal blocking check,
+  # same as the constraint/reference gates it deliberately sits beside
+  # rather than inside — see the docstring in check_security.py for why it
+  # is not one of the numbered 60.
+  security:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.11'
+
+      - name: Security pattern proof
+        run: python3 scripts/test_security_patterns.py
+
+      - name: Security scan
+        run: python3 scripts/check_security.py
+
+  # home/lib/router.ts is a real port of the SKILL.md routing protocol, run
+  # by the live demo on the pack's own homepage — and until now had zero
+  # test coverage of its own. Unlike the screenshot job below, there is
+  # nothing flaky about this: it is deterministic keyword matching against
+  # the live registry, so it runs as a normal blocking check.
+  home-router-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: 'npm'
+          cache-dependency-path: home/package-lock.json
+
+      - name: Install home dependencies
+        working-directory: home
+        run: npm ci
+
+      - name: Router tests
+        working-directory: home
+        run: npm test
+
+  # The renderer checks for home/. Until now they existed, passed, and ran
+  # nowhere — `pages:verify` was a real, working harness with no caller, so
+  # home/'s entire CI footprint was the router suite above and the informational
+  # screenshot diff below. A check nobody runs is worth what an unrun check is
+  # worth, which is why this job exists.
+  #
+  # What it adds that no other job can see: axe WCAG 2.1 AA on the rendered DOM,
+  # React hydration mismatches, horizontal overflow at 390/768/1920 in both LTR
+  # and RTL, the reduced-motion paths, whether the router and the checker do what
+  # the copy beside them says, and the three hero assertions — one mark per
+  # reference counted against `data.generated.json`, exactly one lit at rest, all
+  # of it in the server-rendered HTML. Every one of those is invisible to a
+  # source-reading gate; `CLAUDE.md`'s "No gate renders anything" section lists
+  # what that blindness has already cost, and every item on that list was found
+  # by a human looking at a page rather than by the green chain.
+  #
+  # Blocking, deliberately, unlike visual-regression below: these are assertions
+  # about the DOM, not a pixel diff against a baseline, so there is no threshold
+  # to tune and no font drift to absorb.
+  home-renderer:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: 'npm'
+
+      # tools/screenshots ships without react/react-dom of its own and resolves
+      # them by walking up to this install — root first, or the servers it
+      # starts have no React at all. Same ordering as visual-regression below.
+      - name: Install root dependencies
+        run: npm ci
+
+      - name: Install screenshot harness dependencies
+        working-directory: tools/screenshots
+        run: npm ci
+
+      - name: Install Playwright Chromium
+        working-directory: tools/screenshots
+        run: npx playwright install --with-deps chromium
+
+      - name: Install home/ dependencies
+        working-directory: home
+        run: npm ci
+
+      - name: Renderer checks — hydration, axe AA, overflow, hero (dev and prod)
+        run: npm run pages:verify
+
+  # The same argument as `home-renderer` above, applied to the other two public
+  # surfaces. `demo/landing-page` and `demo/showcase` are both deployed to Pages
+  # and are the first thing a visitor sees; until now the only thing CI did with
+  # either was compile it. Gate 9 runs `next build` over showcase, which proves
+  # it type-checks against real vendor typings and proves nothing about what
+  # renders.
+  #
+  # Two commands because the harness is deliberately split. `demos:verify`'s
+  # ROUTES array mounts the three stub-typed demos inside the tools/screenshots
+  # Next app and does not touch showcase; showcase is a standalone app with its
+  # own package.json and install, so `showcase:verify` starts its servers
+  # separately. Running only the first silently skips the demo with the WebGL
+  # hero and the only real interactive flow in demo/ — which is precisely the
+  # code most likely to break at runtime and least likely to break at compile
+  # time.
+  #
+  # Blocking, like home-renderer and unlike visual-regression: these are DOM
+  # assertions, not a pixel diff, so there is no threshold to tune and no font
+  # drift to absorb.
+  demo-renderer:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: 'npm'
+
+      # tools/screenshots ships without react/react-dom of its own and resolves
+      # them by walking up to this install — root first, or the servers it
+      # starts have no React at all. Same ordering as the two jobs around it.
+      - name: Install root dependencies
+        run: npm ci
+
+      - name: Install screenshot harness dependencies
+        working-directory: tools/screenshots
+        run: npm ci
+
+      # Cheap and dependency-light, so it runs before the browser download:
+      # a type error in a demo route should not cost a Chromium install to
+      # surface. The showcase's own types are checked by its `next build` in
+      # the `showcase` job; this covers the three stub-typed routes, which
+      # until now nothing type-checked outside a contributor's own machine.
+      - name: Type-check the stub-typed demo routes
+        run: npm run demos:typecheck
+
+      - name: Install Playwright Chromium
+        working-directory: tools/screenshots
+        run: npx playwright install --with-deps chromium
+
+      # Only showcase needs its own install: the other three demos are routes
+      # inside the harness app above.
+      - name: Install demo/showcase dependencies
+        working-directory: demo/showcase
+        run: npm ci
+
+      - name: Stub-typed demos — hydration, axe AA, overflow (dev and prod)
+        run: npm run demos:verify
+
+      - name: showcase — the same, plus the pricing-to-contact flow end to end
+        run: npm run showcase:verify
+
+  # No gate in this repository renders a page and compares it to what it
+  # rendered last time — this is that check, for the three demos that render
+  # deterministically (demo/showcase's WebGL hero is otherwise seeded at
+  # random; visual-regression.mjs freezes it via ?particleSeed= for capture,
+  # same as it does the reduced-motion path for the other two).
+  #
+  # Blocking as of this commit. It shipped `continue-on-error: true` because
+  # the threshold was untested; the evidence to drop that is now in the run
+  # history. Across every run since, the `landing-page` and `showcase`
+  # captures came back byte-identical on commits that did not touch them —
+  # including one that restructured showcase's landmarks, changing the DOM
+  # and no pixels — so the runner is deterministic and the budget is not
+  # absorbing drift. Every failure it has produced was a real, intended
+  # design change with a stale baseline behind it, which is the tool
+  # working, not a false positive.
+  #
+  # The cost this imposes is real and deliberate: a PR that intentionally
+  # changes how a page looks now has to regenerate its baselines before it
+  # can merge. That is the point — it makes an unreviewed visual change
+  # impossible to land by accident. Run the "Regenerate visual-regression
+  # baselines" workflow, commit what it produces, and say in the PR why the
+  # pixels moved. CONTRIBUTING.md carries the steps.
+  #
+  # Still outside the 11 numbered gates on purpose: those run in
+  # build_release.py against a source tree, and this one needs three built
+  # Next apps and a browser. Blocking and numbered are different things.
+  visual-regression:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: 'npm'
+
+      # tools/screenshots deliberately ships without react/react-dom of its
+      # own (see tools/screenshots/README.md) — `next` resolves them by
+      # walking up to this install. Root first, or the dev/prod server it
+      # starts has no React at all.
+      - name: Install root dependencies
+        run: npm ci
+
+      - name: Install screenshot harness dependencies
+        working-directory: tools/screenshots
+        run: npm ci
+
+      - name: Install Playwright Chromium
+        working-directory: tools/screenshots
+        run: npx playwright install --with-deps chromium
+
+      - name: Install home/ dependencies
+        working-directory: home
+        run: npm ci
+
+      - name: Install demo/landing-page dependencies
+        working-directory: demo/landing-page
+        run: npm ci
+
+      - name: Install demo/showcase dependencies
+        working-directory: demo/showcase
+        run: npm ci
+
+      - name: Visual regression check
+        run: npm run visual-regression
+
+      - name: Upload diff artifacts on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: visual-regression-diffs
+          path: |
+            tools/screenshots/.diff-output/
+            tools/screenshots/visual-regression-report.json
+          retention-days: 14

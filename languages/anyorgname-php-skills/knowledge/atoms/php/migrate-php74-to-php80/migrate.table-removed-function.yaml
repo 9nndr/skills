@@ -1,0 +1,21 @@
+atomVersion: 3
+id: migrate-php74-to-php80.table-removed-function
+title: Code calls a function removed in PHP 8.0
+type: decision-table-row
+layer: 2
+skill: php/migrate-php74-to-php80
+engine-id: migrate-php74-to-php80.engine-upgrade
+condition: |
+  Code calls a function removed in 8.0 such as `each()`, `create_function()`, or
+  `money_format()`.
+action: |
+  Replace it with the documented modern equivalent (a `foreach`, a closure, or
+  `NumberFormatter`) and delete the polyfill once nothing else uses it.
+verify: |
+  A grep for the removed function returns no hits and the suite passes on PHP 8.0.
+rule: |
+  When a removed function is called, swap in the modern replacement and re-grep to confirm.
+tags: [migrate, removed-functions, table]
+confidence: high
+human-reviewed: true
+compile-target: references/decision-engine.md

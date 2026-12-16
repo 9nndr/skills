@@ -1,0 +1,60 @@
+atomVersion: 3
+id: php-error-handling.example-wrap-and-cleanup
+title: Wrap a low-level error and clean up in finally
+type: example
+canonical: true
+layer: 1
+skill: php/error-handling
+context: A repository catches a PDO failure, rethrows a domain exception, and always releases the connection.
+good: |
+  ```php version=8.2
+  try {
+      $this->pdo->beginTransaction();
+      $this->pdo->prepare($sql)->execute($params);
+      $this->pdo->commit();
+  } catch (\PDOException $e) {
+      $this->pdo->rollBack();
+      throw new OrderPersistenceException('Could not save order', 0, $e);
+  } finally {
+      $this->pdo->closeCursor();
+  }
+  ```
+edge-cases:
+  - title: An always-throwing helper typed never
+    when: A guard clause centralizes the throw
+    code: |
+      ```php version=8.2
+      function rejectInvalid(string $reason): never
+      {
+          throw new InvalidOrderException($reason);
+      }
+      ```
+  - title: PHP 7.4 without the never type
+    when: Target runtime is PHP 7.4
+    code: |
+      ```php version=7.4
+      /** @return never */
+      function rejectInvalid(string $reason)
+      {
+          throw new InvalidOrderException($reason);
+      }
+      ```
+wrong: |
+  ```php version=8.2
+  try {
+      $this->pdo->prepare($sql)->execute($params);
+  } catch (\Exception $e) {
+      // Loses the cause and swallows the failure — order silently not saved
+  }
+  ```
+why: |
+  The good version rethrows a domain exception while passing `$e` as `$previous`, so the
+  root cause survives, and `finally` releases the cursor on every path. The wrong version
+  catches broadly, discards the cause, and continues as if the write succeeded. On PHP 7.4
+  the `never` type is expressed only as a docblock.
+versions:
+  php: ">=7.4"
+tags: [error-handling, example, canonical, chaining, finally]
+confidence: high
+human-reviewed: true
+compile-target: references/examples.md

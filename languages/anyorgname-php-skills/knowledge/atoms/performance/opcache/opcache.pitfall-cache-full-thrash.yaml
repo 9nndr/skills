@@ -1,0 +1,19 @@
+atomVersion: 3
+id: opcache.pitfall-cache-full-thrash
+title: Undersized cache thrashes and recompiles every request
+type: pitfall
+layer: 1
+skill: performance/opcache
+rule: |
+  When `memory_consumption` or `max_accelerated_files` is too small, OPcache fills,
+  flushes, and recompiles constantly, so latency is worse than with no cache.
+why: A cache that cannot hold the working set spends its time evicting and recompiling instead of serving opcodes.
+remediation: |
+  Raise the limits above the real file count and total compiled size, watch
+  `cache_full` and hit rate in `opcache_get_status()`, and add headroom.
+versions:
+  php: ">=7.4"
+tags: [opcache, opcache-memory, thrashing, performance]
+confidence: high
+human-reviewed: true
+compile-target: references/pitfalls.md

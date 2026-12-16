@@ -1,0 +1,19 @@
+atomVersion: 3
+id: query-optimization.rule-cache-hot-reads
+title: Cache hot, expensive reads after the query is already lean
+type: decision-rule
+layer: 1
+skill: performance/query-optimization
+rule: |
+  Once a query is indexed and rewritten, cache the result (Redis/APCu) only for
+  reads that are hot and tolerate slight staleness, always with a TTL and an
+  invalidation-on-write path.
+why: |
+  Caching a still-unindexed query hides the cost until a cache miss; caching a lean
+  hot read removes repeat work without masking a design flaw.
+versions:
+  php: ">=7.4"
+tags: [query-optimization, caching, performance]
+confidence: high
+human-reviewed: true
+compile-target: references/core.md

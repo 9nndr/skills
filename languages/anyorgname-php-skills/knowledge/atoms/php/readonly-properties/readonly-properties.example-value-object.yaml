@@ -1,0 +1,55 @@
+atomVersion: 3
+id: php-readonly-properties.example-value-object
+title: Immutable value object with readonly and withX()
+type: example
+canonical: true
+layer: 1
+skill: php/readonly-properties
+context: A money value object must be immutable, exposing a copy-on-change API.
+good: |
+  ```php version=8.1
+  final class Money
+  {
+      public function __construct(
+          public readonly int $amount,
+          public readonly string $currency,
+      ) {}
+
+      public function withAmount(int $amount): self
+      {
+          return new self($amount, $this->currency); // new instance, not mutation
+      }
+  }
+
+  $a = new Money(100, 'USD');
+  $b = $a->withAmount(250); // $a is unchanged
+  ```
+edge-cases:
+  - title: Whole-class immutability with a readonly class
+    when: Every property should be immutable and you target PHP 8.2+
+    code: |
+      ```php version=8.2
+      final readonly class Money
+      {
+          public function __construct(
+              public int $amount,
+              public string $currency,
+          ) {}
+      }
+      ```
+wrong: |
+  ```php version=8.1
+  $a = new Money(100, 'USD');
+  // Error: Cannot modify readonly property Money::$amount
+  $a->amount = 250;
+  ```
+why: |
+  A readonly property may be written only once, from inside the declaring class, so
+  an external `$a->amount = 250` throws. Derived state comes from `withAmount()`,
+  which returns a new immutable instance instead of mutating the original.
+versions:
+  php: ">=8.1"
+tags: [readonly-properties, example, canonical, value-object]
+confidence: high
+human-reviewed: true
+compile-target: references/examples.md

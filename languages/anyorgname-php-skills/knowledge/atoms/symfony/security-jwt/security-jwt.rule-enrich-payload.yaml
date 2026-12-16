@@ -1,0 +1,21 @@
+atomVersion: 3
+id: security-jwt.rule-enrich-payload
+title: Add only non-sensitive claims to the token payload
+type: decision-rule
+layer: 2
+skill: symfony/security-jwt
+rule: |
+  Enrich the payload with a `JWTCreatedEvent` listener to add claims such as roles or
+  a tenant id, but never put secrets or PII in the token, since the payload is
+  base64-encoded, not encrypted.
+why: |
+  A JWT payload is readable by anyone holding the token; treating it as a public,
+  signed claim set keeps sensitive data off the wire.
+versions:
+  php: ">=8.1"
+  framework:
+    symfony: ">=6.4"
+tags: [security, auth, jwt, claims]
+confidence: high
+human-reviewed: true
+compile-target: references/core.md

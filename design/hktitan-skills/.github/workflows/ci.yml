@@ -1,0 +1,49 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  skills:
+    name: Skills
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # check.mjs compares each plugin's version with main's, so main has to be here.
+          fetch-depth: 0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+      - name: Every skill passes the spec and the repo's rules
+        run: node scripts/check.mjs
+      - name: Every script parses
+        run: |
+          for f in scripts/*.mjs skills/*/scripts/*.mjs; do node --check "$f"; done
+      - name: Every gate passes its own self-test
+        run: node skills/khe-auto/scripts/gate-all.mjs
+      - name: The PR check passes its own self-test
+        run: node scripts/pr-check.mjs --self-test
+      - name: Markdown lint
+        run: npx -y markdownlint-cli@0.41.0 '**/*.md' --ignore '**/node_modules/**' --config .github/markdownlint.jsonc
+      - name: The skills CLI finds every skill
+        env:
+          NO_COLOR: '1'
+          FORCE_COLOR: '0'
+          DISABLE_TELEMETRY: '1'
+        run: |
+          want=$(ls -d skills/*/SKILL.md | wc -l)
+          out=$(npx -y skills add ./ --list 2>&1)
+          echo "$out" | grep -Eq "Found[^0-9]*${want}[^0-9]*skills" || { echo "$out"; echo "::error::npx skills add must find ${want} skills"; exit 1; }
+      - name: Claude Code accepts the marketplace
+        run: npx -y @anthropic-ai/claude-code@2.1.325 plugin validate . --strict

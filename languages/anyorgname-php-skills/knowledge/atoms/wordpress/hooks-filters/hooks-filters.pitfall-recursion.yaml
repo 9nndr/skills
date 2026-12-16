@@ -1,0 +1,20 @@
+atomVersion: 3
+id: hooks-filters.pitfall-recursion
+title: Infinite recursion re-triggering the same filter
+type: pitfall
+layer: 1
+skill: wordpress/hooks-filters
+rule: |
+  Calling a function inside a filter that re-applies the same filter — for example
+  calling `apply_filters('the_content', ...)` or a helper that does — recurses
+  until the request crashes.
+why: Each nested apply re-enters the same callback, so without a guard the stack grows until PHP hits its memory or nesting limit.
+remediation: |
+  Remove the callback before the nested call and re-add it after, or use a static
+  re-entrancy guard flag so the callback runs only once per pass.
+versions:
+  php: ">=7.4"
+tags: [wordpress, filters, recursion, pitfall]
+confidence: high
+human-reviewed: true
+compile-target: references/pitfalls.md

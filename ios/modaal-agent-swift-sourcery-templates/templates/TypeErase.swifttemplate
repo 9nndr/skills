@@ -1,0 +1,171 @@
+<%#
+  A type erasure is a Swift-language pattern to combine both generic type parameters and associatedtypes, e.g.:
+  ```swift
+  protocol PresenterType {
+    associatedtype Model
+    func present(_ model: Model)
+  }
+  class TablePresenter<Model>: PresenterType {
+    // ...
+  }
+  class CollectionPresenter<Model>: PresenterType {
+    // ...
+  }
+  struct CarModel {}
+  struct ShipModel {}
+  let carPresenters = [AnyPresenter<CarModel>(TablePresenter()), AnyPresenter<CarModel>(CollectionPresenter())]
+  let shipPresenters = [AnyPresenter<ShipModel>(TablePresenter()), AnyPresenter<ShipModel>(CollectionPresenter())]
+  ```
+  The pattern implemented here follows this article: https://www.bignerdranch.com/blog/breaking-down-type-erasures-in-swift/
+-%>
+<%_ let importSelectors = [AnnotationRegistry.typeErasure] -%>
+<%- include("_header") -%>
+<%- includeFile("Annotations/AnnotationRegistry") -%>
+<%- includeFile("Annotations/AnnotationAccess") -%>
+<%- includeFile("Utility/Generics") -%>
+<%- includeFile("Utility/String") -%>
+<%- includeFile("Utility/StringLettercase") -%>
+<%- includeFile("Utility/CompilationConditions") -%>
+<%_
+  try AnnotationRegistry.rejectNearMisses(in: types.protocols)
+  let typesToProcess = types.protocols.filter { $0.isAnnotated(AnnotationRegistry.typeErasure) }
+  generateAdditionalImports(typesToProcess)
+
+  for type in typesToProcess {
+    let associatedTypes: [GenericTypeInfo] = type.annotatedAssociatedTypes()
+    let genericTypesModifier = !associatedTypes.isEmpty ? "<\(associatedTypes.map { $0.genericType }.joined(separator: ", "))>" : ""
+    let genericTypesConstraints: String = {
+        let constraints = associatedTypes.flatMap { $0.constraints }.sorted()
+        return !constraints.isEmpty ? " where \(constraints.joined(separator: ", "))" : ""
+    }()
+
+    let allVariables = type.allVariables.filter { !$0.isStatic }
+    let allMethods = type.allMethods.filter { !$0.isStatic }
+    // A protocol annotated `if` is generated inside its condition, the three
+    // classes together, and each member inside its own (spec 006 D8).
+    let typeCondition = CompilationConditions.condition(of: type)
+-%>
+
+<%_ if let typeCondition = typeCondition { -%>
+<%= CompilationConditions.opening(typeCondition) %>
+<%_ } -%>
+// MARK: - Type erasure for `<%=type.name%>`
+
+private class _Any<%=type.name%>Base<%=genericTypesModifier%>: <%=type.name%><%=genericTypesConstraints%> {
+    init() {
+        guard type(of: self) != _Any<%=type.name%>Base.self else {
+            fatalError("_Any<%=type.name%>Base<%=genericTypesModifier%> instances can not be created; create a subclass instance instead")
+        }
+    }
+    <%_ if !allVariables.isEmpty { -%>
+
+    <%_ for p in allVariables { -%>
+    <%_ if let condition = CompilationConditions.condition(of: p) { -%>
+    <%= CompilationConditions.opening(condition) %>
+    <%_ } -%>
+    var <%=p.name%>: <%=p.typeName%> {
+        get { fatalError("Must override") }
+        <% if p.isMutable { %>set { fatalError("Must override") }<% } %>
+    }
+    <%_ if CompilationConditions.condition(of: p) != nil { -%>
+    <%= CompilationConditions.closing %>
+    <%_ } -%>
+    <%_ } -%>
+    <%_ } -%>
+    <%_ if !allMethods.isEmpty { -%>
+
+    <%_ for m in allMethods { -%>
+    <%_ if let condition = CompilationConditions.condition(of: m) { -%>
+    <%= CompilationConditions.opening(condition) %>
+    <%_ } -%>
+    func <%=m.name%><%=m.throws ? " throws" : ""%> -> <%=m.returnTypeName%> {
+        fatalError("Must override")
+    }
+    <%_ if CompilationConditions.condition(of: m) != nil { -%>
+    <%= CompilationConditions.closing %>
+    <%_ } -%>
+    <%_ } -%>
+    <%_ } -%>
+}
+
+private final class _Any<%=type.name%>Box<Concrete: <%=type.name%>>: _Any<%=type.name%>Base<%=!associatedTypes.isEmpty ? "<\(associatedTypes.map{"Concrete.\($0.genericType)"}.joined(separator: ", "))>" : ""%> {
+    private let concrete: Concrete
+    <%_ for a in associatedTypes { -%>
+    typealias <%=a.genericType%> = Concrete.<%=a.genericType%>
+    <%_ } -%>
+
+    init(_ concrete: Concrete) {
+        self.concrete = concrete
+    }
+    <%_ if !allVariables.isEmpty { -%>
+
+    <%_ for p in allVariables { -%>
+    <%_ if let condition = CompilationConditions.condition(of: p) { -%>
+    <%= CompilationConditions.opening(condition) %>
+    <%_ } -%>
+    override var <%=p.name%>: <%=p.typeName%> {
+        get { return concrete.<%=p.name%> }
+        <% if p.isMutable { %>set { concrete.<%=p.name%> = newValue }<% } %>
+    }
+    <%_ if CompilationConditions.condition(of: p) != nil { -%>
+    <%= CompilationConditions.closing %>
+    <%_ } -%>
+    <%_ } -%>
+    <%_ } -%>
+    <%_ if !allMethods.isEmpty { -%>
+
+    <%_ for m in allMethods { -%>
+    <%_ if let condition = CompilationConditions.condition(of: m) { -%>
+    <%= CompilationConditions.opening(condition) %>
+    <%_ } -%>
+    override func <%=m.name%><%=m.throws ? " throws" : ""%> -> <%=m.returnTypeName%> {
+        return <%=m.throws ? "try " : ""%>concrete.<%=m.callName%>(<%= m.parameters.map { "\($0.argumentLabel != nil ? "\($0.argumentLabel!): " : "")\($0.`inout` ? "inout ": "")\($0.name)" }.joined(separator: ", ") %>)
+    }
+    <%_ if CompilationConditions.condition(of: m) != nil { -%>
+    <%= CompilationConditions.closing %>
+    <%_ } -%>
+    <%_ } -%>
+    <%_ } -%>
+}
+
+<%=type.accessLevel == "public" ? "public " : ""%>final class Any<%=type.name%><%=genericTypesModifier%>: <%=type.name%><%=genericTypesConstraints%> {
+    private let box: _Any<%=type.name%>Base<%=genericTypesModifier%>
+
+    <%=type.accessLevel == "public" ? "public " : ""%>init<Concrete: <%=type.name%>>(_ concrete: Concrete)<%=!associatedTypes.isEmpty ? " where \(associatedTypes.map {"Concrete.\($0.genericType) == \($0.genericType)"}.joined(separator: ", "))" : ""%> {
+        self.box = _Any<%=type.name%>Box(concrete)
+    }
+    <%_ if !allVariables.isEmpty { -%>
+
+    <%_ for p in allVariables { -%>
+    <%_ if let condition = CompilationConditions.condition(of: p) { -%>
+    <%= CompilationConditions.opening(condition) %>
+    <%_ } -%>
+    <%=type.accessLevel == "public" ? "public " : ""%>var <%=p.name%>: <%=p.typeName%> {
+        get { return box.<%=p.name%> }
+        <% if p.isMutable { %>set { box.<%=p.name%> = newValue }<% } %>
+    }
+    <%_ if CompilationConditions.condition(of: p) != nil { -%>
+    <%= CompilationConditions.closing %>
+    <%_ } -%>
+    <%_ } -%>
+    <%_ } -%>
+    <%_ if !allMethods.isEmpty { -%>
+
+    <%_ for m in allMethods { -%>
+    <%_ if let condition = CompilationConditions.condition(of: m) { -%>
+    <%= CompilationConditions.opening(condition) %>
+    <%_ } -%>
+    <%=type.accessLevel == "public" ? "public " : ""%>func <%=m.name%><%=m.throws ? " throws" : ""%> -> <%=m.returnTypeName%> {
+        return <%=m.throws ? "try " : ""%>box.<%=m.callName%>(<%= m.parameters.map { "\($0.argumentLabel != nil ? "\($0.argumentLabel!): " : "")\($0.`inout` ? "inout ": "")\($0.name)" }.joined(separator: ", ") %>)
+    }
+    <%_ if CompilationConditions.condition(of: m) != nil { -%>
+    <%= CompilationConditions.closing %>
+    <%_ } -%>
+    <%_ } -%>
+    <%_ } -%>
+}
+<%_ if typeCondition != nil { -%>
+<%= CompilationConditions.closing %>
+<%_ } -%>
+<%_ -%>
+<% } -%>

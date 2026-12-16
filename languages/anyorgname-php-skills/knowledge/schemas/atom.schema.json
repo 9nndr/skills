@@ -1,0 +1,178 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://php-skills.dev/schemas/atom/v3",
+  "schemaVersion": "1.0",
+  "atomVersion": 3,
+  "title": "Knowledge Atom (atomVersion 3)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["atomVersion", "id", "title", "type", "layer", "confidence", "tags"],
+  "properties": {
+    "atomVersion": { "type": "integer", "const": 3 },
+    "id": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*(\\.[a-z0-9]+(-[a-z0-9]+)*)+$" },
+    "title": { "type": "string", "minLength": 3, "maxLength": 100 },
+    "type": {
+      "type": "string",
+      "enum": [
+        "decision-rule", "trigger", "anti-trigger", "recipe-step", "pitfall",
+        "anti-pattern", "checklist-item", "decision-tree-node", "priority-matrix-row",
+        "decision-table-row", "version-note", "security-note", "example", "behavior-strategy",
+        "contract-slot"
+      ]
+    },
+    "rule": { "type": "string", "minLength": 3 },
+    "why": { "type": "string" },
+    "remediation": { "type": "string" },
+    "layer": { "type": "integer", "enum": [1, 2, 3] },
+    "skill": { "type": "string", "pattern": "^[a-z0-9-]+/[a-z0-9-]+$" },
+    "skills": {
+      "type": "array",
+      "items": { "type": "string", "pattern": "^[a-z0-9-]+/[a-z0-9-]+$" },
+      "minItems": 1
+    },
+    "confidence": { "type": "string", "enum": ["high", "medium", "low"] },
+    "tags": { "type": "array", "items": { "type": "string" }, "minItems": 1 },
+    "versions": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "php": { "type": "string" },
+        "framework": { "type": "object", "additionalProperties": { "type": "string" } },
+        "bitrix": { "type": "string" }
+      }
+    },
+    "exceptions": { "type": "array", "items": { "type": "string" } },
+    "sources": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id"],
+        "properties": {
+          "id": { "type": "string" },
+          "url": { "type": "string" },
+          "section": { "type": "string" }
+        }
+      }
+    },
+    "human-reviewed": { "type": "boolean" },
+    "regeneratable": { "type": "boolean" },
+    "related-atoms": { "type": "array", "items": { "type": "string" } },
+    "compile-target": {
+      "type": "string",
+      "enum": [
+        "skill-md", "references/core.md", "references/recipes.md",
+        "references/anti-patterns.md", "references/pitfalls.md",
+        "references/examples.md", "references/version-differences.md",
+        "references/decision-engine.md", "references/security.md"
+      ]
+    },
+    "engine-id": { "type": "string" },
+    "tree-id": { "type": "string" },
+    "parent-id": { "type": ["string", "null"] },
+    "branch-label": { "type": "string" },
+    "question": { "type": "string" },
+    "outcome": { "type": "string" },
+    "is-leaf": { "type": "boolean" },
+    "rank": { "type": "integer", "minimum": 1 },
+    "option": { "type": "string" },
+    "choose-when": { "type": "string" },
+    "avoid-when": { "type": "string" },
+    "condition": { "type": "string" },
+    "action": { "type": "string" },
+    "verify": { "type": "string" },
+    "recipe-id": { "type": "string" },
+    "step-order": { "type": "integer", "minimum": 1 },
+    "canonical": { "type": "boolean" },
+    "context": { "type": "string" },
+    "good": { "type": "string" },
+    "wrong": { "type": "string" },
+    "edge-cases": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["title", "when", "code"],
+        "properties": {
+          "title": { "type": "string" },
+          "when": { "type": "string" },
+          "code": { "type": "string" }
+        }
+      }
+    },
+    "block": { "type": "string", "enum": ["When", "Never", "Prefer", "Avoid", "Escalate"] },
+    "severity": { "type": "string", "enum": ["low", "medium", "high", "critical"] },
+    "direction": { "type": "string", "enum": ["input", "output"] },
+    "slot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "type"],
+      "properties": {
+        "id": { "type": "string" },
+        "type": { "type": "string", "enum": ["artifact", "decision", "config", "infra", "report", "context"] },
+        "schema": { "type": "string" },
+        "enum": { "type": "array", "items": { "type": "string" } },
+        "required": { "type": "boolean" },
+        "description": { "type": "string" }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "description": "Atom must target at least one skill via `skill` or `skills`.",
+      "anyOf": [
+        { "required": ["skill"] },
+        { "required": ["skills"] }
+      ]
+    },
+    {
+      "description": "Atoms require a `rule`, except examples and decision-engine atoms which carry content in type-specific fields.",
+      "if": {
+        "properties": {
+          "type": {
+            "not": {
+              "enum": ["example", "decision-tree-node", "priority-matrix-row", "decision-table-row", "contract-slot"]
+            }
+          }
+        }
+      },
+      "then": { "required": ["rule"] }
+    },
+    {
+      "description": "Canonical Example completeness (§18.0).",
+      "if": { "properties": { "type": { "const": "example" } }, "required": ["type"] },
+      "then": {
+        "required": ["canonical", "context", "good", "wrong", "why"],
+        "properties": { "canonical": { "const": true } }
+      }
+    },
+    {
+      "description": "Decision-tree node fields (§9.4).",
+      "if": { "properties": { "type": { "const": "decision-tree-node" } }, "required": ["type"] },
+      "then": {
+        "required": ["engine-id", "tree-id", "branch-label", "is-leaf"],
+        "anyOf": [{ "required": ["question"] }, { "required": ["outcome"] }]
+      }
+    },
+    {
+      "description": "Priority-matrix row fields (§9.4).",
+      "if": { "properties": { "type": { "const": "priority-matrix-row" } }, "required": ["type"] },
+      "then": { "required": ["engine-id", "rank", "option", "choose-when", "avoid-when"] }
+    },
+    {
+      "description": "Decision-table row fields (§9.4).",
+      "if": { "properties": { "type": { "const": "decision-table-row" } }, "required": ["type"] },
+      "then": { "required": ["engine-id", "condition", "action", "verify"] }
+    },
+    {
+      "description": "Behavior-strategy atoms declare a block (§6.8.5).",
+      "if": { "properties": { "type": { "const": "behavior-strategy" } }, "required": ["type"] },
+      "then": { "required": ["block"] }
+    },
+    {
+      "description": "Contract-slot atoms declare direction + slot (§5.6.7).",
+      "if": { "properties": { "type": { "const": "contract-slot" } }, "required": ["type"] },
+      "then": { "required": ["direction", "slot"] }
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+atomVersion: 3
+id: audit-laravel.table-facade-abuse
+title: Detecting facade abuse
+type: decision-table-row
+layer: 1
+skill: audit/laravel
+engine-id: audit-laravel-engine
+condition: |
+  Domain or service classes call facades (`DB::`, `Cache::`, `Auth::`) or global helpers
+  directly instead of receiving collaborators through the constructor.
+action: |
+  Emit an AUD-LARAVEL finding citing the facade call site as evidence; remediation is to
+  inject the underlying contract via the service container so the class is unit-testable.
+verify: |
+  The class no longer references the facade, receives the dependency in its constructor, and
+  can be tested with a mock without booting the framework.
+rule: Facade abuse in domain code becomes a finding remediated by constructor injection.
+tags: [audit, laravel, facade, findings, decision-engine]
+confidence: high
+human-reviewed: true
+compile-target: references/decision-engine.md

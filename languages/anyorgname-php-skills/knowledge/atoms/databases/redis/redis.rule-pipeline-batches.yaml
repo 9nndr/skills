@@ -1,0 +1,18 @@
+atomVersion: 3
+id: redis.rule-pipeline-batches
+title: Pipeline or MGET batches instead of chatty round-trips
+type: decision-rule
+layer: 2
+skill: databases/redis
+rule: |
+  When issuing many commands, batch them with a pipeline (`multi(Redis::PIPELINE)`)
+  or multi-key ops like `MGET`/`MSET` instead of one blocking call per key.
+why: |
+  Each command is a network round-trip; pipelining sends them together and reads
+  replies in one pass, cutting latency from N round-trips to roughly one.
+versions:
+  php: ">=7.4"
+tags: [redis, pipeline, performance, latency]
+confidence: high
+human-reviewed: true
+compile-target: references/core.md

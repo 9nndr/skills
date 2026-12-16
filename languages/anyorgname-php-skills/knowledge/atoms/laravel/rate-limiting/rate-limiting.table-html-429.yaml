@@ -1,0 +1,19 @@
+atomVersion: 3
+id: laravel-rate-limiting.table-html-429
+title: API clients get an HTML 429 page
+type: decision-table-row
+layer: 1
+skill: laravel/rate-limiting
+engine-id: laravel-rate-limiting-engine
+condition: |
+  API clients receive an HTML "Too Many Requests" page instead of JSON on 429, so
+  they cannot parse the error or find the retry delay.
+action: |
+  Add a `response()` callback on the Limit that returns a JSON 429 body, and rely
+  on the automatic Retry-After and X-RateLimit-* headers.
+verify: A throttled API call returns a JSON 429 with Retry-After and rate-limit headers.
+rule: Return JSON from the limiter response callback for API endpoints.
+tags: [rate-limiting, "429", api, troubleshooting]
+confidence: high
+human-reviewed: true
+compile-target: references/decision-engine.md

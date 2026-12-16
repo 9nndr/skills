@@ -1,0 +1,87 @@
+# frozen_string_literal: true
+
+module RubynCode
+  module Autonomous
+    # Polls for new work when an agent is idle. Checks the mailbox
+    # (messages always take priority) and the task board on a regular
+    # interval. Blocks the calling thread until work is found, the
+    # idle timeout expires, or the poller is interrupted.
+    class IdlePoller
+      # @param mailbox [#pending_for] message mailbox
+      # @param task_manager [#db] task persistence layer
+      # @param agent_name [String] the polling agent's identifier
+      # @param poll_interval [Numeric] seconds between polls (default 5)
+      # @param idle_timeout [Numeric] max seconds to wait before shutdown (default 60)
+      def initialize(mailbox:, task_manager:, agent_name:, poll_interval: 5, idle_timeout: 60)
+        @mailbox = mailbox
+        @task_manager = task_manager
+        @agent_name = agent_name
+        @poll_interval = poll_interval
+        @idle_timeout = idle_timeout
+        @interrupted = false
+      end
+
+      # Blocks the caller, polling for new work at the configured interval.
+      #
+      # @return [:resume, :shutdown, :interrupted]
+      #   - :resume     - found work (message or task)
+      #   - :shutdown   - idle timeout elapsed with no work
+      #   - :interrupted - #interrupt! was called externally
+      def poll!
+        deadline = monotonic_now + @idle_timeout
+
+        loop do
+          return :interrupted if @interrupted
+          return :shutdown if monotonic_now >= deadline
+
+          # Messages always take priority over tasks.
+          return :resume if pending_messages?
+
+          return :resume if claimable_task?
+
+          remaining = deadline - monotonic_now
+          return :shutdown if remaining <= 0
+
+          sleep [remaining, @poll_interval].min
+        end
+      end
+
+      # Signals the poller to stop at the next iteration.
+      #
+      # @return [void]
+      def interrupt!
+        @interrupted = true
+      end
+
+      private
+
+      # @return [Boolean]
+      def pending_messages?
+        messages = @mailbox.pending_for(@agent_name)
+        messages.is_a?(Array) ? !messages.empty? : false
+      rescue StandardError
+        false
+      end
+
+      # @return [Boolean]
+      def claimable_task?
+        rows = @task_manager.db.query(<<~SQL).to_a
+          SELECT 1 FROM tasks
+          WHERE status = 'pending'
+            AND (owner IS NULL OR owner = '')
+          LIMIT 1
+        SQL
+        !rows.empty?
+      rescue StandardError
+        false
+      end
+
+      # Monotonic clock to avoid issues with wall-clock adjustments.
+      #
+      # @return [Float] seconds
+      def monotonic_now
+        Process.clock_gettime(Process::CLOCK_MONOTONIC)
+      end
+    end
+  end
+end

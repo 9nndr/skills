@@ -1,0 +1,20 @@
+atomVersion: 3
+id: laravel-routing.pitfall-unscoped-binding
+title: Unscoped nested binding leaks other users' records
+type: pitfall
+layer: 2
+skill: laravel/routing
+rule: |
+  A nested route like `/users/{user}/posts/{post}` without scoped bindings resolves
+  the post by global id, so any user's post id in the URL is returned.
+why: Default model binding resolves each param independently, ignoring the parent relationship in the URL.
+remediation: |
+  Enable `->scopeBindings()` (or use a scoped param) so the child is queried
+  through the parent relationship, and still authorize the resolved model.
+versions:
+  framework:
+    laravel: ">=10.0"
+tags: [routing, route-model-binding, authorization, input, security]
+confidence: high
+human-reviewed: true
+compile-target: references/pitfalls.md

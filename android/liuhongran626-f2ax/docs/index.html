@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="F2AX turns Figma frames into editable Android XML and reuses components from your project. Bilingual guide and real Android render.">
+<title>F2AX · Figma to Android XML</title>
+<script>
+(function () {
+  const url = new URL(location.href);
+  const hint = (url.hash.match(/^#(en|zh)(?:-|$)/) || [])[1];
+  let saved;
+  try { saved = localStorage.getItem('f2ax.docs.lang'); } catch (_) {}
+  const lang = [url.searchParams.get('lang'), hint, saved, /^en\b/i.test(navigator.language) ? 'en' : 'zh']
+    .find(value => value === 'en' || value === 'zh');
+  document.documentElement.dataset.lang = lang;
+  document.documentElement.lang = lang === 'en' ? 'en' : 'zh-CN';
+})();
+</script>
+<style>
+:root{color-scheme:light dark;--page:#fbfbf7;--panel:#fff;--ink:#172d24;--text:#33453d;--muted:#52645a;--line:#d9e1d7;--soft:#eef2e9;--accent:#225b42;--cta:#234e3a;--cta-ink:#fff;--code:#192e27;--code-ink:#eff4e8;--dot:#c45629;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+@media(prefers-color-scheme:dark){:root{--page:#14221c;--panel:#1c2c24;--ink:#f1f4e9;--text:#d1ddd3;--muted:#a8b9ac;--line:#3c5042;--soft:#293d31;--accent:#a6d8b4;--cta:#b5ddbf;--cta-ink:#102b1c;--code:#0f1c16;--code-ink:#e7efe8;--dot:#ffa270}}
+*{box-sizing:border-box}
+body{margin:0;padding-top:63px;background:var(--page);color:var(--text);font-size:16px;line-height:1.72}
+[data-lang=zh] article[lang=en],[data-lang=en] article[lang=zh-CN],[hidden]{display:none!important}
+a{color:var(--accent);text-underline-offset:.2em;text-decoration-thickness:1px}
+a:hover{text-decoration-thickness:2px}
+:focus-visible{outline:3px solid var(--dot);outline-offset:4px}
+.shell{width:min(1160px,100%);margin-inline:auto;padding-inline:clamp(18px,4vw,48px)}
+.bar{position:fixed;inset:0 0 auto;z-index:2;background:var(--page);border-bottom:1px solid var(--line)}
+.bar .shell,.bar-links,.brand,.lang-switch{display:flex;align-items:center}
+.bar .shell{min-height:62px;justify-content:space-between;gap:12px}
+.brand{gap:8px;text-decoration:none;font-weight:760;letter-spacing:-.035em;color:var(--ink);font-size:18px}
+.brand svg{width:27px;height:27px}
+.bar-links{gap:clamp(12px,3vw,26px);font-size:14px}
+.bar-links>a{text-decoration:none;font-weight:600}
+.lang-switch{border:1px solid var(--line);padding:3px;border-radius:9px;background:var(--panel);gap:2px}
+.lang-switch a{padding:3px 11px;text-decoration:none;border-radius:6px;line-height:1.7;color:var(--muted);white-space:nowrap}
+.lang-switch a[aria-current=true]{background:var(--cta);color:var(--cta-ink);font-weight:650}
+.opening{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);align-items:center;gap:clamp(26px,5vw,65px);padding-block:clamp(26px,5vw,64px)}
+.intro h1{margin:0 0 17px;color:var(--ink);letter-spacing:-.055em;font-size:clamp(35px,4.4vw,64px);line-height:1.07;text-wrap:balance}
+.intro p{font-size:clamp(16px,1.4vw,19px);line-height:1.72;margin:0 0 16px}
+.intro .actions{display:flex;flex-wrap:wrap;gap:8px 13px;align-items:center;margin:22px 0 0}
+.actions a{font-size:14px;font-weight:600;line-height:1.35}
+.actions a:first-child{background:var(--cta);color:var(--cta-ink);border-radius:7px;text-decoration:none;padding:10px 15px}
+.comparison{margin:0;min-width:0}
+.comparison a{display:block;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#e8e9e1;cursor:zoom-in}
+.comparison img{display:block;width:100%;height:auto;aspect-ratio:1320/1137}
+.manual{border-top:1px solid var(--line);display:grid;grid-template-columns:minmax(135px,175px) minmax(0,1fr);gap:clamp(28px,6vw,86px);padding-block:32px 64px}
+.contents{position:sticky;align-self:start;top:80px;display:grid;gap:6px;font-size:14px;line-height:1.5}
+.contents b{color:var(--ink);font-size:13px;margin:1px 0 6px}
+.contents a{color:var(--muted);text-decoration:none;padding-block:3px}
+.contents a:hover{text-decoration:underline;color:var(--accent)}
+.chapter{min-width:0;padding:0 0 26px;margin:0 0 28px;border-bottom:1px solid var(--line)}
+.chapter:last-child{border:0;margin:0;padding:0}
+h2,h3{color:var(--ink);line-height:1.3;text-wrap:balance}
+h2{font-size:clamp(23px,2.6vw,32px);letter-spacing:-.035em;margin:0 0 14px}
+h3{font-size:20px;margin:22px 0 8px}
+h1,h2,h3,article{scroll-margin-top:82px}
+p{margin:0 0 12px}
+p:last-child{margin-bottom:0}
+strong{color:var(--ink)}
+pre,code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:.9em}
+code{border-radius:4px;padding:.09em .3em;background:var(--soft);color:var(--ink);overflow-wrap:anywhere}
+pre{max-width:100%;overflow:auto;background:var(--code);color:var(--code-ink);border-radius:9px;padding:16px 19px;margin:13px 0 16px}
+pre code{background:none;color:inherit;padding:0;white-space:pre;overflow-wrap:normal;font-size:14px}
+table{width:100%;border-collapse:collapse;margin:14px 0;font-size:14px;text-align:start}
+th,td{border-bottom:1px solid var(--line);padding:8px 10px;vertical-align:top}
+th{background:var(--soft);color:var(--ink);text-align:start}
+ul{padding-inline-start:1.4em;margin-block:10px}
+li{margin-block:5px}
+.chapter img{display:block;max-width:100%;height:auto;margin:16px auto;border:1px solid var(--line);border-radius:9px}
+.chapter a{overflow-wrap:anywhere}
+@media(max-width:760px){body{padding-top:56px}.opening{grid-template-columns:1fr;gap:20px}.intro h1{font-size:clamp(32px,7.5vw,46px)}.manual{grid-template-columns:minmax(0,1fr);padding-top:24px}.contents{display:none}.comparison{max-width:580px;width:100%;justify-self:center}.chapter{padding-bottom:21px;margin-bottom:22px}th,td{padding:6px 7px}.bar .shell{min-height:55px}}
+@media(max-width:360px){.bar .shell{padding-inline:12px}.lang-switch a{padding-inline:7px}}
+</style>
+</head>
+<body id="top">
+<header class="bar"><div class="shell">
+<a class="brand" href="#top" aria-label="F2AX"><svg viewBox="0 0 28 28" fill="none" aria-hidden="true"><rect x="2" y="2" width="24" height="24" rx="6" fill="var(--cta)"/><path d="M9 9h11M9 9v11m0-5h7" stroke="var(--cta-ink)" stroke-width="2.4" stroke-linecap="round"/><circle cx="20" cy="20" r="2" fill="var(--dot)"/></svg>F2AX</a>
+<div class="bar-links"><nav class="lang-switch" aria-label="语言 / Language"><a href="?lang=zh#zh" lang="zh-CN" hreflang="zh-CN" data-to="zh">中文</a><a href="?lang=en#en" lang="en" hreflang="en" data-to="en">English</a></nav><a href="https://github.com/liuhongran626/F2AX">GitHub ↗</a></div>
+</div></header>
+<main class="shell"><article id="zh" lang="zh-CN"><div class="opening"><header class="intro"><h1 id="zh-top" data-section="top">F2AX · Figma to Android XML</h1>
+<p>把 Figma 选区转成可编辑的 <strong>Android XML 布局初稿</strong>，优先复用你工程里已有的控件和样式。F2AX 是一个可从命令行运行的 Skill。默认在本地匹配，也可接入大模型选择控件、映射属性。</p>
+<p class="actions"><a href="#zh-quick-start">免 Key 跑示例</a><a href="https://github.com/liuhongran626/F2AX/blob/main/examples/trail-atlas/trail_atlas.xml#L229-L242">查看生成的 XML</a><a href="#zh-codex-skill">在 Codex 中使用</a></p>
+</header><figure class="comparison"><a href="trail-atlas/comparison.zh-CN.png"><img src="trail-atlas/comparison.zh-CN.png" alt="左侧是 Trail Atlas 的 Figma 原稿，右侧是 F2AX 生成的 XML 在 Android Layoutlib 中的渲染" decoding="async" /></a></figure></div><div class="manual"><nav class="contents" aria-label="本页内容"><b>本页内容</b><a href="#zh-from-figma-to-android">从设计稿到 Android</a><a href="#zh-quick-start">快速开始</a><a href="#zh-configure-a-model">模型配置</a><a href="#zh-export-a-frame">导出设计稿</a><a href="#zh-use-your-own-project">在自己的工程中使用</a><a href="#zh-scope-and-privacy">支持范围与隐私</a><a href="#zh-reference-and-tests">参考与测试</a></nav><div class="chapters"><section class="chapter"><h2 id="zh-from-figma-to-android" data-section="from-figma-to-android">从设计稿到 Android</h2>
+<p>看底部的 <strong>Save route</strong>。这段按钮文字复用了<a href="https://github.com/liuhongran626/F2AX/blob/main/examples/trail-atlas/android/src/main/res/layout/trail_saved.xml">工程已有的 TextView</a>。在这次 DeepSeek 实跑中，<a href="https://github.com/liuhongran626/F2AX/blob/main/examples/trail-atlas/trail_atlas.xml#L229-L242">生成的 XML</a> 保留了控件的 <code>wrap_content</code> 宽高，文字颜色则采用设计稿的 <code>#F7F4E8</code>。</p>
+<p><a href="https://www.figma.com/design/KNsYxaz1m4PVCgccnq0tuJ/Untitled?node-id=1-2">打开 Figma 原稿</a> · <a href="https://github.com/liuhongran626/F2AX/blob/main/examples/trail-atlas/ai-report.json">查看 DeepSeek 匹配记录</a> · <a href="https://github.com/liuhongran626/F2AX/blob/main/examples/trail-atlas/README.md">复现这次运行</a></p>
+<p>本例从已导出的 Figma 节点开始，工程里有一个候选控件。右图是本次生成的 XML 经过 Android 资源编译、链接后的 Layoutlib 渲染。</p>
+</section><section class="chapter"><h2 id="zh-quick-start" data-section="quick-start">快速开始</h2>
+<p>同一张<a href="https://github.com/liuhongran626/F2AX/blob/main/examples/reading_card.json">阅读卡片</a>上的「加入书架」，放进两个 Android 工程，会生成什么控件？准备 Python 3.9 或更高版本，<a href="https://github.com/liuhongran626/F2AX/archive/refs/heads/main.zip">下载项目</a>并解压，或克隆仓库。在项目根目录运行下面的命令。</p>
+<pre><code class="language-bash">python3 run.py --demo --generate outputs/demo
+</code></pre>
+<p>这条命令只跑本地规则，无需 API Key、Figma 账号或 Android SDK。打开下面两个 XML，就能看到目标工程如何改变结果。</p>
+<table>
+<thead>
+<tr>
+<th>目标工程</th>
+<th>实际写入的控件</th>
+<th>生成的文件</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://github.com/liuhongran626/F2AX/tree/main/examples/reader">阅读器</a></td>
+<td>自定义 <code>ShelfButton</code>，复用 <code>@style/ReadingAction</code></td>
+<td><code>outputs/demo/reader/res/layout/reading_card.xml</code></td>
+</tr>
+<tr>
+<td><a href="https://github.com/liuhongran626/F2AX/tree/main/examples/catalog">商品目录</a></td>
+<td>原生 <code>Button</code>，沿用工程里的 <code>@+id/add</code></td>
+<td><code>outputs/demo/catalog/res/layout/reading_card.xml</code></td>
+</tr>
+</tbody>
+</table>
+<p>Windows 可用 <code>py -3</code> 代替 <code>python3</code>。再次运行时请换一个输出目录。</p>
+</section><section class="chapter"><h2 id="zh-configure-a-model" data-section="configure-a-model">模型配置</h2>
+<p>要让大模型参与匹配，在项目根目录运行 <code>python3 run.py --settings</code>，或双击 macOS 的 <a href="https://github.com/liuhongran626/F2AX/blob/main/%E6%A8%A1%E5%9E%8B%E8%AE%BE%E7%BD%AE.command">模型设置.command</a>／Windows 的 <a href="https://github.com/liuhongran626/F2AX/blob/main/settings.cmd">settings.cmd</a>。在本机网页选择服务商和模型，按需填写 API Key，点击「保存并使用」。</p>
+<p><img src="model-settings-preview.png" alt="中文模型设置页，DeepSeek 已选中，凭据输入框为空，下方可测试连接或保存模型" decoding="async" /></p>
+<p><a href="model-settings.png">查看完整中文设置界面</a> · <a href="https://github.com/liuhongran626/F2AX/blob/main/references/model.md">模型服务商、凭据存储与自定义接口</a></p>
+<p>加入 <code>--ai</code> 后才会调用模型。下面的样例让模型在工程中的「加入书架」和「移出书架」之间，为设计稿上的「放入书架」选择控件。</p>
+<pre><code class="language-bash">python3 run.py --repo examples/reader --input examples/semantic_card.json --ai --generate outputs/ai-card
+</code></pre>
+<p>保存配置不会发起推理。「测试连接」会发送一条测试消息，可能计费。预设包含 DeepSeek、智谱 GLM、OpenAI、Claude 和 Gemini，也支持本地或自定义的兼容服务。</p>
+</section><section class="chapter"><h2 id="zh-export-a-frame" data-section="export-a-frame">导出设计稿</h2>
+<p>F2AX 自带一个在 <strong>Figma 桌面端</strong>运行的导出插件。用它把选中的画框保存为 JSON，再把 JSON 交给 <strong>Codex 里的 F2AX Skill</strong>，就能复用 Android 工程中的已有组件生成布局。</p>
+<p>在 Figma 桌面端依次打开 <strong>Plugins → Development → Import plugin from manifest</strong>，选择 <a href="https://github.com/liuhongran626/F2AX/blob/main/figma-export/manifest.json">figma-export/manifest.json</a>。选中画框，运行 <strong>F2AX · 导出 Android XML 与 JSON</strong>。</p>
+<ul>
+<li><strong>配合自己的工程使用</strong>　选择「工程复用 JSON」并保存 <code>figma-selection.json</code>。需要图片和图标时先点「附带图片」。</li>
+<li><strong>直接导出原生 XML</strong>　在「Android XML」标签页复制或保存布局。这个入口不读取 Android 工程。</li>
+<li><strong>已有选区链接</strong>　带 <code>node-id</code> 的链接也支持<a href="https://github.com/liuhongran626/F2AX/blob/main/references/figma.md">直接取稿</a>，需要相应的文件权限和 API 配额。</li>
+</ul>
+</section><section class="chapter"><h2 id="zh-use-your-own-project" data-section="use-your-own-project">在自己的工程中使用</h2>
+<h3 id="zh-codex-skill" data-section="codex-skill">Codex Skill</h3>
+<p>在 F2AX 根目录运行一次安装命令。</p>
+<pre><code class="language-bash">python3 install.py
+</code></pre>
+<p>在 Codex 中打开<strong>目标 Android 工程</strong>，附上导出的 <code>figma-selection.json</code>，发送下面这句话。</p>
+<pre><code class="language-text">$f2ax 用本地规则匹配这份设计稿，复用当前模块已有的控件和样式，生成 Android XML 和配套资源，并列出实际复用的控件。
+</code></pre>
+<p>配置好模型后，可将「用本地规则」换成「用默认模型」。Skill 安装到 <code>~/.agents/skills/f2ax</code>。若当前会话找不到它，可以重启 Codex。安装器会保留有改动的旧版本。</p>
+<h3 id="zh-command-line" data-section="command-line">命令行</h3>
+<p>将 <code>--input</code> 换成你导出的文件，让 <code>--repo</code> 指向包含 <code>src/main/res/layout</code> 的 Android 模块。</p>
+<pre><code class="language-bash">python3 run.py --input &quot;/path/to/figma-selection.json&quot; --repo &quot;/path/to/android-module&quot; --name my_screen --generate outputs/my_screen
+</code></pre>
+<p>输出的布局在 <code>outputs/my_screen/res/layout/my_screen.xml</code>。同目录树下的 <code>report.json</code> 中，<code>generation.bindings</code> 记录实际写入的控件及来源，<code>generation.warnings</code> 列出需要核对的地方。确认资源名、主题和自定义 View 依赖后，再将 <code>res/</code> 合入目标模块，编译预览并接入交互。</p>
+</section><section class="chapter"><h2 id="zh-scope-and-privacy" data-section="scope-and-privacy">支持范围与隐私</h2>
+<ul>
+<li><strong>界面</strong>　生成 Android View XML，支持文字、基础形状、图片与常见布局。纯 Compose 工程暂不支持组件复用或 Compose 代码生成。复杂蒙版、渐变、动态列表和运行时状态需人工检查。</li>
+<li><strong>输入</strong>　Figma 节点可以保留层级和坐标。仅提供截图或文字时，输出只能作为结构草稿。</li>
+<li><strong>数据</strong>　插件离线导出，工程检索和 XML 生成均在本机完成。启用 AI 匹配时，选定的服务商会收到选区文案、属性及候选控件摘要，可能含类名、资源名和文件名。不会发送完整源码、设计原图或 Figma 令牌。分享报告前请检查其中的路径和文案。</li>
+</ul>
+</section><section class="chapter"><h2 id="zh-reference-and-tests" data-section="reference-and-tests">参考与测试</h2>
+<p><a href="https://github.com/liuhongran626/F2AX/blob/main/references/cli.md">命令行参数和报告字段</a> · <a href="https://github.com/liuhongran626/F2AX/blob/main/references/figma.md">Figma 取稿</a> · <a href="https://github.com/liuhongran626/F2AX/blob/main/references/model.md">模型匹配的三个阶段</a> · <a href="https://github.com/liuhongran626/F2AX/blob/main/SKILL.md">Skill 指令</a> · <a href="https://github.com/liuhongran626/F2AX/blob/main/README.en.md">English Markdown</a></p>
+<pre><code class="language-bash">python3 -B -m unittest discover -s tests -v
+</code></pre>
+<p>插件测试使用 Node.js。设置 <code>AAPT2</code> 和 <code>ANDROID_JAR</code> 后，测试还会编译并链接样例资源。缺少相应工具时，该项测试会跳过。</p>
+</section></div></div></article>
+<article id="en" lang="en"><div class="opening"><header class="intro"><h1 id="en-top" data-section="top">F2AX · Figma to Android XML</h1>
+<p>Turn a Figma selection into an editable <strong>Android XML layout draft</strong> that reuses widgets and styles from your project. F2AX is an agent skill you can also run from the command line. It matches locally by default. An optional LLM selects widgets and maps their attributes.</p>
+<p class="actions"><a href="#en-quick-start">Run the offline demo</a><a href="https://github.com/liuhongran626/F2AX/blob/main/examples/trail-atlas/trail_atlas.xml#L229-L242">Inspect the generated XML</a><a href="#en-codex-skill">Use the skill in Codex</a></p>
+</header><figure class="comparison"><a href="trail-atlas/comparison.png"><img src="trail-atlas/comparison.png" alt="Trail Atlas in Figma on the left and the XML generated by F2AX rendered in Android Layoutlib on the right" decoding="async" /></a></figure></div><div class="manual"><nav class="contents" aria-label="On this page"><b>On this page</b><a href="#en-from-figma-to-android">From Figma to Android</a><a href="#en-quick-start">Quick start</a><a href="#en-configure-a-model">Configure a model</a><a href="#en-export-a-frame">Export a frame</a><a href="#en-use-your-own-project">Use your own project</a><a href="#en-scope-and-privacy">Scope and privacy</a><a href="#en-reference-and-tests">Reference and tests</a></nav><div class="chapters"><section class="chapter"><h2 id="en-from-figma-to-android" data-section="from-figma-to-android">From Figma to Android</h2>
+<p>Look at <strong>Save route</strong> at the bottom. Its label reuses a <a href="https://github.com/liuhongran626/F2AX/blob/main/examples/trail-atlas/android/src/main/res/layout/trail_saved.xml">TextView already in the Android project</a>. In this recorded DeepSeek run, the <a href="https://github.com/liuhongran626/F2AX/blob/main/examples/trail-atlas/trail_atlas.xml#L229-L242">generated XML</a> kept the widget’s <code>wrap_content</code> width and height and used the design’s text color, <code>#F7F4E8</code>.</p>
+<p><a href="https://www.figma.com/design/KNsYxaz1m4PVCgccnq0tuJ/Untitled?node-id=1-2">Open the Figma frame</a> · <a href="https://github.com/liuhongran626/F2AX/blob/main/examples/trail-atlas/ai-report.json">Read the DeepSeek run report</a> · <a href="https://github.com/liuhongran626/F2AX/blob/main/examples/trail-atlas/README.md">Reproduce the run</a></p>
+<p>This example started with an exported node snapshot and one candidate widget. The image on the right is a Layoutlib render of the generated XML after Android resource compilation and linking.</p>
+</section><section class="chapter"><h2 id="en-quick-start" data-section="quick-start">Quick start</h2>
+<p>What happens to the “Add to shelf” action when you give the same <a href="https://github.com/liuhongran626/F2AX/blob/main/examples/reading_card.json">reading card</a> to two different Android projects? With Python 3.9 or later, <a href="https://github.com/liuhongran626/F2AX/archive/refs/heads/main.zip">download and extract the project</a> or clone the repository. Run this from its root.</p>
+<pre><code class="language-bash">python3 run.py --demo --generate outputs/demo
+</code></pre>
+<p>The demo uses local rules exclusively. You can run it without an API key, a Figma account, or the Android SDK. Open both layouts to see how the widget changes with the target project.</p>
+<table>
+<thead>
+<tr>
+<th>Target</th>
+<th>Widget written to the layout</th>
+<th>Generated file</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://github.com/liuhongran626/F2AX/tree/main/examples/reader">Reader</a></td>
+<td>A custom <code>ShelfButton</code> using <code>@style/ReadingAction</code></td>
+<td><code>outputs/demo/reader/res/layout/reading_card.xml</code></td>
+</tr>
+<tr>
+<td><a href="https://github.com/liuhongran626/F2AX/tree/main/examples/catalog">Catalog</a></td>
+<td>An Android <code>Button</code> with the project’s existing <code>@+id/add</code></td>
+<td><code>outputs/demo/catalog/res/layout/reading_card.xml</code></td>
+</tr>
+</tbody>
+</table>
+<p>On Windows, you can use <code>py -3</code> in place of <code>python3</code>. Choose a fresh output directory for each run.</p>
+</section><section class="chapter"><h2 id="en-configure-a-model" data-section="configure-a-model">Configure a model</h2>
+<p>To use an LLM for matching, run <code>python3 run.py --settings</code> from the repository root, or double-click <a href="https://github.com/liuhongran626/F2AX/blob/main/%E6%A8%A1%E5%9E%8B%E8%AE%BE%E7%BD%AE.command">模型设置.command</a> on macOS or <a href="https://github.com/liuhongran626/F2AX/blob/main/settings.cmd">settings.cmd</a> on Windows. Select <strong>English</strong> in the local settings page, choose a provider and model, enter a key if required, and click <strong>Save as default</strong>.</p>
+<p><img src="model-settings-preview.en.png" alt="English model settings with DeepSeek selected, an empty credential field, and controls to test or save the model" decoding="async" /></p>
+<p><a href="model-settings.en.png">View the full English settings window</a> · <a href="https://github.com/liuhongran626/F2AX/blob/main/references/model.md">Model providers, credential storage, and custom endpoints</a></p>
+<p>Add <code>--ai</code> to call the model. In this example, the design says “Put on shelf.” The model chooses between the project’s “Add to shelf” and “Remove from shelf” actions.</p>
+<pre><code class="language-bash">python3 run.py --repo examples/reader --input examples/semantic_card.json --ai --generate outputs/ai-card
+</code></pre>
+<p>Saving a profile makes no inference request. <strong>Test connection</strong> sends one short message and may incur a charge. Presets cover DeepSeek, Zhipu GLM, OpenAI, Claude, and Gemini. Compatible local or custom endpoints are also supported.</p>
+</section><section class="chapter"><h2 id="en-export-a-frame" data-section="export-a-frame">Export a frame</h2>
+<p>F2AX includes an export plugin for the <strong>Figma desktop app</strong>. Use it to save the selected frame as JSON, then give that JSON to the <strong>F2AX skill in Codex</strong> to generate a layout using existing components from your Android project.</p>
+<p>In the Figma desktop app, open <strong>Plugins → Development → Import plugin from manifest</strong> and select <a href="https://github.com/liuhongran626/F2AX/blob/main/figma-export/manifest.json">figma-export/manifest.json</a>. Select a frame and run <strong>F2AX · 导出 Android XML 与 JSON</strong>. The plugin currently uses Chinese labels.</p>
+<ul>
+<li>To <strong>reuse project components</strong>, select <strong>工程复用 JSON</strong> and save <code>figma-selection.json</code>. Choose <strong>附带图片</strong> first to include images and icons.</li>
+<li>To <strong>export standalone XML</strong>, copy or save a native layout from the <strong>Android XML</strong> tab. This mode does not inspect your Android project.</li>
+<li>To <strong>use a selection link</strong>, you can <a href="https://github.com/liuhongran626/F2AX/blob/main/references/figma.md">fetch a frame by URL</a> if the link contains a <code>node-id</code> and you have the necessary file access and API quota.</li>
+</ul>
+</section><section class="chapter"><h2 id="en-use-your-own-project" data-section="use-your-own-project">Use your own project</h2>
+<h3 id="en-codex-skill" data-section="codex-skill">Codex Skill</h3>
+<p>Install the skill once from the F2AX repository root.</p>
+<pre><code class="language-bash">python3 install.py
+</code></pre>
+<p>Open <strong>the target Android project</strong> in Codex, attach the exported <code>figma-selection.json</code>, and send this prompt.</p>
+<pre><code class="language-text">$f2ax Use local rules to match this design. Reuse widgets and styles from the current module, generate Android XML and resources, and list the widgets the layout actually uses.
+</code></pre>
+<p>After configuring a model, replace “Use local rules” with “Use my default model.” The installer writes to <code>~/.agents/skills/f2ax</code> and preserves older installations with different contents. Restart Codex if the skill does not appear.</p>
+<h3 id="en-command-line" data-section="command-line">Command line</h3>
+<p>Replace <code>--input</code> with the file you exported. Point <code>--repo</code> at the Android module that contains the <code>src/main/res/layout</code> resources you want to reuse.</p>
+<pre><code class="language-bash">python3 run.py --input &quot;/path/to/figma-selection.json&quot; --repo &quot;/path/to/android-module&quot; --name my_screen --generate outputs/my_screen
+</code></pre>
+<p>Open <code>outputs/my_screen/res/layout/my_screen.xml</code>. In the accompanying <code>report.json</code>, <code>generation.bindings</code> lists widgets written to the layout and their sources. Check <code>generation.warnings</code> for anything that needs review. Verify resource names, theme dependencies, and custom Views before merging <code>res/</code> into your module. Build and preview the layout, then wire up its interactions.</p>
+</section><section class="chapter"><h2 id="en-scope-and-privacy" data-section="scope-and-privacy">Scope and privacy</h2>
+<ul>
+<li>F2AX generates <strong>Android View XML</strong> for text, basic shapes, images, and common layouts. Compose code generation and reuse of Compose-only components are currently unsupported. Check complex masks, gradients, dynamic lists, and runtime states manually.</li>
+<li><strong>Figma nodes</strong> preserve hierarchy and geometry. With only a screenshot or text, expect a rough structural draft.</li>
+<li><strong>Data stays local by default.</strong> The plugin exports locally. Project search and XML generation also run locally. With AI matching enabled, the selected provider receives a summary of design text, attributes, and candidate widgets. This may include class names, resource names, and filenames. Full source files, design images, and Figma tokens are excluded. Check reports for project paths and text before sharing.</li>
+</ul>
+</section><section class="chapter"><h2 id="en-reference-and-tests" data-section="reference-and-tests">Reference and tests</h2>
+<p><a href="https://github.com/liuhongran626/F2AX/blob/main/references/cli.md">CLI options and report fields</a> · <a href="https://github.com/liuhongran626/F2AX/blob/main/references/figma.md">Figma inputs</a> · <a href="https://github.com/liuhongran626/F2AX/blob/main/references/model.md">Three-stage model matching</a> · <a href="https://github.com/liuhongran626/F2AX/blob/main/SKILL.md">Skill instructions</a> · <a href="https://github.com/liuhongran626/F2AX/blob/main/README.md">简体中文 Markdown</a>. The detailed reference files are currently in Chinese.</p>
+<pre><code class="language-bash">python3 -B -m unittest discover -s tests -v
+</code></pre>
+<p>The plugin tests use Node.js. Set <code>AAPT2</code> and <code>ANDROID_JAR</code> to compile and link sample resources as part of the suite. Tests for unavailable tools are skipped.</p>
+</section></div></div></article></main>
+<script>
+(() => {
+  const root = document.documentElement;
+  const links = [...document.querySelectorAll('[data-to]')];
+  let userScrolled = false;
+  for (const event of ['wheel','touchmove']) window.addEventListener(event, () => { userScrolled = true; },{passive:true});
+  window.addEventListener('keydown', e => {
+    if (['PageUp','PageDown','Home','End','ArrowUp','ArrowDown',' '].includes(e.key)) userScrolled = true;
+  });
+  const valid = value => value === 'en' || value === 'zh';
+  function show(lang) {
+    root.dataset.lang = lang;
+    root.lang = lang === 'en' ? 'en' : 'zh-CN';
+    for (const doc of document.querySelectorAll('main > article')) doc.hidden = doc.id !== lang;
+    for (const a of links) {
+      if (a.dataset.to === lang) a.setAttribute('aria-current','true');
+      else a.removeAttribute('aria-current');
+    }
+  }
+  function sectionInView() {
+    const doc = document.getElementById(root.dataset.lang);
+    const limit = document.querySelector('.bar').getBoundingClientRect().height + 30;
+    let section = 'top';
+    for (const heading of doc.querySelectorAll('[data-section]')) {
+      if (heading.getBoundingClientRect().top > limit) break;
+      section = heading.dataset.section;
+    }
+    return section;
+  }
+  function fromAddress() {
+    const match = location.hash.match(/^#(zh|en)(?:-|$)/);
+    const param = new URL(location.href).searchParams.get('lang');
+    const savedState = history.state && history.state.f2axLang;
+    const lang = match ? match[1] : (valid(param) ? param : (valid(savedState) ? savedState : root.dataset.lang));
+    show(lang);
+    userScrolled = false;
+    const anchor = document.getElementById(location.hash.slice(1));
+    if (anchor) anchor.scrollIntoView();
+    else window.scrollTo(0,0);
+  }
+  for (const a of links) a.addEventListener('click', event => {
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) return;
+    event.preventDefault();
+    const lang = a.dataset.to;
+    if (lang === root.dataset.lang) return;
+    const target = document.getElementById(location.hash.slice(1));
+    const named = target && target.closest('article') && target.closest('article').id === root.dataset.lang && target.dataset.section;
+    const section = (!userScrolled && named) || sectionInView();
+    const url = new URL(location.href);
+    url.searchParams.set('lang',lang);
+    url.hash = section === 'top' ? '' : lang + '-' + section;
+    try { history.pushState({f2axLang:lang},'',url); } catch (_) { location.href = url; return; }
+    try { localStorage.setItem('f2ax.docs.lang',lang); } catch (_) {}
+    show(lang);
+    userScrolled = false;
+    if (section === 'top') window.scrollTo(0,0);
+    else document.getElementById(lang+'-'+section).scrollIntoView();
+  });
+  try { history.replaceState({f2axLang:root.dataset.lang},''); } catch (_) {}
+  show(root.dataset.lang);
+  if (location.hash) fromAddress();
+  window.addEventListener('popstate',fromAddress);
+  window.addEventListener('hashchange',fromAddress);
+})();
+</script>
+</body>
+</html>

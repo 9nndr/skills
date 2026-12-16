@@ -1,0 +1,19 @@
+atomVersion: 3
+id: mysql-indexing.antipattern-force-index
+title: Hard-coding FORCE INDEX to paper over a bad plan
+type: anti-pattern
+layer: 1
+skill: databases/mysql-indexing
+rule: |
+  Do not reach for `FORCE INDEX` as a first fix; a hint pins the plan to one index
+  and rots as data distribution and the schema change.
+why: The optimizer usually chooses well once statistics are fresh; a forced hint hides the real cause and breaks later.
+remediation: |
+  Refresh statistics with `ANALYZE TABLE`, fix the index design or the predicate,
+  and reserve `FORCE INDEX` for a proven, documented optimizer mis-estimate.
+versions:
+  php: ">=7.4"
+tags: [mysql, indexing, force-index, anti-pattern]
+confidence: medium
+human-reviewed: true
+compile-target: references/anti-patterns.md

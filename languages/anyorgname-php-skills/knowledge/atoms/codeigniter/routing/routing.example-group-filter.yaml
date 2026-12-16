@@ -1,0 +1,40 @@
+atomVersion: 3
+id: codeigniter-routing.example-group-filter
+title: A filtered, verb-scoped route group
+type: example
+canonical: true
+layer: 1
+skill: codeigniter/routing
+context: CodeIgniter 4 admin routes share a prefix and an auth filter with typed segments.
+good: |
+  ```php version=8.1
+  // app/Config/Routes.php
+  $routes->group('admin', ['filter' => 'auth'], static function ($routes) {
+      $routes->get('users/(:num)', 'Users::show/$1', ['as' => 'admin.users.show']);
+      $routes->post('users', 'Users::create');
+  });
+  ```
+edge-cases:
+  - title: Building a URL by route name
+    when: A view links to a named route
+    code: |
+      ```php version=8.1
+      echo route_to('admin.users.show', $user->id);
+      ```
+wrong: |
+  ```php version=8.1
+  // Auto-routing on: every public Users method is a guessable URL,
+  // and the auth check must be repeated by hand in each action.
+  $routes->setAutoRoute(true);
+  ```
+why: |
+  The good version disables surprise endpoints, applies auth structurally to the whole
+  group, and constrains the id segment. The wrong version relies on auto-routing, which
+  exposes every public method and forces per-action auth that is easy to forget.
+versions:
+  framework:
+    codeigniter: ">=4.0"
+tags: [codeigniter, example, canonical, routing, filters, route-groups]
+confidence: high
+human-reviewed: true
+compile-target: references/examples.md

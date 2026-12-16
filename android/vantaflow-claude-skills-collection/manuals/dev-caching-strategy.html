@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>dev-caching-strategy — Manuel d'utilisation | Claude Skills Collection</title>
+<meta name="description" content="Stratégie de cache adaptée à chaque cas d'usage (Redis, Memcached, in-memory, CDN) — quoi cacher, durée de vie, invalidation et cohérence.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0a0a0f;--bg-card:#12121a;--border:#1e1e30;--text:#e4e4ed;--text-muted:#8888a0;--text-dim:#555570;--accent:#7c5cfc;--accent-light:#9b7fff;--green:#34d399;--cyan:#22d3ee}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Inter',-apple-system,sans-serif;background:var(--bg);color:var(--text);line-height:1.7}
+a{color:var(--accent-light)}
+nav{position:sticky;top:0;z-index:50;padding:1rem 2rem;background:rgba(10,10,15,.85);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:1rem}
+.nav-brand{font-weight:800;color:var(--text);text-decoration:none}.nav-brand span{color:var(--accent-light)}
+.nav-links{display:flex;gap:1.5rem;list-style:none;flex-wrap:wrap}
+.nav-links a{color:var(--text-muted);text-decoration:none;font-size:.875rem;font-weight:500}.nav-links a:hover{color:var(--text)}
+main{max-width:880px;margin:0 auto;padding:2.5rem 1.5rem 5rem}
+.badge{display:inline-flex;align-items:center;gap:.4rem;font-size:.78rem;font-weight:600;padding:.25rem .7rem;border-radius:999px;border:1px solid var(--border);background:var(--bg-card);color:var(--text-muted)}
+h1.skill-title{font-size:2.2rem;font-weight:800;margin:.8rem 0 .4rem;font-family:'JetBrains Mono',monospace}
+.lead{color:var(--text-muted);font-size:1.05rem;margin-bottom:1.5rem}
+.panel{background:var(--bg-card);border:1px solid var(--border);border-radius:14px;padding:1.4rem 1.6rem;margin:1.2rem 0}
+.panel h2{font-size:1.05rem;margin-bottom:.8rem;color:var(--accent-light)}
+.triggers{display:flex;flex-wrap:wrap;gap:.5rem}
+.trigger{font-family:'JetBrains Mono',monospace;font-size:.78rem;padding:.3rem .65rem;border-radius:8px;background:rgba(124,92,252,.12);border:1px solid rgba(124,92,252,.3);color:var(--accent-light)}
+.invoke{font-family:'JetBrains Mono',monospace;background:#0d0d14;border:1px solid var(--border);border-radius:10px;padding:.8rem 1rem;color:var(--green);font-size:.9rem;overflow-x:auto}
+article.manual{margin-top:2.5rem}
+article.manual h1{font-size:1.7rem;margin:2rem 0 1rem;padding-bottom:.5rem;border-bottom:1px solid var(--border)}
+article.manual h2{font-size:1.35rem;margin:2rem 0 .8rem;color:var(--accent-light)}
+article.manual h3{font-size:1.1rem;margin:1.5rem 0 .6rem}
+article.manual p{margin:.8rem 0;color:var(--text)}
+article.manual ul,article.manual ol{margin:.8rem 0 .8rem 1.5rem}
+article.manual li{margin:.3rem 0}
+article.manual code{font-family:'JetBrains Mono',monospace;font-size:.85em;background:rgba(124,92,252,.12);padding:.15em .4em;border-radius:5px;color:var(--accent-light)}
+article.manual pre{background:#0d0d14;border:1px solid var(--border);border-radius:12px;padding:1.1rem 1.3rem;overflow-x:auto;margin:1rem 0}
+article.manual pre code{background:none;padding:0;color:#c8c8d8;font-size:.83rem;line-height:1.6}
+article.manual table{width:100%;border-collapse:collapse;margin:1rem 0;font-size:.9rem}
+article.manual th,article.manual td{border:1px solid var(--border);padding:.5rem .8rem;text-align:left}
+article.manual th{background:var(--bg-card);color:var(--accent-light)}
+article.manual blockquote{border-left:3px solid var(--accent);padding:.4rem 1rem;margin:1rem 0;color:var(--text-muted);background:var(--bg-card);border-radius:0 10px 10px 0}
+article.manual hr{border:none;border-top:1px solid var(--border);margin:2rem 0}
+footer{border-top:1px solid var(--border);padding:2rem;text-align:center;color:var(--text-dim);font-size:.85rem}
+/* catalogue */
+.search{width:100%;padding:.9rem 1.2rem;border-radius:12px;border:1px solid var(--border);background:var(--bg-card);color:var(--text);font-size:1rem;margin:1.5rem 0;outline:none}
+.search:focus{border-color:var(--accent)}
+.cat-section{margin:2.2rem 0}
+.cat-title{font-size:1.2rem;font-weight:700;margin-bottom:1rem;display:flex;align-items:center;gap:.5rem}
+.cat-count{font-size:.78rem;color:var(--text-dim);font-weight:500}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:.8rem}
+.card{display:block;background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:1rem 1.1rem;text-decoration:none;transition:all .15s}
+.card:hover{border-color:var(--accent);transform:translateY(-2px)}
+.card .name{font-family:'JetBrains Mono',monospace;font-size:.88rem;font-weight:600;color:var(--text);margin-bottom:.3rem}
+.card .desc{font-size:.8rem;color:var(--text-muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.hidden{display:none}
+/* copy blocks */
+.cmd-block{position:relative;margin:.6rem 0}
+.cmd-block .invoke{padding-right:5.2rem;white-space:pre-wrap;word-break:break-all}
+.cmd-label{font-size:.72rem;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--text-dim);margin-bottom:.3rem}
+.copy-btn{position:absolute;top:.5rem;right:.5rem;background:var(--bg-card);border:1px solid var(--border);color:var(--text-muted);font-size:.72rem;font-weight:600;padding:.3rem .7rem;border-radius:7px;cursor:pointer;font-family:'Inter',sans-serif;transition:all .15s}
+.copy-btn:hover{border-color:var(--accent);color:var(--text)}
+.copy-btn.ok{border-color:var(--green);color:var(--green)}
+</style>
+</head>
+<body>
+<nav><a class="nav-brand" href="../index.html">Claude <span>Skills</span></a><ul class="nav-links"><li><a href="./index.html">Manuels</a></li><li><a href="./usecases.html">Cas d'usage</a></li><li><a href="../index.html">Accueil</a></li><li><a href="https://github.com/vantaflow/claude-skills-collection" target="_blank">GitHub</a></li></ul></nav>
+<main>
+<span class="badge">💻 Développement</span>
+<h1 class="skill-title">dev-caching-strategy</h1>
+<p class="lead">Stratégie de cache adaptée à chaque cas d'usage (Redis, Memcached, in-memory, CDN) — quoi cacher, durée de vie, invalidation et cohérence.</p>
+
+
+
+<div class="panel">
+<h2>⚡ Installation &amp; lancement en 1 commande</h2>
+<p style="color:var(--text-muted);font-size:.9rem;margin-bottom:.8rem">Copiez-collez dans votre terminal : le skill s'installe dans <code style="font-family:'JetBrains Mono',monospace;font-size:.82em">~/.claude/skills</code> et Claude Code se lance directement dessus.</p>
+<div class="cmd-label">macOS / Linux</div>
+<div class="cmd-block"><div class="invoke">curl -fsSL https://raw.githubusercontent.com/vantaflow/claude-skills-collection/main/install.sh | sh -s -- dev-caching-strategy --launch</div><button class="copy-btn">Copier</button></div>
+<div class="cmd-label" style="margin-top:.8rem">Windows (PowerShell)</div>
+<div class="cmd-block"><div class="invoke">iex &quot;&amp; { $(iwr -useb https://raw.githubusercontent.com/vantaflow/claude-skills-collection/main/install.ps1) } dev-caching-strategy -Launch&quot;</div><button class="copy-btn">Copier</button></div>
+</div>
+
+<div class="panel">
+<h2>🚀 Déjà installé ?</h2>
+<div class="cmd-block"><div class="invoke">claude &quot;/dev-caching-strategy&quot;</div><button class="copy-btn">Copier</button></div>
+<p style="margin-top:.8rem;color:var(--text-muted);font-size:.9rem">Ou tapez <code style="font-family:'JetBrains Mono',monospace;font-size:.82em">/dev-caching-strategy</code> dans une session Claude Code, ou décrivez simplement votre besoin — le skill se déclenche automatiquement via le <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/agent-skills/skill-router">skill-router</a>.</p>
+</div>
+
+<div class="panel"><h2>🔑 Déclencheurs automatiques</h2><p style="color:var(--text-muted);font-size:.9rem;margin-bottom:.8rem">Le skill s'active automatiquement quand votre demande contient :</p><div class="triggers"><span class="trigger">cache</span><span class="trigger">Redis</span><span class="trigger">caching</span><span class="trigger">mise en cache</span><span class="trigger">cache invalidation</span><span class="trigger">CDN</span><span class="trigger">distributed cache</span><span class="trigger">réduire les appels à la base</span><span class="trigger">caching strategy</span><span class="trigger">what should I cache</span></div></div>
+
+<div class="panel">
+<h2>📦 Installation manuelle</h2>
+<div class="cmd-block"><div class="invoke">git clone https://github.com/vantaflow/claude-skills-collection.git
+cp -r claude-skills-collection/skills/dev-caching-strategy ~/.claude/skills/</div><button class="copy-btn">Copier</button></div>
+<p style="margin-top:.8rem;color:var(--text-muted);font-size:.9rem">Payload du plugin : <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/skills/dev-caching-strategy" target="_blank">skills/dev-caching-strategy</a> · source éditable : <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/dev-skills/caching-strategy" target="_blank">dev-skills/caching-strategy</a></p>
+</div>
+
+<article class="manual">
+<h1 style="margin-top:2.5rem">📖 Manuel</h1>
+<h1>Caching Strategy</h1>
+<h2>Workflow</h2>
+<h3>1. Qualifier le besoin</h3>
+<p>Avant de cacher quoi que ce soit, répondre à ces trois questions :</p>
+<table><thead><tr><th>Question</th><th>Cache pertinent si…</th></tr></thead><tbody><tr><td>Ratio lecture/écriture ?</td><td>Lectures &gt;&gt; écritures (≥ 10:1)</td></tr><tr><td>Données partagées entre instances ?</td><td>Oui → distributed cache obligatoire</td></tr><tr><td>Tolérance à la stale data ?</td><td>Si cohérence stricte requise, invalidation event-based obligatoire</td></tr></tbody></table>
+<p>Cibles prioritaires : résultats de requêtes DB coûteuses, appels API tiers (limités en rate), calculs d'agrégation, sessions utilisateur.</p>
+<h3>2. Choisir le bon niveau de cache</h3>
+<pre><code>Requête utilisateur
+      │
+      ▼
+[Browser cache]          ← Cache-Control, ETag, Last-Modified
+      │
+      ▼
+[CDN / Edge cache]       ← Cloudflare, Azure CDN, AWS CloudFront
+      │
+      ▼
+[Application cache]      ← In-process (MemoryCache) ou distributed (Redis)
+      │
+      ▼
+[Database query cache]   ← pg_bouncer result cache, MySQL query cache (désactivé &gt; MySQL 8)
+      │
+      ▼
+[Source of truth]        ← Base de données / API tierce</code></pre>
+<p><strong>Règle de décision</strong> :</p>
+<ul>
+<li>Instance unique, faible volume → <code>MemoryCache</code> (.NET) / <code>caffeine</code> (Java) / dict Python</li>
+<li>Multi-instances / scalabilité → Redis ou Memcached</li>
+<li>Assets statiques / réponses HTTP entières → CDN</li>
+<li>API REST publique → HTTP <code>Cache-Control</code> + ETag</li>
+</ul>
+<h3>3. Sélectionner le pattern</h3>
+<table><thead><tr><th>Pattern</th><th>Quand l'utiliser</th><th>Trade-off</th></tr></thead><tbody><tr><td><strong>Cache-aside</strong> (lazy)</td><td>Contrôle maximal, données hétérogènes</td><td>Double aller DB au premier miss</td></tr><tr><td><strong>Read-through</strong></td><td>Simplification du code applicatif</td><td>Complexité déportée vers le cache</td></tr><tr><td><strong>Write-through</strong></td><td>Cohérence forte (lecture après écriture)</td><td>Latence d'écriture augmentée</td></tr><tr><td><strong>Write-behind</strong></td><td>Throughput d'écriture maximal</td><td>Risque de perte de données si crash</td></tr><tr><td><strong>Refresh-ahead</strong></td><td>Données populaires avec TTL court</td><td>Prématuré si prédiction inexacte</td></tr></tbody></table>
+<p>Pattern le plus courant en production : <strong>cache-aside + invalidation active</strong> sur mutation.</p>
+<h3>4. Concevoir les cache keys</h3>
+<p>Convention recommandée : <code>{service}:{entité}:{id}</code> ou <code>{service}:{entité}:{id}:{variant}</code></p>
+<pre><code>users:profile:42
+users:profile:42:fr          # variante locale
+catalog:product:SKU-9901
+catalog:search:hash(query)   # hash si la clé est longue</code></pre>
+<ul>
+<li>Versionner si le format change : <code>v2:users:profile:42</code></li>
+<li>Namespace explicite pour l'invalidation groupée : <code>SCAN &quot;catalog:*&quot;</code> (Redis)</li>
+<li>Éviter les données sensibles dans la clé (PII, tokens)</li>
+</ul>
+<h3>5. Définir l'expiration</h3>
+<pre><code>Données système (config, feature flags)   → TTL 5-30 min ou invalidation event-based
+Données utilisateur (profil, panier)      → TTL 5-15 min
+Résultats de requêtes analytiques        → TTL 1-24 h
+Résultats de recherche / catalogue       → TTL 5-30 min + purge sur update
+Sessions                                  → TTL = durée de session + sliding expiration
+Assets statiques (CDN)                   → Cache-Control: max-age=31536000, immutable</code></pre>
+<p><strong>Eviction policies Redis</strong> (à configurer selon l'usage) :</p>
+<ul>
+<li><code>allkeys-lru</code> : usage général (évince le moins récemment utilisé)</li>
+<li><code>allkeys-lfu</code> : données avec popularité stable</li>
+<li><code>volatile-lru</code> : seulement les keys avec TTL (si mélange cache + stockage)</li>
+<li><code>noeviction</code> : bases de données / queues (ne jamais pour un cache pur)</li>
+</ul>
+<h3>6. Snippets copiables</h3>
+<p><strong>Redis cache-aside — Python (redis-py)</strong></p>
+<pre><code class="lang-python">import redis, json, hashlib
+
+r = redis.Redis(host=&quot;localhost&quot;, port=6379, decode_responses=True)
+
+def get_product(product_id: int) -&gt; dict:
+    key = f&quot;catalog:product:{product_id}&quot;
+    cached = r.get(key)
+    if cached:
+        return json.loads(cached)
+    product = db.query(&quot;SELECT * FROM products WHERE id = %s&quot;, product_id)
+    r.setex(key, 300, json.dumps(product))  # TTL 5 min
+    return product
+
+def update_product(product_id: int, data: dict):
+    db.execute(&quot;UPDATE products SET ... WHERE id = %s&quot;, product_id)
+    r.delete(f&quot;catalog:product:{product_id}&quot;)  # invalidation active</code></pre>
+<p><strong>IDistributedCache — .NET 8</strong></p>
+<pre><code class="lang-csharp">public async Task&lt;UserProfile?&gt; GetProfileAsync(int userId, CancellationToken ct)
+{
+    var key = $&quot;users:profile:{userId}&quot;;
+    var cached = await _cache.GetStringAsync(key, ct);
+    if (cached is not null)
+        return JsonSerializer.Deserialize&lt;UserProfile&gt;(cached);
+
+    var profile = await _db.Users.FindAsync(userId, ct);
+    if (profile is not null)
+        await _cache.SetStringAsync(key, JsonSerializer.Serialize(profile),
+            new DistributedCacheEntryOptions { AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(5) }, ct);
+    return profile;
+}</code></pre>
+<p><strong>HTTP Cache-Control (API REST)</strong></p>
+<pre><code class="lang-http">Cache-Control: public, max-age=300, stale-while-revalidate=60
+ETag: &quot;abc123&quot;
+Vary: Accept-Language, Accept-Encoding</code></pre>
+<p><strong>Output caching — ASP.NET Core 8</strong></p>
+<pre><code class="lang-csharp">app.MapGet(&quot;/products/{id}&quot;, async (int id, IProductService svc) =&gt;
+    await svc.GetAsync(id))
+   .CacheOutput(p =&gt; p.Expire(TimeSpan.FromMinutes(5)).Tag(&quot;products&quot;));
+
+// Purge ciblée :
+await outputCache.EvictByTagAsync(&quot;products&quot;, ct);</code></pre>
+<h3>7. Prévenir le cache stampede (thundering herd)</h3>
+<pre><code class="lang-python">import threading
+
+_locks = {}
+
+def get_with_lock(key, loader_fn, ttl=300):
+    cached = r.get(key)
+    if cached:
+        return json.loads(cached)
+    lock = _locks.setdefault(key, threading.Lock())
+    with lock:
+        cached = r.get(key)  # double-check après lock
+        if cached:
+            return json.loads(cached)
+        value = loader_fn()
+        r.setex(key, ttl, json.dumps(value))
+        return value</code></pre>
+<p>Alternative Redis native : <code>SET key value NX EX 300</code> (SET if Not eXists).</p>
+<h3>8. Configurer Redis (production)</h3>
+<pre><code class="lang-conf"># redis.conf — points critiques
+maxmemory 2gb
+maxmemory-policy allkeys-lru
+save &quot;&quot;                        # désactiver AOF/RDB si cache pur (pas de persistance)
+requirepass &lt;password&gt;
+bind 127.0.0.1                 # ne jamais exposer Redis sans auth sur réseau public</code></pre>
+<p>Cluster Redis (≥ 3 nœuds) pour HA ; Redis Sentinel pour failover automatique sans cluster.</p>
+<h3>9. Monitorer</h3>
+<p>Métriques indispensables :</p>
+<ul>
+<li><strong>Hit rate</strong> : <code>keyspace_hits / (keyspace_hits + keyspace_misses)</code> → objectif &gt; 85 %</li>
+<li><strong>Eviction rate</strong> : <code>evicted_keys</code> en hausse → mémoire sous-dimensionnée</li>
+<li><strong>Latence</strong> : P99 &lt; 1 ms pour Redis sur réseau local</li>
+<li><strong>Memory fragmentation ratio</strong> &gt; 1.5 → <code>redis-cli MEMORY DOCTOR</code></li>
+</ul>
+<pre><code class="lang-bash">redis-cli INFO stats | grep -E &quot;hits|misses|evicted&quot;
+redis-cli INFO memory | grep used_memory_human
+redis-cli --latency -h localhost</code></pre>
+<hr>
+<h2>Anti-patterns et pièges</h2>
+<table><thead><tr><th>Piège</th><th>Symptôme</th><th>Correctif</th></tr></thead><tbody><tr><td><strong>Cache everything</strong></td><td>Mémoire saturée, hit rate bas</td><td>Profiler les hot paths avant de cacher</td></tr><tr><td><strong>TTL trop long</strong></td><td>Données périmées servies longtemps</td><td>Invalidation active sur mutation</td></tr><tr><td><strong>TTL trop court</strong></td><td>Hit rate effondré, DB surchargée</td><td>Analyser la fréquence réelle de changement</td></tr><tr><td><strong>Thundering herd</strong></td><td>Pics CPU/DB au restart</td><td>Mutex ou probabilistic early expiration</td></tr><tr><td><strong>Cache stampede multi-serveurs</strong></td><td>Même problème à grande échelle</td><td>Redis SETNX ou Lua lock distribué</td></tr><tr><td><strong>Cache sans namespace</strong></td><td>Invalidation impossible sans flush total</td><td>Convention de keys dès le départ</td></tr><tr><td><strong>Cacher des données PII sans chiffrement</strong></td><td>RGPD / fuite de données</td><td>Chiffrer ou ne pas cacher</td></tr><tr><td><strong>Redis exposé sans auth</strong></td><td>Vecteur d'attaque critique</td><td><code>requirepass</code> + TLS + bind local</td></tr><tr><td><strong>Oublier Vary sur le CDN</strong></td><td>Cache non segmenté par langue/device</td><td>Ajouter <code>Vary: Accept-Language</code></td></tr><tr><td><strong>Write-behind sans WAL</strong></td><td>Perte de données au crash</td><td>Préférer write-through pour les données critiques</td></tr></tbody></table>
+<h2>Bonnes pratiques 2026</h2>
+<ul>
+<li><strong>Stale-while-revalidate</strong> : servir le cache périmé immédiatement, rafraîchir en arrière-plan → latence perçue quasi nulle.</li>
+<li><strong>Cache warming</strong> : préremplir au démarrage les données les plus chaudes pour éviter le cold start.</li>
+<li><strong>Valkey</strong> (fork Redis open-source, 2024) : alternative à considérer si licence Redis Stack est un frein.</li>
+<li><strong>Dragonfly / Garnet</strong> : alternatives Redis-compatibles à très haute performance pour charges extrêmes.</li>
+<li><strong>Edge caching (Workers KV, Cloudflare D1)</strong> : cacher au plus près de l'utilisateur pour les lectures globales.</li>
+<li><strong>Observabilité first</strong> : instrumenter le hit/miss rate dès le début, pas après coup.</li>
+</ul>
+</article>
+</main>
+<footer>Fait par <a href="https://github.com/vantaflow" target="_blank">@vantaflow</a> — MIT License</footer>
+<script>
+document.querySelectorAll('.copy-btn').forEach(b=>b.addEventListener('click',()=>{
+  navigator.clipboard.writeText(b.previousElementSibling.textContent).then(()=>{
+    b.textContent='Copié ✓';b.classList.add('ok');
+    setTimeout(()=>{b.textContent='Copier';b.classList.remove('ok')},1800);
+  });
+}));
+</script>
+</body>
+</html>

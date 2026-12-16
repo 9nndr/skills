@@ -1,0 +1,18 @@
+atomVersion: 3
+id: laravel-queues.pitfall-stale-worker-code
+title: Long-lived workers run stale code after deploy
+type: pitfall
+layer: 2
+skill: laravel/queues
+rule: |
+  `queue:work` boots the framework once and keeps it in memory, so deployed code
+  changes are ignored until the worker restarts.
+why: Workers silently process jobs with the old code, producing confusing "the fix didn't deploy" bugs.
+remediation: Run `php artisan queue:restart` at the end of every deploy so workers exit and reload on new code.
+versions:
+  framework:
+    laravel: ">=10.0"
+tags: [queue, workers, deploy, restart]
+confidence: high
+human-reviewed: true
+compile-target: references/pitfalls.md

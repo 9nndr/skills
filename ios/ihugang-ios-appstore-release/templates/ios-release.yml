@@ -1,0 +1,391 @@
+name: iOS Release to App Store
+
+# <你的 App> → App Store Connect / TestFlight（模板：把所有 EDIT 标记处改成你项目的值）
+# 触发：推送 ios-v* / v* 标签，或手动 workflow_dispatch。
+
+on:
+  push:
+    tags:
+      - "ios-v*"
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      marketing_version:
+        description: "Marketing version (e.g. 1.18). Empty = keep pbxproj value"
+        required: false
+        default: ""
+      build_number:
+        description: "Build number (e.g. 27). Empty = keep pbxproj value"
+        required: false
+        default: ""
+      upload_to_app_store_connect:
+        description: "Upload IPA to App Store Connect after export"
+        type: boolean
+        default: true
+      xcode_version:
+        description: "Optional Xcode version (e.g. 26.5). Empty = newest 26.x on runner"
+        type: string
+        required: false
+        default: ""
+
+concurrency:
+  group: ios-release-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  # EDIT：二选一 —— CocoaPods / 多 project 项目填 WORKSPACE；纯 xcodeproj 项目把 WORKSPACE 置空、只填 PROJECT
+  WORKSPACE: YourApp.xcworkspace
+  PROJECT: YourApp.xcodeproj                    # EDIT
+  PBXPROJ: YourApp.xcodeproj/project.pbxproj    # EDIT
+  SCHEME: YourApp                  # EDIT
+  BUNDLE_ID: com.example.yourapp   # EDIT：必须等于 pbxproj 主 App 的 PRODUCT_BUNDLE_IDENTIFIER
+  ASC_APP_ID: "0000000000"         # EDIT：ASC App ID（asc apps list 查），用于防串 App 校验
+  DESTINATION: generic/platform=iOS # EDIT：macOS App 改成 generic/platform=macOS
+  EXPORT_PLIST: ExportOptions.plist
+  DEVELOPMENT_TEAM: XXXXXXXXXX      # EDIT: Apple Team ID
+  ASC_KEY_ID: XXXXXXXXXX            # EDIT: ASC API Key ID
+  ASC_ISSUER_ID: xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx  # EDIT: ASC Issuer ID
+  ARCHIVE_PATH: ${{ github.workspace }}/build/App.xcarchive
+  EXPORT_PATH: ${{ github.workspace }}/build/export
+
+jobs:
+  build-upload:
+    name: Archive, export & upload
+    # Runner 选择（默认 macos-26，可用 `gh variable set RUNNER_LABEL --body macos-15` 覆盖）：
+    #   macos-26：Xcode 26.x + iOS 26 SDK。iOS 26 API / SwiftData 新特性必选；ARM runner 额度少，首次跑可能排队 10-20 分钟
+    #   macos-15：Xcode 16.x。只用 iOS 18 及以下 API 的项目选它，排队快得多（同时把 XCODE_VERSION variable 改成 16.x）
+    runs-on: ${{ vars.RUNNER_LABEL || 'macos-26' }}
+    timeout-minutes: 90
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+        with:
+          # P1-1: 自动检测 Git LFS — 如果仓库使用 LFS，确保拉取真实文件而非 pointer
+          lfs: ${{ hashFiles('.gitattributes') != '' }}
+
+      - name: Verify LFS files (not pointers)
+        if: hashFiles('.gitattributes') != ''
+        shell: bash
+        run: |
+          set -euo pipefail
+          # P1-1: 显式检测 LFS pointer 文件 — 如果发现 pointer，执行 git lfs pull
+          POINTER_COUNT=$(git lfs ls-files 2>/dev/null | grep -c '^- ' || true)
+          if [[ "$POINTER_COUNT" -gt 0 ]]; then
+            echo "Found $POINTER_COUNT LFS pointer files, pulling real content..."
+            git lfs pull
+            # 验证拉取后不再有 pointer
+            REMAINING_POINTERS=$(git lfs ls-files 2>/dev/null | grep -c '^- ' || true)
+            if [[ "$REMAINING_POINTERS" -gt 0 ]]; then
+              echo "::error::$REMAINING_POINTERS LFS files still show as pointers after pull"
+              exit 1
+            fi
+            echo "✓ All LFS files verified as real content"
+          else
+            echo "✓ No LFS pointer files detected, all content is real"
+          fi
+
+      # P1-2: 项目级 post-checkout hook（可选）
+      - name: Run post-checkout hook
+        continue-on-error: false
+        run: |
+          set -euo pipefail
+          if [[ -f scripts/release-hooks/post-checkout.sh ]]; then
+            echo "Running project post-checkout hook..."
+            chmod +x scripts/release-hooks/post-checkout.sh
+            ./scripts/release-hooks/post-checkout.sh
+          else
+            echo "No post-checkout hook, continuing"
+          fi
+
+      - name: Select Xcode
+        run: |
+          set -euo pipefail
+          echo "Available Xcode apps:"
+          ls -1 /Applications | grep -E '^Xcode' || true
+
+          REQUESTED="${{ github.event_name == 'workflow_dispatch' && inputs.xcode_version || '' }}"
+          if [[ -z "${REQUESTED}" ]]; then
+            REQUESTED="${{ vars.XCODE_VERSION || '' }}"
+          fi
+
+          if [[ -n "${REQUESTED}" ]]; then
+            CANDIDATES=(
+              "/Applications/Xcode_${REQUESTED}.app"
+              "/Applications/Xcode_${REQUESTED}.0.app"
+              "/Applications/Xcode_${REQUESTED}_Release_Candidate.app"
+            )
+            SELECTED=""
+            for c in "${CANDIDATES[@]}"; do
+              if [[ -d "$c" ]]; then SELECTED="$c"; break; fi
+            done
+            if [[ -z "${SELECTED}" ]]; then
+              SELECTED="$(ls -d /Applications/Xcode_${REQUESTED}*.app 2>/dev/null | head -n 1 || true)"
+            fi
+            if [[ -z "${SELECTED}" ]]; then
+              echo "Requested Xcode ${REQUESTED} not found" >&2
+              exit 1
+            fi
+          else
+            SELECTED="$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -n 1 || true)"
+            if [[ -z "${SELECTED}" && -d /Applications/Xcode.app ]]; then
+              SELECTED="/Applications/Xcode.app"
+            fi
+          fi
+
+          echo "Selecting: ${SELECTED}"
+          sudo xcode-select -s "${SELECTED}/Contents/Developer"
+          xcodebuild -version
+          xcrun --show-sdk-version --sdk iphoneos || true
+
+      - name: Resolve Xcode container
+        run: |
+          set -euo pipefail
+          # 有 workspace 且文件存在则用 -workspace，否则用 -project（纯 xcodeproj 项目）
+          if [[ -n "${WORKSPACE:-}" && -e "${WORKSPACE}" ]]; then
+            echo "XC_FLAGS=-workspace ${WORKSPACE}" >> "${GITHUB_ENV}"
+          elif [[ -n "${PROJECT:-}" && -e "${PROJECT}" ]]; then
+            echo "XC_FLAGS=-project ${PROJECT}" >> "${GITHUB_ENV}"
+          else
+            echo "Neither WORKSPACE (${WORKSPACE:-}) nor PROJECT (${PROJECT:-}) exists in the repo" >&2
+            exit 1
+          fi
+
+      - name: Show build environment
+        run: |
+          set -euo pipefail
+          echo "Runner OS: $(sw_vers -productVersion)"
+          xcodebuild -version
+          echo "Container: ${XC_FLAGS}"
+          echo "Scheme: ${SCHEME}"
+          echo "Bundle ID: ${BUNDLE_ID}"
+          xcodebuild -list ${XC_FLAGS}
+
+      - name: Optional version bump (workflow_dispatch)
+        if: ${{ github.event_name == 'workflow_dispatch' }}
+        run: |
+          set -euo pipefail
+          PBX="${PBXPROJ}"
+          MARKETING="${{ inputs.marketing_version }}"
+          BUILD="${{ inputs.build_number }}"
+          if [[ -n "${MARKETING}" ]]; then
+            sed -i '' -E "s/MARKETING_VERSION = [^;]+;/MARKETING_VERSION = ${MARKETING};/g" "${PBX}"
+          fi
+          if [[ -n "${BUILD}" ]]; then
+            sed -i '' -E "s/CURRENT_PROJECT_VERSION = [^;]+;/CURRENT_PROJECT_VERSION = ${BUILD};/g" "${PBX}"
+          fi
+          echo "Resolved versions:"
+          grep -E "MARKETING_VERSION|CURRENT_PROJECT_VERSION" "${PBX}" | sort -u
+
+      - name: Install CocoaPods & pods
+        run: |
+          set -euo pipefail
+          if [[ ! -f Podfile ]]; then
+            echo "No Podfile, skipping CocoaPods"
+            # P1-6: 检查 SPM Package.resolved 是否已提交
+            if [[ -f *.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved ]]; then
+              echo "✓ SPM Package.resolved found (reproducible SPM deps)"
+            elif find . -name "Package.resolved" -path "*/xcshareddata/*" 2>/dev/null | grep -q .; then
+              echo "✓ SPM Package.resolved found"
+            else
+              echo "::warning::No Package.resolved found — SPM dependencies may resolve differently"
+            fi
+            exit 0
+          fi
+          # P1-6: Podfile.lock 应已提交，确保可复现构建
+          if [[ ! -f Podfile.lock ]]; then
+            echo "::error::Podfile exists but Podfile.lock is missing. Commit Podfile.lock for reproducible builds."
+            exit 1
+          fi
+          echo "✓ Podfile.lock found (reproducible CocoaPods deps)"
+          # P1-6: 可复现构建 — 有 Gemfile.lock 时用 bundle exec 固定 CocoaPods 版本
+          if [[ -f Gemfile.lock ]]; then
+            echo "Using bundler-managed CocoaPods (Gemfile.lock found)"
+            bundle install --path vendor/bundle
+            bundle exec pod install
+          else
+            echo "No Gemfile.lock; installing latest CocoaPods"
+            gem install cocoapods --no-document
+            # 默认不 --repo-update，避免每次发布时依赖解析变化
+            pod install
+          fi
+
+      - name: Prepare App Store Connect API key
+        env:
+          ASC_API_KEY_P8: ${{ secrets.ASC_API_KEY_P8 }}
+        run: |
+          set -euo pipefail
+          : "${ASC_API_KEY_P8:?ASC_API_KEY_P8 secret is required (base64 of AuthKey_*.p8)}"
+          mkdir -p "${HOME}/private_keys" "${HOME}/.appstoreconnect/private_keys"
+          KEY_PATH="${HOME}/private_keys/AuthKey_${ASC_KEY_ID}.p8"
+          # Accept raw PEM or base64-encoded PEM
+          if printf '%s' "${ASC_API_KEY_P8}" | grep -q "BEGIN PRIVATE KEY"; then
+            printf '%s\n' "${ASC_API_KEY_P8}" > "${KEY_PATH}"
+          else
+            echo "${ASC_API_KEY_P8}" | base64 --decode > "${KEY_PATH}"
+          fi
+          cp "${KEY_PATH}" "${HOME}/.appstoreconnect/private_keys/"
+          chmod 600 "${KEY_PATH}" "${HOME}/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8"
+          echo "ASC_API_KEY_PATH=${KEY_PATH}" >> "${GITHUB_ENV}"
+          # asc CLI 在无 keychain profile 时会回退到这三个环境变量（ASC_KEY_ID / ASC_ISSUER_ID 已在 job env）
+          echo "ASC_PRIVATE_KEY_PATH=${KEY_PATH}" >> "${GITHUB_ENV}"
+
+      # 防串 App：pbxproj 里的 bundle id 必须指向 ASC_APP_ID 对应的那个 App。
+      # 本地 release.sh 已做同样校验，这里是第二道门（防止手改 workflow / 手工 dispatch 绕过本地脚本）。
+      - name: Verify APP_ID matches project bundle id
+        run: |
+          set -euo pipefail
+          # 主 App 的 bundle id 是各 extension（.widget/.intents）的前缀，取最短的那个
+          PBX_BID="$(grep -oE 'PRODUCT_BUNDLE_IDENTIFIER = "?[^";]+"?;' "${PBXPROJ}" \
+            | sed -E 's/.*= *"?([^";]+)"?;/\1/' | grep -v '[$][(]' | sort -u \
+            | awk '{print length, $0}' | sort -n | head -1 | cut -d' ' -f2-)"
+          echo "pbxproj bundle id: ${PBX_BID}"
+          if [[ "${PBX_BID}" != "${BUNDLE_ID}" ]]; then
+            echo "::error::workflow env BUNDLE_ID=${BUNDLE_ID} 与 pbxproj 主 App bundle id=${PBX_BID} 不一致"
+            exit 1
+          fi
+          command -v asc >/dev/null 2>&1 || brew install asc
+          # P1-7: asc 安装失败不能跳过身份校验 — 这是防串 App 的安全门
+          if ! command -v asc >/dev/null 2>&1; then
+            echo "::error::asc CLI 安装失败，无法执行 APP_ID 对齐校验（安全门不能 fail-open）"
+            exit 1
+          fi
+          if ! asc apps list --bundle-id "${PBX_BID}" --output json > "${RUNNER_TEMP}/app.json" 2>&1; then
+            echo "::error::asc apps list 查询失败，不能跳过 APP_ID 对齐校验（安全门 fail-closed）"; cat "${RUNNER_TEMP}/app.json"; exit 1
+          fi
+          REAL_ID="$(jq -r '(.data // [])[0].id // empty'                  "${RUNNER_TEMP}/app.json")"
+          REAL_NAME="$(jq -r '(.data // [])[0].attributes.name // empty'   "${RUNNER_TEMP}/app.json")"
+          if [[ -z "${REAL_ID}" ]]; then
+            echo "::error::bundle id ${PBX_BID} 在该 ASC 账号下找不到 App 记录（校对 API Key 所属团队）"
+            exit 1
+          fi
+          if [[ "${REAL_ID}" != "${ASC_APP_ID}" ]]; then
+            echo "::error::串 App！${PBX_BID} 对应 APP_ID=${REAL_ID}（${REAL_NAME}），workflow 里写的是 ${ASC_APP_ID}"
+            exit 1
+          fi
+          echo "APP_ID ${ASC_APP_ID} <-> ${PBX_BID} (${REAL_NAME}) 已对齐"
+
+      # 预热 SPM 依赖：先把拉依赖的失败暴露在这里，而不是在动辄十几分钟的 archive 里
+      - name: Resolve Swift Package dependencies
+        run: |
+          set -euo pipefail
+          xcodebuild -resolvePackageDependencies ${XC_FLAGS} -scheme "${SCHEME}"
+
+      # P1-1: Git LFS pointer 检测 — archive 前确认 LFS 文件已正确拉取
+      - name: Verify Git LFS objects
+        if: ${{ hashFiles('.gitattributes') != '' }}
+        run: |
+          set -euo pipefail
+          if ! git lfs version >/dev/null 2>&1; then
+            echo "Git LFS not installed but .gitattributes exists"
+            exit 1
+          fi
+          git lfs fsck
+          LFS_FILES=$(git lfs ls-files 2>/dev/null || true)
+          if [[ -n "$LFS_FILES" ]]; then
+            echo "LFS objects verified: $(echo "$LFS_FILES" | wc -l | tr -d ' ') files"
+          fi
+
+      # P1-2: 项目级 pre-archive hook（可选）
+      - name: Run pre-archive hook
+        continue-on-error: false
+        run: |
+          set -euo pipefail
+          if [[ -f scripts/release-hooks/pre-archive.sh ]]; then
+            echo "Running project pre-archive hook..."
+            chmod +x scripts/release-hooks/pre-archive.sh
+            ./scripts/release-hooks/pre-archive.sh
+          else
+            echo "No pre-archive hook, continuing"
+          fi
+
+      - name: Archive
+        run: |
+          set -euo pipefail
+          mkdir -p "$(dirname "${ARCHIVE_PATH}")"
+          set -o pipefail
+          # Release uses Automatic signing + ASC API auth
+          xcodebuild archive \
+            ${XC_FLAGS} \
+            -scheme "${SCHEME}" \
+            -configuration Release \
+            -destination "${DESTINATION}" \
+            -archivePath "${ARCHIVE_PATH}" \
+            -allowProvisioningUpdates \
+            -authenticationKeyID "${ASC_KEY_ID}" \
+            -authenticationKeyIssuerID "${ASC_ISSUER_ID}" \
+            -authenticationKeyPath "${ASC_API_KEY_PATH}" \
+            CODE_SIGN_STYLE=Automatic \
+            DEVELOPMENT_TEAM="${DEVELOPMENT_TEAM}" \
+            | tee "${RUNNER_TEMP}/archive.log"
+
+      # P1-2: 项目级 post-archive hook（可选）
+      - name: Run post-archive hook
+        continue-on-error: false
+        run: |
+          set -euo pipefail
+          if [[ -f scripts/release-hooks/post-archive.sh ]]; then
+            echo "Running project post-archive hook..."
+            chmod +x scripts/release-hooks/post-archive.sh
+            ./scripts/release-hooks/post-archive.sh
+          else
+            echo "No post-archive hook, continuing"
+          fi
+
+      - name: Export IPA
+        run: |
+          set -euo pipefail
+          mkdir -p "${EXPORT_PATH}"
+          xcodebuild -exportArchive \
+            -archivePath "${ARCHIVE_PATH}" \
+            -exportPath "${EXPORT_PATH}" \
+            -exportOptionsPlist "${EXPORT_PLIST}" \
+            -allowProvisioningUpdates \
+            -authenticationKeyID "${ASC_KEY_ID}" \
+            -authenticationKeyIssuerID "${ASC_ISSUER_ID}" \
+            -authenticationKeyPath "${ASC_API_KEY_PATH}"
+
+          ls -la "${EXPORT_PATH}"
+          IPA_PATH="$(find "${EXPORT_PATH}" -name '*.ipa' | head -n 1)"
+          if [[ -z "${IPA_PATH}" ]]; then
+            echo "No IPA produced under ${EXPORT_PATH}" >&2
+            exit 1
+          fi
+          echo "IPA_PATH=${IPA_PATH}" >> "${GITHUB_ENV}"
+          echo "Exported IPA: ${IPA_PATH}"
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: App-${{ github.ref_name }}-${{ github.run_number }}
+          path: |
+            ${{ env.EXPORT_PATH }}/*.ipa
+            ${{ env.EXPORT_PLIST }}
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload IPA to App Store Connect
+        if: ${{ github.event_name == 'push' || inputs.upload_to_app_store_connect }}
+        run: |
+          set -euo pipefail
+          : "${IPA_PATH:?IPA_PATH missing}"
+          ALTOOL_TYPE=ios
+          [[ "${DESTINATION}" == *macOS* ]] && ALTOOL_TYPE=macos
+          xcrun altool --upload-app \
+            --type "${ALTOOL_TYPE}" \
+            --file "${IPA_PATH}" \
+            --apiKey "${ASC_KEY_ID}" \
+            --apiIssuer "${ASC_ISSUER_ID}" \
+            --verbose
+
+      - name: Clean up credentials
+        if: always()
+        run: |
+          set +e
+          rm -f "${ASC_API_KEY_PATH:-}" \
+            "${HOME}/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8" \
+            "${HOME}/private_keys/AuthKey_${ASC_KEY_ID}.p8"
+          echo "Credentials cleaned up"

@@ -1,0 +1,19 @@
+atomVersion: 3
+id: wordpress-plugin-structure.pitfall-flush-every-request
+title: Calling flush_rewrite_rules on every request
+type: pitfall
+layer: 2
+skill: wordpress/plugin-structure
+rule: |
+  Calling `flush_rewrite_rules()` on `init` (on every page load) instead of once in
+  the activation hook rebuilds the rewrite rules on every request.
+why: Flushing rewrites is expensive and, run per-request, adds noticeable latency to the whole site.
+remediation: |
+  Register post types and rewrites on `init`, but call `flush_rewrite_rules()` only
+  inside the activation hook (and deactivation), never on the normal request path.
+versions:
+  php: ">=7.4"
+tags: [wordpress, plugin, rewrite, activation-hook, performance]
+confidence: high
+human-reviewed: true
+compile-target: references/pitfalls.md

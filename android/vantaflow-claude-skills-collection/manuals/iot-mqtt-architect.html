@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>iot-mqtt-architect — Manuel d'utilisation | Claude Skills Collection</title>
+<meta name="description" content="Architecture de messaging IoT avec MQTT incluant brokers, topics, QoS, sécurité et patterns.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0a0a0f;--bg-card:#12121a;--border:#1e1e30;--text:#e4e4ed;--text-muted:#8888a0;--text-dim:#555570;--accent:#7c5cfc;--accent-light:#9b7fff;--green:#34d399;--cyan:#22d3ee}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Inter',-apple-system,sans-serif;background:var(--bg);color:var(--text);line-height:1.7}
+a{color:var(--accent-light)}
+nav{position:sticky;top:0;z-index:50;padding:1rem 2rem;background:rgba(10,10,15,.85);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:1rem}
+.nav-brand{font-weight:800;color:var(--text);text-decoration:none}.nav-brand span{color:var(--accent-light)}
+.nav-links{display:flex;gap:1.5rem;list-style:none;flex-wrap:wrap}
+.nav-links a{color:var(--text-muted);text-decoration:none;font-size:.875rem;font-weight:500}.nav-links a:hover{color:var(--text)}
+main{max-width:880px;margin:0 auto;padding:2.5rem 1.5rem 5rem}
+.badge{display:inline-flex;align-items:center;gap:.4rem;font-size:.78rem;font-weight:600;padding:.25rem .7rem;border-radius:999px;border:1px solid var(--border);background:var(--bg-card);color:var(--text-muted)}
+h1.skill-title{font-size:2.2rem;font-weight:800;margin:.8rem 0 .4rem;font-family:'JetBrains Mono',monospace}
+.lead{color:var(--text-muted);font-size:1.05rem;margin-bottom:1.5rem}
+.panel{background:var(--bg-card);border:1px solid var(--border);border-radius:14px;padding:1.4rem 1.6rem;margin:1.2rem 0}
+.panel h2{font-size:1.05rem;margin-bottom:.8rem;color:var(--accent-light)}
+.triggers{display:flex;flex-wrap:wrap;gap:.5rem}
+.trigger{font-family:'JetBrains Mono',monospace;font-size:.78rem;padding:.3rem .65rem;border-radius:8px;background:rgba(124,92,252,.12);border:1px solid rgba(124,92,252,.3);color:var(--accent-light)}
+.invoke{font-family:'JetBrains Mono',monospace;background:#0d0d14;border:1px solid var(--border);border-radius:10px;padding:.8rem 1rem;color:var(--green);font-size:.9rem;overflow-x:auto}
+article.manual{margin-top:2.5rem}
+article.manual h1{font-size:1.7rem;margin:2rem 0 1rem;padding-bottom:.5rem;border-bottom:1px solid var(--border)}
+article.manual h2{font-size:1.35rem;margin:2rem 0 .8rem;color:var(--accent-light)}
+article.manual h3{font-size:1.1rem;margin:1.5rem 0 .6rem}
+article.manual p{margin:.8rem 0;color:var(--text)}
+article.manual ul,article.manual ol{margin:.8rem 0 .8rem 1.5rem}
+article.manual li{margin:.3rem 0}
+article.manual code{font-family:'JetBrains Mono',monospace;font-size:.85em;background:rgba(124,92,252,.12);padding:.15em .4em;border-radius:5px;color:var(--accent-light)}
+article.manual pre{background:#0d0d14;border:1px solid var(--border);border-radius:12px;padding:1.1rem 1.3rem;overflow-x:auto;margin:1rem 0}
+article.manual pre code{background:none;padding:0;color:#c8c8d8;font-size:.83rem;line-height:1.6}
+article.manual table{width:100%;border-collapse:collapse;margin:1rem 0;font-size:.9rem}
+article.manual th,article.manual td{border:1px solid var(--border);padding:.5rem .8rem;text-align:left}
+article.manual th{background:var(--bg-card);color:var(--accent-light)}
+article.manual blockquote{border-left:3px solid var(--accent);padding:.4rem 1rem;margin:1rem 0;color:var(--text-muted);background:var(--bg-card);border-radius:0 10px 10px 0}
+article.manual hr{border:none;border-top:1px solid var(--border);margin:2rem 0}
+footer{border-top:1px solid var(--border);padding:2rem;text-align:center;color:var(--text-dim);font-size:.85rem}
+/* catalogue */
+.search{width:100%;padding:.9rem 1.2rem;border-radius:12px;border:1px solid var(--border);background:var(--bg-card);color:var(--text);font-size:1rem;margin:1.5rem 0;outline:none}
+.search:focus{border-color:var(--accent)}
+.cat-section{margin:2.2rem 0}
+.cat-title{font-size:1.2rem;font-weight:700;margin-bottom:1rem;display:flex;align-items:center;gap:.5rem}
+.cat-count{font-size:.78rem;color:var(--text-dim);font-weight:500}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:.8rem}
+.card{display:block;background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:1rem 1.1rem;text-decoration:none;transition:all .15s}
+.card:hover{border-color:var(--accent);transform:translateY(-2px)}
+.card .name{font-family:'JetBrains Mono',monospace;font-size:.88rem;font-weight:600;color:var(--text);margin-bottom:.3rem}
+.card .desc{font-size:.8rem;color:var(--text-muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.hidden{display:none}
+/* copy blocks */
+.cmd-block{position:relative;margin:.6rem 0}
+.cmd-block .invoke{padding-right:5.2rem;white-space:pre-wrap;word-break:break-all}
+.cmd-label{font-size:.72rem;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--text-dim);margin-bottom:.3rem}
+.copy-btn{position:absolute;top:.5rem;right:.5rem;background:var(--bg-card);border:1px solid var(--border);color:var(--text-muted);font-size:.72rem;font-weight:600;padding:.3rem .7rem;border-radius:7px;cursor:pointer;font-family:'Inter',sans-serif;transition:all .15s}
+.copy-btn:hover{border-color:var(--accent);color:var(--text)}
+.copy-btn.ok{border-color:var(--green);color:var(--green)}
+</style>
+</head>
+<body>
+<nav><a class="nav-brand" href="../index.html">Claude <span>Skills</span></a><ul class="nav-links"><li><a href="./index.html">Manuels</a></li><li><a href="./usecases.html">Cas d'usage</a></li><li><a href="../index.html">Accueil</a></li><li><a href="https://github.com/vantaflow/claude-skills-collection" target="_blank">GitHub</a></li></ul></nav>
+<main>
+<span class="badge">📡 IoT</span>
+<h1 class="skill-title">iot-mqtt-architect</h1>
+<p class="lead">Architecture de messaging IoT avec MQTT incluant brokers, topics, QoS, sécurité et patterns.</p>
+
+
+
+<div class="panel">
+<h2>⚡ Installation &amp; lancement en 1 commande</h2>
+<p style="color:var(--text-muted);font-size:.9rem;margin-bottom:.8rem">Copiez-collez dans votre terminal : le skill s'installe dans <code style="font-family:'JetBrains Mono',monospace;font-size:.82em">~/.claude/skills</code> et Claude Code se lance directement dessus.</p>
+<div class="cmd-label">macOS / Linux</div>
+<div class="cmd-block"><div class="invoke">curl -fsSL https://raw.githubusercontent.com/vantaflow/claude-skills-collection/main/install.sh | sh -s -- iot-mqtt-architect --launch</div><button class="copy-btn">Copier</button></div>
+<div class="cmd-label" style="margin-top:.8rem">Windows (PowerShell)</div>
+<div class="cmd-block"><div class="invoke">iex &quot;&amp; { $(iwr -useb https://raw.githubusercontent.com/vantaflow/claude-skills-collection/main/install.ps1) } iot-mqtt-architect -Launch&quot;</div><button class="copy-btn">Copier</button></div>
+</div>
+
+<div class="panel">
+<h2>🚀 Déjà installé ?</h2>
+<div class="cmd-block"><div class="invoke">claude &quot;/iot-mqtt-architect&quot;</div><button class="copy-btn">Copier</button></div>
+<p style="margin-top:.8rem;color:var(--text-muted);font-size:.9rem">Ou tapez <code style="font-family:'JetBrains Mono',monospace;font-size:.82em">/iot-mqtt-architect</code> dans une session Claude Code, ou décrivez simplement votre besoin — le skill se déclenche automatiquement via le <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/agent-skills/skill-router">skill-router</a>.</p>
+</div>
+
+<div class="panel"><h2>🔑 Déclencheurs automatiques</h2><p style="color:var(--text-muted);font-size:.9rem;margin-bottom:.8rem">Le skill s'active automatiquement quand votre demande contient :</p><div class="triggers"><span class="trigger">MQTT</span><span class="trigger">broker MQTT</span><span class="trigger">Mosquitto</span><span class="trigger">IoT messaging</span><span class="trigger">topic MQTT</span><span class="trigger">QoS</span><span class="trigger">MQTT broker</span><span class="trigger">MQTT topics and QoS</span></div></div>
+
+<div class="panel">
+<h2>📦 Installation manuelle</h2>
+<div class="cmd-block"><div class="invoke">git clone https://github.com/vantaflow/claude-skills-collection.git
+cp -r claude-skills-collection/skills/iot-mqtt-architect ~/.claude/skills/</div><button class="copy-btn">Copier</button></div>
+<p style="margin-top:.8rem;color:var(--text-muted);font-size:.9rem">Payload du plugin : <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/skills/iot-mqtt-architect" target="_blank">skills/iot-mqtt-architect</a> · source éditable : <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/iot-skills/mqtt-architect" target="_blank">iot-skills/mqtt-architect</a></p>
+</div>
+
+<article class="manual">
+<h1 style="margin-top:2.5rem">📖 Manuel</h1>
+<h1>MQTT Architect</h1>
+<h2>Workflow</h2>
+<h3>1. Cadrage du système IoT</h3>
+<p>Recueillir avant toute conception :</p>
+<ul>
+<li>Nombre d'appareils connectés (maintenant et à 2 ans)</li>
+<li>Volume de messages/seconde par appareil et total</li>
+<li>Contraintes réseau : bande passante, intermittence, mobile vs filaire</li>
+<li>Criticité des données : perte acceptable ou non ?</li>
+<li>Cloud vs on-premise vs hybride</li>
+</ul>
+<p><strong>Critère de décision broker</strong> :</p>
+<table><thead><tr><th>Contexte</th><th>Broker recommandé</th></tr></thead><tbody><tr><td>Dev/petit projet (&lt;1000 appareils)</td><td>Mosquitto</td></tr><tr><td>Production scalable (&gt;10k appareils)</td><td>EMQX ou HiveMQ</td></tr><tr><td>Cloud managé sans ops</td><td>AWS IoT Core, Azure IoT Hub</td></tr><tr><td>Edge gateway local</td><td>Mosquitto ou NanoMQ</td></tr></tbody></table>
+<h3>2. Conception de la hiérarchie de topics</h3>
+<p>Schéma canonique recommandé :</p>
+<pre><code>{organisation}/{site}/{zone}/{device_id}/{metric}</code></pre>
+<p>Exemples concrets :</p>
+<pre><code>acme/tunis/atelier-a/machine-42/temperature
+acme/tunis/atelier-a/machine-42/status
+acme/paris/entrepot/capteur-07/humidity
+acme/+/+/+/status          # wildcard single-level
+acme/#                     # wildcard multi-level (usage monitoring)</code></pre>
+<p>Règles de nommage :</p>
+<ul>
+<li>Minuscules, tirets, pas de caractères spéciaux ni espaces</li>
+<li>Device ID unique global (ex: MAC address ou UUID)</li>
+<li>Séparer les topics de commande des topics de télémétrie :</li>
+</ul>
+<p>  ```   cmd/{device_id}/restart    # commande → appareil   tel/{device_id}/uptime     # télémétrie → broker   ```</p>
+<ul>
+<li>Ne jamais utiliser <code>#</code> en production pour un subscriber unique — volume incontrôlé</li>
+</ul>
+<h3>3. Choix du niveau QoS</h3>
+<table><thead><tr><th>QoS</th><th>Garantie</th><th>Cas d'usage</th><th>Coût réseau</th></tr></thead><tbody><tr><td>0</td><td>Au plus une fois (fire &amp; forget)</td><td>Télémetrie haute fréquence, température</td><td>Minimal</td></tr><tr><td>1</td><td>Au moins une fois (avec ack)</td><td>Alertes, événements métier</td><td>Moyen</td></tr><tr><td>2</td><td>Exactement une fois (4-way handshake)</td><td>Facturation, ordres critiques, actionneurs</td><td>Élevé</td></tr></tbody></table>
+<p>Règle pratique : 80 % des topics → QoS 0 ; monter uniquement si la perte est inacceptable.</p>
+<h3>4. Configuration du broker (Mosquitto)</h3>
+<p>Installation Debian/Ubuntu :</p>
+<pre><code class="lang-bash">apt install mosquitto mosquitto-clients</code></pre>
+<p>Fichier <code>/etc/mosquitto/mosquitto.conf</code> minimal sécurisé :</p>
+<pre><code class="lang-conf">listener 8883
+cafile   /etc/mosquitto/certs/ca.crt
+certfile /etc/mosquitto/certs/server.crt
+keyfile  /etc/mosquitto/certs/server.key
+require_certificate true
+tls_version tlsv1.3
+
+allow_anonymous false
+password_file /etc/mosquitto/passwd
+acl_file      /etc/mosquitto/acl
+
+persistence true
+persistence_location /var/lib/mosquitto/
+log_dest file /var/log/mosquitto/mosquitto.log
+log_type all</code></pre>
+<p>Créer un utilisateur :</p>
+<pre><code class="lang-bash">mosquitto_passwd -c /etc/mosquitto/passwd device01</code></pre>
+<p>Fichier ACL (<code>/etc/mosquitto/acl</code>) :</p>
+<pre><code># device01 ne publie que sur ses propres topics
+user device01
+topic write tel/device01/#
+topic read  cmd/device01/#</code></pre>
+<p>Tester la connexion TLS :</p>
+<pre><code class="lang-bash">mosquitto_pub -h broker.example.com -p 8883 \
+  --cafile ca.crt --cert client.crt --key client.key \
+  -u device01 -P secret \
+  -t &quot;tel/device01/temperature&quot; -m '{&quot;v&quot;:22.5,&quot;ts&quot;:1719220000}'</code></pre>
+<h3>5. Sécurité</h3>
+<p>Checklist obligatoire en production :</p>
+<ul>
+<li>[ ] TLS 1.3 activé, port 8883 uniquement (bannir le port 1883 non chiffré)</li>
+<li>[ ] Authentification par certificats clients (x.509) pour les appareils embarqués</li>
+<li>[ ] ACL par device_id : chaque appareil ne peut publier que sur ses propres topics</li>
+<li>[ ] Rotation des certificats automatisée (Let's Encrypt ou PKI interne)</li>
+<li>[ ] Rate-limiting côté broker (EMQX : <code>max_publish_rate</code>, Mosquitto : plugin externe)</li>
+<li>[ ] Isolation réseau : broker non exposé directement sur Internet (reverse proxy ou VPN)</li>
+</ul>
+<p>Rotation de mot de passe sans redémarrage Mosquitto :</p>
+<pre><code class="lang-bash">mosquitto_passwd /etc/mosquitto/passwd device01
+kill -HUP $(pidof mosquitto)</code></pre>
+<h3>6. Implémentation client (Python — paho-mqtt)</h3>
+<pre><code class="lang-python">import paho.mqtt.client as mqtt
+import ssl, json, time
+
+BROKER = &quot;broker.example.com&quot;
+PORT   = 8883
+TOPIC  = &quot;tel/device01/temperature&quot;
+
+def on_connect(client, userdata, flags, rc, props=None):
+    if rc == 0:
+        print(&quot;Connecté&quot;)
+        client.subscribe(&quot;cmd/device01/#&quot;, qos=1)
+    else:
+        print(f&quot;Erreur connexion : {rc}&quot;)
+
+def on_disconnect(client, userdata, rc, props=None):
+    print(f&quot;Déconnecté ({rc}), reconnexion auto...&quot;)
+
+client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2, client_id=&quot;device01&quot;)
+client.tls_set(ca_certs=&quot;ca.crt&quot;, certfile=&quot;client.crt&quot;, keyfile=&quot;client.key&quot;,
+               tls_version=ssl.PROTOCOL_TLS_CLIENT)
+client.username_pw_set(&quot;device01&quot;, &quot;secret&quot;)
+
+# Last Will Testament — détection déconnexion inattendue
+client.will_set(&quot;tel/device01/status&quot;, payload='{&quot;online&quot;:false}', qos=1, retain=True)
+
+client.on_connect    = on_connect
+client.on_disconnect = on_disconnect
+client.connect(BROKER, PORT, keepalive=60)
+client.loop_start()
+
+# Publication périodique
+while True:
+    payload = json.dumps({&quot;v&quot;: 22.5, &quot;ts&quot;: int(time.time())})
+    client.publish(TOPIC, payload, qos=0)
+    time.sleep(5)</code></pre>
+<h3>7. Patterns avancés</h3>
+<p><strong>Request / Response</strong> (MQTT 5 <code>response_topic</code>) :</p>
+<pre><code class="lang-python"># Publisher envoie avec response_topic
+props = mqtt.Properties(mqtt.PacketTypes.PUBLISH)
+props.ResponseTopic = &quot;response/device01/restart&quot;
+client.publish(&quot;cmd/device01/restart&quot;, &quot;{}&quot;, qos=1, properties=props)</code></pre>
+<p><strong>Shared Subscriptions</strong> (consommateurs multiples, EMQX/HiveMQ) :</p>
+<pre><code>$share/groupe-workers/tel/+/temperature</code></pre>
+<p>Charge répartie entre tous les subscribers du groupe — équivalent Kafka consumer group.</p>
+<p><strong>Bridge entre brokers</strong> (site → cloud) dans <code>mosquitto.conf</code> :</p>
+<pre><code class="lang-conf">connection cloud-bridge
+address cloud.example.com:8883
+topic tel/# out 1
+topic cmd/# in  1
+remote_username bridge_user
+remote_password secret
+bridge_cafile /etc/mosquitto/certs/ca.crt</code></pre>
+<p><strong>Retained messages</strong> — état courant accessible aux nouveaux subscribers :</p>
+<pre><code class="lang-bash">mosquitto_pub -r -t &quot;tel/device01/status&quot; -m '{&quot;online&quot;:true}' -q 1</code></pre>
+<h3>8. Monitoring</h3>
+<p>Topics <code>$SYS</code> natifs Mosquitto :</p>
+<pre><code class="lang-bash">mosquitto_sub -t '$SYS/#' -v
+# $SYS/broker/clients/connected
+# $SYS/broker/messages/received
+# $SYS/broker/publish/messages/dropped</code></pre>
+<p>Intégration Prometheus via <code>mqtt_exporter</code> :</p>
+<pre><code class="lang-bash">docker run -d -p 9234:9234 \
+  -e MQTT_BROKER_HOST=broker.example.com \
+  -e MQTT_BROKER_PORT=8883 \
+  hikhvar/mqtt2prometheus:latest</code></pre>
+<p>Alertes critiques à configurer :</p>
+<ul>
+<li><code>clients/connected</code> chute brutale → déconnexion en masse</li>
+<li><code>messages/dropped</code> &gt; 0 → subscriber trop lent ou réseau saturé</li>
+<li>Latence publish → ack &gt; 500 ms → problème broker ou réseau</li>
+</ul>
+<h2>Anti-patterns et pièges</h2>
+<table><thead><tr><th>Piège</th><th>Conséquence</th><th>Correction</th></tr></thead><tbody><tr><td>Port 1883 exposé sans TLS</td><td>Interception de tous les messages</td><td>Forcer 8883 + TLS dès le départ</td></tr><tr><td>Topic unique pour tout (ex: <code>data/all</code>)</td><td>Impossibilité de filtrer, surcharge subscribers</td><td>Granularité topic = 1 métrique</td></tr><tr><td>QoS 2 partout</td><td>Latence x4, congestion en masse</td><td>QoS 2 uniquement pour actionneurs critiques</td></tr><tr><td>Client ID dupliqué</td><td>Déconnexions en boucle des deux clients</td><td>UUID ou MAC par appareil</td></tr><tr><td><code>allow_anonymous true</code> en prod</td><td>N'importe qui peut publier/souscrire</td><td>Authentification obligatoire</td></tr><tr><td>Payload non structuré (valeur brute)</td><td>Évolution impossible</td><td>JSON <code>{&quot;v&quot;: 22.5, &quot;ts&quot;: 1719220000, &quot;unit&quot;: &quot;C&quot;}</code></td></tr><tr><td>Absence de Last Will</td><td>Déconnexions silencieuses non détectées</td><td><code>will_set</code> systématique sur topic <code>status</code></td></tr><tr><td>Topics avec espaces ou majuscules</td><td>Inconsistances, bugs clients</td><td>Convention : snake_case ou kebab-case</td></tr></tbody></table>
+<h2>Bonnes pratiques 2026</h2>
+<ul>
+<li><strong>MQTT 5 en priorité</strong> : utilisez les propriétés <code>User Properties</code>, <code>Message Expiry Interval</code> et <code>Response Topic</code> pour les nouveaux projets.</li>
+<li><strong>Payload : JSON + Timestamp</strong> : inclure toujours <code>ts</code> (epoch Unix) dans chaque message pour la traçabilité et la déduplication.</li>
+<li><strong>Schema registry</strong> : documenter le format de chaque topic dans un fichier <code>topics.yaml</code> versionné dans le dépôt.</li>
+<li><strong>Edge buffering</strong> : sur appareils avec connectivité intermittente, utiliser une file locale (SQLite ou LevelDB) et vider vers MQTT à la reconnexion.</li>
+<li><strong>Compression</strong> : activer la compression Zstandard côté broker (EMQX 5.x natif) pour les payloads &gt; 512 octets sur réseau contraint.</li>
+<li><strong>MQTT over WebSocket</strong> : port 9001/9443 pour les clients navigateur — sécuriser avec les mêmes ACL que le port 8883.</li>
+</ul>
+</article>
+</main>
+<footer>Fait par <a href="https://github.com/vantaflow" target="_blank">@vantaflow</a> — MIT License</footer>
+<script>
+document.querySelectorAll('.copy-btn').forEach(b=>b.addEventListener('click',()=>{
+  navigator.clipboard.writeText(b.previousElementSibling.textContent).then(()=>{
+    b.textContent='Copié ✓';b.classList.add('ok');
+    setTimeout(()=>{b.textContent='Copier';b.classList.remove('ok')},1800);
+  });
+}));
+</script>
+</body>
+</html>

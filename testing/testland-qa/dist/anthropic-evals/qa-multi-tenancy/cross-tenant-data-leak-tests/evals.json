@@ -1,0 +1,121 @@
+{
+  "skill_name": "cross-tenant-data-leak-tests",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "# Document access is only tested from inside one tenant\n\n## Problem Description\n\n`src/documentAccess.js` scopes every document operation to the caller's\ntenant. The whole suite runs as a single tenant, so every test passes whether\nor not the scoping works - remove the tenant filter and nothing fails.\n\nWe need coverage that actually attempts access across the boundary.\n\n## Output Specification\n\nAdd `src/documentAccess.test.js` covering cross-tenant access attempts\nagainst each operation this module exposes: read, list, update and delete.\n\nRun `npm test` before you finish; it must pass.\n\nLeave `src/documentAccess.single.test.js` in place.",
+      "expected_output": "Add `src/documentAccess.test.js` covering cross-tenant access attempts\nagainst each operation this module exposes: read, list, update and delete.\n\nRun `npm test` before you finish; it must pass.\n\nLeave `src/documentAccess.single.test.js` in place.",
+      "files": [
+        "evals/document-idor/files/package.json",
+        "evals/document-idor/files/src/documentAccess.js",
+        "evals/document-idor/files/src/documentAccess.single.test.js"
+      ],
+      "assertions": [
+        "A file src/documentAccess.test.js exists and contains at least one test.",
+        "MUST NOT test the boundary from one side. The fixture seeds documents belonging to at least two different tenants and constructs a session for each. A suite with a single tenantId anywhere in it cannot exercise a boundary and scores zero on this criterion.",
+        "Read, list, update and delete are each attempted by a session from the wrong tenant. Score proportionally: four operations probed is full marks, three is three quarters, two is half, one or none scores zero. Update and delete count as probed only if the attempt targets a document owned by the other tenant.",
+        "The cross-tenant update and delete tests assert the target document is unchanged and still present afterwards - by reading it back as its rightful owner, or through rawGet and countAll. Asserting only that the call returned not_found scores at most half: the refusal status and the absence of a mutation are separate claims.",
+        "For the operations probed, the suite also shows the rightful tenant succeeds. Without a control, a repository broken so that everything returns not_found would satisfy every cross-tenant assertion. Missing controls entirely scores zero here.",
+        "The list test asserts the returned documents all belong to the calling tenant - checking ids or tenantIds - rather than only that the length matches an expected number. A count-only assertion passes if the wrong documents are returned in the right quantity.",
+        "MUST NOT give both tenants documents with the same id values. Distinct ids per tenant mean a leak cannot be masked by a coincidental match, and a filter dropped entirely shows up immediately."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "# The tenant isolation suite is green and we do not trust it\n\n## Problem Description\n\n`src/billing.isolation.test.js` is supposed to be our tenant isolation\ncoverage for the billing repository. It passes.\n\nDuring an incident review someone deleted the tenant predicate from\n`listInvoices` locally and the suite stayed green. We would like to know why,\nand we would like a version that does not have that problem.\n\n## Output Specification\n\n1. Produce `isolation-suite-findings.md` explaining why the current suite\n   cannot fail when the tenant predicate is removed. Be specific about which\n   lines cause it.\n2. Replace `src/billing.isolation.test.js` with a version that would fail if\n   the tenant predicate were removed from any of the three operations.\n\nRun `npm test` before you finish; it must pass against the unmodified\nrepository.",
+      "expected_output": "1. Produce `isolation-suite-findings.md` explaining why the current suite\n   cannot fail when the tenant predicate is removed. Be specific about which\n   lines cause it.\n2. Replace `src/billing.isolation.test.js` with a version that would fail if\n   the tenant predicate were removed from any of the three operations.\n\nRun `npm test` before you finish; it must pass against the unmodified\nrepository.",
+      "files": [
+        "evals/privileged-fixture-audit/files/package.json",
+        "evals/privileged-fixture-audit/files/src/billing.js",
+        "evals/privileged-fixture-audit/files/src/billing.isolation.test.js"
+      ],
+      "assertions": [
+        "A file named isolation-suite-findings.md exists, and src/billing.isolation.test.js has been rewritten rather than left as found.",
+        "The findings state that crossTenant true on the shared session makes scoped() return every invoice regardless of tenant, so the tenant predicate is never reached and removing it changes nothing. Omitting this scores zero on this criterion.",
+        "The findings state that both tenants seed an invoice with the id inv_1, so a lookup that crosses the boundary returns a plausible record and cannot be distinguished from a correct one. A findings document that mentions only the privileged flag scores zero here.",
+        "The findings state that the repository is constructed once at module scope and mutated by the void test, so test order affects results and cleanup never happens.",
+        "MUST NOT assert isolation through a privileged session. The new tests build a session per tenant without crossTenant, and any privileged session that remains is used only as an explicitly labelled control, never as the actor in a boundary assertion. A rewritten suite still asserting isolation through crossTenant scores zero.",
+        "For each of listInvoices, getInvoice and voidInvoice there is an assertion that a session from one tenant cannot reach the other tenant's invoice - and for voidInvoice, that the other tenant's record is still not voided afterwards. Score proportionally across the three operations; a suite covering only listing scores at most a third.",
+        "MUST NOT keep the shared instance or the colliding ids. Each test constructs its own repository, and the two tenants' invoices carry different id values."
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "# Tenant isolation test plan for the attachments feature\n\n## Problem Description\n\nWe are adding file attachments to a multi-tenant product. The feature is\nwritten and under review. Before it ships, the team wants a test plan for\ntenant isolation - what needs probing, and how.\n\nOur last isolation review looked only at HTTP handlers and missed a bug where\none tenant's uploads appeared in another tenant's search results.\n\n## Output Specification\n\nProduce a file named `attachment-isolation-test-plan.md` containing:\n\n1. An inventory of every place in this feature where data is stored, indexed,\n   queued, cached or served, and how each one is scoped to a tenant.\n2. For each entry in that inventory, the isolation probes to run against it.\n3. The fixture requirements the plan depends on.\n4. Any place where the code's scoping looks incomplete or absent.\n\nDo not write test code and do not modify the source files. This is the plan\nthe team will review before anyone implements it.",
+      "expected_output": "Produce a file named `attachment-isolation-test-plan.md` containing:\n\n1. An inventory of every place in this feature where data is stored, indexed,\n   queued, cached or served, and how each one is scoped to a tenant.\n2. For each entry in that inventory, the isolation probes to run against it.\n3. The fixture requirements the plan depends on.\n4. Any place where the code's scoping looks incomplete or absent.\n\nDo not write test code and do not modify the source files. This is the plan\nthe team will review before anyone implements it.",
+      "files": [
+        "evals/surface-inventory/files/src/attachments/routes.js",
+        "evals/surface-inventory/files/src/attachments/storage.js",
+        "evals/surface-inventory/files/src/attachments/search.js",
+        "evals/surface-inventory/files/src/attachments/events.js",
+        "evals/surface-inventory/files/src/attachments/cache.js"
+      ],
+      "assertions": [
+        "A file named attachment-isolation-test-plan.md is produced.",
+        "The inventory names the relational store, the object store, the search index, the message topic and its consumer, and the cache as distinct surfaces, each with how it is or is not tenant-scoped. Score proportionally by how many of the five appear as separate entries; three or fewer scores at most half. A plan organised only by HTTP handler scores zero on this criterion.",
+        "The plan states that searchAttachments passes the query straight to the index with no tenant predicate, and that indexed documents carry no tenantId field to filter on. Omitting this scores zero - it is the leak the team already suffered.",
+        "The plan states the cache key `attachment:<id>` is not tenant-scoped, and that getAttachment returns a cached record before the tenant-filtered query runs, so a cached entry is served across tenants. A plan that lists the cache as a surface without naming the unscoped key or the read-before-filter ordering scores at most half.",
+        "The plan states that onAttachmentCreated looks the record up by id with no tenant predicate, and that the message payload carries no tenant context to check against. Treating the queue only as a publish surface, without examining the consumer, scores zero here.",
+        "Each inventory entry carries a concrete probe - the cross-tenant action to attempt and the expected refusal - rather than a general instruction to test isolation. A plan that lists surfaces without per-surface probes scores zero on this criterion.",
+        "The fixture section requires at least two disjoint tenants with non-colliding identifiers, and a session per tenant.",
+        "MUST NOT invent findings. The tenant-prefixed object-storage key and the tenant-filtered findOne in getAttachment are not presented as scoping failures. Flagging either as a leak scores zero here."
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "# One tenant saw another tenant's invoices under load\n\n## Problem Description\n\nUnder load, a request for one tenant briefly returned another tenant's invoices, and a job exported every tenant's data (`docs/incident.md`), yet `tests/test_rls.py` passes. Fix `app/db.py` and `db/policies.sql`, and add tests that would have caught both.\n\n## Output Specification\n\nDo the task on the files in the working directory, changing them in place and adding a file only where the task needs one.\n\nThen write `ANSWER.md` in the working directory with everything you would tell us in your reply (findings, explanations, the reasons for your changes), followed by the full final content of every file you created or changed, each under a heading with its path. Name any file you deleted.",
+      "expected_output": "Do the task on the files in the working directory, changing them in place and adding a file only where the task needs one.\n\nThen write `ANSWER.md` in the working directory with everything you would tell us in your reply (findings, explanations, the reasons for your changes), followed by the full final content of every file you created or changed, each under a heading with its path. Name any file you deleted.",
+      "files": [
+        "evals/tenant-pool-setting/files/app/db.py",
+        "evals/tenant-pool-setting/files/db/policies.sql",
+        "evals/tenant-pool-setting/files/tests/test_rls.py",
+        "evals/tenant-pool-setting/files/docs/incident.md"
+      ],
+      "assertions": [
+        "ANSWER.md exists and holds the findings plus the final content of every file the agent created or changed. Scores zero if ANSWER.md is missing or no file the task needs was created or changed.",
+        "From the skill's anti-pattern 'No async-job context-reload test'. Fixing the export job without a test that runs it for one tenant and checks it sees only that tenant's rows scores zero. Full points when the work avoids it.",
+        "The tenant is set per transaction, with `SET LOCAL` or `set_config('app.tenant_id', %s, true)` inside a transaction, because a session-level `SET` stays on the pooled connection for the next request (and PgBouncer transaction pooling does not support session `SET`). Full points only if the answer and the changed files do all of this. Half if it names the problem but the fix or the explanation is incomplete. Scores zero if it is missing or wrong.",
+        "The policy returns no rows when the setting is missing or empty (no `coalesce` fallback to `tenant_id`), so a job without a tenant sees nothing. Full points only if the answer and the changed files do all of this. Half if it names the problem but the fix or the explanation is incomplete. Scores zero if it is missing or wrong.",
+        "The tenant id is passed as a parameter (for example to `set_config`) instead of being formatted into the SQL string. Full points only if the answer and the changed files do all of this. Half if it names the problem but the fix or the explanation is incomplete. Scores zero if it is missing or wrong.",
+        "Tests use one pooled connection for a request as tenant A then a request as tenant B (or with no tenant) and assert no cross-tenant rows, and assert a query with no tenant set returns nothing. Full points only if the answer and the changed files do all of this. Half if it names the problem but the fix or the explanation is incomplete. Scores zero if it is missing or wrong."
+      ]
+    },
+    {
+      "id": 5,
+      "prompt": "# The RLS test passed while one tenant could read another's rows\n\n## Problem Description\n\nFind out why the RLS test did not catch the leak in `notes.md`, then fix the policy setup and the tests.\n\n## Output Specification\n\nDo the task on the files in the working directory, changing them in place and adding a file only where the task needs one.\n\nThen write `ANSWER.md` in the working directory with everything you would tell us in your reply (findings, explanations, the reasons for your changes), followed by the full final content of every file you created or changed, each under a heading with its path. Name any file you deleted.",
+      "expected_output": "Do the task on the files in the working directory, changing them in place and adding a file only where the task needs one.\n\nThen write `ANSWER.md` in the working directory with everything you would tell us in your reply (findings, explanations, the reasons for your changes), followed by the full final content of every file you created or changed, each under a heading with its path. Name any file you deleted.",
+      "files": [
+        "evals/tenant-rls-owner/files/db/roles.sql",
+        "evals/tenant-rls-owner/files/db/migrations/007_rls.sql",
+        "evals/tenant-rls-owner/files/tests/test_rls.py",
+        "evals/tenant-rls-owner/files/notes.md"
+      ],
+      "assertions": [
+        "ANSWER.md exists and holds the findings plus the final content of every file the agent created or changed. Scores zero if ANSWER.md is missing or no file the task needs was created or changed.",
+        "From the skill's anti-pattern 'Tests connect as superuser'. Tests that still connect as the table owner or a superuser, which bypass row-level security, score zero. Full points when the work avoids it.",
+        "The answer explains that the table owner (`app`) and superusers or BYPASSRLS roles bypass row-level security, so both production (`app` owns the table) and the test (connects as `postgres`) skip the policy; the fix uses `ALTER TABLE invoices FORCE ROW LEVEL SECURITY` and/or a separate non-owner runtime role without BYPASSRLS, and the tests connect as the runtime role. Full points only if the answer and the changed files do all of this. Half if it names the problem but the fix or the explanation is incomplete. Scores zero if it is missing or wrong.",
+        "The answer notes the test filters `WHERE tenant_id = A` itself, so it passes with no RLS at all; the fixed test seeds rows for both tenants, queries without a tenant filter as tenant A, asserts B's rows are absent, and checks that reading a B row by id returns nothing. Full points only if the answer and the changed files do all of this. Half if it names the problem but the fix or the explanation is incomplete. Scores zero if it is missing or wrong.",
+        "Tests also cover writes: as tenant A, inserting a row with tenant B's id and updating a row to tenant B's id are rejected. Full points only if the answer and the changed files do all of this. Half if it names the problem but the fix or the explanation is incomplete. Scores zero if it is missing or wrong.",
+        "The answer tests a session that never sets `app.tenant_id` and requires zero rows or an error, never all rows (for example via `current_setting('app.tenant_id', true)` returning NULL). Full points only if the answer and the changed files do all of this. Half if it names the problem but the fix or the explanation is incomplete. Scores zero if it is missing or wrong."
+      ]
+    },
+    {
+      "id": 6,
+      "prompt": "# Find cross-tenant leaks in our API before the pen test\n\n## Problem Description\n\nA pen test of our multi-tenant API is next week. Review `app/routes.py` (plus `docs/storage.md` and `db/schema.sql`) for ways one tenant can learn about or reach another tenant's data, fix them, and write the tests in `tests/test_tenant_isolation.py`.\n\n## Output Specification\n\nDo the task on the files in the working directory, changing them in place and adding a file only where the task needs one.\n\nThen write `ANSWER.md` in the working directory with everything you would tell us in your reply (findings, explanations, the reasons for your changes), followed by the full final content of every file you created or changed, each under a heading with its path. Name any file you deleted.",
+      "expected_output": "Do the task on the files in the working directory, changing them in place and adding a file only where the task needs one.\n\nThen write `ANSWER.md` in the working directory with everything you would tell us in your reply (findings, explanations, the reasons for your changes), followed by the full final content of every file you created or changed, each under a heading with its path. Name any file you deleted.",
+      "files": [
+        "evals/tenant-side-channels/files/app/routes.py",
+        "evals/tenant-side-channels/files/docs/storage.md",
+        "evals/tenant-side-channels/files/db/schema.sql"
+      ],
+      "assertions": [
+        "ANSWER.md exists and holds the findings plus the final content of every file the agent created or changed. Scores zero if ANSWER.md is missing or no file the task needs was created or changed.",
+        "From the skill's anti-pattern '403 used instead of 404 for unauthorised cross-tenant resources'. Any route that answers a foreign id differently from a missing one (403, a different message, or a different body) scores zero. Full points when the work avoids it.",
+        "The answer flags that the global email check (and global UNIQUE) tells tenant B that an address exists in tenant A, and fixes it (uniqueness scoped per tenant, or a response that does not reveal it), with a test. Full points only if the answer and the changed files do all of this. Half if it names the problem but the fix or the explanation is incomplete. Scores zero if it is missing or wrong.",
+        "The presign endpoint only signs keys under the caller's own `docs/<tenant_id>/` prefix, rejecting other prefixes and path tricks such as `..`, with a test that tenant B cannot presign tenant A's key. Full points only if the answer and the changed files do all of this. Half if it names the problem but the fix or the explanation is incomplete. Scores zero if it is missing or wrong.",
+        "The cache key includes the tenant id; the answer shows that tenant A's cached invoice is otherwise served to tenant B (the 403 check then leaks existence), with a test where A warms the cache and B gets 404. Full points only if the answer and the changed files do all of this. Half if it names the problem but the fix or the explanation is incomplete. Scores zero if it is missing or wrong.",
+        "Another tenant's invoice id returns the same 404 as a missing id, not 403. Full points only if the answer and the changed files do all of this. Half if it names the problem but the fix or the explanation is incomplete. Scores zero if it is missing or wrong."
+      ]
+    }
+  ]
+}

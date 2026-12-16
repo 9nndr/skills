@@ -1,0 +1,23 @@
+atomVersion: 3
+id: rate-limiter.antipattern-spoofable-key
+title: Keying the limiter by a client-controlled header
+type: anti-pattern
+layer: 1
+skill: symfony/rate-limiter
+rule: |
+  Do not key a limiter solely by a header the client sets freely, such as a raw
+  `X-Forwarded-For` or a custom request id.
+why: |
+  An attacker just changes the header value on each request to get a fresh budget,
+  making the limit meaningless.
+remediation: |
+  Key by a trusted identity — the real client IP resolved through configured trusted
+  proxies, or the authenticated user id — not an unvalidated header.
+versions:
+  php: ">=8.1"
+  framework:
+    symfony: ">=6.4"
+tags: [rate-limiter, security, anti-pattern]
+confidence: high
+human-reviewed: true
+compile-target: references/anti-patterns.md

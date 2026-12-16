@@ -1,0 +1,19 @@
+atomVersion: 3
+id: query-optimization.rule-batch-writes
+title: Batch round-trips instead of looping single statements
+type: decision-rule
+layer: 1
+skill: performance/query-optimization
+rule: |
+  Collapse a loop of single-row INSERT/UPDATE/SELECT into one set-based statement
+  (multi-row INSERT, `WHERE id IN (...)`, or a JOIN update) to cut network
+  round-trips.
+why: |
+  Each statement pays a client-server round-trip; batching amortizes that latency,
+  which dominates when the per-row work is tiny.
+versions:
+  php: ">=7.4"
+tags: [query-optimization, batching, round-trips, performance, sql]
+confidence: high
+human-reviewed: true
+compile-target: references/core.md

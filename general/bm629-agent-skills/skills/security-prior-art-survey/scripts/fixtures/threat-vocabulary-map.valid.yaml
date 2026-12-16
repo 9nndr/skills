@@ -1,0 +1,198 @@
+schema_version: 1
+meta:
+  as_of: "2026-08-03T10:00:00Z"
+  revision: 1
+  scope_ref: "expense-product/request-1"
+
+groups:
+  - id: file-upload-weaknesses
+    type: weakness
+    canonical: "unrestricted file upload"
+    expansion_cap: 5
+    expansions:
+      - {term: "malicious file upload", provenance: model-knowledge, relation: related}
+      - {term: "path traversal on upload", provenance: model-knowledge, relation: narrower}
+      - {term: "content-type confusion", provenance: probe-discovered, relation: related}
+    pins:
+      - {source: cwe, id: "CWE-434"}
+    negative_terms: ["firmware upload", "medical device"]
+
+  - id: supply-chain-patterns
+    type: attack-pattern
+    canonical: "dependency resolution confusion"
+    expansion_cap: 4
+    expansions:
+      - {term: "dependency confusion", provenance: model-knowledge, relation: alt-label}
+      - {term: "typosquatting", provenance: model-knowledge, relation: related}
+      - {term: "maintainer account compromise", provenance: model-knowledge, relation: related}
+    negative_terms: ["physical supply chain", "logistics"]
+
+  - id: asvs-controls
+    type: control
+    canonical: "access control verification requirements"
+    expansion_cap: 3
+    expansions:
+      - {term: "object level authorization", provenance: model-knowledge, relation: narrower}
+      - {term: "function level authorization", provenance: model-knowledge, relation: narrower}
+      - {term: "authorization verification", provenance: model-knowledge, relation: broader}
+    pins:
+      - {source: owasp-asvs, id: "v5.0.0-8", title: "Authorization"}
+    negative_terms: ["building access"]
+
+  - id: payout-business-logic
+    type: control
+    canonical: "business logic verification requirements"
+    expansion_cap: 4
+    expansions:
+      - {term: "payout amount integrity", provenance: model-knowledge, relation: narrower}
+      - {term: "approval step skipping", provenance: model-knowledge, relation: narrower}
+      - {term: "transaction replay protection", provenance: model-knowledge, relation: related}
+    pins:
+      - {source: owasp-asvs, id: "v5.0.0-2", title: "Validation and Business Logic"}
+    negative_terms: ["business logic layer", "logic gate"]
+
+  - id: payments-vendor
+    type: vendor-product
+    canonical: "hosted payments provider"
+    expansion_cap: 3
+    expansions:
+      - {term: "payments provider", provenance: extracted, relation: alt-label}
+      - {term: "payout API", provenance: model-knowledge, relation: narrower}
+      - {term: "merchant platform", provenance: model-knowledge, relation: broader}
+    negative_terms: ["point of sale hardware"]
+
+  - id: expense-incidents
+    type: domain-incident
+    canonical: "expense and reimbursement fraud"
+    expansion_cap: 3
+    expansions:
+      - {term: "invoice fraud", provenance: model-knowledge, relation: related}
+      - {term: "internal financial fraud", provenance: model-knowledge, relation: broader}
+      - {term: "business email compromise", provenance: model-knowledge, relation: related}
+    negative_terms: ["expense ratio", "fund management"]
+
+probe:
+  performed: true
+  sources: ["cwe"]
+  discoveries: ["content-type confusion"]
+
+scope_guard:
+  excluded:
+    - item: "the payments provider's own infrastructure"
+      reason: "outside our trust boundary; we consume its API and do not operate it"
+  absent_types:
+    - type: component
+      reason: "no dependency set is named at this stage; the product has not chosen its stack"
+
+angle_applicability:
+  - {angle_id: a1, precondition: "always", holds: true, reason: "control standards apply to every product"}
+  - {angle_id: a1m, precondition: "ships a mobile client, or the scope does not say", holds: true,
+     reason: "scope is silent on a mobile client; the absent-input policy directs the angle to run"}
+  - {angle_id: a2, precondition: "always", holds: true, reason: "weakness and attack-pattern groups are present"}
+  - {angle_id: a3, precondition: "always", holds: true, reason: "a domain-incident group is present"}
+  - {angle_id: a4, precondition: "always", holds: true, reason: "the precondition always holds; whether disclosures exist is for the search to find"}
+  - {angle_id: b1, precondition: "a named package or dependency set exists", holds: false,
+     reason: "no dependency set named; the component group type is recorded absent"}
+  - {angle_id: b2, precondition: "the product names third-party services or platforms", holds: true,
+     reason: "a hosted payments provider is named in scope"}
+  - {angle_id: b3, precondition: "supply-chain exposure medium or higher, or unstated", holds: true,
+     reason: "exposure is unstated; the absent-input policy assumes medium"}
+
+sources:
+  active:
+    - id: cwe
+      release: "4.20"
+      as_of: "2026-08-03T10:00:00Z"
+      sanitization: {status: sanitized}
+    - id: capec
+      release: "3.9"
+      as_of: "2026-08-03T10:02:00Z"
+      sanitization: {status: sanitized}
+    - id: attack
+      release: "v19.1"
+      as_of: "2026-08-03T10:03:00Z"
+      sanitization: {status: sanitized}
+    - id: owasp-asvs
+      release: "5.0.0"
+      as_of: "2026-08-03T10:04:00Z"
+      sanitization: {status: sanitized}
+    - id: owasp-top10
+      release: "2025"
+      as_of: "2026-08-03T10:05:00Z"
+      sanitization: {status: sanitized}
+    - id: owasp-api-top10
+      release: "2023"
+      as_of: "2026-08-03T10:05:30Z"
+      sanitization: {status: sanitized}
+    - id: owasp-cheatsheets
+      release: "rolling"
+      as_of: "2026-08-03T10:05:40Z"
+      sanitization: {status: sanitized}
+    - id: owasp-masvs
+      release: "v2.1.0"
+      as_of: "2026-08-03T10:05:45Z"
+      sanitization: {status: sanitized}
+    - id: owasp-maswe
+      release: "rolling"
+      as_of: "2026-08-03T10:05:50Z"
+      sanitization: {status: sanitized}
+    - id: vcdb
+      release: "rolling"
+      as_of: "2026-08-03T10:06:00Z"
+      sanitization: {status: sanitized}
+    - id: hacktivity
+      release: "rolling"
+      as_of: "2026-08-03T10:07:00Z"
+      sanitization: {status: sanitized}
+    - id: supply-chain-taxonomy
+      release: "1.0"
+      as_of: "2026-08-03T10:10:00Z"
+      instances: ["https://slsa.dev/spec/v1.0/threats"]
+      sanitization: {status: sanitized}
+  skipped:
+    - id: named-vendor-advisories
+      reason: "the scope says the payments provider is named, but the name did not reach this map, so no vendor host can be chosen; the vendor-advisory surface is not covered this request"
+    - id: incident-record
+      reason: "the one publisher catalog tried answered not-found at map time and no other publisher host was confirmed; the supply-chain angle's per-family incidents are not covered this request, and its output says so"
+      sanitization: {status: sanitized}
+    - id: csaf-microsoft
+      reason: "no Microsoft product is named in scope"
+    - id: nvd
+      reason: "corroboration only; the package-advisory angle does not run this request"
+    - id: owasp-mastg
+      reason: "test procedures rather than requirements"
+    - id: dbir
+      reason: "base rates only; the structured incident corpus carries the individual records this survey needs"
+    - id: bugbounty-writeups
+      reason: "fallback for the disclosure feed; not worked while that feed is the primary"
+    - id: conference-proceedings
+      reason: "second fallback for the disclosure feed"
+    - id: vendor-postmortems
+      reason: "third fallback for the disclosure feed"
+    - id: aws-bulletins
+      reason: "no cloud provider of this vendor is named in scope"
+    - id: google-cloud-bulletins
+      reason: "no cloud provider of this vendor is named in scope"
+    - id: openvex-feeds
+      reason: "the row names a feed class with no address, and with no provider name in scope there is no vendor to look a feed up for"
+    - id: osv
+      reason: "no package set is named; the package-advisory angle does not run this request"
+    - id: github-advisory
+      reason: "no package set is named; the package-advisory angle does not run this request"
+
+assumptions:
+  - input: "verification level"
+    assumed: "level 2"
+    inferred_from: "scope names payouts and an approval workflow"
+  - input: "supply-chain exposure"
+    assumed: "medium"
+    inferred_from: "unstated in scope; absent-input policy default"
+  - input: "mobile client"
+    assumed: "present"
+    inferred_from: "unstated in scope; absent-input policy directs the mobile angle to run"
+  - input: "data sensitivity, authentication and authorization complexity, external attack surface"
+    assumed: "derived from the described capabilities alone; coverage reduced"
+    inferred_from: "the scope states none of them; it names receipt upload, an approval workflow and payouts"
+  - input: "payments provider identity"
+    assumed: "not supplied; vendor-advisory coverage reduced"
+    inferred_from: "the scope reads 'a named payments provider' without giving the name"

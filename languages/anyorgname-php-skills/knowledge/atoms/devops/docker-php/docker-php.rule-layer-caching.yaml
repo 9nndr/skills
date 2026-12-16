@@ -1,0 +1,18 @@
+atomVersion: 3
+id: devops-docker-php.rule-layer-caching
+title: Copy composer files before source to cache the dependency layer
+type: decision-rule
+layer: 1
+skill: devops/docker-php
+rule: |
+  Copy `composer.json` and `composer.lock`, run `composer install`, and only then
+  `COPY` the application source, so the vendored dependency layer is cached.
+why: |
+  Docker invalidates every layer after the first change; installing dependencies
+  before the frequently-changing source keeps that expensive step cached.
+versions:
+  php: ">=7.4"
+tags: [docker, layer-caching, composer, build-speed]
+confidence: high
+human-reviewed: true
+compile-target: references/core.md

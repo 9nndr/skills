@@ -1,0 +1,63 @@
+atomVersion: 3
+id: devops-docker-php.example-multistage-dockerfile
+title: Multi-stage PHP-FPM Dockerfile for production
+type: example
+canonical: true
+layer: 1
+skill: devops/docker-php
+context: Building a lean, reproducible PHP-FPM production image with cached dependencies and opcache.
+good: |
+  ```dockerfile version=8.3
+  # syntax=docker/dockerfile:1
+  FROM composer:2 AS build
+  WORKDIR /app
+  COPY composer.json composer.lock ./
+  RUN composer install --no-dev --optimize-autoloader --no-interaction --prefer-dist
+  COPY . .
+  RUN composer dump-autoload --optimize --classmap-authoritative
+
+  FROM php:8.3.14-fpm-alpine AS runtime
+  RUN apk add --no-cache icu-libs \
+   && docker-php-ext-install pdo_mysql intl opcache
+  COPY docker/opcache.ini /usr/local/etc/php/conf.d/opcache.ini
+  WORKDIR /var/www
+  COPY --from=build /app /var/www
+  RUN addgroup -g 1000 app && adduser -D -u 1000 -G app app
+  USER app
+  ```
+edge-cases:
+  - title: Production opcache ini shipped with the image
+    when: You need the `validate_timestamps=0` throughput win
+    code: |
+      ```ini version=8.3
+      opcache.enable=1
+      opcache.validate_timestamps=0
+      opcache.memory_consumption=256
+      opcache.max_accelerated_files=20000
+      ```
+  - title: PHP 7.4 runtime without JIT
+    when: The target runtime is still on PHP 7.4
+    code: |
+      ```dockerfile version=7.4
+      FROM php:7.4.33-fpm-alpine AS runtime
+      RUN docker-php-ext-install pdo_mysql opcache
+      ```
+wrong: |
+  ```dockerfile version=8.3
+  # single stage: ships Composer + git + build headers, uses a floating tag
+  FROM php:latest
+  COPY . /var/www
+  RUN curl -sS https://getcomposer.org/installer | php \
+   && php composer.phar install
+  ```
+why: |
+  The multi-stage build discards Composer and compilers, pins the exact PHP tag for
+  reproducibility, caches the dependency layer, and runs as a non-root user. The wrong
+  version uses a floating `latest` tag and bakes build tooling into the runtime, tripling
+  size and attack surface. On PHP 7.4, JIT is unavailable but the same multi-stage shape holds.
+versions:
+  php: ">=7.4"
+tags: [docker, example, canonical, multi-stage, opcache]
+confidence: high
+human-reviewed: true
+compile-target: references/examples.md

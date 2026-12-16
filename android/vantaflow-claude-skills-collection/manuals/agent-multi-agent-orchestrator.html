@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>agent-multi-agent-orchestrator — Manuel d'utilisation | Claude Skills Collection</title>
+<meta name="description" content="Conception de systèmes multi-agents avec patterns d'orchestration (supervisor, swarm, hierarchy, voting). Coordination entre agents spécialisés, routing sémantique, gestion d'état distribué, error handling.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0a0a0f;--bg-card:#12121a;--border:#1e1e30;--text:#e4e4ed;--text-muted:#8888a0;--text-dim:#555570;--accent:#7c5cfc;--accent-light:#9b7fff;--green:#34d399;--cyan:#22d3ee}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Inter',-apple-system,sans-serif;background:var(--bg);color:var(--text);line-height:1.7}
+a{color:var(--accent-light)}
+nav{position:sticky;top:0;z-index:50;padding:1rem 2rem;background:rgba(10,10,15,.85);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:1rem}
+.nav-brand{font-weight:800;color:var(--text);text-decoration:none}.nav-brand span{color:var(--accent-light)}
+.nav-links{display:flex;gap:1.5rem;list-style:none;flex-wrap:wrap}
+.nav-links a{color:var(--text-muted);text-decoration:none;font-size:.875rem;font-weight:500}.nav-links a:hover{color:var(--text)}
+main{max-width:880px;margin:0 auto;padding:2.5rem 1.5rem 5rem}
+.badge{display:inline-flex;align-items:center;gap:.4rem;font-size:.78rem;font-weight:600;padding:.25rem .7rem;border-radius:999px;border:1px solid var(--border);background:var(--bg-card);color:var(--text-muted)}
+h1.skill-title{font-size:2.2rem;font-weight:800;margin:.8rem 0 .4rem;font-family:'JetBrains Mono',monospace}
+.lead{color:var(--text-muted);font-size:1.05rem;margin-bottom:1.5rem}
+.panel{background:var(--bg-card);border:1px solid var(--border);border-radius:14px;padding:1.4rem 1.6rem;margin:1.2rem 0}
+.panel h2{font-size:1.05rem;margin-bottom:.8rem;color:var(--accent-light)}
+.triggers{display:flex;flex-wrap:wrap;gap:.5rem}
+.trigger{font-family:'JetBrains Mono',monospace;font-size:.78rem;padding:.3rem .65rem;border-radius:8px;background:rgba(124,92,252,.12);border:1px solid rgba(124,92,252,.3);color:var(--accent-light)}
+.invoke{font-family:'JetBrains Mono',monospace;background:#0d0d14;border:1px solid var(--border);border-radius:10px;padding:.8rem 1rem;color:var(--green);font-size:.9rem;overflow-x:auto}
+article.manual{margin-top:2.5rem}
+article.manual h1{font-size:1.7rem;margin:2rem 0 1rem;padding-bottom:.5rem;border-bottom:1px solid var(--border)}
+article.manual h2{font-size:1.35rem;margin:2rem 0 .8rem;color:var(--accent-light)}
+article.manual h3{font-size:1.1rem;margin:1.5rem 0 .6rem}
+article.manual p{margin:.8rem 0;color:var(--text)}
+article.manual ul,article.manual ol{margin:.8rem 0 .8rem 1.5rem}
+article.manual li{margin:.3rem 0}
+article.manual code{font-family:'JetBrains Mono',monospace;font-size:.85em;background:rgba(124,92,252,.12);padding:.15em .4em;border-radius:5px;color:var(--accent-light)}
+article.manual pre{background:#0d0d14;border:1px solid var(--border);border-radius:12px;padding:1.1rem 1.3rem;overflow-x:auto;margin:1rem 0}
+article.manual pre code{background:none;padding:0;color:#c8c8d8;font-size:.83rem;line-height:1.6}
+article.manual table{width:100%;border-collapse:collapse;margin:1rem 0;font-size:.9rem}
+article.manual th,article.manual td{border:1px solid var(--border);padding:.5rem .8rem;text-align:left}
+article.manual th{background:var(--bg-card);color:var(--accent-light)}
+article.manual blockquote{border-left:3px solid var(--accent);padding:.4rem 1rem;margin:1rem 0;color:var(--text-muted);background:var(--bg-card);border-radius:0 10px 10px 0}
+article.manual hr{border:none;border-top:1px solid var(--border);margin:2rem 0}
+footer{border-top:1px solid var(--border);padding:2rem;text-align:center;color:var(--text-dim);font-size:.85rem}
+/* catalogue */
+.search{width:100%;padding:.9rem 1.2rem;border-radius:12px;border:1px solid var(--border);background:var(--bg-card);color:var(--text);font-size:1rem;margin:1.5rem 0;outline:none}
+.search:focus{border-color:var(--accent)}
+.cat-section{margin:2.2rem 0}
+.cat-title{font-size:1.2rem;font-weight:700;margin-bottom:1rem;display:flex;align-items:center;gap:.5rem}
+.cat-count{font-size:.78rem;color:var(--text-dim);font-weight:500}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:.8rem}
+.card{display:block;background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:1rem 1.1rem;text-decoration:none;transition:all .15s}
+.card:hover{border-color:var(--accent);transform:translateY(-2px)}
+.card .name{font-family:'JetBrains Mono',monospace;font-size:.88rem;font-weight:600;color:var(--text);margin-bottom:.3rem}
+.card .desc{font-size:.8rem;color:var(--text-muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.hidden{display:none}
+/* copy blocks */
+.cmd-block{position:relative;margin:.6rem 0}
+.cmd-block .invoke{padding-right:5.2rem;white-space:pre-wrap;word-break:break-all}
+.cmd-label{font-size:.72rem;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--text-dim);margin-bottom:.3rem}
+.copy-btn{position:absolute;top:.5rem;right:.5rem;background:var(--bg-card);border:1px solid var(--border);color:var(--text-muted);font-size:.72rem;font-weight:600;padding:.3rem .7rem;border-radius:7px;cursor:pointer;font-family:'Inter',sans-serif;transition:all .15s}
+.copy-btn:hover{border-color:var(--accent);color:var(--text)}
+.copy-btn.ok{border-color:var(--green);color:var(--green)}
+</style>
+</head>
+<body>
+<nav><a class="nav-brand" href="../index.html">Claude <span>Skills</span></a><ul class="nav-links"><li><a href="./index.html">Manuels</a></li><li><a href="./usecases.html">Cas d'usage</a></li><li><a href="../index.html">Accueil</a></li><li><a href="https://github.com/vantaflow/claude-skills-collection" target="_blank">GitHub</a></li></ul></nav>
+<main>
+<span class="badge">🤖 Agents IA</span>
+<h1 class="skill-title">agent-multi-agent-orchestrator</h1>
+<p class="lead">Conception de systèmes multi-agents avec patterns d'orchestration (supervisor, swarm, hierarchy, voting). Coordination entre agents spécialisés, routing sémantique, gestion d'état distribué, error handling.</p>
+
+
+
+<div class="panel">
+<h2>⚡ Installation &amp; lancement en 1 commande</h2>
+<p style="color:var(--text-muted);font-size:.9rem;margin-bottom:.8rem">Copiez-collez dans votre terminal : le skill s'installe dans <code style="font-family:'JetBrains Mono',monospace;font-size:.82em">~/.claude/skills</code> et Claude Code se lance directement dessus.</p>
+<div class="cmd-label">macOS / Linux</div>
+<div class="cmd-block"><div class="invoke">curl -fsSL https://raw.githubusercontent.com/vantaflow/claude-skills-collection/main/install.sh | sh -s -- agent-multi-agent-orchestrator --launch</div><button class="copy-btn">Copier</button></div>
+<div class="cmd-label" style="margin-top:.8rem">Windows (PowerShell)</div>
+<div class="cmd-block"><div class="invoke">iex &quot;&amp; { $(iwr -useb https://raw.githubusercontent.com/vantaflow/claude-skills-collection/main/install.ps1) } agent-multi-agent-orchestrator -Launch&quot;</div><button class="copy-btn">Copier</button></div>
+</div>
+
+<div class="panel">
+<h2>🚀 Déjà installé ?</h2>
+<div class="cmd-block"><div class="invoke">claude &quot;/agent-multi-agent-orchestrator&quot;</div><button class="copy-btn">Copier</button></div>
+<p style="margin-top:.8rem;color:var(--text-muted);font-size:.9rem">Ou tapez <code style="font-family:'JetBrains Mono',monospace;font-size:.82em">/agent-multi-agent-orchestrator</code> dans une session Claude Code, ou décrivez simplement votre besoin — le skill se déclenche automatiquement via le <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/agent-skills/skill-router">skill-router</a>.</p>
+</div>
+
+<div class="panel"><h2>🔑 Déclencheurs automatiques</h2><p style="color:var(--text-muted);font-size:.9rem;margin-bottom:.8rem">Le skill s'active automatiquement quand votre demande contient :</p><div class="triggers"><span class="trigger">multi-agent</span><span class="trigger">orchestration</span><span class="trigger">supervisor agent</span><span class="trigger">swarm</span><span class="trigger">agent coordination</span><span class="trigger">agent hierarchy</span><span class="trigger">agents qui collaborent</span><span class="trigger">répartir entre agents</span><span class="trigger">multi-agent system</span><span class="trigger">orchestrate agents</span><span class="trigger">supervisor pattern</span></div></div>
+
+<div class="panel">
+<h2>📦 Installation manuelle</h2>
+<div class="cmd-block"><div class="invoke">git clone https://github.com/vantaflow/claude-skills-collection.git
+cp -r claude-skills-collection/skills/agent-multi-agent-orchestrator ~/.claude/skills/</div><button class="copy-btn">Copier</button></div>
+<p style="margin-top:.8rem;color:var(--text-muted);font-size:.9rem">Payload du plugin : <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/skills/agent-multi-agent-orchestrator" target="_blank">skills/agent-multi-agent-orchestrator</a> · source éditable : <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/agent-skills/multi-agent-orchestrator" target="_blank">agent-skills/multi-agent-orchestrator</a></p>
+</div>
+
+<article class="manual">
+<h1 style="margin-top:2.5rem">📖 Manuel</h1>
+<h1>Multi-Agent Orchestrator</h1>
+<h2>Quand utiliser ce skill</h2>
+<p>Utilise ce skill dès qu'une tâche gagne à être décomposée en sous-tâches spécialisées et exécutées par des agents distincts : pipelines de recherche parallèle, systèmes supervisor/worker, débats multi-agents, workflows ETL IA, etc.</p>
+<p><strong>Seuil de déclenchement</strong> — un seul agent suffit si la tâche est linéaire et tient en un contexte. Passe en multi-agent si :</p>
+<ul>
+<li>la tâche nécessite des spécialisations différentes (recherche + rédaction + validation),</li>
+<li>des sous-tâches peuvent s'exécuter en parallèle,</li>
+<li>la fenêtre de contexte d'un agent unique serait saturée.</li>
+</ul>
+<hr>
+<h2>Choix du pattern (critères de décision)</h2>
+<table><thead><tr><th>Pattern</th><th>Quand l'utiliser</th><th>Complexité</th></tr></thead><tbody><tr><td><strong>Supervisor / Router</strong></td><td>Tâche décomposable en N sous-tâches distinctes ; résultats à consolider</td><td>Faible</td></tr><tr><td><strong>Pipeline séquentiel</strong></td><td>Sous-tâches avec dépendances strictes A→B→C</td><td>Faible</td></tr><tr><td><strong>Parallel fan-out</strong></td><td>Sous-tâches indépendantes, latence critique</td><td>Moyenne</td></tr><tr><td><strong>Hiérarchique</strong></td><td>Organisation de type chef de projet → équipes → exécutants</td><td>Moyenne</td></tr><tr><td><strong>Swarm</strong></td><td>Exploration large, diversité de solutions, pas de dépendances</td><td>Haute</td></tr><tr><td><strong>Debate / Voting</strong></td><td>Décisions à fort enjeu, besoin de consensus ou de validation croisée</td><td>Haute</td></tr></tbody></table>
+<hr>
+<h2>Workflow en étapes</h2>
+<h3>1. Décomposition de la tâche</h3>
+<p>Identifie les sous-tâches atomiques et leurs dépendances. Produis un graphe orienté (DAG) avant tout code.</p>
+<pre><code>tâche principale
+├── sous-tâche A (indépendante)
+├── sous-tâche B (indépendante)
+└── sous-tâche C (dépend de A + B)</code></pre>
+<p>Règle : si deux sous-tâches n'ont aucune dépendance, elles doivent s'exécuter en parallèle.</p>
+<h3>2. Définition des agents</h3>
+<p>Un agent = un rôle unique + un system prompt ciblé. Évite les agents &quot;couteau suisse&quot;.</p>
+<pre><code class="lang-python">AGENTS = {
+    &quot;researcher&quot;: Agent(
+        system=&quot;Tu es un agent de recherche. Tu extrais des faits vérifiables. &quot;
+               &quot;Retourne TOUJOURS un JSON {facts: [], sources: []}.&quot;,
+        tools=[web_search, fetch_url],
+    ),
+    &quot;writer&quot;: Agent(
+        system=&quot;Tu es un rédacteur. Tu transformes des faits structurés en prose claire.&quot;,
+        tools=[],
+    ),
+    &quot;validator&quot;: Agent(
+        system=&quot;Tu es un agent de validation. Tu détectes les affirmations non sourcées.&quot;,
+        tools=[],
+    ),
+}</code></pre>
+<h3>3. Routing sémantique</h3>
+<p>Pour router dynamiquement une requête vers l'agent le plus adapté :</p>
+<pre><code class="lang-python">import numpy as np
+
+def cosine_sim(a, b):
+    return np.dot(a, b) / (np.linalg.norm(a) * np.linalg.norm(b))
+
+def route(task: str, agents: dict[str, Agent]) -&gt; Agent:
+    task_vec = embed(task)
+    scores = {
+        name: cosine_sim(task_vec, agent.profile_embedding)
+        for name, agent in agents.items()
+    }
+    best = max(scores, key=scores.get)
+    return agents[best]</code></pre>
+<p>Alternative légère : classification d'intention via LLM avec un prompt de routing dédié.</p>
+<h3>4. Exécution parallèle</h3>
+<pre><code class="lang-python">import asyncio
+
+async def run_parallel(tasks: list[tuple[Agent, str]]) -&gt; list[str]:
+    coros = [agent.run(task) for agent, task in tasks]
+    return await asyncio.gather(*coros, return_exceptions=True)
+
+# Usage
+results = await run_parallel([
+    (agents[&quot;researcher&quot;], &quot;Recherche les faits sur X&quot;),
+    (agents[&quot;researcher&quot;], &quot;Recherche les faits sur Y&quot;),
+])</code></pre>
+<p>Pour des workers synchrones lourds, utilise <code>concurrent.futures.ThreadPoolExecutor</code>.</p>
+<h3>5. État partagé</h3>
+<p>Centralise l'état dans un objet mutable accessible à tous les agents de l'orchestrateur :</p>
+<pre><code class="lang-python">from dataclasses import dataclass, field
+
+@dataclass
+class WorkflowState:
+    task_id: str
+    inputs: dict = field(default_factory=dict)
+    results: dict = field(default_factory=dict)   # {agent_name: output}
+    errors: list = field(default_factory=list)
+    token_budget_used: int = 0
+    token_budget_max: int = 50_000</code></pre>
+<p>Pour un système distribué : Redis (HSET par <code>task_id</code>) ou une table SQL.</p>
+<h3>6. Error handling et résilience</h3>
+<pre><code class="lang-python">async def safe_call(agent: Agent, task: str, retries: int = 3) -&gt; str:
+    backoff = 1
+    for attempt in range(retries):
+        try:
+            return await asyncio.wait_for(agent.run(task), timeout=30)
+        except asyncio.TimeoutError:
+            pass
+        except Exception as e:
+            state.errors.append({&quot;agent&quot;: agent.name, &quot;error&quot;: str(e), &quot;task&quot;: task})
+        await asyncio.sleep(backoff)
+        backoff *= 2
+    return agent.fallback_response(task)   # réponse dégradée</code></pre>
+<p>Stratégies de fallback (par ordre de préférence) :</p>
+<ol>
+<li>Retry avec backoff exponentiel</li>
+<li>Agent de remplacement (généraliste)</li>
+<li>Valeur par défaut documentée</li>
+<li>Escalade humaine (webhook / notification)</li>
+</ol>
+<h3>7. Consolidation et vote</h3>
+<p>Quand plusieurs agents produisent des réponses concurrentes :</p>
+<pre><code class="lang-python">def majority_vote(responses: list[str], arbitrator: Agent) -&gt; str:
+    if len(set(responses)) == 1:
+        return responses[0]
+    # Désaccord → arbitrage LLM
+    prompt = f&quot;Voici {len(responses)} réponses d'agents. Choisis la plus correcte et justifie.\n\n&quot;
+    for i, r in enumerate(responses, 1):
+        prompt += f&quot;Agent {i}: {r}\n&quot;
+    return arbitrator.run(prompt)</code></pre>
+<p>Vote pondéré : attribue un poids de confiance à chaque agent selon son historique (<code>success_rate</code>, latence, spécialisation).</p>
+<h3>8. Budget tokens et coût</h3>
+<pre><code class="lang-python">def check_budget(state: WorkflowState, agent: Agent, estimated_tokens: int):
+    if state.token_budget_used + estimated_tokens &gt; state.token_budget_max:
+        raise BudgetExceededError(
+            f&quot;Budget {state.token_budget_max} tokens atteint après {state.token_budget_used}&quot;
+        )</code></pre>
+<p>Règle : définis un budget global par workflow, pas par agent. Loggue chaque appel avec son coût réel.</p>
+<h3>9. Monitoring</h3>
+<p>Instrumente chaque agent call :</p>
+<pre><code class="lang-python">import time
+
+async def instrumented_call(agent, task, state):
+    t0 = time.perf_counter()
+    result = await safe_call(agent, task)
+    elapsed = time.perf_counter() - t0
+    metrics.record(agent=agent.name, latency=elapsed, tokens=result.usage.total_tokens)
+    return result</code></pre>
+<p>Métriques clés à suivre : latence p50/p95, taux de retry, taux d'erreur, coût par workflow, agent le plus sollicité.</p>
+<hr>
+<h2>Garde-fous et anti-patterns</h2>
+<table><thead><tr><th>Anti-pattern</th><th>Symptôme</th><th>Correctif</th></tr></thead><tbody><tr><td><strong>Cascade linéaire</strong></td><td>Un agent lent bloque tout</td><td>Fan-out parallèle + timeout par étape</td></tr><tr><td><strong>Agent trop généraliste</strong></td><td>Qualité médiocre sur toutes les tâches</td><td>Diviser en agents spécialisés</td></tr><tr><td><strong>Contexte non partagé</strong></td><td>Agents qui se répètent ou se contredisent</td><td>State centralisé, passé explicitement</td></tr><tr><td><strong>Pas d'idempotence</strong></td><td>Retries créent des effets de bord</td><td>Rendre chaque appel idempotent (ID de tâche unique)</td></tr><tr><td><strong>Boucle infinie agent→agent</strong></td><td>Stack overflow ou coût infini</td><td>Limite de profondeur (<code>max_depth=5</code>) + détection de cycle</td></tr><tr><td><strong>Absence de fallback</strong></td><td>Panne d'un agent = panne totale</td><td>Fallback systématique + circuit breaker</td></tr><tr><td><strong>Confiance aveugle</strong></td><td>Hallucinations propagées</td><td>Agent validateur indépendant obligatoire</td></tr></tbody></table>
+<hr>
+<h2>Bonnes pratiques 2026</h2>
+<ul>
+<li><strong>Contrats d'interface</strong> : définit un schéma JSON strict pour chaque output d'agent (Pydantic, JSON Schema). Les agents en aval valident l'input avant de l'utiliser.</li>
+<li><strong>Observabilité distribuée</strong> : trace chaque appel avec un <code>trace_id</code> propagé (OpenTelemetry). Indispensable pour déboguer les chaînes longues.</li>
+<li><strong>Tests d'isolation</strong> : chaque agent doit être testable seul avec des inputs mockés. Un test d'intégration couvre le workflow complet avec des LLM stubs.</li>
+<li><strong>Versioning d'agents</strong> : versionne les system prompts comme du code (git). Un changement de prompt = une nouvelle version d'agent, pas un patch silencieux.</li>
+<li><strong>Human-in-the-loop ciblé</strong> : n'interromps l'humain qu'aux points de décision critique (validation finale, escalade budget), jamais en milieu de workflow.</li>
+</ul>
+</article>
+</main>
+<footer>Fait par <a href="https://github.com/vantaflow" target="_blank">@vantaflow</a> — MIT License</footer>
+<script>
+document.querySelectorAll('.copy-btn').forEach(b=>b.addEventListener('click',()=>{
+  navigator.clipboard.writeText(b.previousElementSibling.textContent).then(()=>{
+    b.textContent='Copié ✓';b.classList.add('ok');
+    setTimeout(()=>{b.textContent='Copier';b.classList.remove('ok')},1800);
+  });
+}));
+</script>
+</body>
+</html>

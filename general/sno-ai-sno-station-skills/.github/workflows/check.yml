@@ -1,0 +1,43 @@
+name: check
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: [self-hosted, Linux, X64]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      # Our own runner has PyYAML and gitleaks installed; the rem-reflect unit suite needs Node 22 or newer.
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Fetch the sno program for the sno-cli self-test (SNO_BIN only, not on PATH)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # Only the program from the public sno-cli release: no installer and no setup, so nothing is
+          # counted as an install. It stays off PATH: self-tests that need Sno Station commands skip when
+          # sno is not on PATH, and this program alone does not have those commands.
+          asset=sno-x86_64-unknown-linux-gnu.tar.gz
+          cd "$RUNNER_TEMP"
+          gh release download --repo sno-ai/sno-cli --pattern "$asset"
+          want=$(gh release view --repo sno-ai/sno-cli --json assets --jq ".assets[] | select(.name == \"$asset\") | .digest")
+          [ "$want" = "sha256:$(sha256sum "$asset" | cut -d ' ' -f1)" ] || { echo "the sno download does not match its digest"; exit 1; }
+          tar -xzf "$asset"
+          "$RUNNER_TEMP/sno-x86_64-unknown-linux-gnu/sno" --version
+          echo "SNO_BIN=$RUNNER_TEMP/sno-x86_64-unknown-linux-gnu/sno" >> "$GITHUB_ENV"
+      - name: Check the change
+        env:
+          BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if [ -z "$BASE" ] || [ "$BASE" = 0000000000000000000000000000000000000000 ]; then BASE=$(git rev-parse HEAD~1); fi
+          bash scripts/check.sh "$BASE"

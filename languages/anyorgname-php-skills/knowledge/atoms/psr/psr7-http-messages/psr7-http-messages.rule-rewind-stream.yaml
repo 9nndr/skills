@@ -1,0 +1,18 @@
+atomVersion: 3
+id: psr-psr7-http-messages.rule-rewind-stream
+title: Rewind a body stream before reading it in full
+type: decision-rule
+layer: 2
+skill: psr/psr7-http-messages
+rule: |
+  Before reading a body with `getContents()`, rewind the stream (or use `(string) $body`)
+  when a previous consumer may have advanced the pointer.
+why: |
+  A StreamInterface is a cursor; if code already read part of it, `getContents()` returns
+  only the remainder, so an un-rewound read yields a truncated or empty body.
+versions:
+  php: ">=7.4"
+tags: [psr, psr7, stream, body]
+confidence: high
+human-reviewed: true
+compile-target: references/core.md

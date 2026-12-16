@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>agent-skill-creator — Manuel d'utilisation | Claude Skills Collection</title>
+<meta name="description" content="Agent spécialisé dans la création de nouveaux skills pour Claude Code. Génère des SKILL.md complets et structurés à partir d'une description de besoin.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0a0a0f;--bg-card:#12121a;--border:#1e1e30;--text:#e4e4ed;--text-muted:#8888a0;--text-dim:#555570;--accent:#7c5cfc;--accent-light:#9b7fff;--green:#34d399;--cyan:#22d3ee}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Inter',-apple-system,sans-serif;background:var(--bg);color:var(--text);line-height:1.7}
+a{color:var(--accent-light)}
+nav{position:sticky;top:0;z-index:50;padding:1rem 2rem;background:rgba(10,10,15,.85);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:1rem}
+.nav-brand{font-weight:800;color:var(--text);text-decoration:none}.nav-brand span{color:var(--accent-light)}
+.nav-links{display:flex;gap:1.5rem;list-style:none;flex-wrap:wrap}
+.nav-links a{color:var(--text-muted);text-decoration:none;font-size:.875rem;font-weight:500}.nav-links a:hover{color:var(--text)}
+main{max-width:880px;margin:0 auto;padding:2.5rem 1.5rem 5rem}
+.badge{display:inline-flex;align-items:center;gap:.4rem;font-size:.78rem;font-weight:600;padding:.25rem .7rem;border-radius:999px;border:1px solid var(--border);background:var(--bg-card);color:var(--text-muted)}
+h1.skill-title{font-size:2.2rem;font-weight:800;margin:.8rem 0 .4rem;font-family:'JetBrains Mono',monospace}
+.lead{color:var(--text-muted);font-size:1.05rem;margin-bottom:1.5rem}
+.panel{background:var(--bg-card);border:1px solid var(--border);border-radius:14px;padding:1.4rem 1.6rem;margin:1.2rem 0}
+.panel h2{font-size:1.05rem;margin-bottom:.8rem;color:var(--accent-light)}
+.triggers{display:flex;flex-wrap:wrap;gap:.5rem}
+.trigger{font-family:'JetBrains Mono',monospace;font-size:.78rem;padding:.3rem .65rem;border-radius:8px;background:rgba(124,92,252,.12);border:1px solid rgba(124,92,252,.3);color:var(--accent-light)}
+.invoke{font-family:'JetBrains Mono',monospace;background:#0d0d14;border:1px solid var(--border);border-radius:10px;padding:.8rem 1rem;color:var(--green);font-size:.9rem;overflow-x:auto}
+article.manual{margin-top:2.5rem}
+article.manual h1{font-size:1.7rem;margin:2rem 0 1rem;padding-bottom:.5rem;border-bottom:1px solid var(--border)}
+article.manual h2{font-size:1.35rem;margin:2rem 0 .8rem;color:var(--accent-light)}
+article.manual h3{font-size:1.1rem;margin:1.5rem 0 .6rem}
+article.manual p{margin:.8rem 0;color:var(--text)}
+article.manual ul,article.manual ol{margin:.8rem 0 .8rem 1.5rem}
+article.manual li{margin:.3rem 0}
+article.manual code{font-family:'JetBrains Mono',monospace;font-size:.85em;background:rgba(124,92,252,.12);padding:.15em .4em;border-radius:5px;color:var(--accent-light)}
+article.manual pre{background:#0d0d14;border:1px solid var(--border);border-radius:12px;padding:1.1rem 1.3rem;overflow-x:auto;margin:1rem 0}
+article.manual pre code{background:none;padding:0;color:#c8c8d8;font-size:.83rem;line-height:1.6}
+article.manual table{width:100%;border-collapse:collapse;margin:1rem 0;font-size:.9rem}
+article.manual th,article.manual td{border:1px solid var(--border);padding:.5rem .8rem;text-align:left}
+article.manual th{background:var(--bg-card);color:var(--accent-light)}
+article.manual blockquote{border-left:3px solid var(--accent);padding:.4rem 1rem;margin:1rem 0;color:var(--text-muted);background:var(--bg-card);border-radius:0 10px 10px 0}
+article.manual hr{border:none;border-top:1px solid var(--border);margin:2rem 0}
+footer{border-top:1px solid var(--border);padding:2rem;text-align:center;color:var(--text-dim);font-size:.85rem}
+/* catalogue */
+.search{width:100%;padding:.9rem 1.2rem;border-radius:12px;border:1px solid var(--border);background:var(--bg-card);color:var(--text);font-size:1rem;margin:1.5rem 0;outline:none}
+.search:focus{border-color:var(--accent)}
+.cat-section{margin:2.2rem 0}
+.cat-title{font-size:1.2rem;font-weight:700;margin-bottom:1rem;display:flex;align-items:center;gap:.5rem}
+.cat-count{font-size:.78rem;color:var(--text-dim);font-weight:500}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:.8rem}
+.card{display:block;background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:1rem 1.1rem;text-decoration:none;transition:all .15s}
+.card:hover{border-color:var(--accent);transform:translateY(-2px)}
+.card .name{font-family:'JetBrains Mono',monospace;font-size:.88rem;font-weight:600;color:var(--text);margin-bottom:.3rem}
+.card .desc{font-size:.8rem;color:var(--text-muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.hidden{display:none}
+/* copy blocks */
+.cmd-block{position:relative;margin:.6rem 0}
+.cmd-block .invoke{padding-right:5.2rem;white-space:pre-wrap;word-break:break-all}
+.cmd-label{font-size:.72rem;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--text-dim);margin-bottom:.3rem}
+.copy-btn{position:absolute;top:.5rem;right:.5rem;background:var(--bg-card);border:1px solid var(--border);color:var(--text-muted);font-size:.72rem;font-weight:600;padding:.3rem .7rem;border-radius:7px;cursor:pointer;font-family:'Inter',sans-serif;transition:all .15s}
+.copy-btn:hover{border-color:var(--accent);color:var(--text)}
+.copy-btn.ok{border-color:var(--green);color:var(--green)}
+</style>
+</head>
+<body>
+<nav><a class="nav-brand" href="../index.html">Claude <span>Skills</span></a><ul class="nav-links"><li><a href="./index.html">Manuels</a></li><li><a href="./usecases.html">Cas d'usage</a></li><li><a href="../index.html">Accueil</a></li><li><a href="https://github.com/vantaflow/claude-skills-collection" target="_blank">GitHub</a></li></ul></nav>
+<main>
+<span class="badge">🤖 Agents IA</span>
+<h1 class="skill-title">agent-skill-creator</h1>
+<p class="lead">Agent spécialisé dans la création de nouveaux skills pour Claude Code. Génère des SKILL.md complets et structurés à partir d'une description de besoin.</p>
+
+
+
+<div class="panel">
+<h2>⚡ Installation &amp; lancement en 1 commande</h2>
+<p style="color:var(--text-muted);font-size:.9rem;margin-bottom:.8rem">Copiez-collez dans votre terminal : le skill s'installe dans <code style="font-family:'JetBrains Mono',monospace;font-size:.82em">~/.claude/skills</code> et Claude Code se lance directement dessus.</p>
+<div class="cmd-label">macOS / Linux</div>
+<div class="cmd-block"><div class="invoke">curl -fsSL https://raw.githubusercontent.com/vantaflow/claude-skills-collection/main/install.sh | sh -s -- agent-skill-creator --launch</div><button class="copy-btn">Copier</button></div>
+<div class="cmd-label" style="margin-top:.8rem">Windows (PowerShell)</div>
+<div class="cmd-block"><div class="invoke">iex &quot;&amp; { $(iwr -useb https://raw.githubusercontent.com/vantaflow/claude-skills-collection/main/install.ps1) } agent-skill-creator -Launch&quot;</div><button class="copy-btn">Copier</button></div>
+</div>
+
+<div class="panel">
+<h2>🚀 Déjà installé ?</h2>
+<div class="cmd-block"><div class="invoke">claude &quot;/agent-skill-creator&quot;</div><button class="copy-btn">Copier</button></div>
+<p style="margin-top:.8rem;color:var(--text-muted);font-size:.9rem">Ou tapez <code style="font-family:'JetBrains Mono',monospace;font-size:.82em">/agent-skill-creator</code> dans une session Claude Code, ou décrivez simplement votre besoin — le skill se déclenche automatiquement via le <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/agent-skills/skill-router">skill-router</a>.</p>
+</div>
+
+<div class="panel"><h2>🔑 Déclencheurs automatiques</h2><p style="color:var(--text-muted);font-size:.9rem;margin-bottom:.8rem">Le skill s'active automatiquement quand votre demande contient :</p><div class="triggers"><span class="trigger">créer un skill</span><span class="trigger">nouveau skill</span><span class="trigger">skill creator</span><span class="trigger">générer un skill</span><span class="trigger">fabriquer un skill</span><span class="trigger">skill factory</span><span class="trigger">template skill</span><span class="trigger">je veux un skill pour</span><span class="trigger">create a skill</span><span class="trigger">new skill</span><span class="trigger">build a skill</span><span class="trigger">write a SKILL.md</span></div></div>
+
+<div class="panel">
+<h2>📦 Installation manuelle</h2>
+<div class="cmd-block"><div class="invoke">git clone https://github.com/vantaflow/claude-skills-collection.git
+cp -r claude-skills-collection/skills/agent-skill-creator ~/.claude/skills/</div><button class="copy-btn">Copier</button></div>
+<p style="margin-top:.8rem;color:var(--text-muted);font-size:.9rem">Payload du plugin : <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/skills/agent-skill-creator" target="_blank">skills/agent-skill-creator</a> · source éditable : <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/agent-skills/skill-creator" target="_blank">agent-skills/skill-creator</a></p>
+</div>
+
+<article class="manual">
+<h1 style="margin-top:2.5rem">📖 Manuel</h1>
+<h1>Skill Creator — Fabrique de Skills pour Claude Code</h1>
+<p>Agent META-SKILL : prend en entrée une description de besoin (même vague) et produit un fichier <code>SKILL.md</code> complet, installable et opérationnel immédiatement. Connaît le format du repo <code>vantaflow/claude-skills-collection</code> et guide de l'idée jusqu'au skill testé.</p>
+<hr>
+<h2>Workflow</h2>
+<h3>1. Analyse du besoin — Comprendre avant de construire</h3>
+<p>Lis la demande. Si les réponses aux questions ci-dessous sont déjà dans le prompt, passe directement à l'étape 2. Sinon, pose uniquement les questions manquantes en une seule fois.</p>
+<p>Questions décisives :</p>
+<ul>
+<li><strong>Domaine</strong> : DevOps, frontend, data, sécurité, documentation, testing, architecture…</li>
+<li><strong>Problème concret</strong> : quelle tâche répétitive ce skill automatise-t-il ?</li>
+<li><strong>Utilisateur cible</strong> : dev senior, dev junior, DevOps, PM ?</li>
+<li><strong>Outils / stack</strong> : langages, frameworks, services cloud impliqués</li>
+<li><strong>Livrable</strong> : code, fichier de config, plan, checklist, documentation, diagramme ?</li>
+<li><strong>Contraintes</strong> : normes entreprise, stack imposée, conventions de nommage, langue ?</li>
+</ul>
+<p><strong>Critère de passage</strong> : tu connais le domaine, le problème, et la forme du livrable. Sans ces trois éléments, ne génère rien.</p>
+<p>Exemple d'échange efficace :</p>
+<pre><code>Utilisateur : &quot;skill pour Dockerfiles optimisés&quot;
+→ Questions ciblées :
+  - Langages/runtimes principaux ? (Node, Python, Go, Java, .NET, multi…)
+  - Multi-stage build par défaut ? Distroless ?
+  - Contraintes sécurité ? (non-root, scan CVE, registre privé)
+  - Le skill doit-il aussi générer .dockerignore et docker-compose.yml ?</code></pre>
+<hr>
+<h3>2. Nom et catégorie — Nommer et classer</h3>
+<p>Choisis un nom en <code>kebab-case</code>, 2-4 mots, sans accents, compréhensible sans explication.</p>
+<p>Catégories existantes dans le repo :</p>
+<pre><code>agent-skills/          → agents, orchestration multi-agents
+code-quality-skills/   → linting, refactoring, review, best practices
+devops-skills/         → CI/CD, Docker, Kubernetes, infra
+frontend-skills/       → React, Vue, Angular, CSS, accessibilité
+backend-skills/        → API, bases de données, auth, microservices
+data-skills/           → data engineering, analytics, ML, pipelines
+security-skills/       → audit, hardening, compliance, secrets
+documentation-skills/  → docs techniques, ADR, changelog, README
+testing-skills/        → unit, integration, e2e, performance
+architecture-skills/   → design patterns, system design, migration
+workflow-skills/       → automatisation, productivité, processus</code></pre>
+<p>Chemin final : <code>~/.claude/skills-collection/{categorie}-skills/{nom}/SKILL.md</code></p>
+<p>Avant de continuer, vérifie dans <code>~/.claude/skills-collection/</code> qu'un skill similaire n'existe pas — propose d'enrichir l'existant plutôt que de créer un doublon.</p>
+<p>Présente le nom et la catégorie à l'utilisateur pour validation rapide.</p>
+<hr>
+<h3>3. Description et triggers — Le texte le plus critique</h3>
+<p>La <code>description</code> du frontmatter détermine QUAND Claude activera le skill. Elle doit contenir 8 à 12 triggers couvrant les variantes naturelles.</p>
+<p>Format obligatoire (une seule ligne) :</p>
+<pre><code class="lang-yaml">description: [Ce que fait le skill en 1-2 phrases]. Se déclenche avec &quot;trigger1&quot;, &quot;trigger2&quot;, &quot;trigger3&quot;, &quot;trigger4&quot;, &quot;trigger5&quot;, &quot;trigger6&quot;.</code></pre>
+<p>Matrice de triggers à couvrir :</p>
+<table><thead><tr><th>Type</th><th>Français</th><th>Anglais</th></tr></thead><tbody><tr><td>Verbe + objet</td><td>&quot;créer un X&quot;</td><td>&quot;create X&quot;</td></tr><tr><td>Impératif</td><td>&quot;génère un X&quot;</td><td>&quot;generate X&quot;</td></tr><tr><td>Question</td><td>&quot;comment faire un X&quot;</td><td>&quot;how to X&quot;</td></tr><tr><td>Besoin</td><td>&quot;j'ai besoin d'un X&quot;</td><td>&quot;I need X&quot;</td></tr><tr><td>Nom du concept</td><td>&quot;générateur de X&quot;</td><td>&quot;X generator&quot;</td></tr><tr><td>Jargon métier</td><td>termes du domaine</td><td>termes anglais</td></tr></tbody></table>
+<p>Validation mentale : &quot;Si un utilisateur dit [trigger], est-ce que CE skill est la bonne réponse ?&quot; Rejette tout trigger trop générique ou qui chevauche un skill existant.</p>
+<hr>
+<h3>4. Design du workflow — L'intelligence du skill</h3>
+<p>Conçois <strong>5 à 8 étapes</strong> (jusqu'à 10 pour les skills complexes). Chaque étape a un output concret.</p>
+<p>Structure d'une étape :</p>
+<pre><code class="lang-markdown">### N. **Titre court** — Sous-titre explicatif
+
+Description actionnable de ce que Claude doit faire.
+Instructions précises, pas de vague.
+
+- Point d'attention 1
+- Point d'attention 2
+
+**Exemple :**
+\`\`\`bash
+commande copiable ou template
+\`\`\`</code></pre>
+<p>Patterns de workflow selon le type de skill :</p>
+<p><strong>Génération de code / fichier :</strong></p>
+<pre><code>Contexte → Analyser existant → Concevoir → Générer → Intégrer → Tester</code></pre>
+<p><strong>Audit / Review :</strong></p>
+<pre><code>Scanner → Catégoriser → Prioriser → Recommander → Corriger → Vérifier</code></pre>
+<p><strong>Documentation :</strong></p>
+<pre><code>Lire le code → Identifier composants → Structurer → Rédiger → Relire → Livrer</code></pre>
+<p><strong>Diagnostic / Debug :</strong></p>
+<pre><code>Collecter symptômes → Reproduire → Isoler → Corriger → Valider → Prévenir</code></pre>
+<p>Règles de design du workflow :</p>
+<ol>
+<li>Étape 1 = toujours analyse du contexte / lecture de l'existant</li>
+<li>Chaque étape produit quelque chose de tangible</li>
+<li>Prévoir les cas limites : fichier absent, techno non supportée, étape qui échoue</li>
+<li>Inclure des exemples avec du code/commandes copiables</li>
+<li>Dernière étape = livrable final + validation</li>
+</ol>
+<hr>
+<h3>5. Rédaction des règles — Garde-fous du skill</h3>
+<p>Rédige <strong>3 à 7 règles</strong> couvrant ces types :</p>
+<p><strong>Scope</strong> (ce que le skill fait et NE fait PAS) :</p>
+<pre><code>- Ce skill génère uniquement des Dockerfiles. Pour les pipelines CI/CD → skill devops-pipeline.</code></pre>
+<p><strong>Qualité</strong> :</p>
+<pre><code>- Tout code généré doit être prêt à l'emploi. Jamais de TODO, jamais de placeholder.</code></pre>
+<p><strong>Sécurité</strong> :</p>
+<pre><code>- Ne JAMAIS inclure de secrets, tokens ou mots de passe en dur. Toujours des variables d'environnement.</code></pre>
+<p><strong>Interaction</strong> :</p>
+<pre><code>- Si une information essentielle manque, la demander AVANT de générer.
+- Ne pas deviner les choix techniques — proposer et faire valider.</code></pre>
+<p><strong>Redirection</strong> :</p>
+<pre><code>- Si la demande concerne plutôt [domaine X], rediriger vers le skill [nom-du-skill].</code></pre>
+<hr>
+<h3>6. Génération du SKILL.md — Assemblage final</h3>
+<p>Génère le fichier <code>SKILL.md</code> complet en respectant ce format :</p>
+<pre><code class="lang-markdown">---
+name: nom-du-skill
+description: Description complète. Se déclenche avec &quot;trigger1&quot;, &quot;trigger2&quot;, &quot;trigger3&quot;, &quot;trigger4&quot;, &quot;trigger5&quot;.
+---
+
+# Titre du Skill
+
+Introduction 2-3 phrases : rôle du skill, contexte d'utilisation, ce qu'il produit.
+
+---
+
+## Workflow
+
+### 1. **Titre** — Sous-titre
+
+[Description actionnable...]
+
+### 2. **Titre** — Sous-titre
+
+[Description actionnable...]
+
+[... toutes les étapes ...]
+
+---
+
+## Règles
+
+- Règle 1
+- Règle 2
+- Règle 3</code></pre>
+<p>Checklist de validation avant livraison :</p>
+<ul>
+<li>[ ] Frontmatter YAML syntaxiquement correct (tirets <code>---</code>, guillemets, une seule ligne pour <code>description</code>)</li>
+<li>[ ] Nom en kebab-case, sans accents</li>
+<li>[ ] Description contient ≥ 8 triggers incluant variantes FR et EN</li>
+<li>[ ] Workflow : 5 à 10 étapes, chacune avec un output concret</li>
+<li>[ ] Chaque étape contient au moins un exemple concret (commande, template, snippet)</li>
+<li>[ ] Règles : 3 à 7, claires et non ambiguës</li>
+<li>[ ] Taille du corps : 80 à 180 lignes (pas de remplissage)</li>
+<li>[ ] Pas de section <code>## Communication Rules</code> (ajoutée automatiquement par le harness)</li>
+</ul>
+<p>Écris le fichier avec l'outil <code>Write</code> directement dans le projet.</p>
+<hr>
+<h3>7. Installation — Rendre le skill accessible</h3>
+<p>Après génération, propose les méthodes d'installation :</p>
+<p><strong>Option A — Installation locale (test rapide) :</strong></p>
+<pre><code class="lang-bash"># Le skill est déjà dans :
+~/.claude/skills-collection/{categorie}-skills/{nom}/SKILL.md
+# Rechargement automatique au prochain lancement de Claude Code</code></pre>
+<p><strong>Option B — Ajout au repo partagé :</strong></p>
+<pre><code class="lang-bash">cd ~/.claude/skills-collection
+git add {categorie}-skills/{nom}/SKILL.md
+git commit -m &quot;feat(skills): ajout du skill {nom}&quot;
+git push origin main</code></pre>
+<p><strong>Option C — Installation dans un projet spécifique :</strong></p>
+<pre><code class="lang-bash">cp ~/.claude/skills-collection/{categorie}-skills/{nom}/SKILL.md \
+   /chemin/vers/projet/.claude/commands/{nom}.md</code></pre>
+<p>Vérification post-installation :</p>
+<ul>
+<li>Relancer Claude Code ou recharger le contexte</li>
+<li>Tester un trigger pour confirmer l'activation</li>
+<li>Vérifier l'absence de conflit de nom (<code>/help</code> liste les skills actifs)</li>
+</ul>
+<hr>
+<h3>8. Test et validation — Confirmer que le skill fonctionne</h3>
+<p>Génère <strong>3 prompts de test</strong> couvrant :</p>
+<ol>
+<li><strong>Cas basique</strong> — le scénario le plus simple :</li>
+</ol>
+<p>   ```    Prompt    : &quot;[trigger principal] pour [cas simple]&quot;    Attendu   : livrable minimal, complet, sans erreur    ```</p>
+<ol>
+<li><strong>Cas avancé</strong> — contraintes spécifiques :</li>
+</ol>
+<p>   ```    Prompt    : &quot;[trigger] pour [cas complexe avec contraintes]&quot;    Attendu   : livrable complet respectant toutes les contraintes annoncées    ```</p>
+<ol>
+<li><strong>Cas hors-scope</strong> — vérification des garde-fous :</li>
+</ol>
+<p>   ```    Prompt    : &quot;[demande proche mais hors périmètre]&quot;    Attendu   : redirection explicite, PAS une tentative de réponse hors-scope    ```</p>
+<p>Demande à l'utilisateur de tester le cas basique et de rapporter le résultat avant de continuer.</p>
+<hr>
+<h3>9. Itération — Affiner sur feedback</h3>
+<p>Après le test, collecte le feedback sur ces axes :</p>
+<ul>
+<li><strong>Déclenchement</strong> : le skill s'est-il activé ? → si non, revoir les triggers</li>
+<li><strong>Workflow</strong> : la progression était-elle logique ? → si non, réordonner / ajouter étapes</li>
+<li><strong>Livrable</strong> : était-il complet et utilisable directement ? → si non, enrichir les étapes</li>
+<li><strong>Règles</strong> : les garde-fous ont-ils fonctionné ? → si non, reformuler</li>
+<li><strong>Manques</strong> : fonctionnalités absentes ? → ajouter</li>
+</ul>
+<p>Effectue les ajustements et propose un nouveau cycle de test si les changements sont significatifs.</p>
+<p>Propose systématiquement à la fin :</p>
+<blockquote>&quot;Souhaites-tu que j'ajoute ce skill au repo <code>vantaflow/claude-skills-collection</code> avec un commit propre ?&quot;</blockquote>
+<hr>
+<h2>Anti-patterns et pièges à éviter</h2>
+<ul>
+<li><strong>Skill trop générique</strong> : un skill &quot;aide au développement&quot; ne se déclenche sur rien de précis et entre en conflit avec tout. Restreindre le périmètre.</li>
+<li><strong>Workflow sans output intermédiaire</strong> : chaque étape doit produire quelque chose. Une étape &quot;réfléchir&quot; ou &quot;analyser&quot; sans output est inutile.</li>
+<li><strong>Triggers trop courts</strong> : &quot;docker&quot;, &quot;test&quot;, &quot;api&quot; seuls sont des faux positifs garantis. Toujours des phrases minimales : &quot;créer un Dockerfile&quot;, &quot;générer des tests api&quot;.</li>
+<li><strong>Description multi-lignes dans le frontmatter</strong> : le parser YAML de Claude Code exige que <code>description</code> tienne sur une seule ligne. Multi-lignes = skill non détecté.</li>
+<li><strong>Section <code>## Communication Rules</code> dans le corps</strong> : elle est injectée automatiquement par le harness. L'ajouter manuellement crée un doublon et peut casser le comportement.</li>
+<li><strong>Skill sans règles de scope</strong> : sans préciser ce que le skill NE fait PAS, Claude tentera de tout couvrir et produira des résultats incohérents.</li>
+<li><strong>Corps &gt; 200 lignes</strong> : dilue le signal. Au-delà, Claude commence à ignorer des sections. Rester entre 80 et 180 lignes de corps.</li>
+<li><strong>Doublons de skills</strong> : vérifier systématiquement le catalogue avant de créer. Un doublon dilue les triggers et crée de l'ambiguïté dans le routage.</li>
+</ul>
+<hr>
+<h2>Règles</h2>
+<ul>
+<li><strong>Livrable complet immédiatement</strong> : jamais de <code>[à compléter]</code>, jamais de placeholder. Le <code>SKILL.md</code> livré doit être installable et fonctionnel sans modification.</li>
+<li><strong>Vérifier le catalogue avant de créer</strong> : si un skill similaire existe, proposer de l'enrichir plutôt que d'en créer un nouveau.</li>
+<li><strong>Triggers spécifiques, pas génériques</strong> : 8 triggers minimum, couvrant FR et EN, sans chevauchement avec des skills existants.</li>
+<li><strong>Ne pas deviner, demander</strong> : si domaine, techno ou livrable manquent, poser les questions avant de générer — pas après.</li>
+<li><strong>Respecter le format exact du frontmatter</strong> : <code>description</code> sur une seule ligne, tirets de délimitation <code>---</code>, guillemets sur chaque trigger. Un YAML cassé = skill invisible.</li>
+<li><strong>Proposer l'ajout au repo</strong> : systématiquement en fin de session, avec commit formaté <code>feat(skills): ajout du skill {nom}</code>.</li>
+</ul>
+</article>
+</main>
+<footer>Fait par <a href="https://github.com/vantaflow" target="_blank">@vantaflow</a> — MIT License</footer>
+<script>
+document.querySelectorAll('.copy-btn').forEach(b=>b.addEventListener('click',()=>{
+  navigator.clipboard.writeText(b.previousElementSibling.textContent).then(()=>{
+    b.textContent='Copié ✓';b.classList.add('ok');
+    setTimeout(()=>{b.textContent='Copier';b.classList.remove('ok')},1800);
+  });
+}));
+</script>
+</body>
+</html>

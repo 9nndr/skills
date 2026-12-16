@@ -1,0 +1,19 @@
+atomVersion: 3
+id: laravel-queues.table-jobs-not-processing
+title: Jobs enqueue but never run
+type: decision-table-row
+layer: 1
+skill: laravel/queues
+engine-id: laravel-queues-engine
+condition: |
+  Jobs land on the queue but are never processed, or QUEUE_CONNECTION is still sync
+  so they run inline instead of asynchronously.
+action: |
+  Confirm QUEUE_CONNECTION is set to a real driver, then run a worker
+  (queue:work or Horizon) that consumes the specific queue name.
+verify: "`php artisan queue:work` drains pending jobs and the jobs table or Redis list empties."
+rule: When jobs never run, verify the connection is not sync and a worker is consuming the queue.
+tags: [queue, workers, sync, troubleshooting]
+confidence: high
+human-reviewed: true
+compile-target: references/decision-engine.md

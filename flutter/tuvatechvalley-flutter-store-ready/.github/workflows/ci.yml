@@ -1,0 +1,88 @@
+name: CI
+
+# Minutes on a private repository are limited, and Windows minutes count
+# double. Every push runs the quick jobs; the slow "install the starter and
+# run all gates" job runs on Linux only. Run the workflow by hand
+# (Actions > CI > Run workflow) to include Windows for that job too.
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "**.md"
+      - "examples/**"
+      - "LICENSE"
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  scripts:
+    name: Scripts analyze cleanly
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dart-lang/setup-dart@v1
+      - name: Analyze scripts (no packages needed)
+        working-directory: skills/flutter-store-ready/scripts
+        run: |
+          printf 'name: scripts\nenvironment:\n  sdk: ^3.8.0\n' > pubspec.yaml
+          dart pub get
+          dart format --output=none --set-exit-if-changed .
+          dart analyze --fatal-infos .
+
+  fixtures:
+    name: Audit finds planted problems, ignores decoys
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dart-lang/setup-dart@v1
+      - name: Regression fixtures (tests/fixtures)
+        run: dart run tests/run.dart
+
+  starter:
+    name: install --starter into a fresh app, then all gates
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: ${{ fromJSON(github.event_name == 'workflow_dispatch' && '["ubuntu-latest","windows-latest"]' || '["ubuntu-latest"]') }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Create app and install the skill
+        shell: bash
+        run: |
+          flutter create --org com.ci.example --platforms=android,ios ci_app
+          dart run skills/flutter-store-ready/scripts/install.dart ci_app --starter
+      - name: Gates + report
+        shell: bash
+        working-directory: ci_app
+        run: |
+          flutter pub get
+          dart format --output=none --set-exit-if-changed lib test
+          flutter analyze --fatal-infos
+          flutter test
+          dart run tool/flutter_store_ready/project_report.dart . --gates-passed --no-fail
+          # The Play audit must have produced its own report (regression: it
+          # used to crash on Windows paths and only leave a warning behind).
+          test -f build/reports/flutter-store-ready/PLAY_READINESS.md
+          test -f build/reports/flutter-store-ready/APP_STORE_READINESS.md
+          dart run tool/flutter_store_ready/project_report.dart . --gates-passed --no-fail --ci
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: report-${{ matrix.os }}
+          path: ci_app/build/reports/flutter-store-ready/

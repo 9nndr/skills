@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Field guide to the shore — Cursor media links</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <h1>Where the shore breaks</h1>
+    <p class="lede">On the exposed north shore, the <a href="#shelf">basalt shelf<span class="preview" aria-hidden="true"><span class="art shelf"></span></span></a> holds even as waves round the stones above it. Farther inland, the <a href="#fan">tidal fan<span class="preview" aria-hidden="true"><span class="art fan"></span></span></a> maps the channels that empty when the water falls.</p>
+    <section class="plates" aria-label="Field plates">
+      <figure id="shelf" tabindex="-1">
+        <div class="art shelf" role="img" aria-label="An abstract plate with near-vertical rust and cream bands"></div>
+        <figcaption><strong>Basalt shelf.</strong> Closely spaced fractures run across the exposed rock.</figcaption>
+      </figure>
+      <figure id="fan" tabindex="-1">
+        <div class="art fan" role="img" aria-label="An abstract plate with dark teal lines opening into a fan"></div>
+        <figcaption><strong>Tidal fan.</strong> Branching channels widen across the sediment as they approach the bay.</figcaption>
+      </figure>
+    </section>
+  </main>
+  <script>
+    const links = [...document.querySelectorAll('.lede a')];
+    const pointerMotion = matchMedia('(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)');
+
+    function place(link, pointerX) {
+      const { left, bottom, top } = link.getBoundingClientRect();
+      const preview = link.querySelector('.preview');
+      const viewport = document.documentElement;
+      const x = pointerX === undefined ? left : pointerX - preview.offsetWidth / 2;
+      const y = bottom + preview.offsetHeight + 12 <= viewport.clientHeight
+        ? bottom : top - preview.offsetHeight;
+      link.style.setProperty('--x', `${x}px`);
+      link.style.setProperty('--y', `${y}px`);
+      link.style.setProperty('--right', `${viewport.clientWidth - preview.offsetWidth - 12}px`);
+      link.style.setProperty('--bottom', `${viewport.clientHeight - preview.offsetHeight - 12}px`);
+    }
+
+    for (const link of links) {
+      const reveal = () => { place(link); link.classList.remove('dismissed'); };
+      link.addEventListener('focus', reveal);
+      link.addEventListener('pointerenter', reveal);
+      link.addEventListener('pointermove', event => {
+        if (pointerMotion.matches && event.target === link) place(link, event.clientX);
+      });
+      link.addEventListener('click', () => link.classList.add('dismissed'));
+    }
+    const reposition = () => links.forEach(link => place(link));
+    addEventListener('resize', reposition);
+    addEventListener('scroll', reposition, { passive: true });
+    addEventListener('keydown', event => {
+      if (event.key === 'Escape') links.forEach(link => link.classList.add('dismissed'));
+    });
+    reposition();
+    document.querySelector('.lede').classList.add('preview-ready');
+  </script>
+</body>
+</html>

@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>agent-crewai-expert — Manuel d'utilisation | Claude Skills Collection</title>
+<meta name="description" content="Guide complet pour construire des systèmes multi-agents avec CrewAI. Création d'agents spécialisés, définition de tâches, orchestration de crews et intégration d'outils personnalisés.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0a0a0f;--bg-card:#12121a;--border:#1e1e30;--text:#e4e4ed;--text-muted:#8888a0;--text-dim:#555570;--accent:#7c5cfc;--accent-light:#9b7fff;--green:#34d399;--cyan:#22d3ee}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Inter',-apple-system,sans-serif;background:var(--bg);color:var(--text);line-height:1.7}
+a{color:var(--accent-light)}
+nav{position:sticky;top:0;z-index:50;padding:1rem 2rem;background:rgba(10,10,15,.85);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:1rem}
+.nav-brand{font-weight:800;color:var(--text);text-decoration:none}.nav-brand span{color:var(--accent-light)}
+.nav-links{display:flex;gap:1.5rem;list-style:none;flex-wrap:wrap}
+.nav-links a{color:var(--text-muted);text-decoration:none;font-size:.875rem;font-weight:500}.nav-links a:hover{color:var(--text)}
+main{max-width:880px;margin:0 auto;padding:2.5rem 1.5rem 5rem}
+.badge{display:inline-flex;align-items:center;gap:.4rem;font-size:.78rem;font-weight:600;padding:.25rem .7rem;border-radius:999px;border:1px solid var(--border);background:var(--bg-card);color:var(--text-muted)}
+h1.skill-title{font-size:2.2rem;font-weight:800;margin:.8rem 0 .4rem;font-family:'JetBrains Mono',monospace}
+.lead{color:var(--text-muted);font-size:1.05rem;margin-bottom:1.5rem}
+.panel{background:var(--bg-card);border:1px solid var(--border);border-radius:14px;padding:1.4rem 1.6rem;margin:1.2rem 0}
+.panel h2{font-size:1.05rem;margin-bottom:.8rem;color:var(--accent-light)}
+.triggers{display:flex;flex-wrap:wrap;gap:.5rem}
+.trigger{font-family:'JetBrains Mono',monospace;font-size:.78rem;padding:.3rem .65rem;border-radius:8px;background:rgba(124,92,252,.12);border:1px solid rgba(124,92,252,.3);color:var(--accent-light)}
+.invoke{font-family:'JetBrains Mono',monospace;background:#0d0d14;border:1px solid var(--border);border-radius:10px;padding:.8rem 1rem;color:var(--green);font-size:.9rem;overflow-x:auto}
+article.manual{margin-top:2.5rem}
+article.manual h1{font-size:1.7rem;margin:2rem 0 1rem;padding-bottom:.5rem;border-bottom:1px solid var(--border)}
+article.manual h2{font-size:1.35rem;margin:2rem 0 .8rem;color:var(--accent-light)}
+article.manual h3{font-size:1.1rem;margin:1.5rem 0 .6rem}
+article.manual p{margin:.8rem 0;color:var(--text)}
+article.manual ul,article.manual ol{margin:.8rem 0 .8rem 1.5rem}
+article.manual li{margin:.3rem 0}
+article.manual code{font-family:'JetBrains Mono',monospace;font-size:.85em;background:rgba(124,92,252,.12);padding:.15em .4em;border-radius:5px;color:var(--accent-light)}
+article.manual pre{background:#0d0d14;border:1px solid var(--border);border-radius:12px;padding:1.1rem 1.3rem;overflow-x:auto;margin:1rem 0}
+article.manual pre code{background:none;padding:0;color:#c8c8d8;font-size:.83rem;line-height:1.6}
+article.manual table{width:100%;border-collapse:collapse;margin:1rem 0;font-size:.9rem}
+article.manual th,article.manual td{border:1px solid var(--border);padding:.5rem .8rem;text-align:left}
+article.manual th{background:var(--bg-card);color:var(--accent-light)}
+article.manual blockquote{border-left:3px solid var(--accent);padding:.4rem 1rem;margin:1rem 0;color:var(--text-muted);background:var(--bg-card);border-radius:0 10px 10px 0}
+article.manual hr{border:none;border-top:1px solid var(--border);margin:2rem 0}
+footer{border-top:1px solid var(--border);padding:2rem;text-align:center;color:var(--text-dim);font-size:.85rem}
+/* catalogue */
+.search{width:100%;padding:.9rem 1.2rem;border-radius:12px;border:1px solid var(--border);background:var(--bg-card);color:var(--text);font-size:1rem;margin:1.5rem 0;outline:none}
+.search:focus{border-color:var(--accent)}
+.cat-section{margin:2.2rem 0}
+.cat-title{font-size:1.2rem;font-weight:700;margin-bottom:1rem;display:flex;align-items:center;gap:.5rem}
+.cat-count{font-size:.78rem;color:var(--text-dim);font-weight:500}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:.8rem}
+.card{display:block;background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:1rem 1.1rem;text-decoration:none;transition:all .15s}
+.card:hover{border-color:var(--accent);transform:translateY(-2px)}
+.card .name{font-family:'JetBrains Mono',monospace;font-size:.88rem;font-weight:600;color:var(--text);margin-bottom:.3rem}
+.card .desc{font-size:.8rem;color:var(--text-muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.hidden{display:none}
+/* copy blocks */
+.cmd-block{position:relative;margin:.6rem 0}
+.cmd-block .invoke{padding-right:5.2rem;white-space:pre-wrap;word-break:break-all}
+.cmd-label{font-size:.72rem;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--text-dim);margin-bottom:.3rem}
+.copy-btn{position:absolute;top:.5rem;right:.5rem;background:var(--bg-card);border:1px solid var(--border);color:var(--text-muted);font-size:.72rem;font-weight:600;padding:.3rem .7rem;border-radius:7px;cursor:pointer;font-family:'Inter',sans-serif;transition:all .15s}
+.copy-btn:hover{border-color:var(--accent);color:var(--text)}
+.copy-btn.ok{border-color:var(--green);color:var(--green)}
+</style>
+</head>
+<body>
+<nav><a class="nav-brand" href="../index.html">Claude <span>Skills</span></a><ul class="nav-links"><li><a href="./index.html">Manuels</a></li><li><a href="./usecases.html">Cas d'usage</a></li><li><a href="../index.html">Accueil</a></li><li><a href="https://github.com/vantaflow/claude-skills-collection" target="_blank">GitHub</a></li></ul></nav>
+<main>
+<span class="badge">🤖 Agents IA</span>
+<h1 class="skill-title">agent-crewai-expert</h1>
+<p class="lead">Guide complet pour construire des systèmes multi-agents avec CrewAI. Création d'agents spécialisés, définition de tâches, orchestration de crews et intégration d'outils personnalisés.</p>
+
+
+
+<div class="panel">
+<h2>⚡ Installation &amp; lancement en 1 commande</h2>
+<p style="color:var(--text-muted);font-size:.9rem;margin-bottom:.8rem">Copiez-collez dans votre terminal : le skill s'installe dans <code style="font-family:'JetBrains Mono',monospace;font-size:.82em">~/.claude/skills</code> et Claude Code se lance directement dessus.</p>
+<div class="cmd-label">macOS / Linux</div>
+<div class="cmd-block"><div class="invoke">curl -fsSL https://raw.githubusercontent.com/vantaflow/claude-skills-collection/main/install.sh | sh -s -- agent-crewai-expert --launch</div><button class="copy-btn">Copier</button></div>
+<div class="cmd-label" style="margin-top:.8rem">Windows (PowerShell)</div>
+<div class="cmd-block"><div class="invoke">iex &quot;&amp; { $(iwr -useb https://raw.githubusercontent.com/vantaflow/claude-skills-collection/main/install.ps1) } agent-crewai-expert -Launch&quot;</div><button class="copy-btn">Copier</button></div>
+</div>
+
+<div class="panel">
+<h2>🚀 Déjà installé ?</h2>
+<div class="cmd-block"><div class="invoke">claude &quot;/agent-crewai-expert&quot;</div><button class="copy-btn">Copier</button></div>
+<p style="margin-top:.8rem;color:var(--text-muted);font-size:.9rem">Ou tapez <code style="font-family:'JetBrains Mono',monospace;font-size:.82em">/agent-crewai-expert</code> dans une session Claude Code, ou décrivez simplement votre besoin — le skill se déclenche automatiquement via le <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/agent-skills/skill-router">skill-router</a>.</p>
+</div>
+
+<div class="panel"><h2>🔑 Déclencheurs automatiques</h2><p style="color:var(--text-muted);font-size:.9rem;margin-bottom:.8rem">Le skill s'active automatiquement quand votre demande contient :</p><div class="triggers"><span class="trigger">CrewAI</span><span class="trigger">crew</span><span class="trigger">multi-agent CrewAI</span><span class="trigger">agent CrewAI</span><span class="trigger">tâche CrewAI</span><span class="trigger">créer un crew</span><span class="trigger">équipe d'agents</span><span class="trigger">orchestration agents</span><span class="trigger">agents collaboratifs</span><span class="trigger">CrewAI crew</span><span class="trigger">build a crew of agents</span><span class="trigger">CrewAI tasks</span></div></div>
+
+<div class="panel">
+<h2>📦 Installation manuelle</h2>
+<div class="cmd-block"><div class="invoke">git clone https://github.com/vantaflow/claude-skills-collection.git
+cp -r claude-skills-collection/skills/agent-crewai-expert ~/.claude/skills/</div><button class="copy-btn">Copier</button></div>
+<p style="margin-top:.8rem;color:var(--text-muted);font-size:.9rem">Payload du plugin : <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/skills/agent-crewai-expert" target="_blank">skills/agent-crewai-expert</a> · source éditable : <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/agent-skills/crewai-expert" target="_blank">agent-skills/crewai-expert</a></p>
+</div>
+
+<article class="manual">
+<h1 style="margin-top:2.5rem">📖 Manuel</h1>
+<h1>CrewAI Expert — Systèmes Multi-Agents Collaboratifs</h1>
+<h2>Critères de décision — Quand utiliser CrewAI</h2>
+<table><thead><tr><th>Situation</th><th>Recommandation</th></tr></thead><tbody><tr><td>Tâche décomposable en sous-rôles distincts (chercheur, rédacteur, réviseur…)</td><td>✅ CrewAI</td></tr><tr><td>Pipeline séquentiel simple (A → B → C) avec LLM unique</td><td>⚠️ LangChain chain suffisante</td></tr><tr><td>Parallélisme massif ou orchestration conditionnelle complexe</td><td>⚠️ LangGraph ou Temporal</td></tr><tr><td>Workflow métier avec mémoire partagée entre sessions</td><td>✅ CrewAI + memory</td></tr><tr><td>Prototype rapide &lt; 1 jour</td><td>✅ CrewAI (API haut niveau)</td></tr><tr><td>Budget API serré, chaque token compte</td><td>⚠️ Surveiller <code>usage_metrics</code>, limiter <code>max_iter</code></td></tr></tbody></table>
+<hr>
+<h2>Workflow en étapes</h2>
+<h3>1. Installation et structure du projet</h3>
+<pre><code class="lang-bash">pip install crewai==0.100.0 crewai-tools==0.20.0
+# Avec CLI officielle (recommandé pour nouveaux projets)
+pip install crewai[tools]
+crewai create crew mon_projet</code></pre>
+<p>Structure recommandée :</p>
+<pre><code>mon_projet/
+├── src/mon_projet/
+│   ├── crew.py          # définition du Crew principal
+│   ├── agents.py        # factory d'agents
+│   ├── tasks.py         # définition des tâches
+│   └── tools/
+│       └── custom_tool.py
+├── .env                 # OPENAI_API_KEY, SERPER_API_KEY
+├── pyproject.toml
+└── README.md</code></pre>
+<p>Variables <code>.env</code> minimum :</p>
+<pre><code>OPENAI_API_KEY=sk-...
+OPENAI_MODEL_NAME=gpt-4o
+SERPER_API_KEY=...        # si SerperDevTool</code></pre>
+<hr>
+<h3>2. Définition des agents</h3>
+<p>Chaque agent = <code>role</code> + <code>goal</code> + <code>backstory</code> (les trois piliers du comportement).</p>
+<pre><code class="lang-python">from crewai import Agent
+
+researcher = Agent(
+    role=&quot;Analyste Financier Senior&quot;,
+    goal=&quot;Extraire les indicateurs clés de {company} à partir de rapports publics&quot;,
+    backstory=(
+        &quot;Vous êtes analyste financier avec 12 ans d'expérience chez un cabinet de conseil Tier-1. &quot;
+        &quot;Expert en lecture de bilans IFRS, vous détectez les signaux faibles que d'autres ignorent. &quot;
+        &quot;Vous citez toujours vos sources avec l'URL et la date.&quot;
+    ),
+    llm=&quot;gpt-4o&quot;,
+    tools=[search_tool, scrape_tool],
+    allow_delegation=False,   # évite les délégations involontaires en sequential
+    max_iter=5,               # stoppe les boucles runaway
+    verbose=True,
+)</code></pre>
+<p><strong>Paramètres avancés utiles :</strong></p>
+<table><thead><tr><th>Paramètre</th><th>Valeur par défaut</th><th>Usage</th></tr></thead><tbody><tr><td><code>max_iter</code></td><td>25</td><td>Limiter en production (5–10)</td></tr><tr><td><code>max_rpm</code></td><td>None</td><td>Throttle appels API de cet agent</td></tr><tr><td><code>allow_delegation</code></td><td>False</td><td>Activer seulement en process hiérarchique</td></tr><tr><td><code>memory</code></td><td>False</td><td>Activer pour cohérence longue session</td></tr><tr><td><code>cache</code></td><td>True</td><td>Désactiver si les outils doivent toujours être rappelés</td></tr><tr><td><code>step_callback</code></td><td>None</td><td>Passer une fonction pour logger chaque action</td></tr></tbody></table>
+<hr>
+<h3>3. Création des outils custom</h3>
+<p><strong>Option A — decorator <code>@tool</code> (simple, rapide) :</strong></p>
+<pre><code class="lang-python">from crewai.tools import tool
+
+@tool(&quot;Calculateur de marge brute&quot;)
+def calculate_margin(revenue: float, cost: float) -&gt; str:
+    &quot;&quot;&quot;Calcule la marge brute en pourcentage à partir du CA et du coût.&quot;&quot;&quot;
+    if revenue == 0:
+        return &quot;Erreur : CA ne peut pas être zéro.&quot;
+    margin = ((revenue - cost) / revenue) * 100
+    return f&quot;Marge brute : {margin:.2f}%&quot;</code></pre>
+<p><strong>Option B — classe <code>BaseTool</code> (validation Pydantic, gestion d'erreurs robuste) :</strong></p>
+<pre><code class="lang-python">from crewai.tools import BaseTool
+from pydantic import BaseModel, Field
+
+class SQLQueryInput(BaseModel):
+    query: str = Field(description=&quot;Requête SQL SELECT à exécuter&quot;)
+
+class SQLTool(BaseTool):
+    name: str = &quot;Outil SQL&quot;
+    description: str = &quot;Exécute une requête SQL en lecture seule sur la base de données.&quot;
+    args_schema: type[BaseModel] = SQLQueryInput
+
+    def _run(self, query: str) -&gt; str:
+        # connexion + exécution
+        return results_as_str</code></pre>
+<p><strong>Outils intégrés les plus utiles :</strong></p>
+<ul>
+<li><code>SerperDevTool</code> — recherche Google</li>
+<li><code>ScrapeWebsiteTool</code> / <code>SeleniumScrapingTool</code> — scraping</li>
+<li><code>FileReadTool</code> / <code>FileWriterTool</code> — I/O fichiers</li>
+<li><code>CSVSearchTool</code> / <code>PDFSearchTool</code> — RAG sur fichiers</li>
+<li><code>CodeInterpreterTool</code> — exécution Python sandboxée</li>
+</ul>
+<hr>
+<h3>4. Définition des tâches</h3>
+<pre><code class="lang-python">from crewai import Task
+from pydantic import BaseModel
+
+class AnalysisOutput(BaseModel):
+    company: str
+    revenue_2024: float
+    growth_rate: float
+    key_risks: list[str]
+
+analysis_task = Task(
+    description=(
+        &quot;Analysez les données financières publiques de {company} pour l'exercice 2024. &quot;
+        &quot;Cherchez les rapports annuels, communiqués de presse et données Boursorama. &quot;
+        &quot;Identifiez le CA, la croissance YoY, et les 3 principaux risques.&quot;
+    ),
+    expected_output=(
+        &quot;Un rapport JSON structuré avec : company, revenue_2024 (en M€), &quot;
+        &quot;growth_rate (en %), key_risks (liste de 3 phrases max chacune).&quot;
+    ),
+    agent=researcher,
+    output_pydantic=AnalysisOutput,   # force la structure de sortie
+    output_file=&quot;analysis.json&quot;,
+)</code></pre>
+<p><strong>Chaîner les tâches avec <code>context</code> :</strong></p>
+<pre><code class="lang-python">synthesis_task = Task(
+    description=&quot;Rédigez un executive summary à partir des analyses fournies pour {company}.&quot;,
+    expected_output=&quot;Executive summary de 300 mots max en français.&quot;,
+    agent=writer,
+    context=[analysis_task],    # attend la complétion de analysis_task
+)</code></pre>
+<hr>
+<h3>5. Configuration et exécution du Crew</h3>
+<pre><code class="lang-python">from crewai import Crew, Process
+
+# Process séquentiel (défaut, déterministe)
+crew = Crew(
+    agents=[researcher, writer, reviewer],
+    tasks=[analysis_task, writing_task, review_task],
+    process=Process.sequential,
+    verbose=True,
+    memory=True,
+    embedder={&quot;provider&quot;: &quot;openai&quot;, &quot;config&quot;: {&quot;model&quot;: &quot;text-embedding-3-small&quot;}},
+    max_rpm=20,           # limite globale appels/minute
+)
+
+# Exécution standard
+result = crew.kickoff(inputs={&quot;company&quot;: &quot;Société Générale&quot;, &quot;year&quot;: &quot;2024&quot;})
+print(result.raw)
+print(f&quot;Tokens : {crew.usage_metrics}&quot;)
+
+# Exécution sur une liste (batch)
+results = crew.kickoff_for_each(inputs=[
+    {&quot;company&quot;: &quot;BNP Paribas&quot;},
+    {&quot;company&quot;: &quot;Crédit Agricole&quot;},
+])
+
+# Exécution asynchrone
+import asyncio
+result = asyncio.run(crew.kickoff_async(inputs={&quot;company&quot;: &quot;AXA&quot;}))</code></pre>
+<p><strong>Process hiérarchique — quand le manager délègue dynamiquement :</strong></p>
+<pre><code class="lang-python">hierarchical_crew = Crew(
+    agents=[analyst, researcher, writer],  # sans agent dans les Task
+    tasks=[task1, task2, task3],           # le manager choisit qui fait quoi
+    process=Process.hierarchical,
+    manager_llm=&quot;gpt-4o&quot;,   # ou manager_agent=Agent(...)
+    verbose=True,
+)</code></pre>
+<hr>
+<h3>6. Crew Pipelines (chaîner plusieurs crews)</h3>
+<pre><code class="lang-python">from crewai import Pipeline
+
+pipeline = Pipeline(
+    stages=[
+        data_collection_crew,   # output → input du suivant automatiquement
+        analysis_crew,
+        reporting_crew,
+    ]
+)
+result = pipeline.kickoff(inputs={&quot;topic&quot;: &quot;march IA 2026&quot;})</code></pre>
+<hr>
+<h3>7. Monitoring et callbacks</h3>
+<pre><code class="lang-python">from crewai.agents.agent_builder.base_agent_executor_mixin import CrewAgentExecutorMixin
+
+def on_step(step_output):
+    print(f&quot;[STEP] {step_output}&quot;)
+
+def on_task(task_output):
+    print(f&quot;[TASK DONE] {task_output.description[:60]}&quot;)
+
+crew = Crew(
+    ...,
+    step_callback=on_step,
+    task_callback=on_task,
+)</code></pre>
+<p><strong>Intégration Langfuse (tracing en production) :</strong></p>
+<pre><code class="lang-bash">pip install langfuse</code></pre>
+<pre><code class="lang-python">import os
+os.environ[&quot;LANGFUSE_SECRET_KEY&quot;] = &quot;...&quot;
+os.environ[&quot;LANGFUSE_PUBLIC_KEY&quot;] = &quot;...&quot;
+os.environ[&quot;LANGFUSE_HOST&quot;] = &quot;https://cloud.langfuse.com&quot;
+# CrewAI détecte automatiquement Langfuse via OpenTelemetry</code></pre>
+<hr>
+<h2>Exemple complet : pipeline recherche → rédaction → révision</h2>
+<pre><code class="lang-python">import os
+from crewai import Agent, Task, Crew, Process
+from crewai_tools import SerperDevTool, ScrapeWebsiteTool
+
+os.environ[&quot;OPENAI_API_KEY&quot;] = &quot;sk-...&quot;
+os.environ[&quot;SERPER_API_KEY&quot;] = &quot;...&quot;
+
+search_tool = SerperDevTool()
+scrape_tool = ScrapeWebsiteTool()
+
+researcher = Agent(
+    role=&quot;Chercheur Expert en IA&quot;,
+    goal=&quot;Trouver des informations précises et récentes sur {topic}&quot;,
+    backstory=(
+        &quot;Chercheur senior spécialisé en IA avec 10 ans d'expérience. &quot;
+        &quot;Identifie les sources fiables, cite les URLs, synthétise efficacement.&quot;
+    ),
+    tools=[search_tool, scrape_tool],
+    llm=&quot;gpt-4o&quot;, max_iter=5, verbose=True,
+)
+
+writer = Agent(
+    role=&quot;Rédacteur Technique&quot;,
+    goal=&quot;Rédiger un article de blog engageant sur {topic}&quot;,
+    backstory=&quot;Rédacteur tech ciblant un public de développeurs. Ton clair, exemples concrets.&quot;,
+    llm=&quot;gpt-4o&quot;, max_iter=3, verbose=True,
+)
+
+reviewer = Agent(
+    role=&quot;Éditeur&quot;,
+    goal=&quot;Vérifier qualité, exactitude et clarté de l'article&quot;,
+    backstory=&quot;Éditeur expérimenté : structure, cohérence technique, engagement.&quot;,
+    llm=&quot;gpt-4o-mini&quot;, max_iter=3, verbose=True,
+)
+
+research_task = Task(
+    description=(
+        &quot;Recherche approfondie sur {topic}. &quot;
+        &quot;5 tendances, acteurs clés, chiffres, cas d'usage. Cite les URLs.&quot;
+    ),
+    expected_output=&quot;Rapport structuré : résumé (200 mots), 5 tendances, acteurs, chiffres, URLs.&quot;,
+    agent=researcher, output_file=&quot;research.md&quot;,
+)
+
+writing_task = Task(
+    description=&quot;Article de blog 800-1000 mots sur {topic}. Titre, intro, 3-4 H2, conclusion CTA.&quot;,
+    expected_output=&quot;Article Markdown complet entre 800 et 1000 mots.&quot;,
+    agent=writer, context=[research_task], output_file=&quot;draft.md&quot;,
+)
+
+review_task = Task(
+    description=&quot;Révise l'article : exactitude, clarté, SEO. Produis la version finale.&quot;,
+    expected_output=&quot;Version finale Markdown + rapport de révision.&quot;,
+    agent=reviewer, context=[writing_task], output_file=&quot;final.md&quot;,
+)
+
+crew = Crew(
+    agents=[researcher, writer, reviewer],
+    tasks=[research_task, writing_task, review_task],
+    process=Process.sequential,
+    verbose=True, memory=True, max_rpm=20,
+    embedder={&quot;provider&quot;: &quot;openai&quot;, &quot;config&quot;: {&quot;model&quot;: &quot;text-embedding-3-small&quot;}},
+)
+
+if __name__ == &quot;__main__&quot;:
+    result = crew.kickoff(inputs={&quot;topic&quot;: &quot;Agents IA en 2026&quot;})
+    print(result.raw)
+    print(f&quot;Tokens : {crew.usage_metrics}&quot;)</code></pre>
+<hr>
+<h2>Garde-fous, anti-patterns et pièges</h2>
+<h3>Anti-patterns fréquents</h3>
+<table><thead><tr><th>Anti-pattern</th><th>Problème</th><th>Correction</th></tr></thead><tbody><tr><td><code>backstory</code> vague (&quot;Tu es un expert&quot;)</td><td>Résultats génériques</td><td>Contexte métier précis, spécialité, style attendu</td></tr><tr><td><code>max_iter</code> non défini</td><td>Boucles infinies, budget explosé</td><td>Toujours fixer 5–10 en production</td></tr><tr><td><code>allow_delegation=True</code> en process sequential</td><td>Délégations involontaires qui bloquent</td><td>N'activer qu'en hiérarchique avec manager</td></tr><tr><td>Tâches avec <code>context</code> circulaire (A → B → A)</td><td>Deadlock silencieux</td><td>Vérifier le DAG des dépendances</td></tr><tr><td>Trop d'agents pour une tâche simple</td><td>Coût × latence × hallucinations</td><td>2–3 agents = sweet spot pour 80% des cas</td></tr><tr><td><code>output_pydantic</code> sans <code>expected_output</code> détaillé</td><td>L'agent ne sait pas le format attendu</td><td>Décrire le format dans <code>expected_output</code> + schema Pydantic</td></tr><tr><td>Memory activée sans nettoyage</td><td>ChromaDB grossit indéfiniment</td><td><code>crew.reset_memories()</code> entre les runs de prod</td></tr><tr><td>Outils sans gestion d'erreur</td><td>Un 404 plante tout le crew</td><td>Wrapper try/except dans <code>_run()</code>, retourner un message d'erreur</td></tr></tbody></table>
+<h3>Pièges de déploiement</h3>
+<ul>
+<li><strong>Variables d'environnement manquantes</strong> : CrewAI charge <code>.env</code> via <code>python-dotenv</code> — vérifier le cwd ou passer <code>load_dotenv()</code> explicitement.</li>
+<li><strong>Versions incompatibles</strong> : <code>crewai</code> et <code>crewai-tools</code> doivent être compatibles — toujours épingler ensemble dans <code>pyproject.toml</code>.</li>
+<li><strong>ChromaDB en multi-process</strong> : la mémoire partagée ChromaDB n'est pas thread-safe. En production, utiliser <code>memory=False</code> ou un backend externe (Qdrant, Pinecone).</li>
+<li><strong>Rate limits OpenAI</strong> : <code>max_rpm</code> sur le Crew est global mais ne gère pas les retries exponentiels — ajouter un wrapper retry avec <code>tenacity</code> si besoin.</li>
+<li><strong>Coût non anticipé</strong> : <code>gpt-4o</code> sur un crew de 5 agents × 10 itérations = des centaines de milliers de tokens. Utiliser <code>gpt-4o-mini</code> pour les agents non-critiques.</li>
+</ul>
+<hr>
+<h2>Bonnes pratiques 2026</h2>
+<ol>
+<li><strong>Tester chaque agent seul</strong> avant l'assemblage : <code>agent.execute_task(task)</code> pour valider le comportement isolément.</li>
+<li><strong>Séparer config et logique</strong> : agents/tasks dans des fichiers YAML (supporté nativement via <code>crewai create</code>) pour une gestion propre des prompts.</li>
+<li><strong>Tracer en production</strong> : Langfuse ou AgentOps pour capturer chaque step, token et latence — indispensable pour optimiser les coûts.</li>
+<li><strong>Pinning des versions</strong> : <code>crewai==0.100.0</code> dans <code>pyproject.toml</code> — l'API change fréquemment entre minor versions.</li>
+<li><strong><code>output_pydantic</code> systématique</strong> pour les outputs consommés programmatiquement — évite le parsing fragile du texte libre.</li>
+<li><strong>Process <code>sequential</code> par défaut</strong> — réserver <code>hierarchical</code> aux cas où la délégation dynamique apporte une vraie valeur (tâches imprévisibles, volume variable).</li>
+<li><strong>Monitorer <code>usage_metrics</code></strong> après chaque run et logguer dans un CSV ou DB pour tracker la dérive des coûts.</li>
+</ol>
+</article>
+</main>
+<footer>Fait par <a href="https://github.com/vantaflow" target="_blank">@vantaflow</a> — MIT License</footer>
+<script>
+document.querySelectorAll('.copy-btn').forEach(b=>b.addEventListener('click',()=>{
+  navigator.clipboard.writeText(b.previousElementSibling.textContent).then(()=>{
+    b.textContent='Copié ✓';b.classList.add('ok');
+    setTimeout(()=>{b.textContent='Copier';b.classList.remove('ok')},1800);
+  });
+}));
+</script>
+</body>
+</html>

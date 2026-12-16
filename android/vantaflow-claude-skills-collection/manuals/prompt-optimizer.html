@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>prompt-optimizer — Manuel d'utilisation | Claude Skills Collection</title>
+<meta name="description" content="Diagnostic et amélioration d'un prompt existant qui ne donne pas les résultats attendus — identification de la cause, réécriture ciblée et comparaison avant/après. Pour apprendre à écrire un prompt depuis zéro, voir dev-prompt-engineering-pro.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0a0a0f;--bg-card:#12121a;--border:#1e1e30;--text:#e4e4ed;--text-muted:#8888a0;--text-dim:#555570;--accent:#7c5cfc;--accent-light:#9b7fff;--green:#34d399;--cyan:#22d3ee}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Inter',-apple-system,sans-serif;background:var(--bg);color:var(--text);line-height:1.7}
+a{color:var(--accent-light)}
+nav{position:sticky;top:0;z-index:50;padding:1rem 2rem;background:rgba(10,10,15,.85);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:1rem}
+.nav-brand{font-weight:800;color:var(--text);text-decoration:none}.nav-brand span{color:var(--accent-light)}
+.nav-links{display:flex;gap:1.5rem;list-style:none;flex-wrap:wrap}
+.nav-links a{color:var(--text-muted);text-decoration:none;font-size:.875rem;font-weight:500}.nav-links a:hover{color:var(--text)}
+main{max-width:880px;margin:0 auto;padding:2.5rem 1.5rem 5rem}
+.badge{display:inline-flex;align-items:center;gap:.4rem;font-size:.78rem;font-weight:600;padding:.25rem .7rem;border-radius:999px;border:1px solid var(--border);background:var(--bg-card);color:var(--text-muted)}
+h1.skill-title{font-size:2.2rem;font-weight:800;margin:.8rem 0 .4rem;font-family:'JetBrains Mono',monospace}
+.lead{color:var(--text-muted);font-size:1.05rem;margin-bottom:1.5rem}
+.panel{background:var(--bg-card);border:1px solid var(--border);border-radius:14px;padding:1.4rem 1.6rem;margin:1.2rem 0}
+.panel h2{font-size:1.05rem;margin-bottom:.8rem;color:var(--accent-light)}
+.triggers{display:flex;flex-wrap:wrap;gap:.5rem}
+.trigger{font-family:'JetBrains Mono',monospace;font-size:.78rem;padding:.3rem .65rem;border-radius:8px;background:rgba(124,92,252,.12);border:1px solid rgba(124,92,252,.3);color:var(--accent-light)}
+.invoke{font-family:'JetBrains Mono',monospace;background:#0d0d14;border:1px solid var(--border);border-radius:10px;padding:.8rem 1rem;color:var(--green);font-size:.9rem;overflow-x:auto}
+article.manual{margin-top:2.5rem}
+article.manual h1{font-size:1.7rem;margin:2rem 0 1rem;padding-bottom:.5rem;border-bottom:1px solid var(--border)}
+article.manual h2{font-size:1.35rem;margin:2rem 0 .8rem;color:var(--accent-light)}
+article.manual h3{font-size:1.1rem;margin:1.5rem 0 .6rem}
+article.manual p{margin:.8rem 0;color:var(--text)}
+article.manual ul,article.manual ol{margin:.8rem 0 .8rem 1.5rem}
+article.manual li{margin:.3rem 0}
+article.manual code{font-family:'JetBrains Mono',monospace;font-size:.85em;background:rgba(124,92,252,.12);padding:.15em .4em;border-radius:5px;color:var(--accent-light)}
+article.manual pre{background:#0d0d14;border:1px solid var(--border);border-radius:12px;padding:1.1rem 1.3rem;overflow-x:auto;margin:1rem 0}
+article.manual pre code{background:none;padding:0;color:#c8c8d8;font-size:.83rem;line-height:1.6}
+article.manual table{width:100%;border-collapse:collapse;margin:1rem 0;font-size:.9rem}
+article.manual th,article.manual td{border:1px solid var(--border);padding:.5rem .8rem;text-align:left}
+article.manual th{background:var(--bg-card);color:var(--accent-light)}
+article.manual blockquote{border-left:3px solid var(--accent);padding:.4rem 1rem;margin:1rem 0;color:var(--text-muted);background:var(--bg-card);border-radius:0 10px 10px 0}
+article.manual hr{border:none;border-top:1px solid var(--border);margin:2rem 0}
+footer{border-top:1px solid var(--border);padding:2rem;text-align:center;color:var(--text-dim);font-size:.85rem}
+/* catalogue */
+.search{width:100%;padding:.9rem 1.2rem;border-radius:12px;border:1px solid var(--border);background:var(--bg-card);color:var(--text);font-size:1rem;margin:1.5rem 0;outline:none}
+.search:focus{border-color:var(--accent)}
+.cat-section{margin:2.2rem 0}
+.cat-title{font-size:1.2rem;font-weight:700;margin-bottom:1rem;display:flex;align-items:center;gap:.5rem}
+.cat-count{font-size:.78rem;color:var(--text-dim);font-weight:500}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:.8rem}
+.card{display:block;background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:1rem 1.1rem;text-decoration:none;transition:all .15s}
+.card:hover{border-color:var(--accent);transform:translateY(-2px)}
+.card .name{font-family:'JetBrains Mono',monospace;font-size:.88rem;font-weight:600;color:var(--text);margin-bottom:.3rem}
+.card .desc{font-size:.8rem;color:var(--text-muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.hidden{display:none}
+/* copy blocks */
+.cmd-block{position:relative;margin:.6rem 0}
+.cmd-block .invoke{padding-right:5.2rem;white-space:pre-wrap;word-break:break-all}
+.cmd-label{font-size:.72rem;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--text-dim);margin-bottom:.3rem}
+.copy-btn{position:absolute;top:.5rem;right:.5rem;background:var(--bg-card);border:1px solid var(--border);color:var(--text-muted);font-size:.72rem;font-weight:600;padding:.3rem .7rem;border-radius:7px;cursor:pointer;font-family:'Inter',sans-serif;transition:all .15s}
+.copy-btn:hover{border-color:var(--accent);color:var(--text)}
+.copy-btn.ok{border-color:var(--green);color:var(--green)}
+</style>
+</head>
+<body>
+<nav><a class="nav-brand" href="../index.html">Claude <span>Skills</span></a><ul class="nav-links"><li><a href="./index.html">Manuels</a></li><li><a href="./usecases.html">Cas d'usage</a></li><li><a href="../index.html">Accueil</a></li><li><a href="https://github.com/vantaflow/claude-skills-collection" target="_blank">GitHub</a></li></ul></nav>
+<main>
+<span class="badge">✍️ Prompting</span>
+<h1 class="skill-title">prompt-optimizer</h1>
+<p class="lead">Diagnostic et amélioration d'un prompt existant qui ne donne pas les résultats attendus — identification de la cause, réécriture ciblée et comparaison avant/après. Pour apprendre à écrire un prompt depuis zéro, voir dev-prompt-engineering-pro.</p>
+
+
+
+<div class="panel">
+<h2>⚡ Installation &amp; lancement en 1 commande</h2>
+<p style="color:var(--text-muted);font-size:.9rem;margin-bottom:.8rem">Copiez-collez dans votre terminal : le skill s'installe dans <code style="font-family:'JetBrains Mono',monospace;font-size:.82em">~/.claude/skills</code> et Claude Code se lance directement dessus.</p>
+<div class="cmd-label">macOS / Linux</div>
+<div class="cmd-block"><div class="invoke">curl -fsSL https://raw.githubusercontent.com/vantaflow/claude-skills-collection/main/install.sh | sh -s -- prompt-optimizer --launch</div><button class="copy-btn">Copier</button></div>
+<div class="cmd-label" style="margin-top:.8rem">Windows (PowerShell)</div>
+<div class="cmd-block"><div class="invoke">iex &quot;&amp; { $(iwr -useb https://raw.githubusercontent.com/vantaflow/claude-skills-collection/main/install.ps1) } prompt-optimizer -Launch&quot;</div><button class="copy-btn">Copier</button></div>
+</div>
+
+<div class="panel">
+<h2>🚀 Déjà installé ?</h2>
+<div class="cmd-block"><div class="invoke">claude &quot;/prompt-optimizer&quot;</div><button class="copy-btn">Copier</button></div>
+<p style="margin-top:.8rem;color:var(--text-muted);font-size:.9rem">Ou tapez <code style="font-family:'JetBrains Mono',monospace;font-size:.82em">/prompt-optimizer</code> dans une session Claude Code, ou décrivez simplement votre besoin — le skill se déclenche automatiquement via le <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/agent-skills/skill-router">skill-router</a>.</p>
+</div>
+
+<div class="panel"><h2>🔑 Déclencheurs automatiques</h2><p style="color:var(--text-muted);font-size:.9rem;margin-bottom:.8rem">Le skill s'active automatiquement quand votre demande contient :</p><div class="triggers"><span class="trigger">améliore mon prompt</span><span class="trigger">optimise ce prompt</span><span class="trigger">mon prompt ne marche pas</span><span class="trigger">pourquoi ce prompt échoue</span><span class="trigger">réécris ce prompt</span><span class="trigger">improve my prompt</span><span class="trigger">optimize this prompt</span><span class="trigger">better results from the model</span></div></div>
+
+<div class="panel">
+<h2>📦 Installation manuelle</h2>
+<div class="cmd-block"><div class="invoke">git clone https://github.com/vantaflow/claude-skills-collection.git
+cp -r claude-skills-collection/skills/prompt-optimizer ~/.claude/skills/</div><button class="copy-btn">Copier</button></div>
+<p style="margin-top:.8rem;color:var(--text-muted);font-size:.9rem">Payload du plugin : <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/skills/prompt-optimizer" target="_blank">skills/prompt-optimizer</a> · source éditable : <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/prompt-skills/optimizer" target="_blank">prompt-skills/optimizer</a></p>
+</div>
+
+<article class="manual">
+<h1 style="margin-top:2.5rem">📖 Manuel</h1>
+<h1>Prompt Optimizer</h1>
+<h2>Étape 1 — Collecte d'infos (si manquantes)</h2>
+<p>Avant d'analyser, vérifie que tu as :</p>
+<ul>
+<li><strong>Le prompt brut</strong> à optimiser (obligatoire).</li>
+<li><strong>Le LLM cible</strong> : GPT-4o, Claude, Gemini, Llama 3, Mistral… (influence les délimiteurs et la longueur optimale).</li>
+<li><strong>Le problème observé</strong> : sortie trop vague, format non respecté, hallucinations, trop longue, hors-sujet.</li>
+<li><strong>L'usage</strong> : system prompt, one-shot, few-shot, chain, RAG, agent.</li>
+</ul>
+<p>Si rien n'est précisé, optimise pour Claude Sonnet et documente les hypothèses.</p>
+<hr>
+<h2>Étape 2 — Audit (grille 7 critères)</h2>
+<p>Score rapide 1-5 ; ne justifie que les cases ≤ 3.</p>
+<table><thead><tr><th>Critère</th><th>Score</th><th>Problème identifié</th></tr></thead><tbody><tr><td>Clarté de la tâche</td><td></td><td></td></tr><tr><td>Spécificité / périmètre</td><td></td><td></td></tr><tr><td>Contexte (rôle, audience, domaine)</td><td></td><td></td></tr><tr><td>Exemples few-shot (0 = aucun)</td><td></td><td></td></tr><tr><td>Contraintes / garde-fous</td><td></td><td></td></tr><tr><td>Format de sortie défini</td><td></td><td></td></tr><tr><td>Longueur / densité adaptée</td><td></td><td></td></tr></tbody></table>
+<p><strong>Seuils d'action</strong> :</p>
+<ul>
+<li>Score moyen &lt; 3 → réécriture complète.</li>
+<li>1-2 critères ≤ 2 → réécriture ciblée.</li>
+<li>Tous ≥ 4 → micro-ajustements + variante.</li>
+</ul>
+<hr>
+<h2>Étape 3 — Techniques disponibles (choisir selon diagnostic)</h2>
+<h3>Rôle + contexte</h3>
+<pre><code>Tu es un [rôle expert] travaillant pour [contexte].
+Ton audience est [profil]. Ton objectif est [but précis].</code></pre>
+<h3>Few-shot (2-3 exemples structurés)</h3>
+<pre><code>Entrée : [exemple 1]
+Sortie : [sortie attendue 1]
+
+Entrée : [exemple 2]
+Sortie : [sortie attendue 2]
+
+Entrée : {{USER_INPUT}}
+Sortie :</code></pre>
+<blockquote>Règle : les exemples doivent couvrir des cas-limites, pas seulement le cas nominal.</blockquote>
+<h3>Chain-of-thought</h3>
+<pre><code>Avant de répondre, raisonne étape par étape dans un bloc &lt;thinking&gt;…&lt;/thinking&gt;.
+Fournis uniquement la réponse finale hors de ce bloc.</code></pre>
+<h3>Contraintes négatives</h3>
+<pre><code>Ne génère PAS de code commenté en français si les noms de variables sont en anglais.
+Ne dépasse PAS 200 mots.
+N'invente JAMAIS de référence bibliographique.</code></pre>
+<h3>Format de sortie explicite</h3>
+<pre><code>Réponds UNIQUEMENT en JSON valide, sans markdown, avec ce schéma :
+{&quot;titre&quot;: string, &quot;score&quot;: number, &quot;recommandations&quot;: string[]}</code></pre>
+<h3>Délimiteurs XML (recommandés pour Claude)</h3>
+<pre><code class="lang-xml">&lt;context&gt;…&lt;/context&gt;
+&lt;instructions&gt;…&lt;/instructions&gt;
+&lt;examples&gt;…&lt;/examples&gt;
+&lt;input&gt;{{USER_INPUT}}&lt;/input&gt;</code></pre>
+<h3>Décomposition (prompts longs)</h3>
+<p>Découpe en sous-prompts enchaînés : extraction → analyse → formatage. Utilise un prompt de coordination si c'est un agent.</p>
+<hr>
+<h2>Étape 4 — Prompt optimisé</h2>
+<p>Produis le prompt réécrit <strong>en bloc de code copiable</strong>, puis annote chaque section avec <code>// → raison</code>.</p>
+<p>Exemple de structure annotée :</p>
+<pre><code>Tu es un expert en sécurité applicative (OWASP Top 10). // → rôle ancré
+Analyse le code suivant et identifie les vulnérabilités. // → tâche précise
+
+&lt;code&gt;
+{{CODE}}
+&lt;/code&gt;
+
+Pour chaque vulnérabilité trouvée :
+1. Nom (CWE si disponible) // → format structuré
+2. Ligne concernée
+3. Risque (critique/haut/moyen/faible)
+4. Correction recommandée (max 3 lignes de code)
+
+Ne signale PAS les warnings de style ou de linting. // → contrainte négative</code></pre>
+<hr>
+<h2>Étape 5 — Variantes</h2>
+<p>Fournis systématiquement deux versions :</p>
+<p><strong>Version minimale</strong> — efficace en tokens, idéale pour API à coût par token :</p>
+<pre><code>[version courte — ≤ 5 lignes, essentiel uniquement]</code></pre>
+<p><strong>Version complète</strong> — contrôle maximal, idéale pour production / system prompt :</p>
+<pre><code>[version longue — rôle + contexte + exemples + contraintes + format]</code></pre>
+<hr>
+<h2>Étape 6 — Validation</h2>
+<p>Propose 3 inputs de test couvrant :</p>
+<ol>
+<li><strong>Cas nominal</strong> — entrée standard.</li>
+<li><strong>Cas limite</strong> — entrée ambiguë ou incomplète.</li>
+<li><strong>Cas adversarial</strong> — entrée qui pourrait faire dérailler le prompt original.</li>
+</ol>
+<p>Indique le comportement attendu pour chacun.</p>
+<hr>
+<h2>Garde-fous et anti-patterns</h2>
+<table><thead><tr><th>Anti-pattern</th><th>Symptôme</th><th>Correction</th></tr></thead><tbody><tr><td>Prompt &quot;mille-feuille&quot;</td><td>&gt; 10 instructions mélangées</td><td>Décomposer en sous-prompts</td></tr><tr><td>Rôle générique</td><td>&quot;Tu es un assistant utile&quot;</td><td>Spécifier le domaine et le niveau d'expertise</td></tr><tr><td>Format implicite</td><td>Le LLM choisit markdown ou prose aléatoirement</td><td>Toujours déclarer le format de sortie attendu</td></tr><tr><td>Few-shot biaisé</td><td>Tous les exemples sont du même type</td><td>Diversifier (cas limites inclus)</td></tr><tr><td>Contraintes en double négatif</td><td>&quot;Ne pas ne pas faire X&quot;</td><td>Reformuler en positif clair</td></tr><tr><td>Température ignorée</td><td>Créativité vs déterminisme non contrôlée</td><td>Mentionner <code>temperature=0</code> pour tâches déterministes</td></tr><tr><td>Variables non balisées</td><td><code>{input}</code> confondu avec texte littéral</td><td>Utiliser <code>{{double_accolades}}</code> ou balises XML</td></tr></tbody></table>
+<hr>
+<h2>Bonnes pratiques 2026</h2>
+<ul>
+<li><strong>Claude Sonnet / Opus</strong> : préférer les balises XML aux triples backticks pour délimiter les blocs de données.</li>
+<li><strong>GPT-4o</strong> : les instructions system + user séparées surpassent un prompt unique long.</li>
+<li><strong>Llama 3 / Mistral</strong> : éviter les instructions imbriquées profondes ; privilégier les listes numérotées.</li>
+<li><strong>RAG</strong> : toujours isoler le contexte récupéré dans une balise dédiée (<code>&lt;retrieved_context&gt;</code>) pour éviter la contamination du raisonnement.</li>
+<li><strong>Agents</strong> : chaque tool call doit avoir une instruction de fallback explicite en cas d'échec.</li>
+<li><strong>Coût</strong> : un prompt few-shot bien construit réduit souvent les tokens de sortie de 30-50 % (moins de reformulations inutiles).</li>
+</ul>
+</article>
+</main>
+<footer>Fait par <a href="https://github.com/vantaflow" target="_blank">@vantaflow</a> — MIT License</footer>
+<script>
+document.querySelectorAll('.copy-btn').forEach(b=>b.addEventListener('click',()=>{
+  navigator.clipboard.writeText(b.previousElementSibling.textContent).then(()=>{
+    b.textContent='Copié ✓';b.classList.add('ok');
+    setTimeout(()=>{b.textContent='Copier';b.classList.remove('ok')},1800);
+  });
+}));
+</script>
+</body>
+</html>

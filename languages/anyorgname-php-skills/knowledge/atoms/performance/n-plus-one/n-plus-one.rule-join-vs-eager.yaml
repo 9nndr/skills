@@ -1,0 +1,19 @@
+atomVersion: 3
+id: n-plus-one.rule-join-vs-eager
+title: Choose a JOIN when you filter or sort by the relation
+type: decision-rule
+layer: 1
+skill: performance/n-plus-one
+rule: |
+  Prefer eager loading for simple "load children of these parents"; use an explicit
+  JOIN when you must filter, sort, or paginate the parents by a related column,
+  since eager loading cannot express those cross-table predicates efficiently.
+why: |
+  Eager loading batches child rows but runs after the parent query, so a WHERE on
+  a child column still needs a JOIN to filter parents in the database.
+versions:
+  php: ">=7.4"
+tags: [n-plus-one, join, eager-loading, performance, sql]
+confidence: medium
+human-reviewed: true
+compile-target: references/core.md

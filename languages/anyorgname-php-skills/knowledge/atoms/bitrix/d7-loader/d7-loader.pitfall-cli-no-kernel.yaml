@@ -1,0 +1,20 @@
+atomVersion: 3
+id: d7-loader.pitfall-cli-no-kernel
+title: Calling the Loader before the kernel is bootstrapped
+type: pitfall
+layer: 2
+skill: bitrix/d7-loader
+rule: |
+  In a standalone CLI script or cron entry, calling `Loader::includeModule()`
+  before including the Bitrix kernel prologue fails because the Loader class itself
+  is not yet defined.
+why: The Loader lives in the main module, which only exists after the kernel is bootstrapped.
+remediation: |
+  Require the kernel bootstrap (for example the site's `prolog_before.php` /
+  DocumentRoot bootstrap) at the top of the script, then call the Loader.
+versions:
+  bitrix: ">=14.0"
+tags: [bitrix, loader, cli, bootstrap]
+confidence: high
+human-reviewed: true
+compile-target: references/pitfalls.md

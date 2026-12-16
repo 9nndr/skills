@@ -1,0 +1,25 @@
+name: eval
+
+on:
+  pull_request:
+  schedule:
+    - cron: "0 3 * * *"
+
+jobs:
+  eval:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - run: npm install --no-audit --no-fund
+      - name: prepare graph + compiled artifacts
+        run: |
+          node packages/cli/bin/php-skills.mjs graph merge
+          node packages/cli/bin/php-skills.mjs graph export
+          node packages/cli/bin/php-skills.mjs compile --all
+      - name: activation + decision eval
+        run: node packages/cli/bin/php-skills.mjs eval --all
+      - name: golden gate
+        run: node packages/cli/bin/php-skills.mjs golden status

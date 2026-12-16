@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>dev-monitoring-setup — Manuel d'utilisation | Claude Skills Collection</title>
+<meta name="description" content="Stratégie de monitoring applicatif — quoi instrumenter, SLO/SLI, golden signals, budget d'erreur, corrélation logs/traces/métriques et instrumentation OpenTelemetry ou Application Insights. Pour configurer Prometheus et Grafana, voir devops-prometheus-grafana-setup.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0a0a0f;--bg-card:#12121a;--border:#1e1e30;--text:#e4e4ed;--text-muted:#8888a0;--text-dim:#555570;--accent:#7c5cfc;--accent-light:#9b7fff;--green:#34d399;--cyan:#22d3ee}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Inter',-apple-system,sans-serif;background:var(--bg);color:var(--text);line-height:1.7}
+a{color:var(--accent-light)}
+nav{position:sticky;top:0;z-index:50;padding:1rem 2rem;background:rgba(10,10,15,.85);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:1rem}
+.nav-brand{font-weight:800;color:var(--text);text-decoration:none}.nav-brand span{color:var(--accent-light)}
+.nav-links{display:flex;gap:1.5rem;list-style:none;flex-wrap:wrap}
+.nav-links a{color:var(--text-muted);text-decoration:none;font-size:.875rem;font-weight:500}.nav-links a:hover{color:var(--text)}
+main{max-width:880px;margin:0 auto;padding:2.5rem 1.5rem 5rem}
+.badge{display:inline-flex;align-items:center;gap:.4rem;font-size:.78rem;font-weight:600;padding:.25rem .7rem;border-radius:999px;border:1px solid var(--border);background:var(--bg-card);color:var(--text-muted)}
+h1.skill-title{font-size:2.2rem;font-weight:800;margin:.8rem 0 .4rem;font-family:'JetBrains Mono',monospace}
+.lead{color:var(--text-muted);font-size:1.05rem;margin-bottom:1.5rem}
+.panel{background:var(--bg-card);border:1px solid var(--border);border-radius:14px;padding:1.4rem 1.6rem;margin:1.2rem 0}
+.panel h2{font-size:1.05rem;margin-bottom:.8rem;color:var(--accent-light)}
+.triggers{display:flex;flex-wrap:wrap;gap:.5rem}
+.trigger{font-family:'JetBrains Mono',monospace;font-size:.78rem;padding:.3rem .65rem;border-radius:8px;background:rgba(124,92,252,.12);border:1px solid rgba(124,92,252,.3);color:var(--accent-light)}
+.invoke{font-family:'JetBrains Mono',monospace;background:#0d0d14;border:1px solid var(--border);border-radius:10px;padding:.8rem 1rem;color:var(--green);font-size:.9rem;overflow-x:auto}
+article.manual{margin-top:2.5rem}
+article.manual h1{font-size:1.7rem;margin:2rem 0 1rem;padding-bottom:.5rem;border-bottom:1px solid var(--border)}
+article.manual h2{font-size:1.35rem;margin:2rem 0 .8rem;color:var(--accent-light)}
+article.manual h3{font-size:1.1rem;margin:1.5rem 0 .6rem}
+article.manual p{margin:.8rem 0;color:var(--text)}
+article.manual ul,article.manual ol{margin:.8rem 0 .8rem 1.5rem}
+article.manual li{margin:.3rem 0}
+article.manual code{font-family:'JetBrains Mono',monospace;font-size:.85em;background:rgba(124,92,252,.12);padding:.15em .4em;border-radius:5px;color:var(--accent-light)}
+article.manual pre{background:#0d0d14;border:1px solid var(--border);border-radius:12px;padding:1.1rem 1.3rem;overflow-x:auto;margin:1rem 0}
+article.manual pre code{background:none;padding:0;color:#c8c8d8;font-size:.83rem;line-height:1.6}
+article.manual table{width:100%;border-collapse:collapse;margin:1rem 0;font-size:.9rem}
+article.manual th,article.manual td{border:1px solid var(--border);padding:.5rem .8rem;text-align:left}
+article.manual th{background:var(--bg-card);color:var(--accent-light)}
+article.manual blockquote{border-left:3px solid var(--accent);padding:.4rem 1rem;margin:1rem 0;color:var(--text-muted);background:var(--bg-card);border-radius:0 10px 10px 0}
+article.manual hr{border:none;border-top:1px solid var(--border);margin:2rem 0}
+footer{border-top:1px solid var(--border);padding:2rem;text-align:center;color:var(--text-dim);font-size:.85rem}
+/* catalogue */
+.search{width:100%;padding:.9rem 1.2rem;border-radius:12px;border:1px solid var(--border);background:var(--bg-card);color:var(--text);font-size:1rem;margin:1.5rem 0;outline:none}
+.search:focus{border-color:var(--accent)}
+.cat-section{margin:2.2rem 0}
+.cat-title{font-size:1.2rem;font-weight:700;margin-bottom:1rem;display:flex;align-items:center;gap:.5rem}
+.cat-count{font-size:.78rem;color:var(--text-dim);font-weight:500}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:.8rem}
+.card{display:block;background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:1rem 1.1rem;text-decoration:none;transition:all .15s}
+.card:hover{border-color:var(--accent);transform:translateY(-2px)}
+.card .name{font-family:'JetBrains Mono',monospace;font-size:.88rem;font-weight:600;color:var(--text);margin-bottom:.3rem}
+.card .desc{font-size:.8rem;color:var(--text-muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.hidden{display:none}
+/* copy blocks */
+.cmd-block{position:relative;margin:.6rem 0}
+.cmd-block .invoke{padding-right:5.2rem;white-space:pre-wrap;word-break:break-all}
+.cmd-label{font-size:.72rem;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--text-dim);margin-bottom:.3rem}
+.copy-btn{position:absolute;top:.5rem;right:.5rem;background:var(--bg-card);border:1px solid var(--border);color:var(--text-muted);font-size:.72rem;font-weight:600;padding:.3rem .7rem;border-radius:7px;cursor:pointer;font-family:'Inter',sans-serif;transition:all .15s}
+.copy-btn:hover{border-color:var(--accent);color:var(--text)}
+.copy-btn.ok{border-color:var(--green);color:var(--green)}
+</style>
+</head>
+<body>
+<nav><a class="nav-brand" href="../index.html">Claude <span>Skills</span></a><ul class="nav-links"><li><a href="./index.html">Manuels</a></li><li><a href="./usecases.html">Cas d'usage</a></li><li><a href="../index.html">Accueil</a></li><li><a href="https://github.com/vantaflow/claude-skills-collection" target="_blank">GitHub</a></li></ul></nav>
+<main>
+<span class="badge">💻 Développement</span>
+<h1 class="skill-title">dev-monitoring-setup</h1>
+<p class="lead">Stratégie de monitoring applicatif — quoi instrumenter, SLO/SLI, golden signals, budget d'erreur, corrélation logs/traces/métriques et instrumentation OpenTelemetry ou Application Insights. Pour configurer Prometheus et Grafana, voir devops-prometheus-grafana-setup.</p>
+
+
+
+<div class="panel">
+<h2>⚡ Installation &amp; lancement en 1 commande</h2>
+<p style="color:var(--text-muted);font-size:.9rem;margin-bottom:.8rem">Copiez-collez dans votre terminal : le skill s'installe dans <code style="font-family:'JetBrains Mono',monospace;font-size:.82em">~/.claude/skills</code> et Claude Code se lance directement dessus.</p>
+<div class="cmd-label">macOS / Linux</div>
+<div class="cmd-block"><div class="invoke">curl -fsSL https://raw.githubusercontent.com/vantaflow/claude-skills-collection/main/install.sh | sh -s -- dev-monitoring-setup --launch</div><button class="copy-btn">Copier</button></div>
+<div class="cmd-label" style="margin-top:.8rem">Windows (PowerShell)</div>
+<div class="cmd-block"><div class="invoke">iex &quot;&amp; { $(iwr -useb https://raw.githubusercontent.com/vantaflow/claude-skills-collection/main/install.ps1) } dev-monitoring-setup -Launch&quot;</div><button class="copy-btn">Copier</button></div>
+</div>
+
+<div class="panel">
+<h2>🚀 Déjà installé ?</h2>
+<div class="cmd-block"><div class="invoke">claude &quot;/dev-monitoring-setup&quot;</div><button class="copy-btn">Copier</button></div>
+<p style="margin-top:.8rem;color:var(--text-muted);font-size:.9rem">Ou tapez <code style="font-family:'JetBrains Mono',monospace;font-size:.82em">/dev-monitoring-setup</code> dans une session Claude Code, ou décrivez simplement votre besoin — le skill se déclenche automatiquement via le <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/agent-skills/skill-router">skill-router</a>.</p>
+</div>
+
+<div class="panel"><h2>🔑 Déclencheurs automatiques</h2><p style="color:var(--text-muted);font-size:.9rem;margin-bottom:.8rem">Le skill s'active automatiquement quand votre demande contient :</p><div class="triggers"><span class="trigger">observabilité</span><span class="trigger">SLO</span><span class="trigger">SLI</span><span class="trigger">golden signals</span><span class="trigger">budget d'erreur</span><span class="trigger">quoi monitorer</span><span class="trigger">instrumenter mon application</span><span class="trigger">OpenTelemetry</span><span class="trigger">Application Insights</span><span class="trigger">what to monitor</span><span class="trigger">define SLOs</span><span class="trigger">instrument my app</span></div></div>
+
+<div class="panel">
+<h2>📦 Installation manuelle</h2>
+<div class="cmd-block"><div class="invoke">git clone https://github.com/vantaflow/claude-skills-collection.git
+cp -r claude-skills-collection/skills/dev-monitoring-setup ~/.claude/skills/</div><button class="copy-btn">Copier</button></div>
+<p style="margin-top:.8rem;color:var(--text-muted);font-size:.9rem">Payload du plugin : <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/skills/dev-monitoring-setup" target="_blank">skills/dev-monitoring-setup</a> · source éditable : <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/dev-skills/monitoring-setup" target="_blank">dev-skills/monitoring-setup</a></p>
+</div>
+
+<article class="manual">
+<h1 style="margin-top:2.5rem">📖 Manuel</h1>
+<h1>Monitoring Setup</h1>
+<h2>1. Choix de la stack — critères de décision</h2>
+<table><thead><tr><th>Contexte</th><th>Stack recommandée</th></tr></thead><tbody><tr><td>Azure (App Service / AKS / Functions)</td><td>Application Insights + Azure Monitor + Log Analytics</td></tr><tr><td>AWS</td><td>CloudWatch + X-Ray + OpenSearch</td></tr><tr><td>On-premise / multi-cloud</td><td>Prometheus + Grafana + Loki + Tempo (stack LGTM)</td></tr><tr><td>Kubernetes toutes plateformes</td><td>kube-prometheus-stack (Helm)</td></tr><tr><td>Budget zéro, startup</td><td>Grafana Cloud free tier (10k metrics, 50 GB logs)</td></tr></tbody></table>
+<hr>
+<h2>2. Workflow en étapes</h2>
+<h3>Étape 1 — Définir les SLI/SLO avant d'instrumenter</h3>
+<p>Avant tout code, fixez les objectifs :</p>
+<pre><code class="lang-yaml"># slo.yaml — documenter dans le repo
+service: payment-api
+slo:
+  availability: 99.9%        # 43 min/mois max d'indispo
+  latency_p99: 500ms
+  error_rate: &lt; 0.1%
+window: 30d</code></pre>
+<p>Règle : un SLO non documenté ne sera jamais respecté.</p>
+<h3>Étape 2 — Instrumenter avec OpenTelemetry (2026 : standard universel)</h3>
+<pre><code class="lang-bash"># .NET
+dotnet add package OpenTelemetry.Extensions.Hosting
+dotnet add package OpenTelemetry.Exporter.Prometheus.AspNetCore
+
+# Node.js
+npm install @opentelemetry/sdk-node @opentelemetry/auto-instrumentations-node</code></pre>
+<pre><code class="lang-csharp">// Program.cs — ASP.NET Core
+builder.Services.AddOpenTelemetry()
+    .WithMetrics(m =&gt; m
+        .AddAspNetCoreInstrumentation()
+        .AddRuntimeInstrumentation()
+        .AddPrometheusExporter())
+    .WithTracing(t =&gt; t
+        .AddAspNetCoreInstrumentation()
+        .AddHttpClientInstrumentation()
+        .AddOtlpExporter()); // vers Grafana Tempo ou Jaeger</code></pre>
+<pre><code class="lang-python"># Python (FastAPI)
+from opentelemetry.instrumentation.fastapi import FastAPIInstrumentor
+FastAPIInstrumentor.instrument_app(app, excluded_urls=&quot;health,ready&quot;)</code></pre>
+<h3>Étape 3 — Déployer Prometheus + Grafana sur Kubernetes</h3>
+<pre><code class="lang-bash">helm repo add prometheus-community https://prometheus-community.github.io/helm-charts
+helm upgrade --install kube-prometheus-stack prometheus-community/kube-prometheus-stack \
+  --namespace monitoring --create-namespace \
+  --set grafana.adminPassword=changeme \
+  --set prometheus.prometheusSpec.retention=15d \
+  --set prometheus.prometheusSpec.retentionSize=10GB</code></pre>
+<p>Vérifier que les targets sont up :</p>
+<pre><code class="lang-bash">kubectl port-forward svc/kube-prometheus-stack-prometheus 9090 -n monitoring
+# http://localhost:9090/targets</code></pre>
+<h3>Étape 4 — Logging structuré JSON (obligatoire)</h3>
+<pre><code class="lang-csharp">// Serilog — .NET
+Log.Logger = new LoggerConfiguration()
+    .Enrich.FromLogContext()
+    .Enrich.WithProperty(&quot;Service&quot;, &quot;payment-api&quot;)
+    .WriteTo.Console(new JsonFormatter())
+    .CreateLogger();
+
+// Toujours inclure : TraceId, UserId, RequestId
+using (LogContext.PushProperty(&quot;TraceId&quot;, Activity.Current?.TraceId))
+{
+    _logger.LogInformation(&quot;Payment processed {Amount} for {UserId}&quot;, amount, userId);
+}</code></pre>
+<pre><code class="lang-yaml"># Promtail config pour Loki — scrape les pods K8s
+scrape_configs:
+  - job_name: kubernetes-pods
+    kubernetes_sd_configs:
+      - role: pod
+    pipeline_stages:
+      - json:
+          expressions:
+            level: level
+            traceId: traceId
+      - labels:
+          level:
+          traceId:</code></pre>
+<h3>Étape 5 — Règles d'alerte Prometheus — Golden Signals</h3>
+<pre><code class="lang-yaml"># alerts.yaml
+groups:
+  - name: golden-signals
+    rules:
+      - alert: HighErrorRate
+        expr: |
+          sum(rate(http_requests_total{status=~&quot;5..&quot;}[5m]))
+          / sum(rate(http_requests_total[5m])) &gt; 0.01
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: &quot;Error rate {{ $value | humanizePercentage }} on {{ $labels.service }}&quot;
+          runbook: &quot;https://wiki/runbooks/high-error-rate&quot;
+
+      - alert: HighLatency
+        expr: histogram_quantile(0.99, rate(http_request_duration_seconds_bucket[5m])) &gt; 0.5
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: &quot;p99 latency {{ $value }}s&quot;
+
+      - alert: ServiceDown
+        expr: up == 0
+        for: 1m
+        labels:
+          severity: critical</code></pre>
+<h3>Étape 6 — Application Insights (Azure)</h3>
+<pre><code class="lang-csharp">// Program.cs
+builder.Services.AddApplicationInsightsTelemetry(
+    options =&gt; options.ConnectionString = builder.Configuration[&quot;APPLICATIONINSIGHTS_CONNECTION_STRING&quot;]);
+
+// Custom metric métier
+private readonly TelemetryClient _telemetry;
+_telemetry.TrackMetric(&quot;Payment.Amount&quot;, amount, new Dictionary&lt;string, string&gt; {
+    { &quot;Currency&quot;, currency }, { &quot;Channel&quot;, channel }
+});</code></pre>
+<pre><code class="lang-kusto">// Requête Log Analytics — taux d'erreur par endpoint (dernière heure)
+requests
+| where timestamp &gt; ago(1h)
+| summarize total=count(), errors=countif(resultCode &gt;= 500) by name
+| extend errorRate = round(100.0 * errors / total, 2)
+| order by errorRate desc</code></pre>
+<h3>Étape 7 — Dashboards Grafana — structure recommandée</h3>
+<ol>
+<li><strong>Overview</strong> : SLO burn rate, error budget restant, golden signals globaux</li>
+<li><strong>Service</strong> : latence p50/p95/p99, RPS, error rate, saturation CPU/mémoire</li>
+<li><strong>Infrastructure</strong> : nodes K8s, pods restarts, PVC usage</li>
+<li><strong>Business</strong> : KPIs métier (commandes/min, revenus, conversions)</li>
+</ol>
+<p>Importer le dashboard ID <code>1860</code> (Node Exporter Full) et <code>15661</code> (Kubernetes) comme base.</p>
+<h3>Étape 8 — Routing des alertes (Alertmanager)</h3>
+<pre><code class="lang-yaml"># alertmanager.yml
+route:
+  group_by: ['alertname', 'service']
+  group_wait: 30s
+  group_interval: 5m
+  repeat_interval: 4h
+  receiver: slack-default
+  routes:
+    - match:
+        severity: critical
+      receiver: pagerduty-oncall
+
+receivers:
+  - name: slack-default
+    slack_configs:
+      - api_url: $SLACK_WEBHOOK
+        channel: '#alerts'
+        text: &quot;{{ .CommonAnnotations.summary }}\nRunbook: {{ .CommonAnnotations.runbook }}&quot;
+
+  - name: pagerduty-oncall
+    pagerduty_configs:
+      - routing_key: $PD_KEY</code></pre>
+<hr>
+<h2>3. Garde-fous / Anti-patterns</h2>
+<p><strong>Ne PAS faire :</strong></p>
+<ul>
+<li>Alerter sur la cause technique (CPU &gt; 80%) sans lier à un impact utilisateur — génère du bruit</li>
+<li>Logs non structurés (<code>Console.WriteLine(&quot;error: &quot; + ex)</code>) — non requêtables, non corrélables</li>
+<li>Un dashboard par développeur — gouvernance zéro, duplication, dépend de données locales</li>
+<li>Seuils d'alerte fixes sans tenir compte de la saisonnalité (trafic nuit vs jour)</li>
+<li>Stocker des données sensibles (PII, tokens) dans les logs ou spans</li>
+</ul>
+<p><strong>Faire attention à :</strong></p>
+<ul>
+<li>Cardinalité des labels Prometheus : jamais <code>userId</code> ou <code>requestId</code> comme label (explosion de séries)</li>
+<li>Rétention : Prometheus par défaut 15 jours — prévoir remote_write vers Thanos ou Mimir pour long terme</li>
+<li>Alertes en <code>for: 0m</code> — faux positifs sur spike court ; minimum <code>for: 2m</code> pour critical</li>
+<li>OpenTelemetry sampling : 100% en dev, 10-20% en prod (coût et volume)</li>
+</ul>
+<hr>
+<h2>4. Bonnes pratiques 2026</h2>
+<ul>
+<li><strong>OpenTelemetry est le standard</strong> : éviter les SDK propriétaires (Datadog agent, New Relic APM) comme seule instrumentation ; préférer OTLP + backend swappable</li>
+<li><strong>Erreur budgets</strong> : tracker le burn rate SLO en temps réel, pas juste le SLO instantané</li>
+<li><strong>Health endpoints standard</strong> :</li>
+</ul>
+<p>  ```   GET /health/live   → 200 si le process tourne   GET /health/ready  → 200 si le service peut accepter du trafic (DB, dépendances OK)   ```</p>
+<ul>
+<li><strong>Corrélation logs-traces</strong> : injecter <code>TraceId</code> et <code>SpanId</code> dans chaque log — permet de passer d'une alerte Grafana à la trace Tempo en un clic</li>
+<li><strong>Runbook obligatoire</strong> : chaque alerte doit avoir un lien <code>runbook</code> dans ses annotations avant d'être activée en production</li>
+<li><strong>Review mensuelle</strong> : supprimer les alertes qui n'ont pas déclenché d'action depuis 30 jours (bruit ou obsolètes)</li>
+</ul>
+</article>
+</main>
+<footer>Fait par <a href="https://github.com/vantaflow" target="_blank">@vantaflow</a> — MIT License</footer>
+<script>
+document.querySelectorAll('.copy-btn').forEach(b=>b.addEventListener('click',()=>{
+  navigator.clipboard.writeText(b.previousElementSibling.textContent).then(()=>{
+    b.textContent='Copié ✓';b.classList.add('ok');
+    setTimeout(()=>{b.textContent='Copier';b.classList.remove('ok')},1800);
+  });
+}));
+</script>
+</body>
+</html>

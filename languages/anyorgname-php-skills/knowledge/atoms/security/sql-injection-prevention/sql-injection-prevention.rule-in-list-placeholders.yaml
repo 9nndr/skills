@@ -1,0 +1,20 @@
+atomVersion: 3
+id: sql-injection-prevention.rule-in-list-placeholders
+title: Generate one placeholder per IN-list element
+type: decision-rule
+layer: 2
+skill: security/sql-injection-prevention
+rule: |
+  For an `IN (...)` clause built from an array, generate one placeholder per element
+  (e.g. `implode(',', array_fill(0, count($ids), '?'))`) and bind each value; do not
+  join the values into a single string.
+why: |
+  A single placeholder cannot expand to a list, and joining raw values into the
+  clause re-opens injection — one placeholder per bound value keeps the whole list
+  parameterized.
+versions:
+  php: ">=7.4"
+tags: [sql, injection, in-clause, prepared-statements]
+confidence: high
+human-reviewed: true
+compile-target: references/core.md

@@ -1,0 +1,22 @@
+atomVersion: 3
+id: mysql-indexing.pitfall-redundant-indexes
+title: Redundant and duplicate indexes slow writes
+type: pitfall
+layer: 1
+skill: databases/mysql-indexing
+rule: |
+  Keeping an index on `(a)` alongside `(a, b)` is redundant — the composite
+  already covers `a` — and every duplicate index adds write overhead and storage
+  with no read benefit.
+why: |
+  InnoDB must update every index on each INSERT/UPDATE/DELETE, so unused or
+  redundant indexes tax writes and inflate the buffer pool footprint.
+remediation: |
+  Drop the redundant single-column index, audit with a tool such as
+  pt-duplicate-key-checker, and keep only indexes that a real query plan uses.
+versions:
+  php: ">=7.4"
+tags: [mysql, indexing, redundant-index, performance, write-heavy]
+confidence: high
+human-reviewed: true
+compile-target: references/pitfalls.md

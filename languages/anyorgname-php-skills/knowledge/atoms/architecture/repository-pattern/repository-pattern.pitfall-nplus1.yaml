@@ -1,0 +1,21 @@
+atomVersion: 3
+id: repository-pattern.pitfall-nplus1
+title: N+1 queries hidden behind the interface
+type: pitfall
+layer: 1
+skill: architecture/repository-pattern
+rule: |
+  A repository that lazily loads each related aggregate on access can fire one query per item,
+  turning a list load into an N+1 storm the caller cannot see.
+why: |
+  The interface hides how many queries run, so a loop over results silently multiplies database
+  round trips and degrades under load.
+remediation: |
+  Add a method that eager-loads the needed relations in one query, and measure query counts in
+  a test so regressions surface.
+versions:
+  php: ">=8.1"
+tags: [repository, performance, n-plus-1, query]
+confidence: high
+human-reviewed: true
+compile-target: references/pitfalls.md

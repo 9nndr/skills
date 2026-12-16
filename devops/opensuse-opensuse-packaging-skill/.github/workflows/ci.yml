@@ -1,0 +1,182 @@
+# Runs exactly what README.md "Development" documents, so the two cannot drift.
+name: CI
+
+on:
+  pull_request:
+  # Also on push, not only on pull_request: two PRs can each be green alone and
+  # break an invariant once both land -- one renames a reference section, the
+  # other adds a pointer to the old name. Only a post-merge run sees that.
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # check-geectl.py runs against the released CLI from crates.io.
+  # Bump the version to re-validate against a newer geectl.
+  GEECTL_VERSION: "0.3.6"
+  RUST_TOOLCHAIN: "1.99.1"
+
+# Per Python version, `suites-*` runs the script suites split into shards
+# (run-suites.sh --shard K/N, balanced by tests/suite-weights.txt) plus one
+# `gates` leg, all in parallel; `tests (python X)` -- the required check --
+# passes only when every leg of that version passed. The versions are separate
+# jobs, not one matrix, so that each check waits for its own version only. The
+# shared step lists are YAML anchors (GitHub does not support `<<` merge keys).
+jobs:
+  suites-311:
+    name: suites (python ${{ matrix.python }}, ${{ matrix.part }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        # 3.11 establishes the floor.
+        python: ["3.11"]
+        part: &parts ["1/4", "2/4", "3/4", "4/4", gates]
+    steps: &suite-steps
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # check-skills.py scans commit messages for attribution trailers, and
+          # the default shallow clone would hide all but the tip.
+          fetch-depth: 0
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: ${{ matrix.python }}
+          # Use a release candidate while a version has no final release yet.
+          allow-prereleases: true
+      # The helpers and their tests are standard library only, and every suite is
+      # offline (network lookups are stubbed).
+      # geectl is for check-geectl.py and test-check-geectl.sh. Building it
+      # takes ~100 s, so the binary is cached; cargo runs only on a miss.
+      - name: Restore geectl
+        id: geectl
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cargo/bin/geectl
+          key: geectl-${{ env.GEECTL_VERSION }}-rust-${{ env.RUST_TOOLCHAIN }}-${{ runner.os }}-${{ runner.arch }}
+      - name: Install Rust toolchain
+        if: steps.geectl.outputs.cache-hit != 'true'
+        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # v1
+        with:
+          toolchain: ${{ env.RUST_TOOLCHAIN }}
+      - name: Install geectl
+        if: steps.geectl.outputs.cache-hit != 'true'
+        run: cargo install geectl --version "$GEECTL_VERSION" --locked
+      - name: Script suites
+        if: matrix.part != 'gates'
+        # The runner starts the shard's suites in parallel (xargs -P) and
+        # reports one PASS/FAIL line per suite with its wall time, plus the
+        # failing suites' logs.
+        run: bash tests/run-suites.sh --shard "${{ matrix.part }}"
+      - name: Python suite
+        if: matrix.part == 'gates'
+        run: python3 tests/test-update-checkers.py
+      - name: Repository gates
+        if: matrix.part == 'gates'
+        run: |
+          python3 tests/repo/check-skills.py
+          python3 tests/repo/check-flags.py
+          python3 tests/repo/check-geectl.py
+
+  suites-313:
+    name: suites (python ${{ matrix.python }}, ${{ matrix.part }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        # 3.13 is what the suites are developed against.
+        python: ["3.13"]
+        part: *parts
+    steps: *suite-steps
+
+  suites-315:
+    name: suites (python ${{ matrix.python }}, ${{ matrix.part }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        # 3.15 is the next release.
+        python: ["3.15"]
+        part: *parts
+    steps: *suite-steps
+
+  # always(): a failed or cancelled leg must turn this check red, not skip it --
+  # a skipped required check counts as passed.
+  tests-311:
+    name: tests (python 3.11)
+    needs: suites-311
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps: &verdict
+      - name: Every leg passed
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "legs: $RESULTS"
+          [ "$RESULTS" = success ]
+
+  tests-313:
+    name: tests (python 3.13)
+    needs: suites-313
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps: *verdict
+
+  tests-315:
+    name: tests (python 3.15)
+    needs: suites-315
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps: *verdict
+
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # Pinned exactly: `format --check` output moves between releases, which
+      # would fail the build on a change nobody made. The rule selection is
+      # pinned in ruff.toml for the same reason -- the default set differs
+      # between ruff builds, not just between versions.
+      - run: pipx install ruff==0.16.8
+      - run: ruff check .
+      - run: ruff format --check .
+      - run: shellcheck -x tests/test-*.sh tests/run-suites.sh
+      # The pool PR gate's own scripts. The older scripts are not listed: they
+      # carry findings nobody has triaged yet.
+      - run: shellcheck skills/opensuse-packaging/scripts/{leap-sync,pool-pr,target-gate}.sh
+      # No shfmt: it rewrites the suites' deliberate one-line guards and aligned
+      # helper definitions into multi-line blocks -- ~530 lines of churn that
+      # makes the assertions harder to read and finds no defects. shellcheck,
+      # which finds real ones, is blocking above.
+
+  # quilt-prep.sh and quilt-test-series.sh need quilt and an rpm that lays the
+  # build directory out as rpm 4.20 does: the runner's own (4.18) does not, and
+  # the suite's functional cases print SKIP in the jobs above.
+  quilt:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    container: registry.opensuse.org/opensuse/tumbleweed:latest
+    steps:
+      # The mirrors answer 403 now and then, and zypper then finds no package:
+      # a failed refresh is tried again, not taken for the suite's verdict.
+      - run: |
+          for try in 1 2 3; do
+            zypper -n refresh --force && zypper -n install --no-recommends quilt rpm-build tar gzip git-core && exit 0
+            sleep 30
+          done
+          exit 1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: QUILT_TESTS=require bash tests/test-quilt-scripts.sh

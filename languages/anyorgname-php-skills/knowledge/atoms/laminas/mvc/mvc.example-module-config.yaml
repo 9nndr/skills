@@ -1,0 +1,66 @@
+atomVersion: 3
+id: laminas-mvc.example-module-config
+title: A minimal module.config.php wiring route, controller, and service
+type: example
+canonical: true
+layer: 1
+skill: laminas/mvc
+context: A User module maps GET /user/:id to a controller action backed by a service.
+good: |
+  ```php version=8.1
+  // module/User/config/module.config.php
+  use Laminas\Router\Http\Segment;
+  use Laminas\ServiceManager\Factory\InvokableFactory;
+
+  return [
+      'router' => [
+          'routes' => [
+              'user/view' => [
+                  'type' => Segment::class,
+                  'options' => [
+                      'route' => '/user/:id',
+                      'constraints' => ['id' => '[0-9]+'],
+                      'defaults' => [
+                          'controller' => \User\Controller\UserController::class,
+                          'action' => 'view',
+                      ],
+                  ],
+              ],
+          ],
+      ],
+      'controllers' => [
+          'factories' => [
+              \User\Controller\UserController::class => \User\Controller\UserControllerFactory::class,
+          ],
+      ],
+      'service_manager' => [
+          'factories' => [
+              \User\Service\UserRepository::class => InvokableFactory::class,
+          ],
+      ],
+  ];
+  ```
+wrong: |
+  ```php version=8.1
+  // Controller built without a factory: it cannot receive dependencies,
+  // so the action reaches for the service manager instead (service location).
+  return [
+      'controllers' => [
+          'invokables' => [
+              \User\Controller\UserController::class => \User\Controller\UserController::class,
+          ],
+      ],
+  ];
+  ```
+why: |
+  The good config registers the controller with a factory so its `UserRepository`
+  dependency is injected, and the `Segment` route constrains `:id` to digits. The
+  wrong config uses an invokable with no factory, forcing the controller to locate
+  services at runtime and defeating type-safe dependency injection.
+versions:
+  framework:
+    laminas: ">=3.0"
+tags: [laminas, mvc, example, canonical, module-config]
+confidence: high
+human-reviewed: true
+compile-target: references/examples.md

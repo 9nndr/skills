@@ -1,0 +1,23 @@
+atomVersion: 3
+id: rate-limiter.pitfall-double-consume
+title: Consuming tokens more than once per request
+type: pitfall
+layer: 2
+skill: symfony/rate-limiter
+rule: |
+  Calling `consume()` in both a listener and the controller, or in a retry loop,
+  double-charges the budget and rejects clients far earlier than the configured limit.
+why: |
+  Every `consume()` decrements the counter and hits the store, so duplicate consumes
+  both waste a round-trip and understate the real allowance.
+remediation: |
+  Consume exactly once per request, cache the returned `RateLimit`, and reuse it for
+  the headers instead of consuming again.
+versions:
+  php: ">=8.1"
+  framework:
+    symfony: ">=6.4"
+tags: [rate-limiter, performance, error-handling]
+confidence: high
+human-reviewed: true
+compile-target: references/pitfalls.md

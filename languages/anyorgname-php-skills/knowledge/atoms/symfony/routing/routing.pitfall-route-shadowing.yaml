@@ -1,0 +1,23 @@
+atomVersion: 3
+id: routing.pitfall-route-shadowing
+title: A dynamic route shadows a more specific one
+type: pitfall
+layer: 2
+skill: symfony/routing
+rule: |
+  Declaring `/users/{id}` before `/users/new` makes the router match `new` as an
+  `{id}` value, so the specific action is never reached.
+why: |
+  The router matches the first route whose pattern fits, so a greedy placeholder
+  declared earlier captures paths intended for a later literal route.
+remediation: |
+  Order literal routes before dynamic ones, or add a `requirements` constraint such
+  as `['id' => '\d+']` so the placeholder cannot match the literal segment.
+versions:
+  php: ">=8.1"
+  framework:
+    symfony: ">=6.4"
+tags: [routing, ordering, error-handling]
+confidence: high
+human-reviewed: true
+compile-target: references/pitfalls.md

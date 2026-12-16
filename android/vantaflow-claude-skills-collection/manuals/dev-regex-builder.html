@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>dev-regex-builder — Manuel d'utilisation | Claude Skills Collection</title>
+<meta name="description" content="Construit, explique et teste des expressions régulières pas à pas.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0a0a0f;--bg-card:#12121a;--border:#1e1e30;--text:#e4e4ed;--text-muted:#8888a0;--text-dim:#555570;--accent:#7c5cfc;--accent-light:#9b7fff;--green:#34d399;--cyan:#22d3ee}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Inter',-apple-system,sans-serif;background:var(--bg);color:var(--text);line-height:1.7}
+a{color:var(--accent-light)}
+nav{position:sticky;top:0;z-index:50;padding:1rem 2rem;background:rgba(10,10,15,.85);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:1rem}
+.nav-brand{font-weight:800;color:var(--text);text-decoration:none}.nav-brand span{color:var(--accent-light)}
+.nav-links{display:flex;gap:1.5rem;list-style:none;flex-wrap:wrap}
+.nav-links a{color:var(--text-muted);text-decoration:none;font-size:.875rem;font-weight:500}.nav-links a:hover{color:var(--text)}
+main{max-width:880px;margin:0 auto;padding:2.5rem 1.5rem 5rem}
+.badge{display:inline-flex;align-items:center;gap:.4rem;font-size:.78rem;font-weight:600;padding:.25rem .7rem;border-radius:999px;border:1px solid var(--border);background:var(--bg-card);color:var(--text-muted)}
+h1.skill-title{font-size:2.2rem;font-weight:800;margin:.8rem 0 .4rem;font-family:'JetBrains Mono',monospace}
+.lead{color:var(--text-muted);font-size:1.05rem;margin-bottom:1.5rem}
+.panel{background:var(--bg-card);border:1px solid var(--border);border-radius:14px;padding:1.4rem 1.6rem;margin:1.2rem 0}
+.panel h2{font-size:1.05rem;margin-bottom:.8rem;color:var(--accent-light)}
+.triggers{display:flex;flex-wrap:wrap;gap:.5rem}
+.trigger{font-family:'JetBrains Mono',monospace;font-size:.78rem;padding:.3rem .65rem;border-radius:8px;background:rgba(124,92,252,.12);border:1px solid rgba(124,92,252,.3);color:var(--accent-light)}
+.invoke{font-family:'JetBrains Mono',monospace;background:#0d0d14;border:1px solid var(--border);border-radius:10px;padding:.8rem 1rem;color:var(--green);font-size:.9rem;overflow-x:auto}
+article.manual{margin-top:2.5rem}
+article.manual h1{font-size:1.7rem;margin:2rem 0 1rem;padding-bottom:.5rem;border-bottom:1px solid var(--border)}
+article.manual h2{font-size:1.35rem;margin:2rem 0 .8rem;color:var(--accent-light)}
+article.manual h3{font-size:1.1rem;margin:1.5rem 0 .6rem}
+article.manual p{margin:.8rem 0;color:var(--text)}
+article.manual ul,article.manual ol{margin:.8rem 0 .8rem 1.5rem}
+article.manual li{margin:.3rem 0}
+article.manual code{font-family:'JetBrains Mono',monospace;font-size:.85em;background:rgba(124,92,252,.12);padding:.15em .4em;border-radius:5px;color:var(--accent-light)}
+article.manual pre{background:#0d0d14;border:1px solid var(--border);border-radius:12px;padding:1.1rem 1.3rem;overflow-x:auto;margin:1rem 0}
+article.manual pre code{background:none;padding:0;color:#c8c8d8;font-size:.83rem;line-height:1.6}
+article.manual table{width:100%;border-collapse:collapse;margin:1rem 0;font-size:.9rem}
+article.manual th,article.manual td{border:1px solid var(--border);padding:.5rem .8rem;text-align:left}
+article.manual th{background:var(--bg-card);color:var(--accent-light)}
+article.manual blockquote{border-left:3px solid var(--accent);padding:.4rem 1rem;margin:1rem 0;color:var(--text-muted);background:var(--bg-card);border-radius:0 10px 10px 0}
+article.manual hr{border:none;border-top:1px solid var(--border);margin:2rem 0}
+footer{border-top:1px solid var(--border);padding:2rem;text-align:center;color:var(--text-dim);font-size:.85rem}
+/* catalogue */
+.search{width:100%;padding:.9rem 1.2rem;border-radius:12px;border:1px solid var(--border);background:var(--bg-card);color:var(--text);font-size:1rem;margin:1.5rem 0;outline:none}
+.search:focus{border-color:var(--accent)}
+.cat-section{margin:2.2rem 0}
+.cat-title{font-size:1.2rem;font-weight:700;margin-bottom:1rem;display:flex;align-items:center;gap:.5rem}
+.cat-count{font-size:.78rem;color:var(--text-dim);font-weight:500}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:.8rem}
+.card{display:block;background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:1rem 1.1rem;text-decoration:none;transition:all .15s}
+.card:hover{border-color:var(--accent);transform:translateY(-2px)}
+.card .name{font-family:'JetBrains Mono',monospace;font-size:.88rem;font-weight:600;color:var(--text);margin-bottom:.3rem}
+.card .desc{font-size:.8rem;color:var(--text-muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.hidden{display:none}
+/* copy blocks */
+.cmd-block{position:relative;margin:.6rem 0}
+.cmd-block .invoke{padding-right:5.2rem;white-space:pre-wrap;word-break:break-all}
+.cmd-label{font-size:.72rem;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--text-dim);margin-bottom:.3rem}
+.copy-btn{position:absolute;top:.5rem;right:.5rem;background:var(--bg-card);border:1px solid var(--border);color:var(--text-muted);font-size:.72rem;font-weight:600;padding:.3rem .7rem;border-radius:7px;cursor:pointer;font-family:'Inter',sans-serif;transition:all .15s}
+.copy-btn:hover{border-color:var(--accent);color:var(--text)}
+.copy-btn.ok{border-color:var(--green);color:var(--green)}
+</style>
+</head>
+<body>
+<nav><a class="nav-brand" href="../index.html">Claude <span>Skills</span></a><ul class="nav-links"><li><a href="./index.html">Manuels</a></li><li><a href="./usecases.html">Cas d'usage</a></li><li><a href="../index.html">Accueil</a></li><li><a href="https://github.com/vantaflow/claude-skills-collection" target="_blank">GitHub</a></li></ul></nav>
+<main>
+<span class="badge">💻 Développement</span>
+<h1 class="skill-title">dev-regex-builder</h1>
+<p class="lead">Construit, explique et teste des expressions régulières pas à pas.</p>
+
+
+
+<div class="panel">
+<h2>⚡ Installation &amp; lancement en 1 commande</h2>
+<p style="color:var(--text-muted);font-size:.9rem;margin-bottom:.8rem">Copiez-collez dans votre terminal : le skill s'installe dans <code style="font-family:'JetBrains Mono',monospace;font-size:.82em">~/.claude/skills</code> et Claude Code se lance directement dessus.</p>
+<div class="cmd-label">macOS / Linux</div>
+<div class="cmd-block"><div class="invoke">curl -fsSL https://raw.githubusercontent.com/vantaflow/claude-skills-collection/main/install.sh | sh -s -- dev-regex-builder --launch</div><button class="copy-btn">Copier</button></div>
+<div class="cmd-label" style="margin-top:.8rem">Windows (PowerShell)</div>
+<div class="cmd-block"><div class="invoke">iex &quot;&amp; { $(iwr -useb https://raw.githubusercontent.com/vantaflow/claude-skills-collection/main/install.ps1) } dev-regex-builder -Launch&quot;</div><button class="copy-btn">Copier</button></div>
+</div>
+
+<div class="panel">
+<h2>🚀 Déjà installé ?</h2>
+<div class="cmd-block"><div class="invoke">claude &quot;/dev-regex-builder&quot;</div><button class="copy-btn">Copier</button></div>
+<p style="margin-top:.8rem;color:var(--text-muted);font-size:.9rem">Ou tapez <code style="font-family:'JetBrains Mono',monospace;font-size:.82em">/dev-regex-builder</code> dans une session Claude Code, ou décrivez simplement votre besoin — le skill se déclenche automatiquement via le <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/agent-skills/skill-router">skill-router</a>.</p>
+</div>
+
+<div class="panel"><h2>🔑 Déclencheurs automatiques</h2><p style="color:var(--text-muted);font-size:.9rem;margin-bottom:.8rem">Le skill s'active automatiquement quand votre demande contient :</p><div class="triggers"><span class="trigger">regex</span><span class="trigger">expression régulière</span><span class="trigger">pattern matching</span><span class="trigger">comment matcher</span><span class="trigger">valider un email</span><span class="trigger">write a regex</span><span class="trigger">regular expression</span><span class="trigger">match this pattern</span></div></div>
+
+<div class="panel">
+<h2>📦 Installation manuelle</h2>
+<div class="cmd-block"><div class="invoke">git clone https://github.com/vantaflow/claude-skills-collection.git
+cp -r claude-skills-collection/skills/dev-regex-builder ~/.claude/skills/</div><button class="copy-btn">Copier</button></div>
+<p style="margin-top:.8rem;color:var(--text-muted);font-size:.9rem">Payload du plugin : <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/skills/dev-regex-builder" target="_blank">skills/dev-regex-builder</a> · source éditable : <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/dev-skills/regex-builder" target="_blank">dev-skills/regex-builder</a></p>
+</div>
+
+<article class="manual">
+<h1 style="margin-top:2.5rem">📖 Manuel</h1>
+<h1>Regex Builder</h1>
+<h2>Étape 1 — Cadrage rapide</h2>
+<p>Avant d'écrire quoi que ce soit, collecter :</p>
+<table><thead><tr><th>Question</th><th>Pourquoi</th></tr></thead><tbody><tr><td>Exemples <strong>valides</strong> (≥3)</td><td>Définir le périmètre positif</td></tr><tr><td>Exemples <strong>invalides</strong> (≥3)</td><td>Éviter les faux positifs</td></tr><tr><td><strong>Langage</strong> cible</td><td>Dialecte regex différent (PCRE, RE2, Java…)</td></tr><tr><td><strong>Opération</strong> : validation / extraction / remplacement / split</td><td>Impact sur les groupes et flags</td></tr><tr><td>Données <strong>unicode</strong> ? Multilignes ?</td><td>Flags <code>u</code>, <code>s</code>, <code>m</code> à activer</td></tr></tbody></table>
+<p>Si le besoin n'est pas précis, poser exactement ces questions — pas plus.</p>
+<hr>
+<h2>Étape 2 — Choisir le bon dialecte</h2>
+<table><thead><tr><th>Langage</th><th>Moteur</th><th>Particularités</th></tr></thead><tbody><tr><td>Python <code>re</code></td><td>PCRE-like</td><td><code>(?P&lt;name&gt;…)</code> pour groupes nommés ; pas de lookbehind variable</td></tr><tr><td>Python <code>regex</code> (tiers)</td><td>PCRE2</td><td>Lookbehind variable, Unicode complet</td></tr><tr><td>JavaScript</td><td>RE2-like</td><td>Pas de lookbehind avant ES2018 ; flag <code>v</code> (ES2024) pour sets</td></tr><tr><td>PHP <code>preg_*</code></td><td>PCRE</td><td><code>\K</code> reset match, lookbehind variable</td></tr><tr><td>Java</td><td><code>java.util.regex</code></td><td><code>\p{L}</code> pour lettres Unicode, possessifs <code>++</code></td></tr><tr><td>Go</td><td>RE2</td><td><strong>Pas</strong> de lookahead/lookbehind, pas de backreferences</td></tr><tr><td>.NET</td><td>.NET Regex</td><td>Groupes balancés <code>(?&lt;n-m&gt;)</code>, LINQ <code>Regex.Matches</code></td></tr></tbody></table>
+<blockquote><strong>Règle</strong> : si le moteur est RE2 (Go, Rust <code>regex</code> crate), oublier lookahead et backreferences.</blockquote>
+<hr>
+<h2>Étape 3 — Construction par blocs</h2>
+<p>Construire <strong>incrémentalement</strong> : commencer par le cas le plus simple, ajouter la complexité.</p>
+<h3>Briques de base</h3>
+<pre><code># Ancres
+^           début de chaîne (ou de ligne avec /m)
+$           fin de chaîne
+\b          frontière de mot
+
+# Classes
+\d          [0-9]
+\w          [a-zA-Z0-9_]
+\s          espace, tab, newline
+[a-z]       classe personnalisée
+[^abc]      négation
+
+# Quantificateurs
+?           0 ou 1   (greedy)
+*           0+       (greedy)
++           1+       (greedy)
+{n,m}       entre n et m
+?? *? +?    lazy (prend le moins possible)
+?+ *+ ++    possessif (jamais backtrack) — PCRE uniquement
+
+# Groupes
+(abc)       groupe capturant
+(?:abc)     groupe non-capturant  ← préférer si pas besoin de capture
+(?&lt;name&gt;…)  groupe nommé
+(?=…)       lookahead positif
+(?!…)       lookahead négatif
+(?&lt;=…)      lookbehind positif
+(?&lt;!…)      lookbehind négatif</code></pre>
+<h3>Exemples concrets copiables</h3>
+<p><strong>Email simple (validation formulaire)</strong></p>
+<pre><code class="lang-regex">^[\w.+-]+@[\w-]+\.[a-zA-Z]{2,}$</code></pre>
+<ul>
+<li><code>[\w.+-]+</code> : partie locale (pas de vrai RFC 5321, suffisant pour 99 % des cas)</li>
+<li>Ne valide pas les TLD exotiques <code>.museum</code> → utiliser <code>{2,10}</code> si besoin</li>
+</ul>
+<p><strong>Numéro de téléphone tunisien</strong></p>
+<pre><code class="lang-regex">^(?:\+?216)?[2-9]\d{7}$</code></pre>
+<ul>
+<li>Préfixe <code>+216</code> ou <code>216</code> optionnel</li>
+<li>8 chiffres, premier entre 2 et 9</li>
+</ul>
+<p><strong>UUID v4</strong></p>
+<pre><code class="lang-regex">^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$</code></pre>
+<p><strong>Extraction d'un montant (ex. <code>12 345,67 TND</code>)</strong></p>
+<pre><code class="lang-regex">(\d{1,3}(?:[  ]\d{3})*(?:[,.]\d{2})?)(?:\s*(?:TND|EUR|USD))?</code></pre>
+<p><strong>Remplacement de variables <code>${VAR}</code> dans un template</strong></p>
+<pre><code class="lang-python">import re
+result = re.sub(r'\$\{(\w+)\}', lambda m: env.get(m.group(1), m.group(0)), template)</code></pre>
+<hr>
+<h2>Étape 4 — Table de tests systématique</h2>
+<p>Toujours présenter avec résultat attendu ET résultat réel :</p>
+<table><thead><tr><th>Entrée</th><th>Attendu</th><th>Match ?</th><th>Remarque</th></tr></thead><tbody><tr><td>cas valide 1</td><td>✅</td><td></td><td>cas nominal</td></tr><tr><td>cas valide 2</td><td>✅</td><td></td><td>variante</td></tr><tr><td>cas limite</td><td>✅/❌</td><td></td><td>edge case</td></tr><tr><td>cas invalide 1</td><td>❌</td><td></td><td>faux positif potentiel</td></tr></tbody></table>
+<p>Commande de test rapide :</p>
+<pre><code class="lang-bash"># Python
+python3 -c &quot;import re; pattern=r'^…$'; tests=['ok','ko']; [print(t, bool(re.fullmatch(pattern,t))) for t in tests]&quot;
+
+# Node.js
+node -e &quot;const r=/^…$/; ['ok','ko'].forEach(t=&gt;console.log(t, r.test(t)))&quot;
+
+# grep (POSIX ERE)
+echo &quot;test_string&quot; | grep -E '^…$'</code></pre>
+<hr>
+<h2>Étape 5 — Variantes et alternatives</h2>
+<p>Proposer systématiquement :</p>
+<ol>
+<li><strong>Version stricte</strong> : anchors <code>^…$</code>, pas de quantificateurs greedy larges</li>
+<li><strong>Version extraction</strong> : groupes nommés, pas d'anchors</li>
+<li><strong>Alternative non-regex</strong> : si la logique peut être plus claire avec du code</li>
+</ol>
+<pre><code class="lang-python"># Préférer ça plutôt qu'une regex monstrueuse :
+def is_valid_iban(s):
+    s = s.replace(' ', '').upper()
+    return len(s) &gt;= 15 and s[:2].isalpha() and s[2:4].isdigit()</code></pre>
+<hr>
+<h2>Garde-fous et anti-patterns</h2>
+<h3>Pièges classiques</h3>
+<table><thead><tr><th>Piège</th><th>Symptôme</th><th>Correction</th></tr></thead><tbody><tr><td>Greedy <code>.*</code></td><td>Capture trop (jusqu'au dernier match)</td><td>Utiliser <code>.*?</code> (lazy) ou <code>[^X]+</code></td></tr><tr><td>Oublier d'échapper <code>.</code></td><td><code>.</code> matche n'importe quel caractère</td><td><code>\.</code> pour un point littéral</td></tr><tr><td>Backtracking catastrophique</td><td>Timeout / freeze sur longues chaînes</td><td>Éviter <code>(a+)+</code>, utiliser possessif ou atomic group</td></tr><tr><td>Négliger les flags</td><td>Case-sensitive par défaut</td><td>Ajouter <code>re.IGNORECASE</code> / <code>/i</code> explicitement</td></tr><tr><td>Backreference dans RE2/Go</td><td>Erreur runtime</td><td>Réécrire sans backreference</td></tr><tr><td>Valider un email avec RFC complète</td><td>Regex de 6 Ko, maintenable zéro</td><td>Valider format basique + vérifier MX côté serveur</td></tr><tr><td><code>^</code> et <code>$</code> en multiline</td><td>Comportement différent avec flag <code>m</code></td><td>Utiliser <code>\A</code> / <code>\Z</code> (Python) pour vrai début/fin de chaîne</td></tr></tbody></table>
+<h3>Backtracking catastrophique — détection</h3>
+<pre><code class="lang-regex"># DANGEREUX — éviter
+(a|aa)+$
+(\w+\s?)+$
+
+# SÛRS — préférer
+\w+(\s\w+)*$</code></pre>
+<h3>Quand ne PAS utiliser une regex</h3>
+<ul>
+<li>Parser du HTML/XML → utiliser un parser DOM (<code>BeautifulSoup</code>, <code>lxml</code>)</li>
+<li>Valider du JSON → <code>json.loads()</code> + schema</li>
+<li>Extraire des données de PDF → lib dédiée (<code>pdfplumber</code>)</li>
+<li>Logique avec état (imbrication arbitraire) → PEG parser ou grammaire formelle</li>
+</ul>
+<hr>
+<h2>Bonnes pratiques 2026</h2>
+<ul>
+<li><strong>Nommer les groupes</strong> : <code>(?P&lt;year&gt;\d{4})</code> plutôt que <code>(\d{4})</code> — lisibilité et refactoring</li>
+<li><strong>Commenter</strong> les regex longues avec le flag verbose (<code>re.VERBOSE</code> / <code>/x</code>) :</li>
+</ul>
+<pre><code class="lang-python">pattern = re.compile(r&quot;&quot;&quot;
+    ^                   # début
+    (?P&lt;country&gt;\+?\d{1,3})?  # indicatif pays optionnel
+    [\s\-.]?            # séparateur optionnel
+    (?P&lt;local&gt;\d{8,10}) # numéro local
+    $
+&quot;&quot;&quot;, re.VERBOSE)</code></pre>
+<ul>
+<li><strong>Compiler</strong> les regex réutilisées (<code>re.compile(...)</code>) — gain x5 sur boucles</li>
+<li><strong>Tester avec un outil visuel</strong> : regex101.com (PCRE/JS/Python), regexr.com</li>
+<li><strong>Versionner</strong> les regex critiques avec leurs cas de test dans le repo</li>
+<li><strong>Limiter la longueur d'entrée</strong> avant d'appliquer la regex en prod (protection ReDoS)</li>
+</ul>
+</article>
+</main>
+<footer>Fait par <a href="https://github.com/vantaflow" target="_blank">@vantaflow</a> — MIT License</footer>
+<script>
+document.querySelectorAll('.copy-btn').forEach(b=>b.addEventListener('click',()=>{
+  navigator.clipboard.writeText(b.previousElementSibling.textContent).then(()=>{
+    b.textContent='Copié ✓';b.classList.add('ok');
+    setTimeout(()=>{b.textContent='Copier';b.classList.remove('ok')},1800);
+  });
+}));
+</script>
+</body>
+</html>

@@ -1,0 +1,21 @@
+atomVersion: 3
+id: databases-redis.table-cache-stampede
+title: Cache stampede hammers the database on expiry
+type: decision-table-row
+layer: 1
+skill: databases/redis
+engine-id: databases-redis-engine
+condition: |
+  A hot key expires and many concurrent requests all miss the cache at once, each
+  recomputing the value and overwhelming the database (a cache stampede).
+action: |
+  Recompute under a short-lived lock (`SET lock NX EX`), serve a slightly stale
+  value while one worker refreshes, or add jitter to TTLs so keys do not all expire together.
+verify: |
+  Under concurrent load on an expiring key, only one recompute hits the database
+  and the others get the cached or in-flight value.
+rule: Prevent stampedes with a recompute lock, stale-while-revalidate, or TTL jitter.
+tags: [redis, cache, stampede, performance, concurrency]
+confidence: high
+human-reviewed: true
+compile-target: references/decision-engine.md

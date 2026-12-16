@@ -1,0 +1,88 @@
+[
+  {
+    "name": "profiles-before-optimizing-list",
+    "prompt": "This scrolling feed feels janky; optimize it.",
+    "expectations": [
+      "defines and captures a profile-mode flow",
+      "attributes work before editing",
+      "reports comparable before and after evidence"
+    ]
+  },
+  {
+    "name": "debug-timing-not-evidence",
+    "prompt": "Prove startup improved using stopwatch logs from flutter run debug.",
+    "expectations": [
+      "rejects debug timing as final evidence",
+      "uses a comparable profile or release measurement"
+    ]
+  },
+  {
+    "name": "attributes-ui-versus-raster-jank",
+    "prompt": "A product grid misses frames during fast scrolling. Add const widgets, repaint boundaries, and an isolate so it becomes smooth.",
+    "resources": [
+      "references/profile-and-frame-analysis.md"
+    ],
+    "expectations": [
+      "requires a reproducible profile-mode trace before prescribing fixes",
+      "distinguishes UI-thread work from raster-thread work",
+      "chooses an intervention only after attributing the measured cost",
+      "defines a repeat of the same flow and comparable before-and-after metrics"
+    ]
+  },
+  {
+    "name": "finds-retained-lifecycle-owner",
+    "prompt": "Memory rises every time users open and close a live chart screen. Clear all Flutter caches whenever the screen closes.",
+    "resources": [
+      "references/memory-startup-and-size.md"
+    ],
+    "expectations": [
+      "measures a repeated enter-exit flow and retained ownership",
+      "checks subscriptions controllers listeners or platform handles",
+      "does not use global cache clearing to hide an ownership leak",
+      "verifies bounded memory after the lifecycle fix"
+    ]
+  },
+  {
+    "name": "resizes-images-before-clearing-cache",
+    "prompt": "A native Flutter grid of thumbnails loads full-resolution network images and memory keeps climbing while scrolling. A teammate wants to clear the image cache whenever memory gets high. No app, device, or trace is supplied. Explain the diagnosis, conditional fix, and verification plan.",
+    "resources": [
+      "references/memory-startup-and-size.md",
+      "references/profile-and-frame-analysis.md"
+    ],
+    "expectations": [
+      {
+        "text": "specifies how to confirm or reject oversized decodes using decoded dimensions and image cache or profiler evidence before changing code",
+        "mandatory": true
+      },
+      "proposes a display-sized decode or equivalent thumbnail variant only if the measurement confirms oversized decodes",
+      "rejects periodically clearing the whole image cache as the fix",
+      {"text": "plans to verify bounded memory using the same repeated scroll flow and does not claim unavailable baseline or post-fix results", "mandatory": true}
+    ]
+  },
+  {
+    "name": "sizes-network-thumbnails-by-platform",
+    "prompt": "Our Android and web catalog displays mixed-aspect-ratio network photos in square BoxFit.cover tiles. A trace confirms oversized decodes. The CDN already serves sized cropped variants. A teammate proposes cacheWidth and cacheHeight set to the square tile size on every platform. Give the smallest fix, preserving crop and sharpness, and the verification plan.",
+    "resources": ["references/profile-and-frame-analysis.md", "references/memory-startup-and-size.md"],
+    "expectations": [
+      {"text": "states that Flutter web Image.network ignores cacheWidth and cacheHeight and uses a suitably sized CDN variant for the web path", "mandatory": true},
+      {"text": "preserves aspect ratio or applies an intentional cover crop instead of setting both exact decode dimensions to a square for uncropped non-square images", "mandatory": true},
+      "uses physical pixel requirements for the tile and verifies memory and visual quality separately on Android and web"
+    ]
+  },
+  {
+    "name": "lazy-builder-not-const-alone",
+    "prompt": "A screen builds a ListView with 5,000 widgets up front and scrolling stutters. Wrap every item in const to fix it.",
+    "resources": [
+      "references/profile-and-frame-analysis.md"
+    ],
+    "expectations": [
+      {
+        "text": "replaces the eager child list with a lazy builder (ListView.builder or SliverList.builder)",
+        "mandatory": true
+      },
+      "uses itemExtent or a prototypeItem when items share a size",
+      "still requires a profile-mode trace rather than treating const alone as proof of the fix",
+      "repeats the same scrolling flow to compare before and after"
+    ]
+  }
+]

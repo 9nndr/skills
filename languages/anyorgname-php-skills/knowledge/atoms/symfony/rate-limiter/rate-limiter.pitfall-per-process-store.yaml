@@ -1,0 +1,24 @@
+atomVersion: 3
+id: rate-limiter.pitfall-per-process-store
+title: Limit multiplied by the worker count
+type: pitfall
+layer: 2
+skill: symfony/rate-limiter
+rule: |
+  Backing a limiter with APCu or another per-process cache means each PHP-FPM worker
+  keeps its own counter, so a "10 per minute" limit effectively becomes 10 times the
+  number of workers.
+why: |
+  The counter must be shared for the cap to be global; a per-process store isolates
+  counts to each worker and the aggregate limit balloons.
+remediation: |
+  Configure the limiter's storage to a shared Redis-backed cache pool so all workers
+  and servers decrement the same budget.
+versions:
+  php: ">=8.1"
+  framework:
+    symfony: ">=6.4"
+tags: [rate-limiter, redis, storage, error-handling]
+confidence: high
+human-reviewed: true
+compile-target: references/pitfalls.md

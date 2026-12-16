@@ -1,0 +1,19 @@
+atomVersion: 3
+id: databases-redis.pitfall-keys-in-production
+title: Using KEYS in production blocks the server
+type: pitfall
+layer: 2
+skill: databases/redis
+rule: |
+  Calling `KEYS pattern*` (or `SMEMBERS` on a huge set) scans the whole keyspace in
+  one blocking pass, freezing the single-threaded server for every other client.
+why: Redis processes commands one at a time, so a full scan stalls all concurrent requests.
+remediation: |
+  Iterate with `SCAN`/`HSCAN`/`SSCAN` using a cursor and small COUNT, or maintain a
+  purpose-built index Set instead of scanning at runtime.
+versions:
+  php: ">=7.4"
+tags: [redis, keys, scan, performance, latency]
+confidence: high
+human-reviewed: true
+compile-target: references/pitfalls.md

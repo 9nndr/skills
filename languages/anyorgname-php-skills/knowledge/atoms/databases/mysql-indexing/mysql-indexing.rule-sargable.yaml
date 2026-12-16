@@ -1,0 +1,20 @@
+atomVersion: 3
+id: mysql-indexing.rule-sargable
+title: Keep predicates sargable so the index applies
+type: decision-rule
+layer: 1
+skill: databases/mysql-indexing
+rule: |
+  Write predicates so the indexed column stands alone on one side: prefer
+  `WHERE created_at >= '2026-01-01'` over `WHERE YEAR(created_at) = 2026`, and
+  avoid wrapping the column in a function or a leading-wildcard `LIKE '%foo'`.
+why: |
+  Applying a function to the column, or a leading wildcard, forces MySQL to
+  evaluate every row, so it cannot use the index range — the query is
+  non-sargable.
+versions:
+  php: ">=7.4"
+tags: [mysql, indexing, sargable, performance, sql]
+confidence: high
+human-reviewed: true
+compile-target: references/core.md

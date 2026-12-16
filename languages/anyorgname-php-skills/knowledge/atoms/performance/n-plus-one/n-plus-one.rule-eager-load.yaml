@@ -1,0 +1,19 @@
+atomVersion: 3
+id: n-plus-one.rule-eager-load
+title: Eager load the relations a loop will touch
+type: decision-rule
+layer: 1
+skill: performance/n-plus-one
+rule: |
+  When you will iterate a collection and read a relation, eager load it up front —
+  Eloquent `Model::with('relation')`, Doctrine `fetch join` or a `setFetchMode`
+  batch — so the ORM issues one extra query for all children, not one per row.
+why: |
+  Eager loading turns N per-row queries into a single `WHERE id IN (...)` batch,
+  collapsing query count from O(N) to O(1) regardless of collection size.
+versions:
+  php: ">=7.4"
+tags: [n-plus-one, eager-loading, orm, performance]
+confidence: high
+human-reviewed: true
+compile-target: skill-md

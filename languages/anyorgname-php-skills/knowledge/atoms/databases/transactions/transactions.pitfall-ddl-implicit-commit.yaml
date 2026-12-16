@@ -1,0 +1,20 @@
+atomVersion: 3
+id: transactions.pitfall-ddl-implicit-commit
+title: DDL inside a transaction triggers an implicit commit
+type: pitfall
+layer: 1
+skill: databases/transactions
+rule: |
+  Running a `CREATE TABLE`, `ALTER TABLE`, or `TRUNCATE` inside what looks like a
+  transaction silently commits everything before it, so a later ROLLBACK cannot
+  undo the earlier writes.
+why: MySQL issues an implicit commit before and after most DDL, breaking the atomic boundary you expected.
+remediation: |
+  Keep schema changes out of data transactions; run migrations separately, and
+  never mix DDL with the DML you intend to roll back.
+versions:
+  php: ">=7.4"
+tags: [transactions, ddl, implicit-commit, migrations]
+confidence: high
+human-reviewed: true
+compile-target: references/pitfalls.md

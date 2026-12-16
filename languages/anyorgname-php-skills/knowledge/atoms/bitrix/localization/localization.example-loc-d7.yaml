@@ -1,0 +1,54 @@
+atomVersion: 3
+id: localization.example-loc-d7
+title: Localize a parameterized string with Loc and lang files
+type: example
+canonical: true
+layer: 1
+skill: bitrix/localization
+context: |
+  A component template must show a translated "found N items" message in Russian
+  and English without hard-coding the text or gluing fragments.
+good: |
+  ```php version=8.2
+  // template.php
+  use Bitrix\Main\Localization\Loc;
+  Loc::loadMessages(__FILE__);
+
+  echo Loc::getMessage('VENDOR_CATALOG_FOUND', ['#COUNT#' => (int) $arResult['TOTAL']]);
+  ```
+
+  ```php version=8.2
+  // lang/ru/template.php
+  $MESS['VENDOR_CATALOG_FOUND'] = 'Найдено #COUNT# товаров';
+  ```
+
+  ```php version=8.2
+  // lang/en/template.php
+  $MESS['VENDOR_CATALOG_FOUND'] = 'Found #COUNT# items';
+  ```
+edge-cases:
+  - title: Legacy code path being patched, not rewritten
+    when: You are fixing an old template that already uses the global GetMessage
+    code: |
+      ```php version=8.2
+      // Keep the legacy call; just wire the parameter in place.
+      echo GetMessage('VENDOR_CATALOG_FOUND', ['#COUNT#' => (int) $arResult['TOTAL']]);
+      ```
+wrong: |
+  ```php version=8.2
+  // Hard-coded + concatenated fragments -> untranslatable, wrong word order per language
+  echo 'Найдено ' . $arResult['TOTAL'] . ' товаров';
+  ```
+why: |
+  The good path loads the file's messages, uses one prefixed code with a `#COUNT#`
+  placeholder, and provides the same code in every language directory, so
+  translators own the whole sentence. The bad path hard-codes Russian text and
+  concatenates fragments, which cannot be translated and breaks word order in other
+  languages. The edge case keeps the legacy `GetMessage` when patching old code
+  instead of rewriting it to `Loc`.
+versions:
+  bitrix: ">=14.0"
+tags: [bitrix, localization, example, canonical, loc, getmessage, params]
+confidence: high
+human-reviewed: true
+compile-target: references/examples.md

@@ -1,0 +1,110 @@
+# Changelog
+
+All notable changes to this project are documented here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
+[Semantic Versioning](https://semver.org/): a new skill is a minor release, a fix to an existing
+skill is a patch release, and renaming or removing a skill is a major release.
+
+## [Unreleased]
+
+## [0.2.0] - 2026-12-04
+
+### Added
+
+- `kmp-toolchain-upgrade`: plans Kotlin, Compose Multiplatform, AGP, Gradle, JDK, KSP and Xcode
+  upgrades in a safe order, with a dated compatibility matrix and a read-only
+  `toolchain_report.py` that lists current pins and blockers.
+- `kmp-dependency-security`: Gradle dependency verification and locking, OSV-Scanner, CycloneDX and
+  SwiftPM SBOMs, Dependabot with dependency submission, and gitleaks for Kotlin Multiplatform apps.
+- `compose-multiplatform-ui-testing`: Compose Multiplatform UI tests from `commonTest` with the v2
+  `runComposeUiTest`, run on the iOS simulator and as Android device tests.
+- `kmp-screenshot-testing`: Roborazzi screenshot tests for Android and iOS, golden management and
+  CI, with Compose Preview Screenshot Testing, Paparazzi and swift-snapshot-testing as alternatives.
+- `kmp-maestro-e2e`: one Maestro flow for Android and iOS through shared `testTag` ids, the Maestro
+  MCP server, and CI jobs.
+- `samples/notes`: a small Kotlin 2.5 / Compose Multiplatform 1.13 / AGP 9.4 notes app (Room 3,
+  Navigation 3, Koin) with unit, UI, screenshot and Maestro tests, used to check the skills.
+- `benchmark/`: KMP fix-it cases for `claude plugin eval` that compare the agent with and without
+  the plugin. `scripts/check_benchmark.py` proves each case fails on its broken fixture and passes
+  on a reference fix (run in CI), and `scripts/benchmark_report.py` adds per-case and per-skill
+  standard deviation to the results. A manual **Benchmark** workflow runs the suite under a cost cap.
+- `scripts/check_links.py` and a weekly **Links** workflow: fail when a companion pack is archived,
+  renamed or deleted, or a linked page returns 404.
+- `docs/companions.json`: the packs this repo links to, rendered into the README "Works well with"
+  table by `sync_manifests.py`. Adds the official Koin skills.
+
+### Changed
+
+- `kmp-swiftui-interop`: rewritten for Kotlin 2.5.0, where Swift export is Beta under the new
+  `export { swift { } }` DSL (iOS 18+, never linked with an Objective-C framework in one target).
+  Adds Xcode 27 default MainActor isolation, the iOS 27 SDK UIScene requirement, and Compose
+  Multiplatform 1.13 `ComposeUIViewConfiguration`. The bridging comparison moved to
+  `references/bridging-options.md`.
+- `kmp-koin-di`: rewritten for Koin 4.2 with the Koin Compiler Plugin, which checks the graph at
+  compile time. `verify()` tests are kept only for projects without the plugin. Koin API detail now
+  links to the official Koin skills.
+- `kmp-room-database`: Room 3 (`androidx.room3`) is the default for new code, with a migration guide
+  from Room 2.8 in `references/migrating-from-room2.md`. Room 3 publishes no `iosX64` artifacts.
+- `kmp-feature-module` and `android-to-kmp-migration`: default to the AGP 9 layout, with shared
+  code on `com.android.kotlin.multiplatform.library` and an `androidApp` entry module.
+  `androidTarget()` with `com.android.library` is legacy (deprecated in Kotlin 2.5).
+- `kmp-gradle-version-catalog`: catalog entries for Room 3, the Koin Compiler Plugin and the
+  Android-KMP plugin, and an Xcode check whenever Kotlin is bumped. The version matrix moved to
+  `kmp-toolchain-upgrade`.
+- `kmp-build-failure-triage`: errors from AGP 9 and 10, Kotlin 2.5's removed targets and
+  Kotlin/Xcode mismatches.
+- `kmp-build-check`: Kotlin-to-Xcode pairs, JDK 17, a UIScene check and optional Android CLI and
+  Xcode MCP smoke steps. `run_checks.py` no longer proposes `iosX64` tasks.
+- `kmp-ci-github-actions`: the Intel `iosX64` job is gone; iOS jobs use the `xcode-27` runner with
+  JDK 17.
+- `kmp-xcframework-distribution`: SwiftPM import, Swift export packages and privacy manifests.
+- `mobile-release`: a dated `references/store-requirements.md` for Google Play and the App Store.
+- `mobile-security-review`: findings use MASVS 2.1, MASWE 1.0 and MASTG v2 IDs. Adds Android 16
+  and 17 checks and an AI-features section, splits the fix patterns into Android, iOS and shared
+  files, and moves dependency scanning to `kmp-dependency-security`.
+- `kmp-secure-storage`: one master key instead of a key per record, because Android 17 caps
+  Keystore keys per app.
+- `mobile-performance-fix`: Android Performance Analyzer, recomposition tracing, the wake-lock
+  vital, Kotlin/Native binary options and Instruments 26, with tooling split into Android and iOS
+  references.
+- `kmp-crash-triage`: Android 17 memory-limiter kills, target-37 crash signatures and the iOS 27
+  launch failure without UIScene.
+- Compose skills: Navigation 3 for new graphs, `TextFieldState` text fields, iOS Dynamic Type,
+  edge-to-edge and resizable iPhone windows.
+- `kmp-data-layer` and `kmp-api-endpoint`: Ktor 3.6, kotlinx.serialization 1.13 and coroutines 1.11
+  notes, Room 3 as the offline cache, and Android 17 SMS one-time-code delays.
+- `kmp-expect-actual`, `mobile-platform-parity`, `kmp-module-health`: SwiftPM import, context
+  parameters, iOS 27 parity rows, and an AGP 10 and Kotlin 2.5 readiness scan (`module_scan.py`).
+- `kmp-code-review`, `kotlin-reviewer`, `swift-reviewer`: flags for legacy Android targets, Koin
+  `verify()` beside the compiler plugin, Material 2, screen-based iOS layout and missing UIScene;
+  MASWE and MASTG fields in findings.
+- Descriptions of skills next to an official Google skill now say which one to use for
+  Android-only work.
+- `mobile-accessibility-test-ids`: the `testTag` contract per tool (`testTagsAsResourceId` on
+  Android, `accessibilityIdentifier` on iOS), checking ids with inspectors, iOS accessibility audits
+  and an Accessibility Nutrition Labels checklist. Replaces the planned Appium locator skill.
+- `kmp-testing-patterns`, `kmp-flaky-test-triage`, `kmp-test-coverage-backfill`: hand UI tests to
+  the new testing skills, Mokkery matched to the Kotlin version, Swift Testing interop, and new
+  flake classes for v2 UI tests, Maestro waits and screenshot noise.
+- `figma-to-mobile-ui`, `kmp-dev-machine-cleanup`, `mobile-bug-fix`, `mobile-feature-implement`,
+  `mobile-feature-plan`: small updates for the testing pack, Android CLI and iOS 27.
+- `INSTALL.md`: checked against each vendor's documentation in December 2026. New sections for
+  Android Studio (Quail folders and Bring Your Own Agent), Xcode 27 (agent config folders, plug-ins,
+  `xcrun mcpbridge`, exporting Xcode's skills), JetBrains Junie and GitHub Copilot with `gh skill`.
+  Fixes the Claude Code team setup and update commands.
+
+### Fixed
+
+- Links to the official Koin skills point at their current `plugin/skills/` paths.
+
+## [0.1.0] - 2026-10-22
+
+### Added
+
+- First public set of Kotlin Multiplatform skills for Android and iOS, covering project and module
+  setup, Compose Multiplatform UI, data layer, SwiftUI interop and XCFramework distribution, testing,
+  crash / flaky-test / build-failure / performance triage, code, parity and security review, feature
+  planning, CI, release, and Android-to-KMP migration.
+- `kotlin-reviewer` and `swift-reviewer` subagents for Claude Code.
+- Install manifests for Claude Code, Codex, Cursor, Gemini CLI, GitHub Copilot and VS Code.
+- Trigger evals for every skill, plus validation, manifest-sync and test scripts with CI.

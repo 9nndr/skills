@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>dev-llm-integration-guide — Manuel d'utilisation | Claude Skills Collection</title>
+<meta name="description" content="Intégration de LLMs dans des applications via API.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0a0a0f;--bg-card:#12121a;--border:#1e1e30;--text:#e4e4ed;--text-muted:#8888a0;--text-dim:#555570;--accent:#7c5cfc;--accent-light:#9b7fff;--green:#34d399;--cyan:#22d3ee}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Inter',-apple-system,sans-serif;background:var(--bg);color:var(--text);line-height:1.7}
+a{color:var(--accent-light)}
+nav{position:sticky;top:0;z-index:50;padding:1rem 2rem;background:rgba(10,10,15,.85);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:1rem}
+.nav-brand{font-weight:800;color:var(--text);text-decoration:none}.nav-brand span{color:var(--accent-light)}
+.nav-links{display:flex;gap:1.5rem;list-style:none;flex-wrap:wrap}
+.nav-links a{color:var(--text-muted);text-decoration:none;font-size:.875rem;font-weight:500}.nav-links a:hover{color:var(--text)}
+main{max-width:880px;margin:0 auto;padding:2.5rem 1.5rem 5rem}
+.badge{display:inline-flex;align-items:center;gap:.4rem;font-size:.78rem;font-weight:600;padding:.25rem .7rem;border-radius:999px;border:1px solid var(--border);background:var(--bg-card);color:var(--text-muted)}
+h1.skill-title{font-size:2.2rem;font-weight:800;margin:.8rem 0 .4rem;font-family:'JetBrains Mono',monospace}
+.lead{color:var(--text-muted);font-size:1.05rem;margin-bottom:1.5rem}
+.panel{background:var(--bg-card);border:1px solid var(--border);border-radius:14px;padding:1.4rem 1.6rem;margin:1.2rem 0}
+.panel h2{font-size:1.05rem;margin-bottom:.8rem;color:var(--accent-light)}
+.triggers{display:flex;flex-wrap:wrap;gap:.5rem}
+.trigger{font-family:'JetBrains Mono',monospace;font-size:.78rem;padding:.3rem .65rem;border-radius:8px;background:rgba(124,92,252,.12);border:1px solid rgba(124,92,252,.3);color:var(--accent-light)}
+.invoke{font-family:'JetBrains Mono',monospace;background:#0d0d14;border:1px solid var(--border);border-radius:10px;padding:.8rem 1rem;color:var(--green);font-size:.9rem;overflow-x:auto}
+article.manual{margin-top:2.5rem}
+article.manual h1{font-size:1.7rem;margin:2rem 0 1rem;padding-bottom:.5rem;border-bottom:1px solid var(--border)}
+article.manual h2{font-size:1.35rem;margin:2rem 0 .8rem;color:var(--accent-light)}
+article.manual h3{font-size:1.1rem;margin:1.5rem 0 .6rem}
+article.manual p{margin:.8rem 0;color:var(--text)}
+article.manual ul,article.manual ol{margin:.8rem 0 .8rem 1.5rem}
+article.manual li{margin:.3rem 0}
+article.manual code{font-family:'JetBrains Mono',monospace;font-size:.85em;background:rgba(124,92,252,.12);padding:.15em .4em;border-radius:5px;color:var(--accent-light)}
+article.manual pre{background:#0d0d14;border:1px solid var(--border);border-radius:12px;padding:1.1rem 1.3rem;overflow-x:auto;margin:1rem 0}
+article.manual pre code{background:none;padding:0;color:#c8c8d8;font-size:.83rem;line-height:1.6}
+article.manual table{width:100%;border-collapse:collapse;margin:1rem 0;font-size:.9rem}
+article.manual th,article.manual td{border:1px solid var(--border);padding:.5rem .8rem;text-align:left}
+article.manual th{background:var(--bg-card);color:var(--accent-light)}
+article.manual blockquote{border-left:3px solid var(--accent);padding:.4rem 1rem;margin:1rem 0;color:var(--text-muted);background:var(--bg-card);border-radius:0 10px 10px 0}
+article.manual hr{border:none;border-top:1px solid var(--border);margin:2rem 0}
+footer{border-top:1px solid var(--border);padding:2rem;text-align:center;color:var(--text-dim);font-size:.85rem}
+/* catalogue */
+.search{width:100%;padding:.9rem 1.2rem;border-radius:12px;border:1px solid var(--border);background:var(--bg-card);color:var(--text);font-size:1rem;margin:1.5rem 0;outline:none}
+.search:focus{border-color:var(--accent)}
+.cat-section{margin:2.2rem 0}
+.cat-title{font-size:1.2rem;font-weight:700;margin-bottom:1rem;display:flex;align-items:center;gap:.5rem}
+.cat-count{font-size:.78rem;color:var(--text-dim);font-weight:500}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:.8rem}
+.card{display:block;background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:1rem 1.1rem;text-decoration:none;transition:all .15s}
+.card:hover{border-color:var(--accent);transform:translateY(-2px)}
+.card .name{font-family:'JetBrains Mono',monospace;font-size:.88rem;font-weight:600;color:var(--text);margin-bottom:.3rem}
+.card .desc{font-size:.8rem;color:var(--text-muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.hidden{display:none}
+/* copy blocks */
+.cmd-block{position:relative;margin:.6rem 0}
+.cmd-block .invoke{padding-right:5.2rem;white-space:pre-wrap;word-break:break-all}
+.cmd-label{font-size:.72rem;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--text-dim);margin-bottom:.3rem}
+.copy-btn{position:absolute;top:.5rem;right:.5rem;background:var(--bg-card);border:1px solid var(--border);color:var(--text-muted);font-size:.72rem;font-weight:600;padding:.3rem .7rem;border-radius:7px;cursor:pointer;font-family:'Inter',sans-serif;transition:all .15s}
+.copy-btn:hover{border-color:var(--accent);color:var(--text)}
+.copy-btn.ok{border-color:var(--green);color:var(--green)}
+</style>
+</head>
+<body>
+<nav><a class="nav-brand" href="../index.html">Claude <span>Skills</span></a><ul class="nav-links"><li><a href="./index.html">Manuels</a></li><li><a href="./usecases.html">Cas d'usage</a></li><li><a href="../index.html">Accueil</a></li><li><a href="https://github.com/vantaflow/claude-skills-collection" target="_blank">GitHub</a></li></ul></nav>
+<main>
+<span class="badge">💻 Développement</span>
+<h1 class="skill-title">dev-llm-integration-guide</h1>
+<p class="lead">Intégration de LLMs dans des applications via API.</p>
+
+
+
+<div class="panel">
+<h2>⚡ Installation &amp; lancement en 1 commande</h2>
+<p style="color:var(--text-muted);font-size:.9rem;margin-bottom:.8rem">Copiez-collez dans votre terminal : le skill s'installe dans <code style="font-family:'JetBrains Mono',monospace;font-size:.82em">~/.claude/skills</code> et Claude Code se lance directement dessus.</p>
+<div class="cmd-label">macOS / Linux</div>
+<div class="cmd-block"><div class="invoke">curl -fsSL https://raw.githubusercontent.com/vantaflow/claude-skills-collection/main/install.sh | sh -s -- dev-llm-integration-guide --launch</div><button class="copy-btn">Copier</button></div>
+<div class="cmd-label" style="margin-top:.8rem">Windows (PowerShell)</div>
+<div class="cmd-block"><div class="invoke">iex &quot;&amp; { $(iwr -useb https://raw.githubusercontent.com/vantaflow/claude-skills-collection/main/install.ps1) } dev-llm-integration-guide -Launch&quot;</div><button class="copy-btn">Copier</button></div>
+</div>
+
+<div class="panel">
+<h2>🚀 Déjà installé ?</h2>
+<div class="cmd-block"><div class="invoke">claude &quot;/dev-llm-integration-guide&quot;</div><button class="copy-btn">Copier</button></div>
+<p style="margin-top:.8rem;color:var(--text-muted);font-size:.9rem">Ou tapez <code style="font-family:'JetBrains Mono',monospace;font-size:.82em">/dev-llm-integration-guide</code> dans une session Claude Code, ou décrivez simplement votre besoin — le skill se déclenche automatiquement via le <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/agent-skills/skill-router">skill-router</a>.</p>
+</div>
+
+<div class="panel"><h2>🔑 Déclencheurs automatiques</h2><p style="color:var(--text-muted);font-size:.9rem;margin-bottom:.8rem">Le skill s'active automatiquement quand votre demande contient :</p><div class="triggers"><span class="trigger">API OpenAI</span><span class="trigger">Claude API</span><span class="trigger">intégrer un LLM</span><span class="trigger">GPT dans mon app</span><span class="trigger">Ollama</span><span class="trigger">LLM local</span><span class="trigger">streaming</span><span class="trigger">embeddings</span><span class="trigger">fine-tuning</span><span class="trigger">token management</span><span class="trigger">call an LLM API</span><span class="trigger">integrate a model in my app</span></div></div>
+
+<div class="panel">
+<h2>📦 Installation manuelle</h2>
+<div class="cmd-block"><div class="invoke">git clone https://github.com/vantaflow/claude-skills-collection.git
+cp -r claude-skills-collection/skills/dev-llm-integration-guide ~/.claude/skills/</div><button class="copy-btn">Copier</button></div>
+<p style="margin-top:.8rem;color:var(--text-muted);font-size:.9rem">Payload du plugin : <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/skills/dev-llm-integration-guide" target="_blank">skills/dev-llm-integration-guide</a> · source éditable : <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/dev-skills/llm-integration-guide" target="_blank">dev-skills/llm-integration-guide</a></p>
+</div>
+
+<article class="manual">
+<h1 style="margin-top:2.5rem">📖 Manuel</h1>
+<h1>LLM Integration Guide</h1>
+<h2>1. Choisir le bon modèle</h2>
+<p><strong>Critères de décision 2026 :</strong></p>
+<table><thead><tr><th>Besoin</th><th>Modèle recommandé</th><th>Prix indicatif</th></tr></thead><tbody><tr><td>Tâches complexes (analyse, code)</td><td>claude-sonnet-4, gpt-4o</td><td>$3–15/1M tokens</td></tr><tr><td>Tâches simples (classification, résumé)</td><td>claude-haiku-3-5, gpt-4o-mini</td><td>$0.10–0.30/1M tokens</td></tr><tr><td>Latence critique &lt; 200 ms</td><td>groq/llama-3.3-70b, mistral-large</td><td>API Groq ~gratuit tier</td></tr><tr><td>Données sensibles / offline</td><td>Ollama + llama-3.3, mistral-nemo</td><td>Gratuit (infra propre)</td></tr><tr><td>Long contexte (&gt; 200K tokens)</td><td>claude-opus-4 (1M), gemini-2.0-flash (1M)</td><td>Variable</td></tr></tbody></table>
+<p><strong>Règle d'or :</strong> essayer d'abord le modèle le moins cher qui atteint la qualité cible. Benchmarker sur 50 exemples réels avant de choisir.</p>
+<hr>
+<h2>2. Setup de l'API</h2>
+<p>Clés dans <code>.env</code> ou secret manager — jamais dans le code.</p>
+<pre><code class="lang-python"># python-dotenv
+from dotenv import load_dotenv; load_dotenv()
+
+# OpenAI
+from openai import OpenAI
+client = OpenAI(
+    api_key=os.environ[&quot;OPENAI_API_KEY&quot;],
+    timeout=30.0,
+    max_retries=3
+)
+
+# Anthropic
+from anthropic import Anthropic
+client = Anthropic(api_key=os.environ[&quot;ANTHROPIC_API_KEY&quot;])
+
+# Ollama (local)
+from ollama import Client
+client = Client(host=&quot;http://localhost:11434&quot;)
+
+# Azure OpenAI
+from openai import AzureOpenAI
+client = AzureOpenAI(
+    azure_endpoint=os.environ[&quot;AZURE_ENDPOINT&quot;],
+    api_key=os.environ[&quot;AZURE_API_KEY&quot;],
+    api_version=&quot;2024-12-01-preview&quot;
+)</code></pre>
+<p><strong>LiteLLM</strong> — une seule interface pour tous les providers :</p>
+<pre><code class="lang-python">from litellm import completion
+response = completion(model=&quot;anthropic/claude-sonnet-4&quot;, messages=messages)
+response = completion(model=&quot;ollama/llama3.3&quot;,           messages=messages)</code></pre>
+<hr>
+<h2>3. Gestion des tokens et des coûts</h2>
+<p>Estimer avant de déployer, mesurer en production.</p>
+<pre><code class="lang-python">import tiktoken
+
+enc = tiktoken.encoding_for_model(&quot;gpt-4o&quot;)
+
+def count_tokens(messages: list[dict]) -&gt; int:
+    return sum(len(enc.encode(m[&quot;content&quot;])) for m in messages)
+
+def trim_context(messages: list[dict], max_tokens: int = 90_000) -&gt; list[dict]:
+    &quot;&quot;&quot;Sliding window : supprime les messages anciens, préserve le system prompt.&quot;&quot;&quot;
+    while count_tokens(messages) &gt; max_tokens and len(messages) &gt; 2:
+        messages.pop(1)
+    return messages
+
+# Budget guard
+def check_budget(tokens_in: int, tokens_out: int, model=&quot;gpt-4o&quot;) -&gt; float:
+    rates = {&quot;gpt-4o&quot;: (2.50, 10.0), &quot;gpt-4o-mini&quot;: (0.15, 0.60)}
+    r_in, r_out = rates.get(model, (3.0, 12.0))
+    return (tokens_in * r_in + tokens_out * r_out) / 1_000_000</code></pre>
+<p><strong>Stratégies de réduction de coûts :</strong></p>
+<ul>
+<li>Anthropic prompt caching : <code>&quot;cache_control&quot;: {&quot;type&quot;: &quot;ephemeral&quot;}</code> sur les blocs longs (réduction jusqu'à 90 %).</li>
+<li>OpenAI Batch API : <code>-50 %</code> sur les requêtes async non-urgentes.</li>
+<li>Semantic caching (GPTCache / Redis + embeddings) pour les questions répétitives.</li>
+</ul>
+<hr>
+<h2>4. Streaming responses</h2>
+<p>Toujours streamer en production — l'UX perçue est radicalement meilleure.</p>
+<pre><code class="lang-python"># FastAPI + SSE (Server-Sent Events)
+from fastapi import FastAPI
+from fastapi.responses import StreamingResponse
+import anthropic, json
+
+app = FastAPI()
+client = anthropic.Anthropic()
+
+async def stream_claude(prompt: str):
+    with client.messages.stream(
+        model=&quot;claude-sonnet-4&quot;,
+        max_tokens=1024,
+        messages=[{&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: prompt}]
+    ) as stream:
+        for text in stream.text_stream:
+            yield f&quot;data: {json.dumps({'text': text})}\n\n&quot;
+    yield &quot;data: [DONE]\n\n&quot;
+
+@app.get(&quot;/chat/stream&quot;)
+async def chat_stream(prompt: str):
+    return StreamingResponse(stream_claude(prompt), media_type=&quot;text/event-stream&quot;)</code></pre>
+<pre><code class="lang-typescript">// Frontend TypeScript — consommer le SSE
+const es = new EventSource(`/chat/stream?prompt=${encodeURIComponent(text)}`);
+es.onmessage = (e) =&gt; {
+  if (e.data === &quot;[DONE]&quot;) { es.close(); return; }
+  const { text } = JSON.parse(e.data);
+  output.textContent += text;
+};</code></pre>
+<hr>
+<h2>5. Résilience et error handling</h2>
+<pre><code class="lang-python">from tenacity import retry, wait_exponential, stop_after_attempt, retry_if_exception_type
+import openai
+
+@retry(
+    wait=wait_exponential(multiplier=1, min=4, max=60),
+    stop=stop_after_attempt(4),
+    retry=retry_if_exception_type(openai.RateLimitError)
+)
+async def safe_completion(messages: list, model: str = &quot;gpt-4o&quot;) -&gt; str:
+    try:
+        resp = await client.chat.completions.create(model=model, messages=messages)
+        return resp.choices[0].message.content
+    except openai.ContextLengthExceededError:
+        # Fallback : tronquer + modèle moins cher
+        return await safe_completion(trim_context(messages, 50_000), &quot;gpt-4o-mini&quot;)
+    except openai.APITimeoutError:
+        raise  # tenacity retentera
+
+# Circuit breaker simple avec pybreaker
+from pybreaker import CircuitBreaker
+breaker = CircuitBreaker(fail_max=5, reset_timeout=60)
+
+@breaker
+def call_llm(messages): ...</code></pre>
+<p><strong>Erreurs à gérer obligatoirement :</strong></p>
+<table><thead><tr><th>Erreur</th><th>Action</th></tr></thead><tbody><tr><td><code>RateLimitError</code></td><td>Exponential backoff (4 s → 60 s)</td></tr><tr><td><code>ContextLengthExceededError</code></td><td>Tronquer + fallback modèle light</td></tr><tr><td><code>APITimeoutError</code></td><td>Retry × 3, puis fallback</td></tr><tr><td><code>InsufficientQuotaError</code></td><td>Alerte immédiate, coupe le feature</td></tr><tr><td><code>AuthenticationError</code></td><td>Ne pas retenter — logguer et alerter</td></tr></tbody></table>
+<hr>
+<h2>6. Embeddings et RAG</h2>
+<pre><code class="lang-python">import numpy as np
+from openai import OpenAI
+
+client = OpenAI()
+
+def embed(text: str, model=&quot;text-embedding-3-small&quot;) -&gt; list[float]:
+    return client.embeddings.create(input=text, model=model).data[0].embedding
+
+def cosine_sim(a: list, b: list) -&gt; float:
+    a, b = np.array(a), np.array(b)
+    return float(np.dot(a, b) / (np.linalg.norm(a) * np.linalg.norm(b)))
+
+# Bulk embed + index FAISS
+import faiss, pickle
+
+def build_index(docs: list[str]) -&gt; tuple:
+    vectors = np.array([embed(d) for d in docs], dtype=&quot;float32&quot;)
+    index = faiss.IndexFlatIP(vectors.shape[1])  # Inner product = cosine si normalisé
+    faiss.normalize_L2(vectors)
+    index.add(vectors)
+    return index, docs
+
+def retrieve(query: str, index, docs, k=5) -&gt; list[str]:
+    q = np.array([embed(query)], dtype=&quot;float32&quot;)
+    faiss.normalize_L2(q)
+    _, ids = index.search(q, k)
+    return [docs[i] for i in ids[0]]</code></pre>
+<p><strong>Choix du vector store :</strong></p>
+<ul>
+<li><code>FAISS</code> — local, performant, pas de serveur.</li>
+<li><code>pgvector</code> — si vous êtes déjà sur PostgreSQL (extension <code>vector</code>).</li>
+<li><code>Qdrant</code> / <code>Weaviate</code> — service dédié pour &gt; 1M documents.</li>
+</ul>
+<hr>
+<h2>7. Fine-tuning — quand et comment</h2>
+<p><strong>Décision rapide :</strong></p>
+<ul>
+<li>Prompt engineering → essayez toujours en premier (gratuit, rapide).</li>
+<li>RAG → si la knowledge base dépasse 100 documents ou est dynamique.</li>
+<li>Fine-tuning → style très spécifique, tâche ultra-répétitive, ou qualité insuffisante après RAG.</li>
+</ul>
+<p><strong>Préparer le dataset JSONL (min 50 exemples, idéal 200+) :</strong></p>
+<pre><code class="lang-python">import json
+
+examples = [
+    {&quot;messages&quot;: [
+        {&quot;role&quot;: &quot;system&quot;,  &quot;content&quot;: &quot;Tu es un expert support client francophone.&quot;},
+        {&quot;role&quot;: &quot;user&quot;,    &quot;content&quot;: &quot;Mon abonnement ne fonctionne plus.&quot;},
+        {&quot;role&quot;: &quot;assistant&quot;,&quot;content&quot;: &quot;Bonjour, je suis désolé de cet inconvénient. Pouvez-vous me communiquer votre numéro de commande ?&quot;}
+    ]}
+]
+
+with open(&quot;train.jsonl&quot;, &quot;w&quot;) as f:
+    for ex in examples:
+        f.write(json.dumps(ex, ensure_ascii=False) + &quot;\n&quot;)</code></pre>
+<p><strong>Lancer le fine-tuning OpenAI :</strong></p>
+<pre><code class="lang-bash">openai api fine_tuning.jobs.create \
+  -t train.jsonl \
+  --validation-file val.jsonl \
+  --model gpt-4o-mini \
+  --suffix &quot;support-fr&quot;
+
+openai api fine_tuning.jobs.follow -i &lt;job_id&gt;</code></pre>
+<p><strong>Coûts OpenAI 2026 :</strong> ~$0.003/1K tokens training, inférence ×2 le modèle de base.</p>
+<hr>
+<h2>8. Structured outputs</h2>
+<p>Forcer un JSON schéma-valide — évite les parsers fragiles.</p>
+<pre><code class="lang-python">from pydantic import BaseModel
+from openai import OpenAI
+
+class Ticket(BaseModel):
+    priorite: str       # &quot;haute&quot; | &quot;normale&quot; | &quot;basse&quot;
+    categorie: str
+    resume: str
+
+client = OpenAI()
+resp = client.beta.chat.completions.parse(
+    model=&quot;gpt-4o-mini&quot;,
+    messages=[{&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: &quot;Mon serveur est en feu depuis 2h !&quot;}],
+    response_format=Ticket
+)
+ticket: Ticket = resp.choices[0].message.parsed
+# ticket.priorite == &quot;haute&quot;</code></pre>
+<p>Anthropic : utiliser <code>tool_use</code> avec un schéma JSON pour le même résultat.</p>
+<hr>
+<h2>Anti-patterns et pièges</h2>
+<ul>
+<li><strong>Clé API hardcodée</strong> — une clé exposée sur GitHub peut coûter des milliers d'euros en quelques heures (bots de scan actifs en permanence).</li>
+<li><strong>Pas de timeout</strong> — un appel bloqué indéfiniment plante le thread worker entier. Toujours <code>timeout=30</code>.</li>
+<li><strong>Concaténer le contexte sans limite</strong> — le contexte grossit à chaque tour ; sans <code>trim_context</code>, on dépasse le max et les coûts explosent.</li>
+<li><strong>Pas de fallback</strong> — un seul provider sans fallback = indisponibilité totale si rate limit ou outage.</li>
+<li><strong><code>temperature=1</code> sur des tâches d'extraction</strong> — génère des hallucinations évitables ; utiliser <code>temperature=0</code> pour extraction/classification.</li>
+<li><strong>Fine-tuner avant de tester le prompt engineering</strong> — le fine-tuning est coûteux et long ; un bon prompt résout 80 % des cas.</li>
+<li><strong>Ignorer les coûts en dev</strong> — les tokens de dev s'accumulent ; configurer un budget alert sur la console provider dès le premier jour.</li>
+<li><strong>Stocker les embeddings en mémoire seule</strong> — redémarrage = recalcul de tout. Persister dans pgvector ou FAISS sur disque.</li>
+</ul>
+<hr>
+<h2>Checklist déploiement production</h2>
+<ul>
+<li>[ ] Clés API via secret manager (pas <code>.env</code> en container)</li>
+<li>[ ] Timeout + retry + exponential backoff configurés</li>
+<li>[ ] Fallback modèle défini et testé</li>
+<li>[ ] Budget alert activé sur la console provider</li>
+<li>[ ] Logging des tokens in/out par requête (coût traçable)</li>
+<li>[ ] Streaming activé pour toute interface conversationnelle</li>
+<li>[ ] <code>temperature=0</code> pour les tâches déterministes</li>
+<li>[ ] Tests d'intégration avec mock du provider (éviter les coûts CI)</li>
+</ul>
+</article>
+</main>
+<footer>Fait par <a href="https://github.com/vantaflow" target="_blank">@vantaflow</a> — MIT License</footer>
+<script>
+document.querySelectorAll('.copy-btn').forEach(b=>b.addEventListener('click',()=>{
+  navigator.clipboard.writeText(b.previousElementSibling.textContent).then(()=>{
+    b.textContent='Copié ✓';b.classList.add('ok');
+    setTimeout(()=>{b.textContent='Copier';b.classList.remove('ok')},1800);
+  });
+}));
+</script>
+</body>
+</html>

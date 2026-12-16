@@ -1,0 +1,43 @@
+name: skillcheck rot
+
+on:
+  schedule:
+    - cron: "17 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  simulated-rot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22"
+          cache: npm
+
+      - run: npm ci --ignore-scripts
+      - run: npm run build
+
+      # Live model reruns are performed by users locally with their own provider.
+      - name: Verify simulated model drift and its published page
+        run: |
+          set -euo pipefail
+          report="$RUNNER_TEMP/skillcheck-rot-report.json"
+          node dist/bin/skillcheck.js rot \
+            --results fixtures/m4/results \
+            --output "$report" \
+            --model simulated/new-runner-model
+          SKILLCHECK_RESULTS_DIR=fixtures/m4/results \
+            SKILLCHECK_ROT_REPORT="$report" \
+            npm run site:build
+          page=packages/site/out/skill/m4-rot-canary-fixtures-m4-results-new-model-nextjs/index.html
+          grep -q 'Rot flagged' "$page"
+          grep -q 'Rot Timeline' "$page"
+          grep -q 'simulated/new-runner-model' "$page"

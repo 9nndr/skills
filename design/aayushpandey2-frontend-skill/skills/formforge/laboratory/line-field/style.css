@@ -1,0 +1,131 @@
+* { box-sizing: border-box; }
+body { margin: 0; font: 1.1rem/1.55 system-ui, sans-serif; }
+.field {
+  --ground: #102d2a;
+  min-block-size: 100vh;
+  min-block-size: 100svh;
+  display: grid;
+  align-content: center;
+  padding: clamp(1.25rem, 7vw, 7rem);
+  color: #e5f3ea;
+  background: var(--ground) repeating-radial-gradient(
+    ellipse at 94% 110%, transparent 0 13px, #83C5AC3D 14px 15px, transparent 16px 27px
+  );
+}
+.field article { max-inline-size: 32rem; background: var(--ground); padding: clamp(1rem, 3vw, 2.75rem); border-inline-start: 2px solid #90c5ad; }
+h1 { font: 500 clamp(2.6rem, 7vw, 6rem)/1 Georgia, serif; margin: 0; overflow-wrap: anywhere; }
+.field p { max-inline-size: 38ch; margin-block: 1.25rem 0; }
+@media (forced-colors: active) { .field { background-image: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+}
+
+#animated-wallpaper { max-inline-size: 68rem; margin-inline: auto; }
+
+@scope (#animated-wallpaper) {
+  .wallpaper {
+    --sky: #0B1620;
+    --beam: #76F1B5;
+    --reflected: #78A0FF;
+    --edge: #326B63;
+  }
+  .wallpaper:has([value="ember"]:checked) {
+    --sky: #221015;
+    --beam: #FFAB6E;
+    --reflected: #DB65A4;
+    --edge: #963E49;
+  }
+  .wallpaper:has([value="tide"]:checked) {
+    --sky: #10142D;
+    --beam: #6FE5EB;
+    --reflected: #BAAAFF;
+    --edge: #42608E;
+  }
+  .stage {
+    display: grid;
+    align-items: end;
+    min-block-size: clamp(24rem, 58svh, 40rem);
+    position: relative;
+    isolation: isolate;
+    overflow: clip;
+    background: var(--sky);
+    border-radius: .5rem;
+  }
+  .scene {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    overflow: hidden;
+    pointer-events: none;
+    background:
+      radial-gradient(ellipse at 70% 62%, var(--edge), transparent 54%),
+      radial-gradient(circle at 1px 1px, #E3F2FF66 0 .7px, transparent 1px) 0 0 / 39px 47px;
+  }
+  .ribbon {
+    position: absolute;
+    inset: -40% -25% -5%;
+    opacity: .9;
+    transform: rotate(-18deg);
+    background:
+      radial-gradient(ellipse at 61% 47%, transparent 32%, var(--beam) 45%, transparent 54%),
+      radial-gradient(ellipse at 26% 56%, var(--reflected), transparent 47%);
+    mask-image: linear-gradient(125deg, transparent 10%, #000000 45%, #000000 65%, transparent 93%);
+  }
+  .wallpaper:has([value="ember"]:checked) .ribbon {
+    background:
+      radial-gradient(ellipse at 74% 75%, var(--beam), transparent 42%),
+      radial-gradient(ellipse at 62% 80%, transparent 22%, var(--reflected) 36%, transparent 55%),
+      conic-gradient(from 275deg at 75% 77%, transparent 10deg, #FFA07269 29deg, transparent 60deg);
+    mask-image: radial-gradient(ellipse at 67% 72%, #000000 22%, transparent 68%);
+  }
+  .wallpaper:has([value="tide"]:checked) .ribbon {
+    background:
+      repeating-radial-gradient(ellipse at 68% 34%, transparent 0 9%, #81DCFF2B 11%, transparent 13%),
+      radial-gradient(ellipse at 73% 41%, transparent 29%, var(--beam) 44%, transparent 53%),
+      radial-gradient(ellipse at 30% 60%, var(--reflected), transparent 50%);
+  }
+  .scene::after {
+    content: "";
+    position: absolute;
+    inset: 30% 0 0;
+    background: linear-gradient(0deg, var(--sky), transparent 85%);
+  }
+  .specimen {
+    margin: clamp(1rem, 4vi, 3rem);
+    padding: 1rem 1.25rem;
+    inline-size: fit-content;
+    background: #0E1721;
+    color: #F3F7FA;
+    border: 1px solid #869AA8;
+  }
+  .specimen h3 { font-size: clamp(1.65rem, 4vi, 3rem); }
+  .specimen p:first-child { font: 500 .8rem/1.4 ui-monospace, monospace; color: #A8C7D5; }
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    justify-content: space-between;
+    gap: .5rem 1.25rem;
+    padding: 1rem 0;
+  }
+  .presets .check { padding-inline: .6rem; }
+  .presets .check:has(:checked) { border-radius: .35rem; background: #E0EADC; }
+  .reduced { display: none; }
+  @media (prefers-reduced-motion: no-preference) {
+    .ribbon { animation: drift 18s ease-in-out infinite alternate; }
+    .wallpaper:has([name="paused"]:checked) .ribbon { animation-play-state: paused; }
+    @keyframes drift {
+      from { transform: translate(-5%, 2%) rotate(-18deg) scale(1); }
+      to { transform: translate(7%, -3%) rotate(-9deg) scale(1.08); }
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .pause { display: none; }
+    .reduced { display: block; }
+  }
+  @media (forced-colors: active) {
+    .stage, .presets .check:has(:checked) { border: 1px solid CanvasText; }
+    .scene { display: none; }
+  }
+}

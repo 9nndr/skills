@@ -1,0 +1,1 @@
+../../meta_cli/.claude/rules/meta-destructive-commands.md

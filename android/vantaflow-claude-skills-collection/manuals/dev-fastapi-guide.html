@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>dev-fastapi-guide — Manuel d'utilisation | Claude Skills Collection</title>
+<meta name="description" content="Développement d'APIs performantes avec FastAPI, Pydantic, async/await, OpenAPI et système de dépendances.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0a0a0f;--bg-card:#12121a;--border:#1e1e30;--text:#e4e4ed;--text-muted:#8888a0;--text-dim:#555570;--accent:#7c5cfc;--accent-light:#9b7fff;--green:#34d399;--cyan:#22d3ee}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Inter',-apple-system,sans-serif;background:var(--bg);color:var(--text);line-height:1.7}
+a{color:var(--accent-light)}
+nav{position:sticky;top:0;z-index:50;padding:1rem 2rem;background:rgba(10,10,15,.85);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:1rem}
+.nav-brand{font-weight:800;color:var(--text);text-decoration:none}.nav-brand span{color:var(--accent-light)}
+.nav-links{display:flex;gap:1.5rem;list-style:none;flex-wrap:wrap}
+.nav-links a{color:var(--text-muted);text-decoration:none;font-size:.875rem;font-weight:500}.nav-links a:hover{color:var(--text)}
+main{max-width:880px;margin:0 auto;padding:2.5rem 1.5rem 5rem}
+.badge{display:inline-flex;align-items:center;gap:.4rem;font-size:.78rem;font-weight:600;padding:.25rem .7rem;border-radius:999px;border:1px solid var(--border);background:var(--bg-card);color:var(--text-muted)}
+h1.skill-title{font-size:2.2rem;font-weight:800;margin:.8rem 0 .4rem;font-family:'JetBrains Mono',monospace}
+.lead{color:var(--text-muted);font-size:1.05rem;margin-bottom:1.5rem}
+.panel{background:var(--bg-card);border:1px solid var(--border);border-radius:14px;padding:1.4rem 1.6rem;margin:1.2rem 0}
+.panel h2{font-size:1.05rem;margin-bottom:.8rem;color:var(--accent-light)}
+.triggers{display:flex;flex-wrap:wrap;gap:.5rem}
+.trigger{font-family:'JetBrains Mono',monospace;font-size:.78rem;padding:.3rem .65rem;border-radius:8px;background:rgba(124,92,252,.12);border:1px solid rgba(124,92,252,.3);color:var(--accent-light)}
+.invoke{font-family:'JetBrains Mono',monospace;background:#0d0d14;border:1px solid var(--border);border-radius:10px;padding:.8rem 1rem;color:var(--green);font-size:.9rem;overflow-x:auto}
+article.manual{margin-top:2.5rem}
+article.manual h1{font-size:1.7rem;margin:2rem 0 1rem;padding-bottom:.5rem;border-bottom:1px solid var(--border)}
+article.manual h2{font-size:1.35rem;margin:2rem 0 .8rem;color:var(--accent-light)}
+article.manual h3{font-size:1.1rem;margin:1.5rem 0 .6rem}
+article.manual p{margin:.8rem 0;color:var(--text)}
+article.manual ul,article.manual ol{margin:.8rem 0 .8rem 1.5rem}
+article.manual li{margin:.3rem 0}
+article.manual code{font-family:'JetBrains Mono',monospace;font-size:.85em;background:rgba(124,92,252,.12);padding:.15em .4em;border-radius:5px;color:var(--accent-light)}
+article.manual pre{background:#0d0d14;border:1px solid var(--border);border-radius:12px;padding:1.1rem 1.3rem;overflow-x:auto;margin:1rem 0}
+article.manual pre code{background:none;padding:0;color:#c8c8d8;font-size:.83rem;line-height:1.6}
+article.manual table{width:100%;border-collapse:collapse;margin:1rem 0;font-size:.9rem}
+article.manual th,article.manual td{border:1px solid var(--border);padding:.5rem .8rem;text-align:left}
+article.manual th{background:var(--bg-card);color:var(--accent-light)}
+article.manual blockquote{border-left:3px solid var(--accent);padding:.4rem 1rem;margin:1rem 0;color:var(--text-muted);background:var(--bg-card);border-radius:0 10px 10px 0}
+article.manual hr{border:none;border-top:1px solid var(--border);margin:2rem 0}
+footer{border-top:1px solid var(--border);padding:2rem;text-align:center;color:var(--text-dim);font-size:.85rem}
+/* catalogue */
+.search{width:100%;padding:.9rem 1.2rem;border-radius:12px;border:1px solid var(--border);background:var(--bg-card);color:var(--text);font-size:1rem;margin:1.5rem 0;outline:none}
+.search:focus{border-color:var(--accent)}
+.cat-section{margin:2.2rem 0}
+.cat-title{font-size:1.2rem;font-weight:700;margin-bottom:1rem;display:flex;align-items:center;gap:.5rem}
+.cat-count{font-size:.78rem;color:var(--text-dim);font-weight:500}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:.8rem}
+.card{display:block;background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:1rem 1.1rem;text-decoration:none;transition:all .15s}
+.card:hover{border-color:var(--accent);transform:translateY(-2px)}
+.card .name{font-family:'JetBrains Mono',monospace;font-size:.88rem;font-weight:600;color:var(--text);margin-bottom:.3rem}
+.card .desc{font-size:.8rem;color:var(--text-muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.hidden{display:none}
+/* copy blocks */
+.cmd-block{position:relative;margin:.6rem 0}
+.cmd-block .invoke{padding-right:5.2rem;white-space:pre-wrap;word-break:break-all}
+.cmd-label{font-size:.72rem;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--text-dim);margin-bottom:.3rem}
+.copy-btn{position:absolute;top:.5rem;right:.5rem;background:var(--bg-card);border:1px solid var(--border);color:var(--text-muted);font-size:.72rem;font-weight:600;padding:.3rem .7rem;border-radius:7px;cursor:pointer;font-family:'Inter',sans-serif;transition:all .15s}
+.copy-btn:hover{border-color:var(--accent);color:var(--text)}
+.copy-btn.ok{border-color:var(--green);color:var(--green)}
+</style>
+</head>
+<body>
+<nav><a class="nav-brand" href="../index.html">Claude <span>Skills</span></a><ul class="nav-links"><li><a href="./index.html">Manuels</a></li><li><a href="./usecases.html">Cas d'usage</a></li><li><a href="../index.html">Accueil</a></li><li><a href="https://github.com/vantaflow/claude-skills-collection" target="_blank">GitHub</a></li></ul></nav>
+<main>
+<span class="badge">💻 Développement</span>
+<h1 class="skill-title">dev-fastapi-guide</h1>
+<p class="lead">Développement d'APIs performantes avec FastAPI, Pydantic, async/await, OpenAPI et système de dépendances.</p>
+
+
+
+<div class="panel">
+<h2>⚡ Installation &amp; lancement en 1 commande</h2>
+<p style="color:var(--text-muted);font-size:.9rem;margin-bottom:.8rem">Copiez-collez dans votre terminal : le skill s'installe dans <code style="font-family:'JetBrains Mono',monospace;font-size:.82em">~/.claude/skills</code> et Claude Code se lance directement dessus.</p>
+<div class="cmd-label">macOS / Linux</div>
+<div class="cmd-block"><div class="invoke">curl -fsSL https://raw.githubusercontent.com/vantaflow/claude-skills-collection/main/install.sh | sh -s -- dev-fastapi-guide --launch</div><button class="copy-btn">Copier</button></div>
+<div class="cmd-label" style="margin-top:.8rem">Windows (PowerShell)</div>
+<div class="cmd-block"><div class="invoke">iex &quot;&amp; { $(iwr -useb https://raw.githubusercontent.com/vantaflow/claude-skills-collection/main/install.ps1) } dev-fastapi-guide -Launch&quot;</div><button class="copy-btn">Copier</button></div>
+</div>
+
+<div class="panel">
+<h2>🚀 Déjà installé ?</h2>
+<div class="cmd-block"><div class="invoke">claude &quot;/dev-fastapi-guide&quot;</div><button class="copy-btn">Copier</button></div>
+<p style="margin-top:.8rem;color:var(--text-muted);font-size:.9rem">Ou tapez <code style="font-family:'JetBrains Mono',monospace;font-size:.82em">/dev-fastapi-guide</code> dans une session Claude Code, ou décrivez simplement votre besoin — le skill se déclenche automatiquement via le <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/agent-skills/skill-router">skill-router</a>.</p>
+</div>
+
+<div class="panel"><h2>🔑 Déclencheurs automatiques</h2><p style="color:var(--text-muted);font-size:.9rem;margin-bottom:.8rem">Le skill s'active automatiquement quand votre demande contient :</p><div class="triggers"><span class="trigger">FastAPI</span><span class="trigger">Pydantic</span><span class="trigger">API Python</span><span class="trigger">async Python API</span><span class="trigger">uvicorn</span><span class="trigger">FastAPI app</span><span class="trigger">Pydantic models</span></div></div>
+
+<div class="panel">
+<h2>📦 Installation manuelle</h2>
+<div class="cmd-block"><div class="invoke">git clone https://github.com/vantaflow/claude-skills-collection.git
+cp -r claude-skills-collection/skills/dev-fastapi-guide ~/.claude/skills/</div><button class="copy-btn">Copier</button></div>
+<p style="margin-top:.8rem;color:var(--text-muted);font-size:.9rem">Payload du plugin : <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/skills/dev-fastapi-guide" target="_blank">skills/dev-fastapi-guide</a> · source éditable : <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/dev-skills/fastapi-guide" target="_blank">dev-skills/fastapi-guide</a></p>
+</div>
+
+<article class="manual">
+<h1 style="margin-top:2.5rem">📖 Manuel</h1>
+<h1>Guide FastAPI</h1>
+<h2>Workflow</h2>
+<h3>1. Bootstrapper le projet</h3>
+<pre><code class="lang-bash">pip install &quot;fastapi[standard]&quot; sqlalchemy[asyncio] alembic pydantic-settings httpx pytest pytest-asyncio</code></pre>
+<p>Structure recommandée :</p>
+<pre><code>app/
+  main.py          # lifespan, include_router, middleware
+  config.py        # Settings via pydantic-settings
+  dependencies.py  # Depends() partagés (db, auth, pagination)
+  routers/
+    users.py
+    items.py
+  schemas/
+    user.py        # UserCreate, UserUpdate, UserResponse
+  models/
+    user.py        # SQLAlchemy ORM
+  services/
+    user_service.py
+  repositories/
+    user_repo.py
+tests/
+  conftest.py      # fixtures DB, client async
+  test_users.py</code></pre>
+<h3>2. Config typée avec pydantic-settings</h3>
+<pre><code class="lang-python"># app/config.py
+from pydantic_settings import BaseSettings
+
+class Settings(BaseSettings):
+    database_url: str
+    secret_key: str
+    debug: bool = False
+    cors_origins: list[str] = []
+
+    model_config = {&quot;env_file&quot;: &quot;.env&quot;}
+
+settings = Settings()</code></pre>
+<h3>3. Schémas Pydantic v2 — séparer Create / Update / Response</h3>
+<pre><code class="lang-python"># app/schemas/user.py
+from pydantic import BaseModel, EmailStr, Field
+from datetime import datetime
+
+class UserCreate(BaseModel):
+    email: EmailStr
+    password: str = Field(min_length=8)
+    username: str = Field(max_length=50)
+
+class UserUpdate(BaseModel):
+    username: str | None = Field(None, max_length=50)
+
+class UserResponse(BaseModel):
+    id: int
+    email: EmailStr
+    username: str
+    created_at: datetime
+
+    model_config = {&quot;from_attributes&quot;: True}</code></pre>
+<p><strong>Règle</strong> : jamais réutiliser <code>UserCreate</code> comme <code>response_model</code> — le schéma de réponse ne doit pas contenir le mot de passe.</p>
+<h3>4. Lifespan + application factory</h3>
+<pre><code class="lang-python"># app/main.py
+from contextlib import asynccontextmanager
+from fastapi import FastAPI
+from app.routers import users, items
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # startup
+    yield
+    # shutdown
+
+def create_app() -&gt; FastAPI:
+    app = FastAPI(
+        title=&quot;Mon API&quot;,
+        lifespan=lifespan,
+        docs_url=&quot;/docs&quot; if settings.debug else None,
+    )
+    app.include_router(users.router, prefix=&quot;/users&quot;, tags=[&quot;users&quot;])
+    app.include_router(items.router, prefix=&quot;/items&quot;, tags=[&quot;items&quot;])
+    return app
+
+app = create_app()</code></pre>
+<h3>5. Dépendances réutilisables</h3>
+<pre><code class="lang-python"># app/dependencies.py
+from fastapi import Depends, HTTPException, status
+from fastapi.security import OAuth2PasswordBearer
+from sqlalchemy.ext.asyncio import AsyncSession
+from app.db import get_session
+from app.services.auth import decode_token
+
+oauth2_scheme = OAuth2PasswordBearer(tokenUrl=&quot;/auth/token&quot;)
+
+async def get_current_user(
+    token: str = Depends(oauth2_scheme),
+    db: AsyncSession = Depends(get_session),
+):
+    payload = decode_token(token)
+    if not payload:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED)
+    return await user_repo.get_by_id(db, payload[&quot;sub&quot;])
+
+# Pagination simple
+def pagination(skip: int = 0, limit: int = Query(20, le=100)):
+    return {&quot;skip&quot;: skip, &quot;limit&quot;: limit}</code></pre>
+<h3>6. Router et endpoints</h3>
+<pre><code class="lang-python"># app/routers/users.py
+from fastapi import APIRouter, Depends, status
+from app.schemas.user import UserCreate, UserResponse
+from app.services.user_service import UserService
+from app.dependencies import get_current_user, pagination
+
+router = APIRouter()
+
+@router.get(&quot;/&quot;, response_model=list[UserResponse])
+async def list_users(
+    page: dict = Depends(pagination),
+    service: UserService = Depends(),
+):
+    return await service.list(**page)
+
+@router.post(&quot;/&quot;, response_model=UserResponse, status_code=status.HTTP_201_CREATED)
+async def create_user(payload: UserCreate, service: UserService = Depends()):
+    return await service.create(payload)
+
+@router.get(&quot;/me&quot;, response_model=UserResponse)
+async def get_me(current_user=Depends(get_current_user)):
+    return current_user</code></pre>
+<h3>7. Async — quand l'utiliser</h3>
+<table><thead><tr><th>Cas</th><th>Décorateur</th></tr></thead><tbody><tr><td>Requête BDD async (asyncpg, asyncmy)</td><td><code>async def</code></td></tr><tr><td>Appel HTTP externe (httpx)</td><td><code>async def</code></td></tr><tr><td>Calcul CPU pur, bibliothèque sync</td><td><code>def</code> (thread pool auto)</td></tr><tr><td>Lecture fichier blocking</td><td><code>def</code> ou <code>run_in_executor</code></td></tr></tbody></table>
+<p><strong>Règle critique</strong> : ne jamais appeler une librairie synchrone (ex: <code>requests</code>, <code>psycopg2</code> standard) dans un <code>async def</code> — ça bloque le event loop pour tous les workers.</p>
+<h3>8. SQLAlchemy async</h3>
+<pre><code class="lang-python"># app/db.py
+from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession, async_sessionmaker
+
+engine = create_async_engine(settings.database_url, pool_size=10, max_overflow=20)
+AsyncSessionLocal = async_sessionmaker(engine, expire_on_commit=False)
+
+async def get_session():
+    async with AsyncSessionLocal() as session:
+        yield session</code></pre>
+<h3>9. Gestion des erreurs</h3>
+<pre><code class="lang-python">from fastapi import Request
+from fastapi.responses import JSONResponse
+
+class AppError(Exception):
+    def __init__(self, code: str, status: int = 400):
+        self.code = code
+        self.status = status
+
+@app.exception_handler(AppError)
+async def app_error_handler(request: Request, exc: AppError):
+    return JSONResponse(status_code=exc.status, content={&quot;error&quot;: exc.code})</code></pre>
+<p>Utiliser <code>HTTPException</code> pour les erreurs HTTP standard, <code>AppError</code> pour les erreurs métier avec codes lisibles.</p>
+<h3>10. Tests avec httpx + pytest-asyncio</h3>
+<pre><code class="lang-python"># tests/conftest.py
+import pytest_asyncio
+from httpx import AsyncClient, ASGITransport
+from app.main import app
+
+@pytest_asyncio.fixture
+async def client():
+    async with AsyncClient(transport=ASGITransport(app=app), base_url=&quot;http://test&quot;) as ac:
+        yield ac</code></pre>
+<pre><code class="lang-python"># tests/test_users.py
+import pytest
+
+@pytest.mark.asyncio
+async def test_create_user(client):
+    r = await client.post(&quot;/users/&quot;, json={&quot;email&quot;: &quot;a@b.com&quot;, &quot;password&quot;: &quot;secret123&quot;, &quot;username&quot;: &quot;alice&quot;})
+    assert r.status_code == 201
+    assert r.json()[&quot;email&quot;] == &quot;a@b.com&quot;</code></pre>
+<h3>11. Déploiement</h3>
+<pre><code class="lang-bash"># Développement
+fastapi dev app/main.py
+
+# Production (Gunicorn + Uvicorn workers)
+gunicorn app.main:app -w 4 -k uvicorn.workers.UvicornWorker --bind 0.0.0.0:8000</code></pre>
+<pre><code class="lang-dockerfile"># Dockerfile multi-stage
+FROM python:3.12-slim AS builder
+WORKDIR /app
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+
+FROM python:3.12-slim
+WORKDIR /app
+COPY --from=builder /usr/local/lib/python3.12 /usr/local/lib/python3.12
+COPY . .
+CMD [&quot;gunicorn&quot;, &quot;app.main:app&quot;, &quot;-w&quot;, &quot;4&quot;, &quot;-k&quot;, &quot;uvicorn.workers.UvicornWorker&quot;, &quot;--bind&quot;, &quot;0.0.0.0:8000&quot;]</code></pre>
+<h2>Garde-fous / Anti-patterns</h2>
+<ul>
+<li><strong><code>async def</code> avec bibliothèques sync</strong> — <code>requests</code>, <code>psycopg2</code>, <code>time.sleep()</code> dans un <code>async def</code> bloquent l'event loop. Remplacer par <code>httpx</code>, <code>asyncpg</code>, <code>asyncio.sleep</code>.</li>
+<li><strong>Même modèle Pydantic partout</strong> — réutiliser <code>UserCreate</code> en réponse expose le mot de passe haché. Toujours séparer Create / Response.</li>
+<li><strong>Logique métier dans les routes</strong> — les routes doivent rester &lt; 10 lignes. La logique va dans les services.</li>
+<li><strong><code>expire_on_commit=True</code> (défaut SQLAlchemy)</strong> — provoque des <code>DetachedInstanceError</code> en async. Toujours <code>expire_on_commit=False</code> avec <code>async_sessionmaker</code>.</li>
+<li><strong><code>@app.on_event(&quot;startup&quot;)</code> deprecated</strong> — utiliser <code>lifespan</code> depuis FastAPI 0.93+.</li>
+<li><strong>Ignorer <code>response_model</code></strong> — sans <code>response_model</code>, FastAPI sérialise tout l'objet ORM (champs internes, relations lazy = erreur ou fuite de données).</li>
+<li><strong><code>model.dict()</code> (Pydantic v1)</strong> — en v2, utiliser <code>model.model_dump()</code>. <code>dict()</code> est déprécié.</li>
+<li><strong>Tests sans override de dépendances</strong> — utiliser <code>app.dependency_overrides[get_session] = override_session</code> pour injecter une BDD de test.</li>
+</ul>
+<h2>Bonnes pratiques 2026</h2>
+<ul>
+<li><strong>Pydantic v2</strong> obligatoire (v1 EOL). Annotations natives Python 3.10+ (<code>str | None</code> au lieu de <code>Optional[str]</code>).</li>
+<li><strong><code>fastapi[standard]</code></strong> remplace <code>fastapi + uvicorn[standard]</code> depuis FastAPI 0.111+.</li>
+<li><strong>Rate limiting</strong> : <code>slowapi</code> (basé sur <code>limits</code>) ou middleware custom — intégrer dès le début.</li>
+<li><strong>OpenTelemetry</strong> : instrumenter avec <code>opentelemetry-instrumentation-fastapi</code> pour le tracing distribué.</li>
+<li><strong>Versioning d'API</strong> : prefixer les routers (<code>/v1/users</code>) ou utiliser <code>APIVersion</code> middleware plutôt que dupliquer les fichiers.</li>
+<li><strong>Background jobs lourds</strong> : <code>BackgroundTasks</code> pour les tâches légères (&lt;1s) ; déléguer à Celery/ARQ pour les tâches longues.</li>
+<li><strong>Health checks</strong> : exposer <code>/health</code> et <code>/ready</code> pour Kubernetes liveness/readiness probes.</li>
+</ul>
+</article>
+</main>
+<footer>Fait par <a href="https://github.com/vantaflow" target="_blank">@vantaflow</a> — MIT License</footer>
+<script>
+document.querySelectorAll('.copy-btn').forEach(b=>b.addEventListener('click',()=>{
+  navigator.clipboard.writeText(b.previousElementSibling.textContent).then(()=>{
+    b.textContent='Copié ✓';b.classList.add('ok');
+    setTimeout(()=>{b.textContent='Copier';b.classList.remove('ok')},1800);
+  });
+}));
+</script>
+</body>
+</html>

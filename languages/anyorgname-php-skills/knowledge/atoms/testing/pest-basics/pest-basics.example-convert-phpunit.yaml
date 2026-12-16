@@ -1,0 +1,59 @@
+atomVersion: 3
+id: testing-pest-basics.example-convert-phpunit
+title: A concise Pest test versus verbose PHPUnit
+type: example
+canonical: true
+layer: 1
+skill: testing/pest-basics
+context: The same order-total assertion, written idiomatically in Pest versus a full PHPUnit class.
+good: |
+  ```php version=8.3
+  it('sums the order total', function () {
+      $order = new Order([10, 5, 5]);
+
+      expect($order->total())->toBe(20);
+  });
+  ```
+edge-cases:
+  - title: Parametrize with a dataset instead of copies
+    when: The same body must run over several inputs
+    code: |
+      ```php version=8.3
+      it('sums items', function (array $items, int $total) {
+          expect((new Order($items))->total())->toBe($total);
+      })->with([
+          [[10, 5, 5], 20],
+          [[1, 1], 2],
+      ]);
+      ```
+  - title: Higher-order one-liner
+    when: The test asserts on a single subject only
+    code: |
+      ```php version=8.3
+      test('empty order totals zero')
+          ->expect(fn () => (new Order([]))->total())
+          ->toBe(0);
+      ```
+wrong: |
+  ```php version=8.3
+  // Verbose: a whole class + $this->assert* for one behavior
+  final class OrderTest extends TestCase
+  {
+      public function test_sums_the_order_total(): void
+      {
+          $order = new Order([10, 5, 5]);
+          $this->assertSame(20, $order->total());
+      }
+  }
+  ```
+why: |
+  The Pest version drops the class, the visibility keyword, and `$this`, expressing
+  the behavior as one readable sentence with `expect()`. The PHPUnit form is correct
+  but carries boilerplate Pest removes, and datasets or higher-order tests shrink it
+  further without losing per-case reporting.
+versions:
+  php: ">=8.1"
+tags: [pest, testing, expectations, phpunit]
+confidence: high
+human-reviewed: true
+compile-target: references/examples.md

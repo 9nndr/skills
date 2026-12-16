@@ -1,0 +1,20 @@
+atomVersion: 3
+id: eloquent-relationships.rule-eager-load-n-plus-one
+title: Eager load relationships accessed in a loop to kill N+1
+type: decision-rule
+layer: 2
+skill: laravel/eloquent-relationships
+rule: |
+  When a relationship is read inside a loop, eager load it up front with
+  `Model::with('relation')` on a fresh query or `$collection->load('relation')`
+  on an already-loaded collection, turning N+1 queries into two.
+why: |
+  Lazy access issues one query per parent row; `with()`/`load()` batch the child
+  rows into a single `whereIn` query keyed by the parent ids.
+versions:
+  framework:
+    laravel: ">=10.0"
+tags: [eloquent, relationships, n+1, eager-loading, performance]
+confidence: high
+human-reviewed: true
+compile-target: skill-md

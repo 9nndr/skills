@@ -1,0 +1,19 @@
+atomVersion: 3
+id: transactions.rule-keep-short
+title: Keep transactions short and do no I/O inside them
+type: decision-rule
+layer: 1
+skill: databases/transactions
+rule: |
+  Open the transaction as late as possible, do only the required DB writes, and
+  commit immediately. Never make HTTP calls, send email, or sleep while a
+  transaction holds locks.
+why: |
+  Locks are held for the whole transaction; a long transaction blocks other
+  writers, inflates deadlock risk, and pins undo/redo, hurting throughput.
+versions:
+  php: ">=7.4"
+tags: [transactions, locking, performance, deadlock]
+confidence: high
+human-reviewed: true
+compile-target: skill-md

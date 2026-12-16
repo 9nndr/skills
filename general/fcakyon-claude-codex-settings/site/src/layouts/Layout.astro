@@ -1,0 +1,145 @@
+---
+import { Font } from "astro:assets"
+import Header from "../components/Header.astro"
+import Icon, { type IconName } from "../components/Icon.astro"
+import { author, providerNames, repositoryUrl, site, type SiteVariant } from "../lib/content"
+import { locales, translations, type Locale } from "../lib/i18n"
+import "../styles/global.css"
+
+interface Props {
+  locale: Locale
+  variant: SiteVariant
+  title: string
+  description?: string
+  canonical: string
+  alternates?: Partial<Record<Locale, string>>
+  structuredData?: Record<string, unknown>
+}
+
+const { locale, variant } = Astro.props
+const copy = translations[locale]
+const siteDescription = variant === "settings" ? copy.settings.meta.description(providerNames.join(locale === "en" ? ", " : "、")) : copy.plugins.meta.description
+const { title, description = siteDescription, canonical, alternates, structuredData: pageStructuredData } = Astro.props
+const image = new URL(`/og-${variant}.png`, Astro.site).href
+const localeData = locales[locale]
+const googleAnalyticsId = import.meta.env.PUBLIC_GOOGLE_ANALYTICS_ID
+const defaultStructuredData = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebSite",
+      name: site.name,
+      url: site.url,
+      description: siteDescription,
+      inLanguage: locale,
+      creator: { "@id": author.id },
+    },
+    {
+      "@type": "SoftwareSourceCode",
+      name: "Claude Codex Settings",
+      codeRepository: repositoryUrl,
+      license: "https://www.apache.org/licenses/LICENSE-2.0",
+      description: siteDescription,
+      inLanguage: locale,
+      programmingLanguage: ["Markdown", "JSON", "Python", "Shell"],
+      author: { "@id": author.id },
+    },
+    {
+      "@id": author.id,
+      "@type": "Person",
+      name: author.name,
+      alternateName: author.alternateName,
+      url: author.id,
+      sameAs: Object.values(author.profiles),
+    },
+  ],
+}
+const alternateEntries = alternates
+  ? Object.entries(alternates)
+  : Object.entries(locales).map(([language, data]) => [language, `${site.url}${data.path}`])
+const pageGraph = Array.isArray(pageStructuredData?.["@graph"]) ? pageStructuredData["@graph"] : []
+const structuredData = pageGraph.length
+  ? { ...defaultStructuredData, "@graph": [...defaultStructuredData["@graph"], ...pageGraph] }
+  : defaultStructuredData
+---
+
+<!doctype html>
+<html lang={locale} data-site={variant}>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content={description} />
+    <meta name="author" content={author.name} />
+    <meta name="theme-color" content={variant === "settings" ? "#ffffff" : "#070b10"} />
+    <meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1" />
+    <link rel="canonical" href={canonical} />
+    {alternateEntries.map(([language, href]) => <link rel="alternate" hreflang={language} href={href} />)}
+    {alternateEntries.length > 1 && <link rel="alternate" hreflang="x-default" href={alternates?.en || `${site.url}${locales.en.path}`} />}
+    <link rel="icon" href={`/favicon-${variant}.svg`} type="image/svg+xml" />
+    <link rel="icon" href={`/favicon-${variant}-96.png`} type="image/png" sizes="96x96" />
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <title>{title}</title>
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:locale" content={localeData.og} />
+    {alternateEntries.length > 1 && <meta property="og:locale:alternate" content={locales[localeData.alternate].og} />}
+    <meta property="og:image" content={image} />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={title} />
+    <meta property="og:site_name" content={site.name} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={image} />
+    <meta name="twitter:creator" content={author.xHandle} />
+    {variant === "settings" && <Font cssVariable="--font-sans" preload />}
+    <script type="application/ld+json" set:html={JSON.stringify(structuredData)} />
+    {googleAnalyticsId && (
+      <>
+        <link rel="preconnect" href="https://www.googletagmanager.com" />
+        <script async src={`https://www.googletagmanager.com/gtag/js?id=${googleAnalyticsId}`} />
+        <script is:inline set:html={`window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','${googleAnalyticsId}');`} />
+      </>
+    )}
+  </head>
+  <body>
+    <a class="skip-link" href="#main">{copy.skipToContent}</a>
+    <div class="page-shell">
+      <Header locale={locale} variant={variant} showLanguage={alternateEntries.length > 1} />
+      <main id="main"><slot /></main>
+      <footer>
+        <span>{copy.footer.madeBy[0]}<a class="inline-link" href={author.id} rel="author">{author.name}</a>{copy.footer.madeBy[1]}</span>
+        <div>
+          <a href="/llms.txt" rel="nofollow">llms.txt</a>
+          <a href="/sitemap.xml" rel="nofollow">{copy.footer.sitemap}</a>
+          {Object.entries(author.profiles).map(([name, url]) => (
+            <a class="social-link" href={url} rel="me noreferrer" target="_blank" aria-label={name} title={name}>
+              <Icon name={name.toLowerCase() as IconName} size={20} />
+            </a>
+          ))}
+        </div>
+      </footer>
+    </div>
+    <span class="sr-only" aria-live="polite" data-copy-announcement data-copied={copy.copied}></span>
+    <script>
+      const announcement = document.querySelector<HTMLElement>("[data-copy-announcement]")!
+      document.addEventListener("click", async (event) => {
+        const button = (event.target as Element).closest<HTMLElement>("[data-copy], [data-copy-command]")
+        if (!button) return
+        const text = button.dataset.copy || button.closest(".command-line, .source-file")?.querySelector("code")?.textContent || ""
+        await navigator.clipboard.writeText(text)
+        button.classList.add("is-copied")
+        announcement.textContent = announcement.dataset.copied!
+        window.setTimeout(() => {
+          button.classList.remove("is-copied")
+          announcement.textContent = ""
+        }, 1200)
+      })
+    </script>
+  </body>
+</html>

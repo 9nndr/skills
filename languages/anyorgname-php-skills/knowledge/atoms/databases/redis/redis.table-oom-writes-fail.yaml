@@ -1,0 +1,19 @@
+atomVersion: 3
+id: databases-redis.table-oom-writes-fail
+title: Writes fail with OOM because eviction is off
+type: decision-table-row
+layer: 1
+skill: databases/redis
+engine-id: databases-redis-engine
+condition: |
+  Redis rejects writes with an OOM error once memory fills, because maxmemory is
+  unset or the policy is the default noeviction.
+action: |
+  Set `maxmemory` to a safe ceiling and choose an eviction policy (`allkeys-lru`
+  for a pure cache, `volatile-lru` when durable keys share the instance).
+verify: "`CONFIG GET maxmemory-policy` returns an LRU/LFU policy and writes succeed under memory pressure."
+rule: Fix OOM write failures by setting maxmemory plus an LRU/LFU eviction policy.
+tags: [redis, eviction, memory, oom]
+confidence: high
+human-reviewed: true
+compile-target: references/decision-engine.md

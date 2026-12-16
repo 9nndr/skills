@@ -1,0 +1,3378 @@
+{
+  "ai-rules/strategy-bitrix-d7-incremental": {
+    "composes-with": [
+      {
+        "to": "ai-rules/strategy-minimal-diff",
+        "reason": "Each migration step should be a small, targeted change."
+      }
+    ],
+    "related": [
+      {
+        "to": "ai-rules/strategy-legacy-safe-edits",
+        "reason": "Incremental D7 migration is a disciplined form of safe legacy editing."
+      },
+      {
+        "to": "bitrix/d7-events",
+        "reason": "Bridging new behavior to legacy actions goes through D7 events."
+      },
+      {
+        "to": "bitrix/d7-orm-queries",
+        "reason": "Migrated entities read and write through the D7 ORM query API."
+      }
+    ]
+  },
+  "ai-rules/strategy-minimal-diff": {
+    "composes-with": [
+      {
+        "to": "ai-rules/strategy-bitrix-d7-incremental",
+        "reason": "Each migration step should be a small, targeted change."
+      },
+      {
+        "to": "ai-rules/strategy-explicit-over-magic",
+        "reason": "De-magicking should be done in small, targeted edits."
+      },
+      {
+        "to": "ai-rules/strategy-framework-conventions",
+        "reason": "Convention-following edits should still be minimal in scope."
+      },
+      {
+        "to": "ai-rules/strategy-legacy-safe-edits",
+        "reason": "Legacy edits must also be minimal."
+      },
+      {
+        "to": "ai-rules/strategy-no-untested-refactor",
+        "reason": "Minimal diffs and test-first refactoring reinforce each other."
+      },
+      {
+        "to": "ai-rules/strategy-preserve-public-api",
+        "reason": "Compatibility-preserving changes should be made as minimal edits."
+      },
+      {
+        "to": "ai-rules/strategy-readonly-immutability",
+        "reason": "Introduce immutability through small, targeted edits."
+      },
+      {
+        "to": "ai-rules/strategy-security-first",
+        "reason": "Security hardening should be applied as minimal, targeted edits."
+      },
+      {
+        "to": "ai-rules/strategy-test-driven",
+        "reason": "Make the smallest change that turns the failing test green."
+      }
+    ]
+  },
+  "ai-rules/strategy-legacy-safe-edits": {
+    "related": [
+      {
+        "to": "ai-rules/strategy-bitrix-d7-incremental",
+        "reason": "Incremental D7 migration is a disciplined form of safe legacy editing."
+      },
+      {
+        "to": "ai-rules/strategy-preserve-public-api",
+        "reason": "Both avoid breaking existing consumers of established code."
+      }
+    ],
+    "composes-with": [
+      {
+        "to": "ai-rules/strategy-minimal-diff",
+        "reason": "Legacy edits must also be minimal."
+      }
+    ]
+  },
+  "bitrix/d7-events": {
+    "related": [
+      {
+        "to": "ai-rules/strategy-bitrix-d7-incremental",
+        "reason": "Bridging new behavior to legacy actions goes through D7 events."
+      },
+      {
+        "to": "bitrix/d7-loader",
+        "reason": "The module that raises an event must be included via the Loader before its handlers can be registered or fire."
+      }
+    ],
+    "constrains": [
+      {
+        "to": "ai-rules/strategy-legacy-safe-edits",
+        "reason": "Editing an existing legacy AddEventHandler registration must stay minimal rather than being rewritten to the EventManager opportunistically."
+      }
+    ],
+    "depends-on": [
+      {
+        "to": "bitrix/kernel-main-module",
+        "strength": "required",
+        "reason": "The EventManager and Event/EventResult classes live in the main module and are reached through the kernel."
+      }
+    ]
+  },
+  "bitrix/d7-orm-queries": {
+    "related": [
+      {
+        "to": "ai-rules/strategy-bitrix-d7-incremental",
+        "reason": "Migrated entities read and write through the D7 ORM query API."
+      },
+      {
+        "to": "bitrix/cache-layers",
+        "reason": "Expensive ORM query results are commonly wrapped in tagged or managed cache and invalidated when rows change."
+      }
+    ],
+    "constrains": [
+      {
+        "to": "ai-rules/strategy-legacy-safe-edits",
+        "reason": "Editing an existing legacy CIBlockElement query must stay minimal rather than being rewritten to the ORM opportunistically."
+      }
+    ],
+    "depends-on": [
+      {
+        "to": "bitrix/d7-loader",
+        "strength": "required",
+        "reason": "The module that owns a DataManager must be included via the Loader before its ORM classes can be queried."
+      }
+    ]
+  },
+  "ai-rules/strategy-explicit-over-magic": {
+    "composes-with": [
+      {
+        "to": "ai-rules/strategy-minimal-diff",
+        "reason": "De-magicking should be done in small, targeted edits."
+      }
+    ],
+    "related": [
+      {
+        "to": "php/typed-properties",
+        "reason": "Declared typed properties are the explicit alternative to dynamic ones."
+      }
+    ]
+  },
+  "php/typed-properties": {
+    "related": [
+      {
+        "to": "ai-rules/strategy-explicit-over-magic",
+        "reason": "Declared typed properties are the explicit alternative to dynamic ones."
+      },
+      {
+        "to": "php/migrate-php74-to-php80",
+        "reason": "Migrating to PHP 8.0 introduces union types and tightens property typing."
+      },
+      {
+        "to": "php/readonly-properties",
+        "reason": "Readonly properties are typed properties with a write-once constraint, so their initialization rules overlap.",
+        "versions": {
+          "php": ">=8.1"
+        }
+      }
+    ],
+    "see-also": [
+      {
+        "to": "codeigniter/controllers",
+        "reason": "Controller properties and action signatures benefit from typed properties and parameters."
+      },
+      {
+        "to": "drupal/module-development",
+        "reason": "Drupal services use constructor property promotion with typed properties for injected dependencies."
+      },
+      {
+        "to": "laravel/service-container",
+        "reason": "The container resolves constructor dependencies by reading their type-hints."
+      },
+      {
+        "to": "slim/routing",
+        "reason": "Slim handlers and invokable controllers type-hint PSR-7 request and response parameters."
+      },
+      {
+        "to": "spiral/dependency-injection",
+        "reason": "Constructor injection relies on typed parameters and readonly typed properties to declare dependencies."
+      },
+      {
+        "to": "spiral/framework-structure",
+        "reason": "Config factories and services rely on typed properties for injected dependencies."
+      },
+      {
+        "to": "yii2/structure-basics",
+        "reason": "The Yii2 DI container resolves constructor dependencies by reading their type-hints."
+      }
+    ]
+  },
+  "ai-rules/strategy-framework-conventions": {
+    "composes-with": [
+      {
+        "to": "ai-rules/strategy-minimal-diff",
+        "reason": "Convention-following edits should still be minimal in scope."
+      }
+    ],
+    "related": [
+      {
+        "to": "laravel/service-container",
+        "reason": "Following conventions means resolving services through the container."
+      },
+      {
+        "to": "symfony/dependency-injection",
+        "reason": "Idiomatic Symfony code wires services through dependency injection."
+      }
+    ]
+  },
+  "laravel/service-container": {
+    "related": [
+      {
+        "to": "ai-rules/strategy-framework-conventions",
+        "reason": "Following conventions means resolving services through the container."
+      }
+    ],
+    "see-also": [
+      {
+        "to": "php/typed-properties",
+        "reason": "The container resolves constructor dependencies by reading their type-hints."
+      }
+    ],
+    "alternative": [
+      {
+        "to": "symfony/dependency-injection",
+        "reason": "Laravel's container is the alternative DI approach in another framework."
+      },
+      {
+        "to": "symfony/service-container",
+        "reason": "Laravel's container is the equivalent service container in another framework."
+      }
+    ]
+  },
+  "symfony/dependency-injection": {
+    "related": [
+      {
+        "to": "ai-rules/strategy-framework-conventions",
+        "reason": "Idiomatic Symfony code wires services through dependency injection."
+      },
+      {
+        "to": "php/attributes",
+        "reason": "Attribute-based service config (#[Autowire],"
+      },
+      {
+        "to": "symfony/routing",
+        "reason": "Controllers and route arguments are resolved as services through the DI container."
+      },
+      {
+        "to": "symfony/service-container",
+        "reason": "Container basics here; advanced wiring (tags, factories, compiler passes) lives in dependency-injection."
+      }
+    ],
+    "alternative": [
+      {
+        "to": "laravel/service-container",
+        "reason": "Laravel's container is the alternative DI approach in another framework."
+      }
+    ],
+    "depends-on": [
+      {
+        "to": "php/typed-properties",
+        "strength": "required",
+        "reason": "Autowiring resolves services by the type declared on constructor parameters.",
+        "versions": {
+          "php": ">=8.1"
+        }
+      }
+    ]
+  },
+  "ai-rules/strategy-no-untested-refactor": {
+    "composes-with": [
+      {
+        "to": "ai-rules/strategy-minimal-diff",
+        "reason": "Minimal diffs and test-first refactoring reinforce each other."
+      }
+    ],
+    "related": [
+      {
+        "to": "ai-rules/strategy-test-driven",
+        "reason": "Both keep behavior under test before and after a change."
+      }
+    ]
+  },
+  "ai-rules/strategy-preserve-public-api": {
+    "composes-with": [
+      {
+        "to": "ai-rules/strategy-minimal-diff",
+        "reason": "Compatibility-preserving changes should be made as minimal edits."
+      }
+    ],
+    "related": [
+      {
+        "to": "ai-rules/strategy-legacy-safe-edits",
+        "reason": "Both avoid breaking existing consumers of established code."
+      }
+    ]
+  },
+  "ai-rules/strategy-readonly-immutability": {
+    "composes-with": [
+      {
+        "to": "ai-rules/strategy-minimal-diff",
+        "reason": "Introduce immutability through small, targeted edits."
+      }
+    ],
+    "related": [
+      {
+        "to": "php/readonly-properties",
+        "reason": "Readonly properties are the language mechanism this strategy relies on."
+      },
+      {
+        "to": "php/value-objects",
+        "reason": "Immutable value objects are the primary shape this strategy prescribes."
+      }
+    ]
+  },
+  "php/readonly-properties": {
+    "related": [
+      {
+        "to": "ai-rules/strategy-readonly-immutability",
+        "reason": "Readonly properties are the language mechanism this strategy relies on."
+      },
+      {
+        "to": "php/typed-properties",
+        "reason": "Readonly properties are typed properties with a write-once constraint, so their initialization rules overlap.",
+        "versions": {
+          "php": ">=8.1"
+        }
+      }
+    ],
+    "depends-on": [
+      {
+        "to": "php/typed-properties",
+        "strength": "required",
+        "reason": "A readonly property must be a typed property, so its rules build directly on typed-property semantics.",
+        "versions": {
+          "php": ">=8.1"
+        }
+      }
+    ],
+    "composes-with": [
+      {
+        "to": "php/value-objects",
+        "reason": "Value objects use readonly properties for immutability.",
+        "versions": {
+          "php": ">=8.1"
+        }
+      }
+    ]
+  },
+  "php/value-objects": {
+    "related": [
+      {
+        "to": "ai-rules/strategy-readonly-immutability",
+        "reason": "Immutable value objects are the primary shape this strategy prescribes."
+      },
+      {
+        "to": "php/enums",
+        "reason": "Value objects model richer domain primitives; enums model fixed sets of named values."
+      },
+      {
+        "to": "psr/psr7-http-messages",
+        "reason": "PSR-7 messages are immutable value-like objects that share the copy-on-write discipline of value objects."
+      }
+    ],
+    "composes-with": [
+      {
+        "to": "architecture/hexagonal",
+        "reason": "A hexagonal domain core models its data as immutable value objects.",
+        "versions": {
+          "php": ">=8.1"
+        }
+      },
+      {
+        "to": "architecture/repository-pattern",
+        "reason": "Repositories key on and return value objects such as typed identifiers.",
+        "versions": {
+          "php": ">=8.1"
+        }
+      },
+      {
+        "to": "php/readonly-properties",
+        "reason": "Value objects use readonly properties for immutability.",
+        "versions": {
+          "php": ">=8.1"
+        }
+      }
+    ]
+  },
+  "ai-rules/strategy-security-first": {
+    "composes-with": [
+      {
+        "to": "ai-rules/strategy-minimal-diff",
+        "reason": "Security hardening should be applied as minimal, targeted edits."
+      }
+    ],
+    "related": [
+      {
+        "to": "security/sql-injection-prevention",
+        "reason": "Parameterizing untrusted values is the core of injection prevention."
+      }
+    ]
+  },
+  "security/sql-injection-prevention": {
+    "related": [
+      {
+        "to": "ai-rules/strategy-security-first",
+        "reason": "Parameterizing untrusted values is the core of injection prevention."
+      },
+      {
+        "to": "audit/security",
+        "reason": "Injection findings are remediated by the SQL-injection-prevention skill."
+      },
+      {
+        "to": "codeigniter/query-builder",
+        "reason": "Query Builder binding and identifier allow-listing are the CodeIgniter application of injection-prevention practice."
+      },
+      {
+        "to": "security/owasp-top-10-php",
+        "reason": "A03 Injection findings route to the focused SQL injection prevention skill."
+      },
+      {
+        "to": "testing/pest-basics",
+        "reason": "Verify injection defenses with tests that feed hostile payloads and assert safe results."
+      },
+      {
+        "to": "spiral/cycle-orm",
+        "reason": "Binding values in repository queries is the Cycle application of injection-prevention practice."
+      },
+      {
+        "to": "testing/security-testing",
+        "reason": "Injection tests verify the parameterised-query defenses this skill establishes."
+      }
+    ],
+    "see-also": [
+      {
+        "to": "audit/project-analysis",
+        "reason": "Injection findings are remediated by the SQL-injection-prevention skill."
+      }
+    ],
+    "composes-with": [
+      {
+        "to": "laravel/eloquent-relationships",
+        "reason": "Relationship queries and mass-assignment writes must be guarded with the\nsame input-validation and safe-query practices to stay injection-free.\n"
+      }
+    ],
+    "constrains": [
+      {
+        "to": "ai-rules/strategy-no-untested-refactor",
+        "reason": "Security fixes require tests before refactoring so the injection defense is proven first."
+      }
+    ]
+  },
+  "ai-rules/strategy-test-driven": {
+    "composes-with": [
+      {
+        "to": "ai-rules/strategy-minimal-diff",
+        "reason": "Make the smallest change that turns the failing test green."
+      }
+    ],
+    "related": [
+      {
+        "to": "ai-rules/strategy-no-untested-refactor",
+        "reason": "Both keep behavior under test before and after a change."
+      },
+      {
+        "to": "testing/pest-basics",
+        "reason": "Pest is a common runner for the failing-first tests this strategy prescribes."
+      }
+    ]
+  },
+  "testing/pest-basics": {
+    "related": [
+      {
+        "to": "ai-rules/strategy-test-driven",
+        "reason": "Pest is a common runner for the failing-first tests this strategy prescribes."
+      },
+      {
+        "to": "phpstan/getting-started",
+        "reason": "Static analysis and a test suite are complementary quality gates in a PHP project's CI."
+      },
+      {
+        "to": "security/sql-injection-prevention",
+        "reason": "Verify injection defenses with tests that feed hostile payloads and assert safe results."
+      },
+      {
+        "to": "testing/phpunit-basics",
+        "reason": "Pest runs on PHPUnit; the TestCase, assertions, and data-provider concepts carry over directly.",
+        "versions": {
+          "php": ">=8.1"
+        }
+      },
+      {
+        "to": "testing/security-testing",
+        "reason": "Security tests are written with the same Pest test(), expect(), and dataset primitives."
+      }
+    ],
+    "see-also": [
+      {
+        "to": "laravel/eloquent-relationships",
+        "reason": "Testing Eloquent models and their relationships is a common Pest use case."
+      }
+    ]
+  },
+  "api/openapi": {
+    "related": [
+      {
+        "to": "laravel/routing",
+        "strength": "recommended",
+        "reason": "OpenAPI describes the HTTP routes defined by Laravel routing, and code-first specs read route attributes."
+      },
+      {
+        "to": "symfony/routing",
+        "strength": "recommended",
+        "reason": "OpenAPI describes the HTTP routes defined by Symfony routing, and code-first specs read route attributes."
+      },
+      {
+        "to": "api/pagination",
+        "strength": "recommended",
+        "reason": "The pagination parameters, page envelope, and links should be described in the OpenAPI contract."
+      },
+      {
+        "to": "api/rest-design",
+        "strength": "recommended",
+        "reason": "An OpenAPI document describes the resources, verbs, and status codes a REST design defines."
+      },
+      {
+        "to": "api/versioning",
+        "strength": "recommended",
+        "reason": "The OpenAPI info.version and path carry the version this skill assigns, and diffing specs detects breaking changes."
+      }
+    ]
+  },
+  "laravel/routing": {
+    "related": [
+      {
+        "to": "api/openapi",
+        "strength": "recommended",
+        "reason": "OpenAPI describes the HTTP routes defined by Laravel routing, and code-first specs read route attributes."
+      },
+      {
+        "to": "security/jwt-php",
+        "reason": "API routes are commonly protected by JWT authentication middleware on the api group."
+      }
+    ],
+    "depends-on": [
+      {
+        "to": "laravel/service-container",
+        "strength": "required",
+        "reason": "Controllers and route model bindings are resolved and injected through the service container.",
+        "versions": {
+          "framework": {
+            "laravel": ">=10.0"
+          }
+        }
+      }
+    ]
+  },
+  "symfony/routing": {
+    "related": [
+      {
+        "to": "api/openapi",
+        "strength": "recommended",
+        "reason": "OpenAPI describes the HTTP routes defined by Symfony routing, and code-first specs read route attributes."
+      },
+      {
+        "to": "symfony/controller",
+        "reason": "Routes map incoming requests to controller actions; the two are configured together."
+      },
+      {
+        "to": "symfony/rate-limiter",
+        "reason": "Route-facing endpoints defined by routing are the targets that get throttled."
+      },
+      {
+        "to": "symfony/dependency-injection",
+        "reason": "Controllers and route arguments are resolved as services through the DI container."
+      }
+    ],
+    "depends-on": [
+      {
+        "to": "symfony/controller",
+        "strength": "required",
+        "reason": "Routes map an HTTP path and method to a controller action, so a controller must exist to route to."
+      }
+    ]
+  },
+  "api/pagination": {
+    "related": [
+      {
+        "to": "api/openapi",
+        "strength": "recommended",
+        "reason": "The pagination parameters, page envelope, and links should be described in the OpenAPI contract."
+      },
+      {
+        "to": "api/rest-design",
+        "strength": "recommended",
+        "reason": "Pagination is how REST collection resources bound their result sets, so it builds on REST resource design."
+      },
+      {
+        "to": "api/rest-design",
+        "strength": "recommended",
+        "reason": "Pagination is the standard way REST collection resources bound their result sets."
+      }
+    ],
+    "see-also": [
+      {
+        "to": "security/sql-injection-prevention",
+        "reason": "Cursor and page-size parameters are client input that must be validated and bound before reaching the query."
+      }
+    ]
+  },
+  "api/rest-design": {
+    "related": [
+      {
+        "to": "api/pagination",
+        "strength": "recommended",
+        "reason": "Pagination is how REST collection resources bound their result sets, so it builds on REST resource design."
+      },
+      {
+        "to": "api/openapi",
+        "strength": "recommended",
+        "reason": "An OpenAPI document describes the resources, verbs, and status codes a REST design defines."
+      },
+      {
+        "to": "api/pagination",
+        "strength": "recommended",
+        "reason": "Pagination is the standard way REST collection resources bound their result sets."
+      },
+      {
+        "to": "api/versioning",
+        "strength": "recommended",
+        "reason": "Versioning governs how a REST resource design evolves without breaking clients."
+      },
+      {
+        "to": "api/versioning",
+        "strength": "recommended",
+        "reason": "Versioning governs how the resources and contracts defined by REST design evolve without breaking clients."
+      }
+    ],
+    "see-also": [
+      {
+        "to": "security/sql-injection-prevention",
+        "reason": "REST endpoints must sanitize and parameterize the input they accept before it reaches the database."
+      }
+    ]
+  },
+  "api/versioning": {
+    "related": [
+      {
+        "to": "api/rest-design",
+        "strength": "recommended",
+        "reason": "Versioning governs how a REST resource design evolves without breaking clients."
+      },
+      {
+        "to": "api/openapi",
+        "strength": "recommended",
+        "reason": "The OpenAPI info.version and path carry the version this skill assigns, and diffing specs detects breaking changes."
+      },
+      {
+        "to": "api/rest-design",
+        "strength": "recommended",
+        "reason": "Versioning governs how the resources and contracts defined by REST design evolve without breaking clients."
+      }
+    ]
+  },
+  "architecture/cqrs": {
+    "related": [
+      {
+        "to": "architecture/hexagonal",
+        "reason": "CQRS command and query handlers sit behind driving ports in a hexagonal core.",
+        "versions": {
+          "php": ">=8.1"
+        }
+      },
+      {
+        "to": "architecture/service-layer",
+        "reason": "CQRS command handlers are a focused form of the application services a service layer provides.",
+        "versions": {
+          "php": ">=8.1"
+        }
+      }
+    ]
+  },
+  "architecture/hexagonal": {
+    "related": [
+      {
+        "to": "architecture/cqrs",
+        "reason": "CQRS command and query handlers sit behind driving ports in a hexagonal core.",
+        "versions": {
+          "php": ">=8.1"
+        }
+      },
+      {
+        "to": "architecture/dependency-inversion",
+        "reason": "Hexagonal ports and adapters are one concrete application of dependency inversion.",
+        "versions": {
+          "php": ">=8.1"
+        }
+      },
+      {
+        "to": "architecture/dependency-inversion",
+        "reason": "Ports and adapters are the structural expression of the dependency inversion principle.",
+        "versions": {
+          "php": ">=8.1"
+        }
+      }
+    ],
+    "composes-with": [
+      {
+        "to": "php/value-objects",
+        "reason": "A hexagonal domain core models its data as immutable value objects.",
+        "versions": {
+          "php": ">=8.1"
+        }
+      }
+    ]
+  },
+  "architecture/service-layer": {
+    "related": [
+      {
+        "to": "architecture/cqrs",
+        "reason": "CQRS command handlers are a focused form of the application services a service layer provides.",
+        "versions": {
+          "php": ">=8.1"
+        }
+      },
+      {
+        "to": "architecture/repository-pattern",
+        "reason": "Application services orchestrate repositories to load and persist aggregates within a use case.",
+        "versions": {
+          "php": ">=8.1"
+        }
+      }
+    ],
+    "depends-on": [
+      {
+        "to": "architecture/dependency-inversion",
+        "strength": "recommended",
+        "reason": "A service layer depends on repository and gateway abstractions injected per the dependency inversion principle.",
+        "versions": {
+          "php": ">=8.1"
+        }
+      }
+    ]
+  },
+  "architecture/dependency-inversion": {
+    "related": [
+      {
+        "to": "architecture/hexagonal",
+        "reason": "Hexagonal ports and adapters are one concrete application of dependency inversion.",
+        "versions": {
+          "php": ">=8.1"
+        }
+      },
+      {
+        "to": "architecture/hexagonal",
+        "reason": "Ports and adapters are the structural expression of the dependency inversion principle.",
+        "versions": {
+          "php": ">=8.1"
+        }
+      }
+    ],
+    "see-also": [
+      {
+        "to": "laravel/service-container",
+        "reason": "Laravel's service container is a composition root that binds inverted abstractions to implementations.",
+        "versions": {
+          "php": ">=8.1"
+        }
+      }
+    ]
+  },
+  "architecture/repository-pattern": {
+    "composes-with": [
+      {
+        "to": "php/value-objects",
+        "reason": "Repositories key on and return value objects such as typed identifiers.",
+        "versions": {
+          "php": ">=8.1"
+        }
+      }
+    ],
+    "depends-on": [
+      {
+        "to": "architecture/hexagonal",
+        "strength": "recommended",
+        "reason": "A repository is a driven port in a hexagonal architecture, so it builds on ports and adapters.",
+        "versions": {
+          "php": ">=8.1"
+        }
+      }
+    ],
+    "related": [
+      {
+        "to": "architecture/service-layer",
+        "reason": "Application services orchestrate repositories to load and persist aggregates within a use case.",
+        "versions": {
+          "php": ">=8.1"
+        }
+      }
+    ]
+  },
+  "audit/bitrix": {
+    "constrains": [
+      {
+        "to": "ai-rules/strategy-legacy-safe-edits",
+        "reason": "Remediation for working legacy code must be scoped and reversible, never an opportunistic rewrite."
+      }
+    ],
+    "related": [
+      {
+        "to": "audit/project-analysis",
+        "reason": "The Bitrix scan is one domain pass of the broader project-analysis audit and shares its findings format."
+      },
+      {
+        "to": "bitrix/cache-layers",
+        "reason": "Cache-misuse findings are remediated with the managed-cache keys and tags the cache-layers skill covers."
+      },
+      {
+        "to": "bitrix/kernel-main-module",
+        "reason": "Legacy/D7 mixing and agent findings are remediated with the kernel and agent patterns that skill teaches."
+      }
+    ]
+  },
+  "audit/project-analysis": {
+    "related": [
+      {
+        "to": "audit/bitrix",
+        "reason": "The Bitrix scan is one domain pass of the broader project-analysis audit and shares its findings format."
+      },
+      {
+        "to": "audit/laravel",
+        "reason": "The Laravel scan is one domain pass of the broader project-analysis audit and shares its findings format."
+      },
+      {
+        "to": "audit/performance",
+        "reason": "The performance audit emits findings in the shared project-analysis schema and ROI ranking."
+      },
+      {
+        "to": "audit/php",
+        "reason": "The PHP audit emits findings in the shared project-analysis schema and ROI ranking."
+      },
+      {
+        "to": "audit/findings-report",
+        "strength": "recommended",
+        "reason": "The ranked findings are delivered through the findings-report format."
+      },
+      {
+        "to": "audit/refactoring",
+        "reason": "The refactoring scan is one domain pass of the broader project-analysis audit and shares its findings format."
+      },
+      {
+        "to": "audit/roi-prioritization",
+        "strength": "recommended",
+        "reason": "The project-analysis workflow calls the ROI model to rank its collected findings."
+      },
+      {
+        "to": "audit/security",
+        "reason": "The security audit emits findings in the shared project-analysis schema and ROI ranking."
+      },
+      {
+        "to": "audit/stack-detection",
+        "strength": "recommended",
+        "reason": "Stack detection is the recon step whose profile the project-analysis workflow consumes."
+      }
+    ],
+    "constrains": [
+      {
+        "to": "ai-rules/strategy-no-untested-refactor",
+        "reason": "Remediating audit findings must not refactor untested code without characterization tests first."
+      }
+    ],
+    "depends-on": [
+      {
+        "to": "audit/roi-prioritization",
+        "strength": "required",
+        "reason": "The workflow ranks its collected findings with the ROI prioritization model."
+      },
+      {
+        "to": "audit/stack-detection",
+        "strength": "required",
+        "reason": "The audit begins with the stack profile that stack-detection produces."
+      }
+    ],
+    "see-also": [
+      {
+        "to": "databases/redis",
+        "reason": "Uncached hot-path findings are remediated with the Redis caching skill."
+      },
+      {
+        "to": "php/migrate-php74-to-php80",
+        "reason": "PHP version-drift findings are remediated by the php migration skill."
+      },
+      {
+        "to": "security/sql-injection-prevention",
+        "reason": "Injection findings are remediated by the SQL-injection-prevention skill."
+      }
+    ]
+  },
+  "bitrix/cache-layers": {
+    "related": [
+      {
+        "to": "audit/bitrix",
+        "reason": "Cache-misuse findings are remediated with the managed-cache keys and tags the cache-layers skill covers."
+      },
+      {
+        "to": "bitrix/component-engine",
+        "reason": "The component result cache is one of the Bitrix caching layers, so component caching and the cache-layers skill are used together."
+      },
+      {
+        "to": "bitrix/d7-orm-queries",
+        "reason": "Expensive ORM query results are commonly wrapped in tagged or managed cache and invalidated when rows change."
+      },
+      {
+        "to": "bitrix/iblock-elements",
+        "reason": "Expensive element lists are cached with tag-based invalidation, so the two skills are used together."
+      },
+      {
+        "to": "bitrix/kernel-main-module",
+        "reason": "Cache layers are bootstrapped by and consumed through the kernel, so the two skills are used together."
+      }
+    ],
+    "constrains": [
+      {
+        "to": "ai-rules/strategy-legacy-safe-edits",
+        "reason": "Edits to legacy $CACHE_MANAGER cache code must stay minimal and reversible rather than rewritten to D7."
+      }
+    ],
+    "depends-on": [
+      {
+        "to": "bitrix/kernel-main-module",
+        "strength": "required",
+        "reason": "Cache APIs are part of and bootstrapped by the kernel; TaggedCache and ManagedCache are reached through Application."
+      }
+    ]
+  },
+  "bitrix/kernel-main-module": {
+    "related": [
+      {
+        "to": "audit/bitrix",
+        "reason": "Legacy/D7 mixing and agent findings are remediated with the kernel and agent patterns that skill teaches."
+      },
+      {
+        "to": "bitrix/cache-layers",
+        "reason": "Cache layers are bootstrapped by and consumed through the kernel, so the two skills are used together."
+      }
+    ],
+    "constrains": [
+      {
+        "to": "ai-rules/strategy-legacy-safe-edits",
+        "reason": "Legacy Bitrix edits must be minimal and safe rather than opportunistic rewrites."
+      }
+    ],
+    "see-also": [
+      {
+        "to": "php/class-constants",
+        "reason": "Legacy Bitrix code models fixed values with class constants where D7 code would use enums or typed constants."
+      }
+    ]
+  },
+  "audit/findings-report": {
+    "depends-on": [
+      {
+        "to": "audit/roi-prioritization",
+        "strength": "required",
+        "reason": "The report renders the ranked, banded findings the ROI prioritization step produces."
+      }
+    ],
+    "related": [
+      {
+        "to": "audit/project-analysis",
+        "strength": "recommended",
+        "reason": "The ranked findings are delivered through the findings-report format."
+      }
+    ]
+  },
+  "audit/laravel": {
+    "related": [
+      {
+        "to": "audit/project-analysis",
+        "reason": "The Laravel scan is one domain pass of the broader project-analysis audit and shares its findings format."
+      },
+      {
+        "to": "laravel/eloquent-relationships",
+        "reason": "N+1 findings are remediated with the eager-loading patterns the eloquent-relationships skill teaches."
+      }
+    ],
+    "see-also": [
+      {
+        "to": "laravel/queues",
+        "reason": "Sync-queue-in-production findings are remediated with the driver and worker setup the queues skill covers."
+      }
+    ]
+  },
+  "laravel/eloquent-relationships": {
+    "related": [
+      {
+        "to": "audit/laravel",
+        "reason": "N+1 findings are remediated with the eager-loading patterns the eloquent-relationships skill teaches."
+      },
+      {
+        "to": "laravel/eloquent-casting",
+        "reason": "Casting shapes the attribute values on the models that relationships load\nand persist; the two are used together on the same Eloquent models.\n"
+      }
+    ],
+    "alternative": [
+      {
+        "to": "doctrine/associations",
+        "reason": "Eloquent relationships are the Active Record equivalent of Doctrine associations on Laravel projects."
+      },
+      {
+        "to": "doctrine/orm-basics",
+        "reason": "Eloquent is the Active Record alternative to Doctrine's data-mapper approach on Laravel projects."
+      }
+    ],
+    "composes-with": [
+      {
+        "to": "security/sql-injection-prevention",
+        "reason": "Relationship queries and mass-assignment writes must be guarded with the\nsame input-validation and safe-query practices to stay injection-free.\n"
+      }
+    ],
+    "constrains": [
+      {
+        "to": "ai-rules/strategy-minimal-diff",
+        "reason": "Adding a relationship or eager load should be a minimal, targeted change to\nthe model and query, not a broad refactor of the data layer.\n"
+      }
+    ],
+    "see-also": [
+      {
+        "to": "laravel/queues",
+        "reason": "Jobs often load and persist Eloquent models, so relationship loading applies inside handle()."
+      }
+    ]
+  },
+  "laravel/queues": {
+    "see-also": [
+      {
+        "to": "audit/laravel",
+        "reason": "Sync-queue-in-production findings are remediated with the driver and worker setup the queues skill covers."
+      },
+      {
+        "to": "laravel/eloquent-relationships",
+        "reason": "Jobs often load and persist Eloquent models, so relationship loading applies inside handle()."
+      }
+    ],
+    "related": [
+      {
+        "to": "databases/redis",
+        "strength": "recommended",
+        "reason": "Redis is a common high-throughput backend for Laravel queues and workers."
+      }
+    ],
+    "constrains": [
+      {
+        "to": "ai-rules/strategy-minimal-diff",
+        "reason": "Queue changes should be minimal, reviewable diffs rather than broad rewrites."
+      }
+    ],
+    "depends-on": [
+      {
+        "to": "laravel/service-container",
+        "strength": "required",
+        "reason": "Jobs are resolved and dependency-injected via the service container.",
+        "versions": {
+          "framework": {
+            "laravel": ">=10.0"
+          }
+        }
+      }
+    ]
+  },
+  "audit/performance": {
+    "related": [
+      {
+        "to": "audit/project-analysis",
+        "reason": "The performance audit emits findings in the shared project-analysis schema and ROI ranking."
+      },
+      {
+        "to": "databases/redis",
+        "reason": "Uncached-hot-path findings are remediated with the Redis caching skill."
+      }
+    ]
+  },
+  "databases/redis": {
+    "related": [
+      {
+        "to": "audit/performance",
+        "reason": "Uncached-hot-path findings are remediated with the Redis caching skill."
+      },
+      {
+        "to": "laravel/queues",
+        "strength": "recommended",
+        "reason": "Redis is a common high-throughput backend for Laravel queues and workers."
+      },
+      {
+        "to": "security/rate-limiting",
+        "strength": "recommended",
+        "reason": "Redis atomic counters and locks are the standard store for distributed rate limiters."
+      }
+    ],
+    "see-also": [
+      {
+        "to": "audit/project-analysis",
+        "reason": "Uncached hot-path findings are remediated with the Redis caching skill."
+      }
+    ]
+  },
+  "audit/php": {
+    "related": [
+      {
+        "to": "audit/project-analysis",
+        "reason": "The PHP audit emits findings in the shared project-analysis schema and ROI ranking."
+      },
+      {
+        "to": "php/migrate-php74-to-php80",
+        "reason": "Version-drift and removed-API findings are remediated by the PHP 7.4-to-8.0 migration skill."
+      }
+    ]
+  },
+  "php/migrate-php74-to-php80": {
+    "related": [
+      {
+        "to": "audit/php",
+        "reason": "Version-drift and removed-API findings are remediated by the PHP 7.4-to-8.0 migration skill."
+      },
+      {
+        "to": "php/attributes",
+        "reason": "PHP 8.0 native attributes replace docblock annotations relied on under 7.4."
+      },
+      {
+        "to": "php/typed-properties",
+        "reason": "Migrating to PHP 8.0 introduces union types and tightens property typing."
+      }
+    ],
+    "see-also": [
+      {
+        "to": "audit/project-analysis",
+        "reason": "PHP version-drift findings are remediated by the php migration skill."
+      },
+      {
+        "to": "php/enums",
+        "reason": "Enums arrive one version later in 8.1; a 7.4-to-8.0 migration is the prerequisite step toward them."
+      }
+    ],
+    "constrains": [
+      {
+        "to": "ai-rules/strategy-no-untested-refactor",
+        "reason": "Migration edits must not refactor untested code without adding characterization tests first."
+      }
+    ]
+  },
+  "audit/refactoring": {
+    "constrains": [
+      {
+        "to": "ai-rules/strategy-no-untested-refactor",
+        "reason": "Refactoring findings on hot paths must sequence characterization tests before any structural change."
+      }
+    ],
+    "related": [
+      {
+        "to": "audit/project-analysis",
+        "reason": "The refactoring scan is one domain pass of the broader project-analysis audit and shares its findings format."
+      }
+    ]
+  },
+  "audit/roi-prioritization": {
+    "related": [
+      {
+        "to": "audit/project-analysis",
+        "strength": "recommended",
+        "reason": "The project-analysis workflow calls the ROI model to rank its collected findings."
+      }
+    ]
+  },
+  "audit/security": {
+    "constrains": [
+      {
+        "to": "ai-rules/strategy-security-first",
+        "reason": "Security-audit remediation must follow the security-first behavior strategy."
+      }
+    ],
+    "related": [
+      {
+        "to": "audit/project-analysis",
+        "reason": "The security audit emits findings in the shared project-analysis schema and ROI ranking."
+      },
+      {
+        "to": "security/owasp-top-10-php",
+        "reason": "OWASP-mapped findings are remediated by the OWASP Top 10 PHP defenses skill."
+      },
+      {
+        "to": "security/sql-injection-prevention",
+        "reason": "Injection findings are remediated by the SQL-injection-prevention skill."
+      }
+    ]
+  },
+  "security/owasp-top-10-php": {
+    "related": [
+      {
+        "to": "audit/security",
+        "reason": "OWASP-mapped findings are remediated by the OWASP Top 10 PHP defenses skill."
+      },
+      {
+        "to": "security/jwt-php",
+        "reason": "JWT flaws map to OWASP A07 Identification and Authentication Failures."
+      },
+      {
+        "to": "security/jwt-php",
+        "reason": "A07 Identification and Authentication Failures map to JWT handling for token auth."
+      },
+      {
+        "to": "security/rate-limiting",
+        "reason": "A07 authentication failures are mitigated by rate limiting login and token endpoints."
+      },
+      {
+        "to": "security/sql-injection-prevention",
+        "reason": "A03 Injection findings route to the focused SQL injection prevention skill."
+      },
+      {
+        "to": "security/rate-limiting",
+        "reason": "Rate limiting is a mitigation for OWASP A07 authentication failures and A04 insecure design."
+      },
+      {
+        "to": "wordpress/nonces",
+        "reason": "Nonces are WordPress's built-in defense for the CSRF class of the OWASP risks."
+      }
+    ]
+  },
+  "audit/stack-detection": {
+    "related": [
+      {
+        "to": "audit/project-analysis",
+        "strength": "recommended",
+        "reason": "Stack detection is the recon step whose profile the project-analysis workflow consumes."
+      }
+    ]
+  },
+  "bitrix/component-engine": {
+    "depends-on": [
+      {
+        "to": "bitrix/kernel-main-module",
+        "strength": "required",
+        "reason": "Components run inside a bootstrapped kernel and read parameters and request input through kernel services, so the engine depends on the kernel skill."
+      }
+    ],
+    "related": [
+      {
+        "to": "bitrix/cache-layers",
+        "reason": "The component result cache is one of the Bitrix caching layers, so component caching and the cache-layers skill are used together."
+      }
+    ]
+  },
+  "bitrix/d7-loader": {
+    "related": [
+      {
+        "to": "bitrix/d7-events",
+        "reason": "The module that raises an event must be included via the Loader before its handlers can be registered or fire."
+      }
+    ],
+    "depends-on": [
+      {
+        "to": "bitrix/kernel-main-module",
+        "strength": "required",
+        "reason": "The Loader lives in the main module and only exists once the kernel is bootstrapped."
+      }
+    ]
+  },
+  "bitrix/iblock-elements": {
+    "depends-on": [
+      {
+        "to": "bitrix/d7-orm-queries",
+        "strength": "required",
+        "reason": "Element reads and writes are built on the D7 ORM query builder, so iblock elements depend on core ORM query knowledge."
+      }
+    ],
+    "related": [
+      {
+        "to": "bitrix/cache-layers",
+        "reason": "Expensive element lists are cached with tag-based invalidation, so the two skills are used together."
+      }
+    ]
+  },
+  "php/class-constants": {
+    "see-also": [
+      {
+        "to": "bitrix/kernel-main-module",
+        "reason": "Legacy Bitrix code models fixed values with class constants where D7 code would use enums or typed constants."
+      },
+      {
+        "to": "php/value-objects",
+        "reason": "Value objects can expose named constants for their allowed values."
+      }
+    ],
+    "alternative": [
+      {
+        "to": "php/enums",
+        "reason": "Class constants replace enums on PHP < 8.1 or when third parties must extend the value set.",
+        "versions": {
+          "php": "<8.1"
+        }
+      }
+    ]
+  },
+  "bitrix/localization": {
+    "depends-on": [
+      {
+        "to": "bitrix/kernel-main-module",
+        "strength": "required",
+        "reason": "The Loc localization API lives in the main module kernel, so localization depends on the kernel being available."
+      }
+    ]
+  },
+  "cakephp/controllers": {
+    "depends-on": [
+      {
+        "to": "cakephp/orm",
+        "strength": "required",
+        "reason": "Controllers read and persist data through CakePHP Table and Entity objects from the ORM.",
+        "versions": {
+          "framework": {
+            "cakephp": ">=4.0"
+          }
+        }
+      }
+    ],
+    "related": [
+      {
+        "to": "cakephp/validation",
+        "reason": "Controllers surface validation errors that Table validators and application rules produce during save.",
+        "versions": {
+          "framework": {
+            "cakephp": ">=4.0"
+          }
+        }
+      }
+    ]
+  },
+  "cakephp/validation": {
+    "related": [
+      {
+        "to": "cakephp/controllers",
+        "reason": "Controllers surface validation errors that Table validators and application rules produce during save.",
+        "versions": {
+          "framework": {
+            "cakephp": ">=4.0"
+          }
+        }
+      },
+      {
+        "to": "cakephp/orm",
+        "reason": "Table validators and application rules run during ORM marshalling and save operations.",
+        "versions": {
+          "framework": {
+            "cakephp": ">=4.0"
+          }
+        }
+      },
+      {
+        "to": "cakephp/orm",
+        "reason": "Table validators run during ORM marshalling and application rules run inside the ORM save cycle.",
+        "versions": {
+          "framework": {
+            "cakephp": ">=4.0"
+          }
+        }
+      }
+    ],
+    "see-also": [
+      {
+        "to": "php/typed-properties",
+        "reason": "Validated data is marshalled onto entities whose typed properties model each column.",
+        "versions": {
+          "php": ">=8.1"
+        }
+      }
+    ]
+  },
+  "cakephp/orm": {
+    "related": [
+      {
+        "to": "cakephp/validation",
+        "reason": "Table validators and application rules run during ORM marshalling and save operations.",
+        "versions": {
+          "framework": {
+            "cakephp": ">=4.0"
+          }
+        }
+      },
+      {
+        "to": "cakephp/validation",
+        "reason": "Table validators run during ORM marshalling and application rules run inside the ORM save cycle.",
+        "versions": {
+          "framework": {
+            "cakephp": ">=4.0"
+          }
+        }
+      }
+    ],
+    "see-also": [
+      {
+        "to": "php/typed-properties",
+        "reason": "Entities expose typed properties for their columns, which the ORM hydrates and persists.",
+        "versions": {
+          "php": ">=8.1"
+        }
+      }
+    ]
+  },
+  "codeigniter/controllers": {
+    "related": [
+      {
+        "to": "codeigniter/routing",
+        "reason": "Routes map URLs to controller actions; controllers implement what routing dispatches to.",
+        "versions": {
+          "framework": {
+            "codeigniter": ">=4.0"
+          }
+        }
+      },
+      {
+        "to": "codeigniter/routing",
+        "reason": "Routes dispatch matched URLs to controller actions; the two are defined together.",
+        "versions": {
+          "framework": {
+            "codeigniter": ">=4.0"
+          }
+        }
+      }
+    ],
+    "see-also": [
+      {
+        "to": "php/typed-properties",
+        "reason": "Controller properties and action signatures benefit from typed properties and parameters."
+      }
+    ]
+  },
+  "codeigniter/routing": {
+    "related": [
+      {
+        "to": "codeigniter/controllers",
+        "reason": "Routes map URLs to controller actions; controllers implement what routing dispatches to.",
+        "versions": {
+          "framework": {
+            "codeigniter": ">=4.0"
+          }
+        }
+      },
+      {
+        "to": "codeigniter/controllers",
+        "reason": "Routes dispatch matched URLs to controller actions; the two are defined together.",
+        "versions": {
+          "framework": {
+            "codeigniter": ">=4.0"
+          }
+        }
+      }
+    ]
+  },
+  "codeigniter/query-builder": {
+    "depends-on": [
+      {
+        "to": "codeigniter/controllers",
+        "strength": "required",
+        "reason": "Controllers invoke the Query Builder to load and persist data for a request.",
+        "versions": {
+          "framework": {
+            "codeigniter": ">=4.0"
+          }
+        }
+      }
+    ],
+    "related": [
+      {
+        "to": "security/sql-injection-prevention",
+        "reason": "Query Builder binding and identifier allow-listing are the CodeIgniter application of injection-prevention practice."
+      }
+    ]
+  },
+  "composer/autoload-psr4": {
+    "related": [
+      {
+        "to": "composer/dependency-management",
+        "reason": "Autoload configuration and dependency declarations share the same composer.json file."
+      },
+      {
+        "to": "composer/dependency-management",
+        "reason": "Autoload configuration lives in the same composer.json that declares dependencies."
+      }
+    ],
+    "see-also": [
+      {
+        "to": "psr/psr4-autoloading",
+        "reason": "Composer's psr-4 autoloader implements the PSR-4 specification defined by this skill."
+      },
+      {
+        "to": "psr/psr4-autoloading",
+        "reason": "Composer's psr-4 autoload block is the most common concrete implementation of this specification."
+      }
+    ]
+  },
+  "composer/dependency-management": {
+    "related": [
+      {
+        "to": "composer/autoload-psr4",
+        "reason": "Autoload configuration and dependency declarations share the same composer.json file."
+      },
+      {
+        "to": "composer/autoload-psr4",
+        "reason": "Autoload configuration lives in the same composer.json that declares dependencies."
+      },
+      {
+        "to": "composer/scripts",
+        "reason": "Composer scripts automate tasks around the dependencies this skill installs."
+      },
+      {
+        "to": "composer/scripts",
+        "reason": "Scripts run on the same dependencies and lifecycle events that this skill installs and updates."
+      }
+    ]
+  },
+  "psr/psr4-autoloading": {
+    "see-also": [
+      {
+        "to": "composer/autoload-psr4",
+        "reason": "Composer's psr-4 autoloader implements the PSR-4 specification defined by this skill."
+      },
+      {
+        "to": "composer/autoload-psr4",
+        "reason": "Composer's psr-4 autoload block is the most common concrete implementation of this specification."
+      }
+    ],
+    "related": [
+      {
+        "to": "psr/psr12-coding-style",
+        "reason": "PSR-12 style and PSR-4 layout are the two baseline standards a conformant PHP package adopts together."
+      },
+      {
+        "to": "psr/psr12-coding-style",
+        "reason": "PSR-12 style and PSR-4 layout are the two baseline standards a modern PHP package follows together."
+      },
+      {
+        "to": "psr/psr7-http-messages",
+        "reason": "A PSR-7 library ships its interfaces and implementations under PSR-4 autoloading like any modern package."
+      }
+    ]
+  },
+  "composer/scripts": {
+    "related": [
+      {
+        "to": "composer/dependency-management",
+        "reason": "Composer scripts automate tasks around the dependencies this skill installs."
+      },
+      {
+        "to": "composer/dependency-management",
+        "reason": "Scripts run on the same dependencies and lifecycle events that this skill installs and updates."
+      },
+      {
+        "to": "psr/psr12-coding-style",
+        "reason": "The PSR-12 checker and fixer are usually wired in as Composer scripts run locally and in CI."
+      }
+    ]
+  },
+  "databases/connection-pooling": {
+    "related": [
+      {
+        "to": "databases/mysql-indexing",
+        "strength": "recommended",
+        "reason": "Faster indexed queries release pooled connections sooner, so indexing eases pool pressure."
+      },
+      {
+        "to": "databases/transactions",
+        "strength": "recommended",
+        "reason": "Open transactions hold pooled connections, so transaction duration governs effective pool capacity."
+      },
+      {
+        "to": "databases/mysql-indexing",
+        "strength": "optional",
+        "reason": "Fast indexed queries free connections sooner, easing pool pressure under load."
+      },
+      {
+        "to": "databases/transactions",
+        "strength": "optional",
+        "reason": "Long transactions hold pooled connections, so transaction duration directly affects pool capacity."
+      }
+    ]
+  },
+  "databases/mysql-indexing": {
+    "related": [
+      {
+        "to": "databases/connection-pooling",
+        "strength": "recommended",
+        "reason": "Faster indexed queries release pooled connections sooner, so indexing eases pool pressure."
+      },
+      {
+        "to": "databases/connection-pooling",
+        "strength": "optional",
+        "reason": "Fast indexed queries free connections sooner, easing pool pressure under load."
+      },
+      {
+        "to": "databases/transactions",
+        "strength": "recommended",
+        "reason": "Indexes decide which rows a transaction locks, so index design and locking behavior are tuned together."
+      },
+      {
+        "to": "databases/transactions",
+        "strength": "recommended",
+        "reason": "Indexes determine which rows a transaction locks, so lock scope and index design are tuned together."
+      }
+    ],
+    "see-also": [
+      {
+        "to": "security/sql-injection-prevention",
+        "strength": "recommended",
+        "reason": "Index-tuned queries must still bind user input, and dynamic ORDER BY columns need an allow-list."
+      }
+    ]
+  },
+  "databases/transactions": {
+    "related": [
+      {
+        "to": "databases/connection-pooling",
+        "strength": "recommended",
+        "reason": "Open transactions hold pooled connections, so transaction duration governs effective pool capacity."
+      },
+      {
+        "to": "databases/mysql-indexing",
+        "strength": "recommended",
+        "reason": "Indexes decide which rows a transaction locks, so index design and locking behavior are tuned together."
+      },
+      {
+        "to": "databases/connection-pooling",
+        "strength": "optional",
+        "reason": "Long transactions hold pooled connections, so transaction duration directly affects pool capacity."
+      },
+      {
+        "to": "databases/mysql-indexing",
+        "strength": "recommended",
+        "reason": "Indexes determine which rows a transaction locks, so lock scope and index design are tuned together."
+      }
+    ]
+  },
+  "security/rate-limiting": {
+    "related": [
+      {
+        "to": "databases/redis",
+        "strength": "recommended",
+        "reason": "Redis atomic counters and locks are the standard store for distributed rate limiters."
+      },
+      {
+        "to": "laravel/rate-limiting",
+        "reason": "HTTP rate limiting is one layer of the broader rate-limiting and abuse-prevention strategy."
+      },
+      {
+        "to": "security/owasp-top-10-php",
+        "reason": "A07 authentication failures are mitigated by rate limiting login and token endpoints."
+      },
+      {
+        "to": "security/owasp-top-10-php",
+        "reason": "Rate limiting is a mitigation for OWASP A07 authentication failures and A04 insecure design."
+      }
+    ]
+  },
+  "devops/ci-github-actions": {
+    "composes-with": [
+      {
+        "to": "devops/deployment-strategies",
+        "strength": "recommended",
+        "reason": "A green CI run produces the immutable artifact the deployment strategy then promotes and ships."
+      }
+    ],
+    "related": [
+      {
+        "to": "devops/docker-php",
+        "strength": "recommended",
+        "reason": "The CI pipeline builds and tags the PHP-FPM image that docker-php defines as its deploy artifact."
+      }
+    ],
+    "see-also": [
+      {
+        "to": "phpstan/getting-started",
+        "reason": "The static-analysis gate runs PHPStan configured per the phpstan getting-started skill."
+      },
+      {
+        "to": "testing/pest-basics",
+        "reason": "The Pest step in the workflow runs the suite authored under the Pest testing skill."
+      }
+    ]
+  },
+  "devops/deployment-strategies": {
+    "composes-with": [
+      {
+        "to": "devops/ci-github-actions",
+        "strength": "recommended",
+        "reason": "A green CI run produces the immutable artifact the deployment strategy then promotes and ships."
+      },
+      {
+        "to": "devops/env-config",
+        "strength": "recommended",
+        "reason": "Each release reads per-environment configuration injected at deploy time rather than baked into the artifact."
+      }
+    ],
+    "depends-on": [
+      {
+        "to": "devops/docker-php",
+        "strength": "recommended",
+        "reason": "Container-based deploys promote the image built by docker-php as the immutable release artifact.",
+        "versions": {
+          "php": ">=7.4"
+        }
+      }
+    ],
+    "see-also": [
+      {
+        "to": "laravel/queues",
+        "reason": "Queue workers run old code until restarted, so releases must cycle workers as part of the cutover."
+      }
+    ],
+    "related": [
+      {
+        "to": "devops/docker-php",
+        "strength": "recommended",
+        "reason": "The image built here is the artifact that deployment strategies ship and roll back."
+      },
+      {
+        "to": "devops/env-config",
+        "strength": "recommended",
+        "reason": "Each deploy injects the per-environment configuration this skill defines into the promoted release."
+      }
+    ]
+  },
+  "devops/docker-php": {
+    "related": [
+      {
+        "to": "devops/ci-github-actions",
+        "strength": "recommended",
+        "reason": "The CI pipeline builds and tags the PHP-FPM image that docker-php defines as its deploy artifact."
+      },
+      {
+        "to": "devops/deployment-strategies",
+        "strength": "recommended",
+        "reason": "The image built here is the artifact that deployment strategies ship and roll back."
+      }
+    ],
+    "composes-with": [
+      {
+        "to": "devops/env-config",
+        "strength": "recommended",
+        "reason": "Runtime configuration is injected into the container rather than baked into the image."
+      },
+      {
+        "to": "devops/env-config",
+        "strength": "recommended",
+        "reason": "Configuration is injected into the container at runtime rather than baked into the image layers."
+      }
+    ],
+    "see-also": [
+      {
+        "to": "databases/redis",
+        "reason": "Containerized PHP apps commonly run Redis as a sidecar for cache and sessions."
+      }
+    ]
+  },
+  "devops/env-config": {
+    "composes-with": [
+      {
+        "to": "devops/deployment-strategies",
+        "strength": "recommended",
+        "reason": "Each release reads per-environment configuration injected at deploy time rather than baked into the artifact."
+      },
+      {
+        "to": "devops/docker-php",
+        "strength": "recommended",
+        "reason": "Runtime configuration is injected into the container rather than baked into the image."
+      },
+      {
+        "to": "devops/docker-php",
+        "strength": "recommended",
+        "reason": "Configuration is injected into the container at runtime rather than baked into the image layers."
+      }
+    ],
+    "related": [
+      {
+        "to": "devops/deployment-strategies",
+        "strength": "recommended",
+        "reason": "Each deploy injects the per-environment configuration this skill defines into the promoted release."
+      }
+    ],
+    "see-also": [
+      {
+        "to": "databases/redis",
+        "reason": "The Redis host, port, and password are exactly the kind of per-environment values that belong in env config."
+      }
+    ]
+  },
+  "doctrine/associations": {
+    "alternative": [
+      {
+        "to": "laravel/eloquent-relationships",
+        "reason": "Eloquent relationships are the Active Record equivalent of Doctrine associations on Laravel projects."
+      }
+    ],
+    "related": [
+      {
+        "to": "doctrine/entities-mapping",
+        "strength": "recommended",
+        "reason": "Association attributes are additional mapping declarations layered on single-entity mapping."
+      },
+      {
+        "to": "doctrine/orm-basics",
+        "strength": "recommended",
+        "reason": "Associations extend the unit-of-work persistence lifecycle covered by orm-basics to related entities and cascades."
+      },
+      {
+        "to": "doctrine/entities-mapping",
+        "strength": "recommended",
+        "reason": "Associations are additional mapping declarations that build on single-entity mapping."
+      },
+      {
+        "to": "doctrine/orm-basics",
+        "strength": "recommended",
+        "reason": "Associations extend the same unit-of-work lifecycle to related entities and cascades."
+      }
+    ]
+  },
+  "doctrine/entities-mapping": {
+    "related": [
+      {
+        "to": "doctrine/associations",
+        "strength": "recommended",
+        "reason": "Association attributes are additional mapping declarations layered on single-entity mapping."
+      },
+      {
+        "to": "doctrine/associations",
+        "strength": "recommended",
+        "reason": "Associations are additional mapping declarations that build on single-entity mapping."
+      },
+      {
+        "to": "doctrine/orm-basics",
+        "strength": "recommended",
+        "reason": "Entities the EntityManager persists must first be mapped to tables; mapping and the persistence lifecycle are learned together."
+      }
+    ],
+    "depends-on": [
+      {
+        "to": "doctrine/orm-basics",
+        "strength": "required",
+        "reason": "Mapping metadata only matters once the EntityManager persists and hydrates the mapped entity, which orm-basics covers.",
+        "versions": {
+          "php": ">=8.1"
+        }
+      }
+    ],
+    "see-also": [
+      {
+        "to": "php/value-objects",
+        "reason": "Embeddables and custom types map value objects into columns, connecting entity mapping to value-object modeling."
+      }
+    ]
+  },
+  "doctrine/orm-basics": {
+    "related": [
+      {
+        "to": "doctrine/associations",
+        "strength": "recommended",
+        "reason": "Associations extend the unit-of-work persistence lifecycle covered by orm-basics to related entities and cascades."
+      },
+      {
+        "to": "doctrine/associations",
+        "strength": "recommended",
+        "reason": "Associations extend the same unit-of-work lifecycle to related entities and cascades."
+      },
+      {
+        "to": "doctrine/entities-mapping",
+        "strength": "recommended",
+        "reason": "Entities the EntityManager persists must first be mapped to tables; mapping and the persistence lifecycle are learned together."
+      }
+    ],
+    "alternative": [
+      {
+        "to": "laravel/eloquent-relationships",
+        "reason": "Eloquent is the Active Record alternative to Doctrine's data-mapper approach on Laravel projects."
+      }
+    ],
+    "see-also": [
+      {
+        "to": "security/sql-injection-prevention",
+        "reason": "Queries issued through the EntityManager must still bind parameters to stay injection-safe."
+      }
+    ]
+  },
+  "drupal/entity-api": {
+    "related": [
+      {
+        "to": "drupal/module-development",
+        "reason": "Entity types are defined inside a module and are typically consumed through injected services."
+      }
+    ]
+  },
+  "drupal/module-development": {
+    "related": [
+      {
+        "to": "drupal/entity-api",
+        "reason": "Entity types are defined inside a module and are typically consumed through injected services."
+      }
+    ],
+    "see-also": [
+      {
+        "to": "php/typed-properties",
+        "reason": "Drupal services use constructor property promotion with typed properties for injected dependencies."
+      }
+    ]
+  },
+  "drupal/routing-controllers": {
+    "depends-on": [
+      {
+        "to": "drupal/module-development",
+        "strength": "required",
+        "reason": "Routes and controllers live inside a module, so the module scaffold and services must exist first.",
+        "versions": {
+          "php": ">=8.1"
+        }
+      }
+    ]
+  },
+  "laminas/forms": {
+    "related": [
+      {
+        "to": "laminas/mvc",
+        "reason": "Forms are built, validated, and rendered inside Laminas MVC controllers and view scripts.",
+        "versions": {
+          "framework": {
+            "laminas": ">=3.0"
+          }
+        }
+      }
+    ],
+    "see-also": [
+      {
+        "to": "php/typed-properties",
+        "reason": "Bound entities expose typed properties that the form hydrator writes validated values onto.",
+        "versions": {
+          "php": ">=8.1"
+        }
+      }
+    ]
+  },
+  "laminas/mvc": {
+    "related": [
+      {
+        "to": "laminas/forms",
+        "reason": "Forms are built, validated, and rendered inside Laminas MVC controllers and view scripts.",
+        "versions": {
+          "framework": {
+            "laminas": ">=3.0"
+          }
+        }
+      },
+      {
+        "to": "laminas/service-manager",
+        "reason": "The MVC layer resolves controllers and services through the Laminas service manager container."
+      }
+    ],
+    "see-also": [
+      {
+        "to": "php/typed-properties",
+        "reason": "Controller factories inject typed constructor dependencies, so typed properties underpin the wiring.",
+        "versions": {
+          "php": ">=8.1"
+        }
+      }
+    ]
+  },
+  "laminas/service-manager": {
+    "related": [
+      {
+        "to": "laminas/mvc",
+        "reason": "The MVC layer resolves controllers and services through the Laminas service manager container."
+      }
+    ],
+    "depends-on": [
+      {
+        "to": "laminas/mvc",
+        "strength": "required",
+        "reason": "The service manager is configured through and consumed by the Laminas MVC module and lifecycle.",
+        "versions": {
+          "framework": {
+            "laminas": ">=3.0"
+          }
+        }
+      }
+    ],
+    "see-also": [
+      {
+        "to": "php/typed-properties",
+        "reason": "Factories inject collaborators into typed constructor parameters, so typed properties model the wiring.",
+        "versions": {
+          "php": ">=8.1"
+        }
+      }
+    ]
+  },
+  "laravel/eloquent-casting": {
+    "extends": [
+      {
+        "to": "php/enums",
+        "strength": "recommended",
+        "reason": "Laravel casts enum-typed attributes to and from storage, building directly on\nPHP backed enums for the status/type columns it hydrates.\n"
+      }
+    ],
+    "related": [
+      {
+        "to": "laravel/eloquent-relationships",
+        "reason": "Casting shapes the attribute values on the models that relationships load\nand persist; the two are used together on the same Eloquent models.\n"
+      }
+    ]
+  },
+  "laravel/rate-limiting": {
+    "depends-on": [
+      {
+        "to": "databases/redis",
+        "strength": "required",
+        "reason": "Accurate multi-server rate limiting relies on a shared Redis store for the limiter counters.",
+        "versions": {
+          "framework": {
+            "laravel": ">=10.0"
+          }
+        }
+      }
+    ],
+    "related": [
+      {
+        "to": "security/rate-limiting",
+        "reason": "HTTP rate limiting is one layer of the broader rate-limiting and abuse-prevention strategy."
+      }
+    ]
+  },
+  "security/jwt-php": {
+    "related": [
+      {
+        "to": "laravel/routing",
+        "reason": "API routes are commonly protected by JWT authentication middleware on the api group."
+      },
+      {
+        "to": "security/owasp-top-10-php",
+        "reason": "JWT flaws map to OWASP A07 Identification and Authentication Failures."
+      },
+      {
+        "to": "security/owasp-top-10-php",
+        "reason": "A07 Identification and Authentication Failures map to JWT handling for token auth."
+      },
+      {
+        "to": "symfony/security-jwt",
+        "reason": "LexikJWTAuthenticationBundle builds on the underlying PHP JWT signing and verification concepts."
+      },
+      {
+        "to": "wordpress/rest-api",
+        "reason": "JWT is one authentication strategy for stateless clients calling the REST API."
+      }
+    ],
+    "constrains": [
+      {
+        "to": "ai-rules/strategy-no-untested-refactor",
+        "reason": "Auth changes need tests proving alg pinning and expiry before any refactor."
+      }
+    ]
+  },
+  "laravel/vite": {
+    "supersedes": [
+      {
+        "to": "laravel/mix",
+        "reason": "Laravel Mix is replaced by Vite from Laravel 9+; Mix is in maintenance mode."
+      }
+    ]
+  },
+  "performance/n-plus-one": {
+    "related": [
+      {
+        "to": "performance/opcache",
+        "strength": "recommended",
+        "reason": "OPcache and N+1 removal are complementary; fixing query count matters most once compilation is cached."
+      },
+      {
+        "to": "performance/query-optimization",
+        "strength": "recommended",
+        "reason": "N+1 is one class of slow-query problem that broader query optimization also addresses."
+      },
+      {
+        "to": "performance/opcache",
+        "strength": "recommended",
+        "reason": "OPcache removes compilation cost, but query-level problems like N+1 still dominate request latency."
+      },
+      {
+        "to": "performance/query-optimization",
+        "strength": "recommended",
+        "reason": "N+1 is a common slow-query pattern that query optimization diagnoses and fixes."
+      }
+    ],
+    "see-also": [
+      {
+        "to": "laravel/eloquent-relationships",
+        "strength": "recommended",
+        "reason": "Eloquent relationship definitions are where eager loading (with/load/withCount) is applied to remove N+1."
+      }
+    ]
+  },
+  "performance/opcache": {
+    "related": [
+      {
+        "to": "performance/n-plus-one",
+        "strength": "recommended",
+        "reason": "OPcache and N+1 removal are complementary; fixing query count matters most once compilation is cached."
+      },
+      {
+        "to": "performance/n-plus-one",
+        "strength": "recommended",
+        "reason": "OPcache removes compilation cost, but query-level problems like N+1 still dominate request latency."
+      },
+      {
+        "to": "performance/query-optimization",
+        "strength": "optional",
+        "reason": "Opcode caching and query optimization are complementary layers of PHP application performance."
+      }
+    ]
+  },
+  "performance/query-optimization": {
+    "related": [
+      {
+        "to": "performance/n-plus-one",
+        "strength": "recommended",
+        "reason": "N+1 is one class of slow-query problem that broader query optimization also addresses."
+      },
+      {
+        "to": "performance/opcache",
+        "strength": "optional",
+        "reason": "Opcode caching and query optimization are complementary layers of PHP application performance."
+      },
+      {
+        "to": "performance/n-plus-one",
+        "strength": "recommended",
+        "reason": "N+1 is a common slow-query pattern that query optimization diagnoses and fixes."
+      }
+    ],
+    "see-also": [
+      {
+        "to": "databases/mysql-indexing",
+        "strength": "recommended",
+        "reason": "Adding the right index is the primary fix for a slow query surfaced by the slow log and EXPLAIN."
+      }
+    ]
+  },
+  "php/attributes": {
+    "depends-on": [
+      {
+        "to": "php/typed-properties",
+        "strength": "required",
+        "reason": "Attribute classes hold their arguments in typed (often promoted) constructor properties.",
+        "versions": {
+          "php": ">=8.0"
+        }
+      }
+    ],
+    "related": [
+      {
+        "to": "php/enums",
+        "reason": "Enum cases are constant expressions, so they can be passed as type-safe attribute arguments from PHP 8.1."
+      },
+      {
+        "to": "php/migrate-php74-to-php80",
+        "reason": "PHP 8.0 native attributes replace docblock annotations relied on under 7.4."
+      },
+      {
+        "to": "phpstan/custom-rules",
+        "reason": "Rules often read PHP attributes off nodes to enforce attribute-based conventions."
+      },
+      {
+        "to": "symfony/dependency-injection",
+        "reason": "Attribute-based service config (#[Autowire],"
+      }
+    ]
+  },
+  "php/enums": {
+    "related": [
+      {
+        "to": "php/attributes",
+        "reason": "Enum cases are constant expressions, so they can be passed as type-safe attribute arguments from PHP 8.1."
+      },
+      {
+        "to": "php/value-objects",
+        "reason": "Value objects model richer domain primitives; enums model fixed sets of named values."
+      },
+      {
+        "to": "php/match-expression",
+        "reason": "match is the idiomatic way to attach behavior to enum cases and handle them exhaustively.",
+        "versions": {
+          "php": ">=8.1"
+        }
+      }
+    ],
+    "alternative": [
+      {
+        "to": "php/class-constants",
+        "reason": "Class constants replace enums on PHP < 8.1 or when third parties must extend the value set.",
+        "versions": {
+          "php": "<8.1"
+        }
+      }
+    ],
+    "depends-on": [
+      {
+        "to": "php/typed-properties",
+        "strength": "required",
+        "reason": "Backed enums use scalar types; enum cases rely on typed property and parameter concepts.",
+        "versions": {
+          "php": ">=8.1"
+        }
+      }
+    ]
+  },
+  "php/error-handling": {
+    "related": [
+      {
+        "to": "php/match-expression",
+        "reason": "match over an error code or state often decides which exception to throw or how to recover.",
+        "versions": {
+          "php": ">=8.0"
+        }
+      }
+    ],
+    "see-also": [
+      {
+        "to": "php/enums",
+        "reason": "Enums model error categories or failure reasons that exceptions can carry.",
+        "versions": {
+          "php": ">=8.1"
+        }
+      }
+    ]
+  },
+  "php/match-expression": {
+    "related": [
+      {
+        "to": "php/error-handling",
+        "reason": "match over an error code or state often decides which exception to throw or how to recover.",
+        "versions": {
+          "php": ">=8.0"
+        }
+      },
+      {
+        "to": "php/enums",
+        "reason": "match is the idiomatic way to attach behavior to enum cases and handle them exhaustively.",
+        "versions": {
+          "php": ">=8.1"
+        }
+      },
+      {
+        "to": "php/named-arguments",
+        "reason": "Both are PHP 8.0 call-site ergonomics features often introduced together when modernizing code.",
+        "versions": {
+          "php": ">=8.0"
+        }
+      }
+    ],
+    "see-also": [
+      {
+        "to": "php/typed-properties",
+        "reason": "Strict match arms pair with typed subjects so comparisons stay predictable."
+      }
+    ]
+  },
+  "php/named-arguments": {
+    "related": [
+      {
+        "to": "php/match-expression",
+        "reason": "Both are PHP 8.0 call-site ergonomics features often introduced together when modernizing code.",
+        "versions": {
+          "php": ">=8.0"
+        }
+      }
+    ],
+    "see-also": [
+      {
+        "to": "php/readonly-properties",
+        "reason": "Named arguments make promoted readonly constructor properties self-documenting at construction.",
+        "versions": {
+          "php": ">=8.1"
+        }
+      }
+    ]
+  },
+  "phpstan/baseline": {
+    "depends-on": [
+      {
+        "to": "phpstan/getting-started",
+        "strength": "required",
+        "reason": "A baseline builds on an installed and configured PHPStan with a chosen analysis level.",
+        "versions": {
+          "php": ">=7.4"
+        }
+      }
+    ]
+  },
+  "phpstan/custom-rules": {
+    "depends-on": [
+      {
+        "to": "phpstan/getting-started",
+        "strength": "required",
+        "reason": "Custom rules run inside a configured PHPStan, so install and neon setup come first.",
+        "versions": {
+          "php": ">=8.1"
+        }
+      }
+    ],
+    "related": [
+      {
+        "to": "php/attributes",
+        "reason": "Rules often read PHP attributes off nodes to enforce attribute-based conventions."
+      }
+    ]
+  },
+  "phpstan/getting-started": {
+    "depends-on": [
+      {
+        "to": "php/typed-properties",
+        "strength": "recommended",
+        "reason": "Typed properties give PHPStan the declared types it needs to analyse code at higher levels.",
+        "versions": {
+          "php": ">=7.4"
+        }
+      }
+    ],
+    "related": [
+      {
+        "to": "testing/pest-basics",
+        "reason": "Static analysis and a test suite are complementary quality gates in a PHP project's CI."
+      }
+    ]
+  },
+  "psr/psr12-coding-style": {
+    "related": [
+      {
+        "to": "composer/scripts",
+        "reason": "The PSR-12 checker and fixer are usually wired in as Composer scripts run locally and in CI."
+      },
+      {
+        "to": "psr/psr4-autoloading",
+        "reason": "PSR-12 style and PSR-4 layout are the two baseline standards a conformant PHP package adopts together."
+      },
+      {
+        "to": "psr/psr4-autoloading",
+        "reason": "PSR-12 style and PSR-4 layout are the two baseline standards a modern PHP package follows together."
+      }
+    ]
+  },
+  "psr/psr7-http-messages": {
+    "related": [
+      {
+        "to": "php/value-objects",
+        "reason": "PSR-7 messages are immutable value-like objects that share the copy-on-write discipline of value objects."
+      },
+      {
+        "to": "psr/psr4-autoloading",
+        "reason": "A PSR-7 library ships its interfaces and implementations under PSR-4 autoloading like any modern package."
+      }
+    ]
+  },
+  "recipe/api-first-service": {
+    "includes": [
+      {
+        "to": "api/openapi",
+        "reason": "Recipe api-first-service bundles api/openapi"
+      },
+      {
+        "to": "security/jwt-php",
+        "reason": "Recipe api-first-service bundles security/jwt-php"
+      },
+      {
+        "to": "security/rate-limiting",
+        "reason": "Recipe api-first-service bundles security/rate-limiting"
+      },
+      {
+        "to": "testing/security-testing",
+        "reason": "Recipe api-first-service bundles testing/security-testing"
+      }
+    ]
+  },
+  "recipe/audit-performance-review": {
+    "includes": [
+      {
+        "to": "audit/performance",
+        "reason": "Recipe audit-performance-review bundles audit/performance"
+      },
+      {
+        "to": "databases/redis",
+        "reason": "Recipe audit-performance-review bundles databases/redis"
+      },
+      {
+        "to": "laravel/eloquent-relationships",
+        "reason": "Recipe audit-performance-review bundles laravel/eloquent-relationships"
+      }
+    ]
+  },
+  "recipe/audit-security-review": {
+    "includes": [
+      {
+        "to": "audit/php",
+        "reason": "Recipe audit-security-review bundles audit/php"
+      },
+      {
+        "to": "audit/security",
+        "reason": "Recipe audit-security-review bundles audit/security"
+      },
+      {
+        "to": "security/owasp-top-10-php",
+        "reason": "Recipe audit-security-review bundles security/owasp-top-10-php"
+      },
+      {
+        "to": "security/sql-injection-prevention",
+        "reason": "Recipe audit-security-review bundles security/sql-injection-prevention"
+      },
+      {
+        "to": "testing/security-testing",
+        "reason": "Recipe audit-security-review bundles testing/security-testing"
+      }
+    ]
+  },
+  "recipe/bitrix-audit": {
+    "includes": [
+      {
+        "to": "audit/bitrix",
+        "reason": "Recipe bitrix-audit bundles audit/bitrix"
+      },
+      {
+        "to": "audit/performance",
+        "reason": "Recipe bitrix-audit bundles audit/performance"
+      },
+      {
+        "to": "bitrix/cache-layers",
+        "reason": "Recipe bitrix-audit bundles bitrix/cache-layers"
+      },
+      {
+        "to": "bitrix/kernel-main-module",
+        "reason": "Recipe bitrix-audit bundles bitrix/kernel-main-module"
+      }
+    ]
+  },
+  "recipe/bitrix-catalog-cache": {
+    "includes": [
+      {
+        "to": "bitrix/cache-layers",
+        "reason": "Recipe bitrix-catalog-cache bundles bitrix/cache-layers"
+      },
+      {
+        "to": "bitrix/component-engine",
+        "reason": "Recipe bitrix-catalog-cache bundles bitrix/component-engine"
+      },
+      {
+        "to": "bitrix/iblock-elements",
+        "reason": "Recipe bitrix-catalog-cache bundles bitrix/iblock-elements"
+      }
+    ]
+  },
+  "recipe/bitrix-d7-module": {
+    "includes": [
+      {
+        "to": "bitrix/d7-events",
+        "reason": "Recipe bitrix-d7-module bundles bitrix/d7-events"
+      },
+      {
+        "to": "bitrix/d7-loader",
+        "reason": "Recipe bitrix-d7-module bundles bitrix/d7-loader"
+      },
+      {
+        "to": "bitrix/d7-orm-queries",
+        "reason": "Recipe bitrix-d7-module bundles bitrix/d7-orm-queries"
+      },
+      {
+        "to": "bitrix/kernel-main-module",
+        "reason": "Recipe bitrix-d7-module bundles bitrix/kernel-main-module"
+      },
+      {
+        "to": "bitrix/localization",
+        "reason": "Recipe bitrix-d7-module bundles bitrix/localization"
+      }
+    ]
+  },
+  "recipe/bitrix-rest-api": {
+    "includes": [
+      {
+        "to": "bitrix/cache-layers",
+        "reason": "Recipe bitrix-rest-api bundles bitrix/cache-layers"
+      },
+      {
+        "to": "bitrix/d7-events",
+        "reason": "Recipe bitrix-rest-api bundles bitrix/d7-events"
+      },
+      {
+        "to": "bitrix/d7-orm-queries",
+        "reason": "Recipe bitrix-rest-api bundles bitrix/d7-orm-queries"
+      },
+      {
+        "to": "security/jwt-php",
+        "reason": "Recipe bitrix-rest-api bundles security/jwt-php"
+      }
+    ]
+  },
+  "recipe/cakephp-app-starter": {
+    "includes": [
+      {
+        "to": "cakephp/controllers",
+        "reason": "Recipe cakephp-app-starter bundles cakephp/controllers"
+      },
+      {
+        "to": "cakephp/orm",
+        "reason": "Recipe cakephp-app-starter bundles cakephp/orm"
+      },
+      {
+        "to": "cakephp/validation",
+        "reason": "Recipe cakephp-app-starter bundles cakephp/validation"
+      }
+    ]
+  },
+  "recipe/codeigniter-app-starter": {
+    "includes": [
+      {
+        "to": "codeigniter/controllers",
+        "reason": "Recipe codeigniter-app-starter bundles codeigniter/controllers"
+      },
+      {
+        "to": "codeigniter/query-builder",
+        "reason": "Recipe codeigniter-app-starter bundles codeigniter/query-builder"
+      },
+      {
+        "to": "codeigniter/routing",
+        "reason": "Recipe codeigniter-app-starter bundles codeigniter/routing"
+      }
+    ]
+  },
+  "recipe/drupal-module-starter": {
+    "includes": [
+      {
+        "to": "drupal/entity-api",
+        "reason": "Recipe drupal-module-starter bundles drupal/entity-api"
+      },
+      {
+        "to": "drupal/module-development",
+        "reason": "Recipe drupal-module-starter bundles drupal/module-development"
+      },
+      {
+        "to": "drupal/routing-controllers",
+        "reason": "Recipe drupal-module-starter bundles drupal/routing-controllers"
+      }
+    ]
+  },
+  "recipe/jwt-microservice": {
+    "includes": [
+      {
+        "to": "api/openapi",
+        "reason": "Recipe jwt-microservice bundles api/openapi"
+      },
+      {
+        "to": "databases/redis",
+        "reason": "Recipe jwt-microservice bundles databases/redis"
+      },
+      {
+        "to": "security/jwt-php",
+        "reason": "Recipe jwt-microservice bundles security/jwt-php"
+      },
+      {
+        "to": "security/rate-limiting",
+        "reason": "Recipe jwt-microservice bundles security/rate-limiting"
+      },
+      {
+        "to": "testing/security-testing",
+        "reason": "Recipe jwt-microservice bundles testing/security-testing"
+      }
+    ]
+  },
+  "recipe/laminas-mvc-app": {
+    "includes": [
+      {
+        "to": "laminas/forms",
+        "reason": "Recipe laminas-mvc-app bundles laminas/forms"
+      },
+      {
+        "to": "laminas/mvc",
+        "reason": "Recipe laminas-mvc-app bundles laminas/mvc"
+      },
+      {
+        "to": "laminas/service-manager",
+        "reason": "Recipe laminas-mvc-app bundles laminas/service-manager"
+      }
+    ]
+  },
+  "recipe/laravel-api": {
+    "alternative": [
+      {
+        "to": "recipe/symfony-api",
+        "reason": "Alternative full-stack recipe"
+      },
+      {
+        "to": "recipe/symfony-api",
+        "reason": "Alternative full-stack recipe"
+      }
+    ],
+    "includes": [
+      {
+        "to": "api/openapi",
+        "reason": "Recipe laravel-api bundles api/openapi"
+      },
+      {
+        "to": "databases/redis",
+        "reason": "Recipe laravel-api bundles databases/redis"
+      },
+      {
+        "to": "laravel/rate-limiting",
+        "reason": "Recipe laravel-api bundles laravel/rate-limiting"
+      },
+      {
+        "to": "laravel/routing",
+        "reason": "Recipe laravel-api bundles laravel/routing"
+      },
+      {
+        "to": "security/jwt-php",
+        "reason": "Recipe laravel-api bundles security/jwt-php"
+      }
+    ]
+  },
+  "recipe/symfony-api": {
+    "alternative": [
+      {
+        "to": "recipe/laravel-api",
+        "reason": "Alternative full-stack recipe"
+      },
+      {
+        "to": "recipe/laravel-api",
+        "reason": "Alternative full-stack recipe"
+      }
+    ],
+    "includes": [
+      {
+        "to": "api/openapi",
+        "reason": "Recipe symfony-api bundles api/openapi"
+      },
+      {
+        "to": "databases/redis",
+        "reason": "Recipe symfony-api bundles databases/redis"
+      },
+      {
+        "to": "symfony/rate-limiter",
+        "reason": "Recipe symfony-api bundles symfony/rate-limiter"
+      },
+      {
+        "to": "symfony/routing",
+        "reason": "Recipe symfony-api bundles symfony/routing"
+      },
+      {
+        "to": "symfony/security-jwt",
+        "reason": "Recipe symfony-api bundles symfony/security-jwt"
+      }
+    ]
+  },
+  "recipe/laravel-audit": {
+    "includes": [
+      {
+        "to": "audit/laravel",
+        "reason": "Recipe laravel-audit bundles audit/laravel"
+      },
+      {
+        "to": "audit/refactoring",
+        "reason": "Recipe laravel-audit bundles audit/refactoring"
+      },
+      {
+        "to": "laravel/eloquent-relationships",
+        "reason": "Recipe laravel-audit bundles laravel/eloquent-relationships"
+      },
+      {
+        "to": "testing/pest-basics",
+        "reason": "Recipe laravel-audit bundles testing/pest-basics"
+      }
+    ]
+  },
+  "recipe/laravel-eloquent-stack": {
+    "includes": [
+      {
+        "to": "databases/redis",
+        "reason": "Recipe laravel-eloquent-stack bundles databases/redis"
+      },
+      {
+        "to": "laravel/eloquent-casting",
+        "reason": "Recipe laravel-eloquent-stack bundles laravel/eloquent-casting"
+      },
+      {
+        "to": "laravel/eloquent-relationships",
+        "reason": "Recipe laravel-eloquent-stack bundles laravel/eloquent-relationships"
+      },
+      {
+        "to": "laravel/service-container",
+        "reason": "Recipe laravel-eloquent-stack bundles laravel/service-container"
+      }
+    ]
+  },
+  "recipe/laravel-queue-worker": {
+    "includes": [
+      {
+        "to": "databases/redis",
+        "reason": "Recipe laravel-queue-worker bundles databases/redis"
+      },
+      {
+        "to": "laravel/queues",
+        "reason": "Recipe laravel-queue-worker bundles laravel/queues"
+      },
+      {
+        "to": "laravel/service-container",
+        "reason": "Recipe laravel-queue-worker bundles laravel/service-container"
+      }
+    ]
+  },
+  "recipe/php-modernization": {
+    "includes": [
+      {
+        "to": "php/enums",
+        "reason": "Recipe php-modernization bundles php/enums"
+      },
+      {
+        "to": "php/migrate-php74-to-php80",
+        "reason": "Recipe php-modernization bundles php/migrate-php74-to-php80"
+      },
+      {
+        "to": "php/readonly-properties",
+        "reason": "Recipe php-modernization bundles php/readonly-properties"
+      },
+      {
+        "to": "php/typed-properties",
+        "reason": "Recipe php-modernization bundles php/typed-properties"
+      },
+      {
+        "to": "testing/pest-basics",
+        "reason": "Recipe php-modernization bundles testing/pest-basics"
+      }
+    ]
+  },
+  "recipe/php-typesafe-domain": {
+    "includes": [
+      {
+        "to": "php/enums",
+        "reason": "Recipe php-typesafe-domain bundles php/enums"
+      },
+      {
+        "to": "php/readonly-properties",
+        "reason": "Recipe php-typesafe-domain bundles php/readonly-properties"
+      },
+      {
+        "to": "php/typed-properties",
+        "reason": "Recipe php-typesafe-domain bundles php/typed-properties"
+      },
+      {
+        "to": "php/value-objects",
+        "reason": "Recipe php-typesafe-domain bundles php/value-objects"
+      }
+    ]
+  },
+  "recipe/project-audit-roi": {
+    "includes": [
+      {
+        "to": "audit/findings-report",
+        "reason": "Recipe project-audit-roi bundles audit/findings-report"
+      },
+      {
+        "to": "audit/laravel",
+        "reason": "Recipe project-audit-roi bundles audit/laravel"
+      },
+      {
+        "to": "audit/performance",
+        "reason": "Recipe project-audit-roi bundles audit/performance"
+      },
+      {
+        "to": "audit/php",
+        "reason": "Recipe project-audit-roi bundles audit/php"
+      },
+      {
+        "to": "audit/project-analysis",
+        "reason": "Recipe project-audit-roi bundles audit/project-analysis"
+      },
+      {
+        "to": "audit/refactoring",
+        "reason": "Recipe project-audit-roi bundles audit/refactoring"
+      },
+      {
+        "to": "audit/roi-prioritization",
+        "reason": "Recipe project-audit-roi bundles audit/roi-prioritization"
+      },
+      {
+        "to": "audit/security",
+        "reason": "Recipe project-audit-roi bundles audit/security"
+      },
+      {
+        "to": "audit/stack-detection",
+        "reason": "Recipe project-audit-roi bundles audit/stack-detection"
+      }
+    ]
+  },
+  "recipe/secure-api": {
+    "includes": [
+      {
+        "to": "api/openapi",
+        "reason": "Recipe secure-api bundles api/openapi"
+      },
+      {
+        "to": "security/jwt-php",
+        "reason": "Recipe secure-api bundles security/jwt-php"
+      },
+      {
+        "to": "security/owasp-top-10-php",
+        "reason": "Recipe secure-api bundles security/owasp-top-10-php"
+      },
+      {
+        "to": "security/rate-limiting",
+        "reason": "Recipe secure-api bundles security/rate-limiting"
+      },
+      {
+        "to": "testing/security-testing",
+        "reason": "Recipe secure-api bundles testing/security-testing"
+      }
+    ]
+  },
+  "recipe/secure-wordpress": {
+    "includes": [
+      {
+        "to": "security/jwt-php",
+        "reason": "Recipe secure-wordpress bundles security/jwt-php"
+      },
+      {
+        "to": "security/owasp-top-10-php",
+        "reason": "Recipe secure-wordpress bundles security/owasp-top-10-php"
+      },
+      {
+        "to": "wordpress/nonces",
+        "reason": "Recipe secure-wordpress bundles wordpress/nonces"
+      },
+      {
+        "to": "wordpress/plugin-structure",
+        "reason": "Recipe secure-wordpress bundles wordpress/plugin-structure"
+      },
+      {
+        "to": "wordpress/rest-api",
+        "reason": "Recipe secure-wordpress bundles wordpress/rest-api"
+      }
+    ]
+  },
+  "recipe/slim-micro-api": {
+    "includes": [
+      {
+        "to": "api/openapi",
+        "reason": "Recipe slim-micro-api bundles api/openapi"
+      },
+      {
+        "to": "slim/dependency-injection",
+        "reason": "Recipe slim-micro-api bundles slim/dependency-injection"
+      },
+      {
+        "to": "slim/middleware",
+        "reason": "Recipe slim-micro-api bundles slim/middleware"
+      },
+      {
+        "to": "slim/routing",
+        "reason": "Recipe slim-micro-api bundles slim/routing"
+      }
+    ]
+  },
+  "recipe/spiral-app-starter": {
+    "includes": [
+      {
+        "to": "spiral/cycle-orm",
+        "reason": "Recipe spiral-app-starter bundles spiral/cycle-orm"
+      },
+      {
+        "to": "spiral/dependency-injection",
+        "reason": "Recipe spiral-app-starter bundles spiral/dependency-injection"
+      },
+      {
+        "to": "spiral/framework-structure",
+        "reason": "Recipe spiral-app-starter bundles spiral/framework-structure"
+      }
+    ]
+  },
+  "recipe/static-analysis-setup": {
+    "includes": [
+      {
+        "to": "phpstan/baseline",
+        "reason": "Recipe static-analysis-setup bundles phpstan/baseline"
+      },
+      {
+        "to": "phpstan/custom-rules",
+        "reason": "Recipe static-analysis-setup bundles phpstan/custom-rules"
+      },
+      {
+        "to": "phpstan/getting-started",
+        "reason": "Recipe static-analysis-setup bundles phpstan/getting-started"
+      },
+      {
+        "to": "testing/pest-basics",
+        "reason": "Recipe static-analysis-setup bundles testing/pest-basics"
+      }
+    ]
+  },
+  "recipe/symfony-hardened-api": {
+    "includes": [
+      {
+        "to": "symfony/controller",
+        "reason": "Recipe symfony-hardened-api bundles symfony/controller"
+      },
+      {
+        "to": "testing/security-testing",
+        "reason": "Recipe symfony-hardened-api bundles testing/security-testing"
+      }
+    ],
+    "recipe-extends": [
+      {
+        "to": "recipe/symfony-api",
+        "reason": "Extends symfony-api"
+      }
+    ]
+  },
+  "recipe/symfony-messenger-worker": {
+    "includes": [
+      {
+        "to": "databases/redis",
+        "reason": "Recipe symfony-messenger-worker bundles databases/redis"
+      },
+      {
+        "to": "symfony/dependency-injection",
+        "reason": "Recipe symfony-messenger-worker bundles symfony/dependency-injection"
+      },
+      {
+        "to": "symfony/rate-limiter",
+        "reason": "Recipe symfony-messenger-worker bundles symfony/rate-limiter"
+      }
+    ]
+  },
+  "recipe/wordpress-headless": {
+    "includes": [
+      {
+        "to": "api/openapi",
+        "reason": "Recipe wordpress-headless bundles api/openapi"
+      },
+      {
+        "to": "security/jwt-php",
+        "reason": "Recipe wordpress-headless bundles security/jwt-php"
+      },
+      {
+        "to": "wordpress/custom-post-types",
+        "reason": "Recipe wordpress-headless bundles wordpress/custom-post-types"
+      },
+      {
+        "to": "wordpress/plugin-structure",
+        "reason": "Recipe wordpress-headless bundles wordpress/plugin-structure"
+      },
+      {
+        "to": "wordpress/rest-api",
+        "reason": "Recipe wordpress-headless bundles wordpress/rest-api"
+      }
+    ]
+  },
+  "recipe/wordpress-plugin-starter": {
+    "includes": [
+      {
+        "to": "wordpress/hooks-actions",
+        "reason": "Recipe wordpress-plugin-starter bundles wordpress/hooks-actions"
+      },
+      {
+        "to": "wordpress/hooks-filters",
+        "reason": "Recipe wordpress-plugin-starter bundles wordpress/hooks-filters"
+      },
+      {
+        "to": "wordpress/nonces",
+        "reason": "Recipe wordpress-plugin-starter bundles wordpress/nonces"
+      },
+      {
+        "to": "wordpress/plugin-structure",
+        "reason": "Recipe wordpress-plugin-starter bundles wordpress/plugin-structure"
+      }
+    ]
+  },
+  "recipe/yii2-app-starter": {
+    "includes": [
+      {
+        "to": "yii2/active-record",
+        "reason": "Recipe yii2-app-starter bundles yii2/active-record"
+      },
+      {
+        "to": "yii2/migrations",
+        "reason": "Recipe yii2-app-starter bundles yii2/migrations"
+      },
+      {
+        "to": "yii2/structure-basics",
+        "reason": "Recipe yii2-app-starter bundles yii2/structure-basics"
+      }
+    ]
+  },
+  "slim/dependency-injection": {
+    "related": [
+      {
+        "to": "slim/routing",
+        "reason": "The container resolves the class-name route handlers registered by the routing layer."
+      }
+    ]
+  },
+  "slim/routing": {
+    "related": [
+      {
+        "to": "slim/dependency-injection",
+        "reason": "The container resolves the class-name route handlers registered by the routing layer."
+      }
+    ],
+    "see-also": [
+      {
+        "to": "php/typed-properties",
+        "reason": "Slim handlers and invokable controllers type-hint PSR-7 request and response parameters."
+      }
+    ]
+  },
+  "slim/middleware": {
+    "depends-on": [
+      {
+        "to": "slim/routing",
+        "strength": "required",
+        "reason": "Middleware wraps routes and the routing middleware, so routes and the PSR-7 pipeline must exist first.",
+        "versions": {
+          "php": ">=7.4"
+        }
+      }
+    ]
+  },
+  "spiral/cycle-orm": {
+    "depends-on": [
+      {
+        "to": "spiral/framework-structure",
+        "strength": "required",
+        "reason": "Cycle ORM and its repositories are registered and configured through the application's bootloaders.",
+        "versions": {
+          "framework": {
+            "spiral": ">=3.0"
+          }
+        }
+      }
+    ],
+    "related": [
+      {
+        "to": "security/sql-injection-prevention",
+        "reason": "Binding values in repository queries is the Cycle application of injection-prevention practice."
+      },
+      {
+        "to": "spiral/dependency-injection",
+        "reason": "Repositories and the entity manager are resolved from the container, so DI wiring applies to ORM services.",
+        "versions": {
+          "framework": {
+            "spiral": ">=3.0"
+          }
+        }
+      }
+    ]
+  },
+  "spiral/dependency-injection": {
+    "related": [
+      {
+        "to": "spiral/cycle-orm",
+        "reason": "Repositories and the entity manager are resolved from the container, so DI wiring applies to ORM services.",
+        "versions": {
+          "framework": {
+            "spiral": ">=3.0"
+          }
+        }
+      },
+      {
+        "to": "spiral/framework-structure",
+        "reason": "Container bindings and singletons are declared in the bootloaders that the app structure organizes.",
+        "versions": {
+          "framework": {
+            "spiral": ">=3.0"
+          }
+        }
+      },
+      {
+        "to": "spiral/framework-structure",
+        "reason": "Bootloaders declared in the app structure are where container bindings and singletons are registered.",
+        "versions": {
+          "framework": {
+            "spiral": ">=3.0"
+          }
+        }
+      }
+    ],
+    "see-also": [
+      {
+        "to": "php/typed-properties",
+        "reason": "Constructor injection relies on typed parameters and readonly typed properties to declare dependencies."
+      }
+    ]
+  },
+  "spiral/framework-structure": {
+    "related": [
+      {
+        "to": "spiral/dependency-injection",
+        "reason": "Container bindings and singletons are declared in the bootloaders that the app structure organizes.",
+        "versions": {
+          "framework": {
+            "spiral": ">=3.0"
+          }
+        }
+      },
+      {
+        "to": "spiral/dependency-injection",
+        "reason": "Bootloaders declared in the app structure are where container bindings and singletons are registered.",
+        "versions": {
+          "framework": {
+            "spiral": ">=3.0"
+          }
+        }
+      }
+    ],
+    "see-also": [
+      {
+        "to": "php/typed-properties",
+        "reason": "Config factories and services rely on typed properties for injected dependencies."
+      }
+    ]
+  },
+  "symfony/autowiring": {
+    "depends-on": [
+      {
+        "to": "symfony/dependency-injection",
+        "strength": "required",
+        "reason": "Autowiring is the type-based resolution layer of the Symfony DI container.",
+        "versions": {
+          "php": ">=8.1"
+        }
+      }
+    ]
+  },
+  "symfony/controller": {
+    "depends-on": [
+      {
+        "to": "symfony/dependency-injection",
+        "strength": "required",
+        "reason": "Controllers are autowired services; collaborators are injected via the DI container.",
+        "versions": {
+          "php": ">=8.1"
+        }
+      }
+    ],
+    "related": [
+      {
+        "to": "symfony/routing",
+        "reason": "Routes map incoming requests to controller actions; the two are configured together."
+      }
+    ]
+  },
+  "symfony/rate-limiter": {
+    "depends-on": [
+      {
+        "to": "databases/redis",
+        "strength": "required",
+        "reason": "Rate-limiter state must live in shared Redis so limits hold across every worker and server."
+      }
+    ],
+    "related": [
+      {
+        "to": "symfony/routing",
+        "reason": "Route-facing endpoints defined by routing are the targets that get throttled."
+      }
+    ]
+  },
+  "symfony/security-jwt": {
+    "depends-on": [
+      {
+        "to": "symfony/dependency-injection",
+        "strength": "required",
+        "reason": "The authenticator, user provider, and event listeners are wired as container services."
+      }
+    ],
+    "related": [
+      {
+        "to": "security/jwt-php",
+        "reason": "LexikJWTAuthenticationBundle builds on the underlying PHP JWT signing and verification concepts."
+      }
+    ]
+  },
+  "symfony/service-container": {
+    "alternative": [
+      {
+        "to": "laravel/service-container",
+        "reason": "Laravel's container is the equivalent service container in another framework."
+      }
+    ],
+    "related": [
+      {
+        "to": "symfony/dependency-injection",
+        "reason": "Container basics here; advanced wiring (tags, factories, compiler passes) lives in dependency-injection."
+      }
+    ]
+  },
+  "testing/mocking": {
+    "depends-on": [
+      {
+        "to": "testing/phpunit-basics",
+        "strength": "required",
+        "reason": "Mocking builds on PHPUnit's TestCase and assertions; doubles are created and verified inside PHPUnit tests.",
+        "versions": {
+          "php": ">=8.1"
+        }
+      }
+    ],
+    "see-also": [
+      {
+        "to": "testing/pest-basics",
+        "reason": "Pest tests can use the same PHPUnit test doubles and Mockery within their closures.",
+        "versions": {
+          "php": ">=8.1"
+        }
+      }
+    ]
+  },
+  "testing/phpunit-basics": {
+    "related": [
+      {
+        "to": "testing/pest-basics",
+        "reason": "Pest runs on PHPUnit; the TestCase, assertions, and data-provider concepts carry over directly.",
+        "versions": {
+          "php": ">=8.1"
+        }
+      }
+    ]
+  },
+  "testing/security-testing": {
+    "related": [
+      {
+        "to": "security/sql-injection-prevention",
+        "reason": "Injection tests verify the parameterised-query defenses this skill establishes."
+      },
+      {
+        "to": "testing/pest-basics",
+        "reason": "Security tests are written with the same Pest test(), expect(), and dataset primitives."
+      }
+    ]
+  },
+  "wordpress/custom-post-types": {
+    "depends-on": [
+      {
+        "to": "wordpress/plugin-structure",
+        "strength": "required",
+        "reason": "A custom post type is registered from a plugin that hooks init and the activation hook."
+      }
+    ],
+    "related": [
+      {
+        "to": "wordpress/hooks-actions",
+        "reason": "Registration and the activation flush are wired through action hooks."
+      }
+    ]
+  },
+  "wordpress/hooks-actions": {
+    "related": [
+      {
+        "to": "wordpress/custom-post-types",
+        "reason": "Registration and the activation flush are wired through action hooks."
+      },
+      {
+        "to": "wordpress/hooks-filters",
+        "strength": "recommended",
+        "reason": "Actions and filters are the two halves of the WordPress hook system and are learned and used together."
+      },
+      {
+        "to": "wordpress/plugin-structure",
+        "strength": "recommended",
+        "reason": "A plugin's lifecycle and boot are wired with action hooks, so plugin structure and action hooks are used together."
+      }
+    ]
+  },
+  "wordpress/hooks-filters": {
+    "related": [
+      {
+        "to": "wordpress/hooks-actions",
+        "strength": "recommended",
+        "reason": "Actions and filters are the two halves of the WordPress hook system and are learned and used together."
+      },
+      {
+        "to": "wordpress/plugin-structure",
+        "strength": "recommended",
+        "reason": "Filters are registered from within a plugin, so filter hooks and plugin structure are commonly used together."
+      }
+    ]
+  },
+  "wordpress/plugin-structure": {
+    "related": [
+      {
+        "to": "wordpress/hooks-filters",
+        "strength": "recommended",
+        "reason": "Filters are registered from within a plugin, so filter hooks and plugin structure are commonly used together."
+      },
+      {
+        "to": "wordpress/hooks-actions",
+        "strength": "recommended",
+        "reason": "A plugin's lifecycle and boot are wired with action hooks, so plugin structure and action hooks are used together."
+      }
+    ],
+    "constrains": [
+      {
+        "to": "ai-rules/strategy-minimal-diff",
+        "reason": "Plugin scaffolding should be a minimal, reviewable diff rather than a broad rewrite of the tree."
+      }
+    ]
+  },
+  "wordpress/nonces": {
+    "related": [
+      {
+        "to": "security/owasp-top-10-php",
+        "reason": "Nonces are WordPress's built-in defense for the CSRF class of the OWASP risks."
+      }
+    ],
+    "see-also": [
+      {
+        "to": "wordpress/plugin-structure",
+        "reason": "Nonce-protected forms and handlers are wired up from a plugin's hooks and admin actions."
+      }
+    ]
+  },
+  "wordpress/rest-api": {
+    "depends-on": [
+      {
+        "to": "wordpress/plugin-structure",
+        "strength": "required",
+        "reason": "Custom REST routes are registered from a plugin that hooks rest_api_init."
+      }
+    ],
+    "related": [
+      {
+        "to": "security/jwt-php",
+        "reason": "JWT is one authentication strategy for stateless clients calling the REST API."
+      }
+    ]
+  },
+  "yii2/active-record": {
+    "depends-on": [
+      {
+        "to": "yii2/structure-basics",
+        "strength": "required",
+        "reason": "Active Record uses the db component and DI container configured by the application structure.",
+        "versions": {
+          "php": ">=7.4"
+        }
+      }
+    ]
+  },
+  "yii2/migrations": {
+    "related": [
+      {
+        "to": "yii2/structure-basics",
+        "reason": "Migrations run against the db component defined in the application configuration."
+      }
+    ]
+  },
+  "yii2/structure-basics": {
+    "related": [
+      {
+        "to": "yii2/migrations",
+        "reason": "Migrations run against the db component defined in the application configuration."
+      }
+    ],
+    "see-also": [
+      {
+        "to": "php/typed-properties",
+        "reason": "The Yii2 DI container resolves constructor dependencies by reading their type-hints."
+      }
+    ]
+  }
+}

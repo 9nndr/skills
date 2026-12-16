@@ -1,0 +1,20 @@
+atomVersion: 3
+id: laravel-rate-limiting.table-all-guests-throttled
+title: All users share one limit behind a proxy
+type: decision-table-row
+layer: 1
+skill: laravel/rate-limiting
+engine-id: laravel-rate-limiting-engine
+condition: |
+  Unrelated users are throttled together because the limiter keys by
+  `request()->ip()` and trusted proxies are not configured, so every IP is the
+  load balancer's.
+action: |
+  Configure trusted proxies so the real client IP is used, or key the limiter by
+  the authenticated user id where a user is present.
+verify: Distinct clients get independent budgets and request()->ip() shows the real client.
+rule: Fix shared-proxy throttling with trusted proxies or a user-id key.
+tags: [rate-limiting, input, api, troubleshooting]
+confidence: high
+human-reviewed: true
+compile-target: references/decision-engine.md

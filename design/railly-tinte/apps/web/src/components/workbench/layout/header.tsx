@@ -1,0 +1,159 @@
+"use client";
+
+import { Heart, Shuffle, Slash } from "lucide-react";
+import Link from "next/link";
+import { useEffect } from "react";
+import { toast } from "sonner";
+import {
+  Logo,
+  SocialsDropdown,
+  UserDropdown,
+} from "@/components/shared/layout";
+import { ProviderSwitcher } from "@/components/shared/providers";
+import { ThemeSelector, ThemeSwitcher } from "@/components/shared/theme";
+import { TinteCommandMenu } from "@/components/shared/tinte-command-menu";
+import { Button } from "@/components/ui/button";
+import { Separator } from "@/components/ui/separator";
+import type { ThemeData } from "@/lib/theme";
+import { useActiveTheme, useThemeActions, useUserThemes } from "@/stores/hooks";
+import type { UserThemeData } from "@/types/user-theme";
+
+interface WorkbenchHeaderProps {
+  themeSlug: string;
+  userThemes?: UserThemeData[];
+  tweakCNThemes?: UserThemeData[];
+  tinteThemes?: UserThemeData[];
+  raysoThemes?: UserThemeData[];
+}
+
+export function WorkbenchHeader({
+  themeSlug,
+  userThemes = [],
+  tweakCNThemes = [],
+  tinteThemes = [],
+  raysoThemes = [],
+}: WorkbenchHeaderProps) {
+  const { activeTheme, mounted, selectTheme } = useActiveTheme();
+  const {
+    allThemes,
+    addThemes,
+    isAuthenticated,
+    favoritesLoaded,
+    toggleFavorite,
+    getFavoriteStatus,
+  } = useUserThemes();
+  const { navigateTheme } = useThemeActions();
+  const activeId = activeTheme?.id || null;
+  // Add themes to store once on mount
+  useEffect(() => {
+    if (!mounted) return;
+
+    const allNewThemes: ThemeData[] = [
+      ...userThemes.map((theme) => ({ ...theme, user: theme.user })),
+      ...tweakCNThemes,
+      ...tinteThemes,
+      ...raysoThemes,
+    ];
+
+    if (allNewThemes.length > 0) {
+      addThemes(allNewThemes);
+    }
+  }, [mounted]); // Only depend on mounted to run once
+
+  // Get current favorite state using global store
+  const isFavorite =
+    activeTheme?.id && mounted && favoritesLoaded
+      ? getFavoriteStatus(activeTheme.id)
+      : false;
+
+  // Handle toggle favorite using global store
+  const handleToggleFavorite = async () => {
+    try {
+      if (!isAuthenticated) {
+        toast.error("Please sign in to add favorites");
+        return;
+      }
+
+      if (!activeTheme?.id) {
+        toast.error("No preset selected");
+        return;
+      }
+
+      // Show immediate feedback
+      const newFavoriteState = !isFavorite;
+      if (newFavoriteState) {
+        toast.success("Added to favorites!");
+      } else {
+        toast.success("Removed from favorites!");
+      }
+
+      // Use global store action (handles optimistic updates and server sync)
+      const success = await toggleFavorite(activeTheme.id);
+
+      if (!success) {
+        toast.error("Failed to update favorite");
+      }
+    } catch (error) {
+      console.error("Error toggling favorite:", error);
+      toast.error("Failed to update favorite");
+    }
+  };
+
+  return (
+    <header className="sticky px-3 md:px-4 flex items-center justify-between h-[var(--header-height)] top-0 z-50 w-full border-b bg-background/95 backdrop-blur shrink-0">
+      <div className="flex items-center gap-2 min-w-0 flex-1">
+        <Link href="/">
+          <Logo size={24} />
+        </Link>
+        <Slash className="w-4 h-4 text-border -rotate-[15deg] hidden sm:block" />
+        <div className="flex items-center gap-2 min-w-0">
+          <ThemeSelector
+            key={`theme-selector-${allThemes.length}`}
+            themes={allThemes}
+            activeId={activeId}
+            activeTheme={activeTheme}
+            onSelect={selectTheme}
+            triggerClassName="w-[15rem]"
+            label="Select preset…"
+          />
+          <Button
+            variant="outline"
+            size="icon"
+            onClick={handleToggleFavorite}
+            className="h-8 w-8 p-0"
+            aria-label={
+              isFavorite ? "Remove from favorites" : "Add to favorites"
+            }
+            disabled={!isAuthenticated || !mounted || !favoritesLoaded}
+          >
+            <Heart
+              className={`h-4 w-4 ${isFavorite ? "fill-current text-destructive" : ""}`}
+            />
+          </Button>
+          <Button
+            variant="outline"
+            size="icon"
+            onClick={() => navigateTheme("random")}
+            className="h-8 w-8 p-0"
+            aria-label="Random theme"
+          >
+            <Shuffle className="h-4 w-4" />
+          </Button>
+        </div>
+        <Slash className="w-4 h-4 text-border -rotate-[15deg] hidden sm:block" />
+        <ProviderSwitcher />
+      </div>
+
+      <div className="flex h-full items-center gap-1 md:gap-2">
+        <div className="hidden lg:block">
+          <TinteCommandMenu className="w-48" />
+        </div>
+        <ThemeSwitcher />
+        <Separator orientation="vertical" className="!h-8 hidden sm:block" />
+        <SocialsDropdown />
+        <Separator orientation="vertical" className="!h-8 hidden sm:block" />
+        <UserDropdown avatarSize="sm" />
+      </div>
+    </header>
+  );
+}

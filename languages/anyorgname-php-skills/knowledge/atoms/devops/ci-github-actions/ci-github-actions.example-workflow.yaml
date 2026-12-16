@@ -1,0 +1,68 @@
+atomVersion: 3
+id: devops-ci-github-actions.example-workflow
+title: PHP CI workflow with matrix, cache, and gates
+type: example
+canonical: true
+layer: 1
+skill: devops/ci-github-actions
+context: A GitHub Actions workflow that tests a PHP library across versions with cached deps and quality gates.
+good: |
+  ```yaml version=8.3
+  name: CI
+  on: [push, pull_request]
+  jobs:
+    test:
+      runs-on: ubuntu-latest
+      strategy:
+        fail-fast: false
+        matrix:
+          php: ['8.1', '8.2', '8.3']
+      steps:
+        - uses: actions/checkout@v4
+        - uses: shivammathur/setup-php@v2
+          with:
+            php-version: ${{ matrix.php }}
+            extensions: intl, pdo_sqlite
+            coverage: pcov
+        - uses: ramsey/composer-install@v3   # caches on composer.lock hash
+        - run: vendor/bin/phpstan analyse --no-progress
+        - run: vendor/bin/pest --ci
+  ```
+edge-cases:
+  - title: Publish coverage on a single matrix cell only
+    when: You want coverage without paying for it on every version
+    code: |
+      ```yaml version=8.3
+      - if: matrix.php == '8.3'
+        run: vendor/bin/pest --coverage --min=80
+      ```
+  - title: Include a legacy PHP 7.4 cell
+    when: The library still supports PHP 7.4
+    code: |
+      ```yaml version=7.4
+      matrix:
+        php: ['7.4', '8.1', '8.3']
+      ```
+wrong: |
+  ```yaml version=8.3
+  jobs:
+    test:
+      runs-on: ubuntu-latest
+      steps:
+        - uses: actions/checkout@master        # floating ref
+        - run: composer install                # no cache, no version pin
+        - run: vendor/bin/phpstan analyse
+          continue-on-error: true              # gate that never fails
+  ```
+why: |
+  The good workflow pins actions, runs a version matrix with `fail-fast: false`,
+  caches Composer on the lockfile hash, and lets PHPStan and Pest fail the build.
+  The wrong one uses a floating `@master` ref (supply-chain risk), skips caching,
+  and marks the gate `continue-on-error` so failures are invisible. The 7.4 cell
+  shows the same template covers a legacy target.
+versions:
+  php: ">=7.4"
+tags: [ci, example, canonical, matrix, phpstan, pest]
+confidence: high
+human-reviewed: true
+compile-target: references/examples.md

@@ -1,0 +1,19 @@
+atomVersion: 3
+id: transactions.pitfall-nested-begin
+title: A second BEGIN silently commits the first transaction
+type: pitfall
+layer: 1
+skill: databases/transactions
+rule: |
+  Issuing `START TRANSACTION` while one is already open commits the outer
+  transaction instead of nesting, so the two blocks are not atomic together.
+why: MySQL has no real nested transactions; a new BEGIN implicitly commits the current one.
+remediation: |
+  Use SAVEPOINT for inner units of work, or rely on a framework's transaction
+  helper that tracks depth and emits savepoints instead of raw BEGIN.
+versions:
+  php: ">=7.4"
+tags: [transactions, nested-transactions, savepoints]
+confidence: high
+human-reviewed: true
+compile-target: references/pitfalls.md

@@ -1,0 +1,42 @@
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Configure git line endings
+        run: git config --global core.autocrlf false
+
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Repo guardrails
+        run: node scripts/check-repo.mjs
+
+      - name: Audit script catches a known-bad fixture
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/bad/src"
+          printf '%s\n' \
+            'localStorage.setItem("auth_token", token)' \
+            'db.query(`SELECT * FROM users WHERE id = ${id}`)' \
+            > "$RUNNER_TEMP/bad/src/api.js"
+          if node skills/app-quality-standard/scripts/audit.mjs "$RUNNER_TEMP/bad"; then
+            echo "audit.mjs seharusnya gagal (exit 1) pada fixture yang sengaja dibuat rusak"
+            exit 1
+          fi

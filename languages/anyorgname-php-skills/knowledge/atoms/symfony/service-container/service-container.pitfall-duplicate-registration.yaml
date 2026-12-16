@@ -1,0 +1,24 @@
+atomVersion: 3
+id: service-container.pitfall-duplicate-registration
+title: Re-declaring a service already loaded by the glob
+type: pitfall
+layer: 2
+skill: symfony/service-container
+rule: |
+  Adding an explicit `App\Service\Foo:` entry for a class already covered by the
+  `App\:` resource glob silently overrides the autowired defaults, often dropping
+  autowiring or visibility settings.
+why: |
+  The later, explicit definition replaces the auto-registered one, so options you
+  did not repeat (like `autowire: true`) revert to their non-default state.
+remediation: |
+  Only add an explicit entry to change specific settings, and keep it minimal so
+  it inherits `_defaults`; do not duplicate the whole definition.
+versions:
+  php: ">=8.1"
+  framework:
+    symfony: ">=6.4"
+tags: [service-container, services-yaml, error-handling]
+confidence: high
+human-reviewed: true
+compile-target: references/pitfalls.md

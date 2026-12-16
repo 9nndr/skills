@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>dev-hangfire-job-scheduler — Manuel d'utilisation | Claude Skills Collection</title>
+<meta name="description" content="Planification et gestion de background jobs avec Hangfire en .NET. Patterns de retry, scheduling récurrent, queues, monitoring, idempotence et bonnes pratiques 2026.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0a0a0f;--bg-card:#12121a;--border:#1e1e30;--text:#e4e4ed;--text-muted:#8888a0;--text-dim:#555570;--accent:#7c5cfc;--accent-light:#9b7fff;--green:#34d399;--cyan:#22d3ee}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Inter',-apple-system,sans-serif;background:var(--bg);color:var(--text);line-height:1.7}
+a{color:var(--accent-light)}
+nav{position:sticky;top:0;z-index:50;padding:1rem 2rem;background:rgba(10,10,15,.85);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:1rem}
+.nav-brand{font-weight:800;color:var(--text);text-decoration:none}.nav-brand span{color:var(--accent-light)}
+.nav-links{display:flex;gap:1.5rem;list-style:none;flex-wrap:wrap}
+.nav-links a{color:var(--text-muted);text-decoration:none;font-size:.875rem;font-weight:500}.nav-links a:hover{color:var(--text)}
+main{max-width:880px;margin:0 auto;padding:2.5rem 1.5rem 5rem}
+.badge{display:inline-flex;align-items:center;gap:.4rem;font-size:.78rem;font-weight:600;padding:.25rem .7rem;border-radius:999px;border:1px solid var(--border);background:var(--bg-card);color:var(--text-muted)}
+h1.skill-title{font-size:2.2rem;font-weight:800;margin:.8rem 0 .4rem;font-family:'JetBrains Mono',monospace}
+.lead{color:var(--text-muted);font-size:1.05rem;margin-bottom:1.5rem}
+.panel{background:var(--bg-card);border:1px solid var(--border);border-radius:14px;padding:1.4rem 1.6rem;margin:1.2rem 0}
+.panel h2{font-size:1.05rem;margin-bottom:.8rem;color:var(--accent-light)}
+.triggers{display:flex;flex-wrap:wrap;gap:.5rem}
+.trigger{font-family:'JetBrains Mono',monospace;font-size:.78rem;padding:.3rem .65rem;border-radius:8px;background:rgba(124,92,252,.12);border:1px solid rgba(124,92,252,.3);color:var(--accent-light)}
+.invoke{font-family:'JetBrains Mono',monospace;background:#0d0d14;border:1px solid var(--border);border-radius:10px;padding:.8rem 1rem;color:var(--green);font-size:.9rem;overflow-x:auto}
+article.manual{margin-top:2.5rem}
+article.manual h1{font-size:1.7rem;margin:2rem 0 1rem;padding-bottom:.5rem;border-bottom:1px solid var(--border)}
+article.manual h2{font-size:1.35rem;margin:2rem 0 .8rem;color:var(--accent-light)}
+article.manual h3{font-size:1.1rem;margin:1.5rem 0 .6rem}
+article.manual p{margin:.8rem 0;color:var(--text)}
+article.manual ul,article.manual ol{margin:.8rem 0 .8rem 1.5rem}
+article.manual li{margin:.3rem 0}
+article.manual code{font-family:'JetBrains Mono',monospace;font-size:.85em;background:rgba(124,92,252,.12);padding:.15em .4em;border-radius:5px;color:var(--accent-light)}
+article.manual pre{background:#0d0d14;border:1px solid var(--border);border-radius:12px;padding:1.1rem 1.3rem;overflow-x:auto;margin:1rem 0}
+article.manual pre code{background:none;padding:0;color:#c8c8d8;font-size:.83rem;line-height:1.6}
+article.manual table{width:100%;border-collapse:collapse;margin:1rem 0;font-size:.9rem}
+article.manual th,article.manual td{border:1px solid var(--border);padding:.5rem .8rem;text-align:left}
+article.manual th{background:var(--bg-card);color:var(--accent-light)}
+article.manual blockquote{border-left:3px solid var(--accent);padding:.4rem 1rem;margin:1rem 0;color:var(--text-muted);background:var(--bg-card);border-radius:0 10px 10px 0}
+article.manual hr{border:none;border-top:1px solid var(--border);margin:2rem 0}
+footer{border-top:1px solid var(--border);padding:2rem;text-align:center;color:var(--text-dim);font-size:.85rem}
+/* catalogue */
+.search{width:100%;padding:.9rem 1.2rem;border-radius:12px;border:1px solid var(--border);background:var(--bg-card);color:var(--text);font-size:1rem;margin:1.5rem 0;outline:none}
+.search:focus{border-color:var(--accent)}
+.cat-section{margin:2.2rem 0}
+.cat-title{font-size:1.2rem;font-weight:700;margin-bottom:1rem;display:flex;align-items:center;gap:.5rem}
+.cat-count{font-size:.78rem;color:var(--text-dim);font-weight:500}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:.8rem}
+.card{display:block;background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:1rem 1.1rem;text-decoration:none;transition:all .15s}
+.card:hover{border-color:var(--accent);transform:translateY(-2px)}
+.card .name{font-family:'JetBrains Mono',monospace;font-size:.88rem;font-weight:600;color:var(--text);margin-bottom:.3rem}
+.card .desc{font-size:.8rem;color:var(--text-muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.hidden{display:none}
+/* copy blocks */
+.cmd-block{position:relative;margin:.6rem 0}
+.cmd-block .invoke{padding-right:5.2rem;white-space:pre-wrap;word-break:break-all}
+.cmd-label{font-size:.72rem;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--text-dim);margin-bottom:.3rem}
+.copy-btn{position:absolute;top:.5rem;right:.5rem;background:var(--bg-card);border:1px solid var(--border);color:var(--text-muted);font-size:.72rem;font-weight:600;padding:.3rem .7rem;border-radius:7px;cursor:pointer;font-family:'Inter',sans-serif;transition:all .15s}
+.copy-btn:hover{border-color:var(--accent);color:var(--text)}
+.copy-btn.ok{border-color:var(--green);color:var(--green)}
+</style>
+</head>
+<body>
+<nav><a class="nav-brand" href="../index.html">Claude <span>Skills</span></a><ul class="nav-links"><li><a href="./index.html">Manuels</a></li><li><a href="./usecases.html">Cas d'usage</a></li><li><a href="../index.html">Accueil</a></li><li><a href="https://github.com/vantaflow/claude-skills-collection" target="_blank">GitHub</a></li></ul></nav>
+<main>
+<span class="badge">💻 Développement</span>
+<h1 class="skill-title">dev-hangfire-job-scheduler</h1>
+<p class="lead">Planification et gestion de background jobs avec Hangfire en .NET. Patterns de retry, scheduling récurrent, queues, monitoring, idempotence et bonnes pratiques 2026.</p>
+
+
+
+<div class="panel">
+<h2>⚡ Installation &amp; lancement en 1 commande</h2>
+<p style="color:var(--text-muted);font-size:.9rem;margin-bottom:.8rem">Copiez-collez dans votre terminal : le skill s'installe dans <code style="font-family:'JetBrains Mono',monospace;font-size:.82em">~/.claude/skills</code> et Claude Code se lance directement dessus.</p>
+<div class="cmd-label">macOS / Linux</div>
+<div class="cmd-block"><div class="invoke">curl -fsSL https://raw.githubusercontent.com/vantaflow/claude-skills-collection/main/install.sh | sh -s -- dev-hangfire-job-scheduler --launch</div><button class="copy-btn">Copier</button></div>
+<div class="cmd-label" style="margin-top:.8rem">Windows (PowerShell)</div>
+<div class="cmd-block"><div class="invoke">iex &quot;&amp; { $(iwr -useb https://raw.githubusercontent.com/vantaflow/claude-skills-collection/main/install.ps1) } dev-hangfire-job-scheduler -Launch&quot;</div><button class="copy-btn">Copier</button></div>
+</div>
+
+<div class="panel">
+<h2>🚀 Déjà installé ?</h2>
+<div class="cmd-block"><div class="invoke">claude &quot;/dev-hangfire-job-scheduler&quot;</div><button class="copy-btn">Copier</button></div>
+<p style="margin-top:.8rem;color:var(--text-muted);font-size:.9rem">Ou tapez <code style="font-family:'JetBrains Mono',monospace;font-size:.82em">/dev-hangfire-job-scheduler</code> dans une session Claude Code, ou décrivez simplement votre besoin — le skill se déclenche automatiquement via le <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/agent-skills/skill-router">skill-router</a>.</p>
+</div>
+
+<div class="panel"><h2>🔑 Déclencheurs automatiques</h2><p style="color:var(--text-muted);font-size:.9rem;margin-bottom:.8rem">Le skill s'active automatiquement quand votre demande contient :</p><div class="triggers"><span class="trigger">hangfire</span><span class="trigger">background job</span><span class="trigger">tâche de fond .NET</span><span class="trigger">job récurrent</span><span class="trigger">cron job C#</span><span class="trigger">fire and forget</span><span class="trigger">Hangfire jobs</span><span class="trigger">background jobs in .NET</span><span class="trigger">recurring job scheduling</span></div></div>
+
+<div class="panel">
+<h2>📦 Installation manuelle</h2>
+<div class="cmd-block"><div class="invoke">git clone https://github.com/vantaflow/claude-skills-collection.git
+cp -r claude-skills-collection/skills/dev-hangfire-job-scheduler ~/.claude/skills/</div><button class="copy-btn">Copier</button></div>
+<p style="margin-top:.8rem;color:var(--text-muted);font-size:.9rem">Payload du plugin : <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/skills/dev-hangfire-job-scheduler" target="_blank">skills/dev-hangfire-job-scheduler</a> · source éditable : <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/dev-skills/hangfire-job-scheduler" target="_blank">dev-skills/hangfire-job-scheduler</a></p>
+</div>
+
+<article class="manual">
+<h1 style="margin-top:2.5rem">📖 Manuel</h1>
+<h1>Hangfire Job Scheduler</h1>
+<h2>Workflow en étapes</h2>
+<ol>
+<li><strong>Choisir le type de job</strong> — voir tableau ci-dessous ; le type détermine l'API.</li>
+<li><strong>Concevoir le job</strong> — interface DI, paramètres simples, idempotence, attribut <code>[AutomaticRetry]</code>.</li>
+<li><strong>Configurer le storage</strong> — SQL Server (standard), Redis (haute fréquence), PostgreSQL (Hangfire.PostgreSql).</li>
+<li><strong>Configurer le serveur</strong> — queues priorisées, <code>WorkerCount</code>, <code>ServerTimeout</code>.</li>
+<li><strong>Enregistrer les jobs</strong> — au démarrage via <code>IRecurringJobManager</code> ou <code>RecurringJob.AddOrUpdate</code>.</li>
+<li><strong>Protéger et déployer le dashboard</strong> — filtre d'auth, HTTPS uniquement en production.</li>
+<li><strong>Monitorer</strong> — dashboard, logs structurés, alertes sur jobs Failed/Expired.</li>
+</ol>
+<hr>
+<h2>Critères de décision : quel type de job ?</h2>
+<table><thead><tr><th>Type</th><th>Quand l'utiliser</th><th>API</th></tr></thead><tbody><tr><td><strong>Fire-and-forget</strong></td><td>Traitement hors request pipeline, sans résultat attendu</td><td><code>BackgroundJob.Enqueue</code></td></tr><tr><td><strong>Delayed</strong></td><td>Action différée (ex: relance J+1)</td><td><code>BackgroundJob.Schedule</code></td></tr><tr><td><strong>Recurring</strong></td><td>Batch quotidien, rapport, purge CRON</td><td><code>RecurringJob.AddOrUpdate</code></td></tr><tr><td><strong>Continuation</strong></td><td>Chaînage (import → notification)</td><td><code>BackgroundJob.ContinueJobWith</code></td></tr><tr><td><strong>Batch (Pro)</strong></td><td>Fan-out + agrégation (Hangfire Pro requis)</td><td><code>BatchJob.StartNew</code></td></tr></tbody></table>
+<blockquote><strong>Règle</strong> : si le job peut dépasser 30 s ou doit survivre au redémarrage du process → Hangfire plutôt que <code>Task.Run</code>.</blockquote>
+<hr>
+<h2>Configuration complète (Program.cs)</h2>
+<pre><code class="lang-csharp">// NuGet : Hangfire, Hangfire.SqlServer, Hangfire.AspNetCore
+builder.Services.AddHangfire(config =&gt; config
+    .SetDataCompatibilityLevel(CompatibilityLevel.Version_180)
+    .UseSimpleAssemblyNameTypeSerializer()
+    .UseRecommendedSerializerSettings()          // Newtonsoft.Json avec camelCase
+    .UseSqlServerStorage(connectionString, new SqlServerStorageOptions
+    {
+        CommandBatchMaxTimeout       = TimeSpan.FromMinutes(5),
+        SlidingInvisibilityTimeout   = TimeSpan.FromMinutes(5),
+        QueuePollInterval            = TimeSpan.FromSeconds(15),
+        UseRecommendedIsolationLevel = true,
+        DisableGlobalLocks           = true,     // recommandé Hangfire 1.8+
+        SchemaName                   = &quot;hangfire&quot;
+    }));
+
+builder.Services.AddHangfireServer(options =&gt;
+{
+    options.Queues      = [&quot;critical&quot;, &quot;default&quot;, &quot;low&quot;];
+    options.WorkerCount = Environment.ProcessorCount * 2;   // ajuster selon le workload
+    options.ServerTimeout = TimeSpan.FromMinutes(5);
+});
+
+// Dashboard — TOUJOURS derrière un filtre en production
+app.UseHangfireDashboard(&quot;/hangfire&quot;, new DashboardOptions
+{
+    Authorization   = [new HangfireRoleAuthFilter(&quot;Admin&quot;)],
+    IsReadOnlyFunc  = ctx =&gt; !ctx.GetHttpContext().User.IsInRole(&quot;Admin&quot;)
+});</code></pre>
+<hr>
+<h2>Conception d'un job robuste</h2>
+<pre><code class="lang-csharp">public interface IEmailJobService
+{
+    Task SendWelcomeEmailAsync(string userId, CancellationToken ct = default);
+    Task SendMonthlyReportAsync(int month, int year, CancellationToken ct = default);
+}
+
+public class EmailJobService : IEmailJobService
+{
+    private readonly IEmailSender _sender;
+    private readonly IUserRepository _users;
+
+    public EmailJobService(IEmailSender sender, IUserRepository users)
+        =&gt; (_sender, _users) = (sender, users);
+
+    // Retry exponentiel, échoue proprement sur erreur métier
+    [AutomaticRetry(Attempts = 3, DelaysInSeconds = [60, 300, 900],
+                    OnAttemptsExceeded = AttemptsExceededAction.Fail)]
+    [Queue(&quot;default&quot;)]
+    public async Task SendWelcomeEmailAsync(string userId, CancellationToken ct = default)
+    {
+        var user = await _users.GetByIdAsync(userId, ct)
+            ?? throw new InvalidOperationException($&quot;User {userId} not found&quot;);
+        await _sender.SendAsync(user.Email, &quot;Bienvenue&quot;, &quot;welcome-template&quot;, ct);
+    }
+
+    [AutomaticRetry(Attempts = 2)]
+    [Queue(&quot;low&quot;)]
+    public async Task SendMonthlyReportAsync(int month, int year, CancellationToken ct = default)
+    {
+        // Job long → vérifier l'annulation entre les étapes
+        var users = await _users.GetAllActiveAsync(ct);
+        foreach (var u in users)
+        {
+            ct.ThrowIfCancellationRequested();
+            var report = await BuildReportAsync(u, month, year, ct);
+            await _sender.SendAsync(u.Email, $&quot;Rapport {month}/{year}&quot;, report, ct);
+        }
+    }
+}</code></pre>
+<hr>
+<h2>Enregistrement des jobs</h2>
+<pre><code class="lang-csharp">// Fire-and-forget
+BackgroundJob.Enqueue&lt;IEmailJobService&gt;(x =&gt; x.SendWelcomeEmailAsync(userId, CancellationToken.None));
+
+// Delayed (dans 24 h)
+BackgroundJob.Schedule&lt;IEmailJobService&gt;(
+    x =&gt; x.SendWelcomeEmailAsync(userId, CancellationToken.None),
+    TimeSpan.FromHours(24));
+
+// Recurring — via IRecurringJobManager (testable)
+services.AddScoped&lt;IJobBootstrapper, JobBootstrapper&gt;();
+
+public class JobBootstrapper : IJobBootstrapper
+{
+    private readonly IRecurringJobManager _jobs;
+    public JobBootstrapper(IRecurringJobManager jobs) =&gt; _jobs = jobs;
+
+    public void Register()
+    {
+        _jobs.AddOrUpdate&lt;IEmailJobService&gt;(
+            &quot;monthly-report&quot;,
+            x =&gt; x.SendMonthlyReportAsync(0, 0, CancellationToken.None),
+            &quot;0 8 1 * *&quot;,                        // 1er du mois à 8 h
+            new RecurringJobOptions
+            {
+                TimeZone = TimeZoneInfo.FindSystemTimeZoneById(&quot;Africa/Tunis&quot;)
+            });
+    }
+}
+
+// Continuation (chaînage)
+var importId = BackgroundJob.Enqueue&lt;IDataService&gt;(x =&gt; x.ImportDataAsync(CancellationToken.None));
+BackgroundJob.ContinueJobWith&lt;INotificationService&gt;(
+    importId,
+    x =&gt; x.NotifyImportCompleteAsync(CancellationToken.None));</code></pre>
+<hr>
+<h2>Gestion avancée des erreurs</h2>
+<h3>Filtre : ne pas retenter les erreurs métier</h3>
+<pre><code class="lang-csharp">public class SmartRetryFilter : JobFilterAttribute, IElectStateFilter
+{
+    public void OnStateElection(ElectStateContext context)
+    {
+        if (context.CandidateState is FailedState { Exception: BusinessException })
+            context.CandidateState = new DeletedState { Reason = &quot;Erreur métier — pas de retry&quot; };
+    }
+}
+
+// Enregistrement global
+GlobalJobFilters.Filters.Add(new SmartRetryFilter());</code></pre>
+<h3>Retry exponentiel avec délais personnalisés</h3>
+<pre><code class="lang-csharp">[AutomaticRetry(
+    Attempts          = 5,
+    DelaysInSeconds   = [30, 120, 600, 3600, 14400],   // 30 s → 4 h
+    OnAttemptsExceeded = AttemptsExceededAction.Fail)]
+public async Task ProcessPaymentAsync(string paymentId, CancellationToken ct = default) { ... }</code></pre>
+<hr>
+<h2>Queues et priorités</h2>
+<pre><code class="lang-csharp">// Serveur avec ordre de consommation strict
+options.Queues = [&quot;critical&quot;, &quot;default&quot;, &quot;low&quot;];
+// Le serveur vide &quot;critical&quot; avant de traiter &quot;default&quot;, etc.
+
+// Déploiement multi-serveurs : dédier des serveurs par queue
+// Serveur 1 : critical + default
+// Serveur 2 : low (batch nocturne)</code></pre>
+<hr>
+<h2>Idempotence — pattern clé</h2>
+<pre><code class="lang-csharp">public async Task ImportInvoiceAsync(string invoiceId, CancellationToken ct = default)
+{
+    // Vérifier si déjà traité avant tout side-effect
+    if (await _db.Invoices.AnyAsync(i =&gt; i.ExternalId == invoiceId &amp;&amp; i.Imported, ct))
+        return; // idempotent : deuxième exécution sans effet
+
+    var invoice = await _externalApi.GetInvoiceAsync(invoiceId, ct);
+    await _db.Invoices.AddAsync(new Invoice { ExternalId = invoiceId, Data = invoice, Imported = true }, ct);
+    await _db.SaveChangesAsync(ct);
+}</code></pre>
+<hr>
+<h2>Surveillance &amp; monitoring</h2>
+<pre><code class="lang-bash"># Vérifier les jobs Failed depuis le dashboard
+# URL : https://myapp/hangfire → onglet &quot;Failed&quot;
+
+# Requête SQL de diagnostic (SQL Server)
+SELECT State, COUNT(*) AS Count
+FROM hangfire.Job
+GROUP BY State;
+
+# Jobs bloqués depuis &gt; 1 h
+SELECT Id, StateName, CreatedAt, DATEDIFF(MINUTE, CreatedAt, GETUTCDATE()) AS AgeMinutes
+FROM hangfire.Job
+WHERE StateName IN ('Processing', 'Enqueued')
+  AND DATEDIFF(MINUTE, CreatedAt, GETUTCDATE()) &gt; 60;</code></pre>
+<p>Intégrer avec OpenTelemetry / Serilog :</p>
+<pre><code class="lang-csharp">// Serilog sink — chaque job loggue son JobId automatiquement
+Log.ForContext(&quot;HangfireJobId&quot;, PerformContext?.BackgroundJob.Id)
+   .Information(&quot;Traitement démarré pour {UserId}&quot;, userId);</code></pre>
+<hr>
+<h2>Garde-fous / Anti-patterns / Pièges</h2>
+<table><thead><tr><th>Anti-pattern</th><th>Risque</th><th>Correction</th></tr></thead><tbody><tr><td>Passer un <code>DbContext</code> ou <code>HttpContext</code> en paramètre</td><td>Sérialisation échoue / contexte périmé</td><td>Passer un <code>id</code> simple, résoudre via DI dans le job</td></tr><tr><td>Capturer <code>DateTime.Now</code> dans un job récurrent</td><td>Valeur figée à l'enregistrement, pas à l'exécution</td><td>Calculer la date à l'intérieur du job</td></tr><tr><td><code>Thread.Sleep</code> dans un job</td><td>Bloque un worker thread</td><td><code>await Task.Delay(...)</code></td></tr><tr><td><code>WorkerCount</code> trop élevé sur SQL Server</td><td>Contention sur les tables Hangfire</td><td>Limiter à 2–4× CPU ; monitorer les deadlocks</td></tr><tr><td>Dashboard sans auth en production</td><td>Exposition des données sensibles et contrôle des jobs</td><td>Toujours un <code>IDashboardAuthorizationFilter</code></td></tr><tr><td>Jobs non idempotents</td><td>Données dupliquées si retry ou déploiement blue/green</td><td>Vérifier l'état avant chaque side-effect</td></tr><tr><td>Expressions CRON sans timezone</td><td>Décalage heure d'été / UTC</td><td>Toujours <code>RecurringJobOptions { TimeZone = ... }</code></td></tr><tr><td>Stocker de gros payloads dans les paramètres</td><td>Table <code>hangfire.Job</code> enflée</td><td>Stocker en DB/blob, passer seulement un identifiant</td></tr></tbody></table>
+<hr>
+<h2>Bonnes pratiques 2026</h2>
+<ul>
+<li>Utiliser <strong><code>IRecurringJobManager</code></strong> injecté plutôt que la méthode statique <code>RecurringJob</code> (testabilité).</li>
+<li>Avec .NET 8+ et <code>IHostedService</code>, démarrer <code>JobBootstrapper.Register()</code> dans <code>IHostApplicationLifetime.ApplicationStarted</code>.</li>
+<li>Pour la haute disponibilité : plusieurs instances du serveur Hangfire pointant le même storage ; Hangfire gère les verrous.</li>
+<li>Activer <code>DisableGlobalLocks = true</code> (SQL Server 1.8+) pour réduire la contention.</li>
+<li>En production, activer la rétention : <code>GlobalJobFilters.Filters.Add(new ProlongExpirationTimeAttribute(TimeSpan.FromDays(7)))</code>.</li>
+<li>Tester les jobs avec <code>BackgroundJobClientFake</code> (Hangfire.InMemory) ou un mock de l'interface de service.</li>
+</ul>
+</article>
+</main>
+<footer>Fait par <a href="https://github.com/vantaflow" target="_blank">@vantaflow</a> — MIT License</footer>
+<script>
+document.querySelectorAll('.copy-btn').forEach(b=>b.addEventListener('click',()=>{
+  navigator.clipboard.writeText(b.previousElementSibling.textContent).then(()=>{
+    b.textContent='Copié ✓';b.classList.add('ok');
+    setTimeout(()=>{b.textContent='Copier';b.classList.remove('ok')},1800);
+  });
+}));
+</script>
+</body>
+</html>

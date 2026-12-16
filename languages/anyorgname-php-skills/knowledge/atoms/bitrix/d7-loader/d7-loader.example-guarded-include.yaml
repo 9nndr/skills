@@ -1,0 +1,65 @@
+atomVersion: 3
+id: d7-loader.example-guarded-include
+title: Guard a module inclusion and branch on required vs optional
+type: example
+canonical: true
+layer: 1
+skill: bitrix/d7-loader
+context: |
+  A controller needs the `iblock` module (required) and optionally enriches output
+  from the `sale` module if it is installed.
+good: |
+  ```php version=8.2
+  use Bitrix\Main\Loader;
+  use Bitrix\Main\LoaderException;
+
+  // Required module — fail fast with a named exception.
+  if (!Loader::includeModule('iblock')) {
+      throw new LoaderException('iblock module is not installed');
+  }
+
+  // Optional module — degrade gracefully.
+  $hasSale = Loader::includeModule('sale');
+
+  $elements = \Bitrix\Iblock\ElementTable::getList(['select' => ['ID', 'NAME']]);
+  if ($hasSale) {
+      // enrich with pricing only when sale is available
+  }
+  ```
+edge-cases:
+  - title: Legacy code path being patched, not rewritten
+    when: You are fixing a bug in an old file that already uses the legacy API
+    code: |
+      ```php version=8.2
+      // Keep the legacy call; just add the missing guard locally.
+      if (!CModule::IncludeModule('iblock')) {
+          return;
+      }
+      ```
+  - title: Optional feature toggled by module presence
+    when: A widget should simply disappear when its module is absent
+    code: |
+      ```php version=8.2
+      if (!\Bitrix\Main\Loader::includeModule('vote')) {
+          return ''; // render nothing instead of crashing
+      }
+      ```
+wrong: |
+  ```php version=8.2
+  // No check → fatal class-not-found when iblock is missing
+  \Bitrix\Main\Loader::includeModule('iblock');
+  \Bitrix\Iblock\ElementTable::getList([]);
+  ```
+why: |
+  The good path checks each inclusion: it throws immediately for the required
+  `iblock` module (naming the real cause) and only branches into `sale` features
+  when that optional module actually loaded. The bad path ignores the return value,
+  so on an install without `iblock` the next class reference fatals with a message
+  that hides the missing dependency. The legacy edge case keeps `CModule` in place
+  when merely patching old code.
+versions:
+  bitrix: ">=14.0"
+tags: [bitrix, loader, example, canonical, module]
+confidence: high
+human-reviewed: true
+compile-target: references/examples.md

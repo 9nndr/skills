@@ -1,0 +1,48 @@
+name: Cross-pack snapshot check
+
+# Companion snapshots (data/cross-pack/*.snapshot.yml) pin the companion
+# packs' skill inventories at a captured_at date. This scheduled check keeps
+# them honest: it fails when a snapshot is missing, stale, or its
+# documented_name_collisions no longer match the recomputed intersection.
+# Errors fail the run; staleness beyond the threshold is reported via an
+# issue so the fix (refreshing the snapshot) is tracked.
+
+on:
+  schedule:
+    - cron: "0 6 1 * *" # monthly, 06:00 UTC on the 1st
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+
+      - name: Cross-pack verification (errors fail, warnings captured)
+        run: |
+          set +e
+          node bin/cross-pack-verify.mjs 2>&1 | tee /tmp/cross-pack.log
+          status=${PIPESTATUS[0]}
+          if grep -q "^WARNINGS:" /tmp/cross-pack.log; then
+            echo "stale=true" >> "$GITHUB_OUTPUT"
+          fi
+          exit $status
+        id: verify
+
+      - name: Open issue on stale snapshots
+        if: ${{ steps.verify.outputs.stale == 'true' }}
+        run: |
+          gh issue create \
+            --title "Cross-pack snapshot refresh needed" \
+            --body "The scheduled cross-pack check reported stale companion snapshots. Refresh data/cross-pack/*.snapshot.yml per the refresh procedure in each snapshot's header comment, then re-run bin/cross-pack-verify.mjs." \
+            --label "maintenance" || true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

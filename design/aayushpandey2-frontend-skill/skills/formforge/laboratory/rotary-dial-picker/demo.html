@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Frame rate — Rotary dial picker</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <h1 id="rate-label">Frame rate</h1>
+    <div class="panel">
+      <label id="native-label">Frames per second
+        <select id="native">
+          <option>12</option><option>18</option><option selected>24</option>
+          <option>25</option><option>30</option><option>48</option><option>60</option>
+        </select>
+      </label>
+      <div class="instrument" hidden>
+        <p class="readout" aria-hidden="true"><strong>24</strong> <span>fps</span></p>
+        <div class="stage">
+          <div class="wheel" role="listbox" tabindex="0" aria-labelledby="rate-label" aria-describedby="instructions"
+            aria-orientation="horizontal" aria-activedescendant="rate-24">
+            <div id="rate-12" role="option" aria-selected="false"><span>12</span></div>
+            <div id="rate-18" role="option" aria-selected="false"><span>18</span></div>
+            <div id="rate-24" role="option" aria-selected="true"><span>24</span></div>
+            <div id="rate-25" role="option" aria-selected="false"><span>25</span></div>
+            <div id="rate-30" role="option" aria-selected="false"><span>30</span></div>
+            <div id="rate-48" role="option" aria-selected="false"><span>48</span></div>
+            <div id="rate-60" role="option" aria-selected="false"><span>60</span></div>
+          </div>
+        </div>
+        <p id="instructions">Frames per second. Scroll, tap a value, or use the left and right arrow keys.</p>
+      </div>
+    </div>
+  </main>
+  <script>
+    const select = document.querySelector('#native');
+    const wheel = document.querySelector('.wheel');
+    const readout = document.querySelector('.readout strong');
+    const options = [...wheel.querySelectorAll('[role="option"]')];
+    const steps = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 };
+    const last = options.length - 1;
+    let active = select.selectedIndex;
+    const tick = () => options[0].getBoundingClientRect().width;
+    const clamp = index => Math.max(0, Math.min(last, index));
+
+    function choose(index) {
+      options[active].setAttribute('aria-selected', 'false');
+      active = select.selectedIndex = clamp(index);
+      options[active].setAttribute('aria-selected', 'true');
+      wheel.setAttribute('aria-activedescendant', options[active].id);
+      readout.textContent = select.value;
+      wheel.scrollLeft = active * tick();
+    }
+    wheel.addEventListener('keydown', event => {
+      const { key } = event;
+      if (key !== 'Home' && key !== 'End' && !(key in steps)) return;
+      event.preventDefault();
+      choose(key === 'Home' ? 0 : key === 'End' ? last : active + steps[key]);
+    });
+    wheel.addEventListener('click', event => {
+      const index = options.indexOf(event.target.closest('[role="option"]'));
+      if (index >= 0) { wheel.focus({ preventScroll: true }); choose(index); }
+    });
+    wheel.addEventListener('scrollend', () => choose(Math.round(wheel.scrollLeft / tick())));
+    if ('onscrollend' in wheel && CSS.supports('scroll-snap-type: x mandatory')) {
+      document.querySelector('.instrument').hidden = false;
+      document.querySelector('#native-label').hidden = true;
+      choose(active);
+    }
+  </script>
+</body>
+</html>

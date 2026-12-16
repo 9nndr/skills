@@ -1,0 +1,55 @@
+atomVersion: 3
+id: eloquent-casting.example-casts
+title: Declare casts once on the model
+type: example
+canonical: true
+layer: 1
+skill: laravel/eloquent-casting
+context: |
+  An Order model stores an is_paid flag, a JSON options blob, a paid_at timestamp,
+  and a status column that should be a backed enum.
+good: |
+  ```php version=8.x
+  class Order extends Model
+  {
+      protected function casts(): array
+      {
+          return [
+              'is_paid'  => 'boolean',
+              'options'  => 'array',
+              'paid_at'  => 'datetime',
+              'status'   => OrderStatus::class, // backed enum cast
+          ];
+      }
+  }
+
+  $order->status;            // OrderStatus enum instance
+  $order->is_paid;           // true (bool), not "1"
+  $order->options['gift'];   // array element
+  ```
+edge-cases:
+  - title: Custom cast for a value object
+    when: The conversion is reused across models (money, address)
+    code: |
+      ```php version=8.x
+      // in casts(): 'price' => MoneyCast::class
+      $order->price; // Money value object, round-trips on save
+      ```
+wrong: |
+  ```php version=8.x
+  // Manual conversion scattered at every call site.
+  $isPaid  = (bool) $order->is_paid;
+  $options = json_decode($order->options, true);
+  $status  = OrderStatus::from($order->status);
+  ```
+why: |
+  The casts() method converts each attribute in one place, so the model always
+  exposes the right PHP type. Manual casting in controllers and views repeats the
+  logic, drifts between call sites, and forgets nulls or invalid JSON.
+versions:
+  framework:
+    laravel: ">=10.0"
+tags: [eloquent, casting, example, canonical]
+confidence: high
+human-reviewed: true
+compile-target: references/examples.md

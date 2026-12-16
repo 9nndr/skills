@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>dev-playwright-browser-automation — Manuel d'utilisation | Claude Skills Collection</title>
+<meta name="description" content="Automatisation de navigateur via Playwright MCP — naviguer, cliquer, remplir des formulaires, prendre des captures d'écran et déboguer des pages web.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0a0a0f;--bg-card:#12121a;--border:#1e1e30;--text:#e4e4ed;--text-muted:#8888a0;--text-dim:#555570;--accent:#7c5cfc;--accent-light:#9b7fff;--green:#34d399;--cyan:#22d3ee}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Inter',-apple-system,sans-serif;background:var(--bg);color:var(--text);line-height:1.7}
+a{color:var(--accent-light)}
+nav{position:sticky;top:0;z-index:50;padding:1rem 2rem;background:rgba(10,10,15,.85);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:1rem}
+.nav-brand{font-weight:800;color:var(--text);text-decoration:none}.nav-brand span{color:var(--accent-light)}
+.nav-links{display:flex;gap:1.5rem;list-style:none;flex-wrap:wrap}
+.nav-links a{color:var(--text-muted);text-decoration:none;font-size:.875rem;font-weight:500}.nav-links a:hover{color:var(--text)}
+main{max-width:880px;margin:0 auto;padding:2.5rem 1.5rem 5rem}
+.badge{display:inline-flex;align-items:center;gap:.4rem;font-size:.78rem;font-weight:600;padding:.25rem .7rem;border-radius:999px;border:1px solid var(--border);background:var(--bg-card);color:var(--text-muted)}
+h1.skill-title{font-size:2.2rem;font-weight:800;margin:.8rem 0 .4rem;font-family:'JetBrains Mono',monospace}
+.lead{color:var(--text-muted);font-size:1.05rem;margin-bottom:1.5rem}
+.panel{background:var(--bg-card);border:1px solid var(--border);border-radius:14px;padding:1.4rem 1.6rem;margin:1.2rem 0}
+.panel h2{font-size:1.05rem;margin-bottom:.8rem;color:var(--accent-light)}
+.triggers{display:flex;flex-wrap:wrap;gap:.5rem}
+.trigger{font-family:'JetBrains Mono',monospace;font-size:.78rem;padding:.3rem .65rem;border-radius:8px;background:rgba(124,92,252,.12);border:1px solid rgba(124,92,252,.3);color:var(--accent-light)}
+.invoke{font-family:'JetBrains Mono',monospace;background:#0d0d14;border:1px solid var(--border);border-radius:10px;padding:.8rem 1rem;color:var(--green);font-size:.9rem;overflow-x:auto}
+article.manual{margin-top:2.5rem}
+article.manual h1{font-size:1.7rem;margin:2rem 0 1rem;padding-bottom:.5rem;border-bottom:1px solid var(--border)}
+article.manual h2{font-size:1.35rem;margin:2rem 0 .8rem;color:var(--accent-light)}
+article.manual h3{font-size:1.1rem;margin:1.5rem 0 .6rem}
+article.manual p{margin:.8rem 0;color:var(--text)}
+article.manual ul,article.manual ol{margin:.8rem 0 .8rem 1.5rem}
+article.manual li{margin:.3rem 0}
+article.manual code{font-family:'JetBrains Mono',monospace;font-size:.85em;background:rgba(124,92,252,.12);padding:.15em .4em;border-radius:5px;color:var(--accent-light)}
+article.manual pre{background:#0d0d14;border:1px solid var(--border);border-radius:12px;padding:1.1rem 1.3rem;overflow-x:auto;margin:1rem 0}
+article.manual pre code{background:none;padding:0;color:#c8c8d8;font-size:.83rem;line-height:1.6}
+article.manual table{width:100%;border-collapse:collapse;margin:1rem 0;font-size:.9rem}
+article.manual th,article.manual td{border:1px solid var(--border);padding:.5rem .8rem;text-align:left}
+article.manual th{background:var(--bg-card);color:var(--accent-light)}
+article.manual blockquote{border-left:3px solid var(--accent);padding:.4rem 1rem;margin:1rem 0;color:var(--text-muted);background:var(--bg-card);border-radius:0 10px 10px 0}
+article.manual hr{border:none;border-top:1px solid var(--border);margin:2rem 0}
+footer{border-top:1px solid var(--border);padding:2rem;text-align:center;color:var(--text-dim);font-size:.85rem}
+/* catalogue */
+.search{width:100%;padding:.9rem 1.2rem;border-radius:12px;border:1px solid var(--border);background:var(--bg-card);color:var(--text);font-size:1rem;margin:1.5rem 0;outline:none}
+.search:focus{border-color:var(--accent)}
+.cat-section{margin:2.2rem 0}
+.cat-title{font-size:1.2rem;font-weight:700;margin-bottom:1rem;display:flex;align-items:center;gap:.5rem}
+.cat-count{font-size:.78rem;color:var(--text-dim);font-weight:500}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:.8rem}
+.card{display:block;background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:1rem 1.1rem;text-decoration:none;transition:all .15s}
+.card:hover{border-color:var(--accent);transform:translateY(-2px)}
+.card .name{font-family:'JetBrains Mono',monospace;font-size:.88rem;font-weight:600;color:var(--text);margin-bottom:.3rem}
+.card .desc{font-size:.8rem;color:var(--text-muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.hidden{display:none}
+/* copy blocks */
+.cmd-block{position:relative;margin:.6rem 0}
+.cmd-block .invoke{padding-right:5.2rem;white-space:pre-wrap;word-break:break-all}
+.cmd-label{font-size:.72rem;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--text-dim);margin-bottom:.3rem}
+.copy-btn{position:absolute;top:.5rem;right:.5rem;background:var(--bg-card);border:1px solid var(--border);color:var(--text-muted);font-size:.72rem;font-weight:600;padding:.3rem .7rem;border-radius:7px;cursor:pointer;font-family:'Inter',sans-serif;transition:all .15s}
+.copy-btn:hover{border-color:var(--accent);color:var(--text)}
+.copy-btn.ok{border-color:var(--green);color:var(--green)}
+</style>
+</head>
+<body>
+<nav><a class="nav-brand" href="../index.html">Claude <span>Skills</span></a><ul class="nav-links"><li><a href="./index.html">Manuels</a></li><li><a href="./usecases.html">Cas d'usage</a></li><li><a href="../index.html">Accueil</a></li><li><a href="https://github.com/vantaflow/claude-skills-collection" target="_blank">GitHub</a></li></ul></nav>
+<main>
+<span class="badge">💻 Développement</span>
+<h1 class="skill-title">dev-playwright-browser-automation</h1>
+<p class="lead">Automatisation de navigateur via Playwright MCP — naviguer, cliquer, remplir des formulaires, prendre des captures d'écran et déboguer des pages web.</p>
+
+
+
+<div class="panel">
+<h2>⚡ Installation &amp; lancement en 1 commande</h2>
+<p style="color:var(--text-muted);font-size:.9rem;margin-bottom:.8rem">Copiez-collez dans votre terminal : le skill s'installe dans <code style="font-family:'JetBrains Mono',monospace;font-size:.82em">~/.claude/skills</code> et Claude Code se lance directement dessus.</p>
+<div class="cmd-label">macOS / Linux</div>
+<div class="cmd-block"><div class="invoke">curl -fsSL https://raw.githubusercontent.com/vantaflow/claude-skills-collection/main/install.sh | sh -s -- dev-playwright-browser-automation --launch</div><button class="copy-btn">Copier</button></div>
+<div class="cmd-label" style="margin-top:.8rem">Windows (PowerShell)</div>
+<div class="cmd-block"><div class="invoke">iex &quot;&amp; { $(iwr -useb https://raw.githubusercontent.com/vantaflow/claude-skills-collection/main/install.ps1) } dev-playwright-browser-automation -Launch&quot;</div><button class="copy-btn">Copier</button></div>
+</div>
+
+<div class="panel">
+<h2>🚀 Déjà installé ?</h2>
+<div class="cmd-block"><div class="invoke">claude &quot;/dev-playwright-browser-automation&quot;</div><button class="copy-btn">Copier</button></div>
+<p style="margin-top:.8rem;color:var(--text-muted);font-size:.9rem">Ou tapez <code style="font-family:'JetBrains Mono',monospace;font-size:.82em">/dev-playwright-browser-automation</code> dans une session Claude Code, ou décrivez simplement votre besoin — le skill se déclenche automatiquement via le <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/agent-skills/skill-router">skill-router</a>.</p>
+</div>
+
+<div class="panel"><h2>🔑 Déclencheurs automatiques</h2><p style="color:var(--text-muted);font-size:.9rem;margin-bottom:.8rem">Le skill s'active automatiquement quand votre demande contient :</p><div class="triggers"><span class="trigger">ouvre cette page</span><span class="trigger">teste le formulaire</span><span class="trigger">automatise le navigateur</span><span class="trigger">capture d'écran de la page</span><span class="trigger">remplis le formulaire</span><span class="trigger">Playwright automation</span><span class="trigger">automate a browser</span><span class="trigger">fill a form automatically</span></div></div>
+
+<div class="panel">
+<h2>📦 Installation manuelle</h2>
+<div class="cmd-block"><div class="invoke">git clone https://github.com/vantaflow/claude-skills-collection.git
+cp -r claude-skills-collection/skills/dev-playwright-browser-automation ~/.claude/skills/</div><button class="copy-btn">Copier</button></div>
+<p style="margin-top:.8rem;color:var(--text-muted);font-size:.9rem">Payload du plugin : <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/skills/dev-playwright-browser-automation" target="_blank">skills/dev-playwright-browser-automation</a> · source éditable : <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/dev-skills/playwright-browser-automation" target="_blank">dev-skills/playwright-browser-automation</a></p>
+</div>
+
+<article class="manual">
+<h1 style="margin-top:2.5rem">📖 Manuel</h1>
+<h1>Automatisation Navigateur avec Playwright MCP</h1>
+<h2>Workflow en étapes</h2>
+<h3>1. Naviguer vers la page cible</h3>
+<p>Toujours commencer par un <code>navigate</code> vers l'URL exacte. Pour les apps locales, préférer <code>127.0.0.1</code> à <code>localhost</code> (évite les problèmes DNS).</p>
+<pre><code>playwright_navigate: { url: &quot;http://127.0.0.1:3000/login&quot; }</code></pre>
+<h3>2. Inspecter avant d'interagir</h3>
+<p>Utiliser <code>snapshot</code> (arbre d'accessibilité) pour identifier les éléments disponibles. Ne jamais deviner un sélecteur.</p>
+<pre><code>playwright_snapshot  →  renvoie les ref= de chaque élément interactif</code></pre>
+<p>Snapshot en priorité sur screenshot : plus léger, donne les <code>ref</code> nécessaires aux clics/fill.</p>
+<h3>3. Interagir avec les éléments</h3>
+<p><strong>Cliquer sur un bouton/lien</strong></p>
+<pre><code>playwright_click: { element: &quot;Connexion&quot;, ref: &quot;e12&quot; }</code></pre>
+<p><strong>Remplir un formulaire (field par field)</strong></p>
+<pre><code>playwright_fill: { element: &quot;Email&quot;, ref: &quot;e5&quot;, value: &quot;user@example.com&quot; }
+playwright_fill: { element: &quot;Mot de passe&quot;, ref: &quot;e6&quot;, value: &quot;secret&quot; }
+playwright_click: { element: &quot;Se connecter&quot;, ref: &quot;e9&quot; }</code></pre>
+<p><strong>Menu déroulant</strong></p>
+<pre><code>playwright_select: { element: &quot;Rôle&quot;, ref: &quot;e8&quot;, values: [&quot;admin&quot;] }</code></pre>
+<p><strong>Raccourci clavier (ex: soumettre avec Entrée)</strong></p>
+<pre><code>playwright_press: { element: &quot;champ&quot;, ref: &quot;e6&quot;, key: &quot;Enter&quot; }</code></pre>
+<h3>4. Attendre et vérifier</h3>
+<p>Après une action asynchrone (soumission, navigation, chargement AJAX), faire un nouveau <code>snapshot</code> avant de valider. Ne jamais supposer que le résultat est immédiat.</p>
+<h3>5. Déboguer si nécessaire</h3>
+<pre><code>playwright_console_messages   →  erreurs JS, warnings, logs
+playwright_network_requests   →  appels API, codes HTTP, payloads
+playwright_evaluate: { expression: &quot;document.title&quot; }  →  JS arbitraire</code></pre>
+<h3>6. Capture d'écran (visuel uniquement)</h3>
+<p>Réserver aux vérifications d'apparence ou rapports. Pas un substitut au snapshot.</p>
+<pre><code>playwright_screenshot: { name: &quot;resultat-apres-login&quot; }</code></pre>
+<hr>
+<h2>Critères de décision</h2>
+<table><thead><tr><th>Situation</th><th>Action</th></tr></thead><tbody><tr><td>Trouver un élément cliquable</td><td><code>snapshot</code> → lire les <code>ref</code></td></tr><tr><td>Vérifier un texte affiché</td><td><code>snapshot</code> → chercher dans l'arbre</td></tr><tr><td>Bug CSS / rendu visuel</td><td><code>screenshot</code></td></tr><tr><td>Erreur JS inexpliquée</td><td><code>console_messages</code></td></tr><tr><td>Appel API qui échoue</td><td><code>network_requests</code></td></tr><tr><td>Page SPA (React/Vue/Angular)</td><td><code>snapshot</code> après chaque navigation, l'arbre se reconstruit</td></tr><tr><td>Champ masqué / disabled</td><td>JS via <code>evaluate</code> pour forcer la valeur</td></tr></tbody></table>
+<hr>
+<h2>Anti-patterns et pièges</h2>
+<p><strong>Ne jamais faire :</strong></p>
+<ul>
+<li>Utiliser un sélecteur CSS deviné sans snapshot préalable — les <code>ref</code> changent à chaque reload.</li>
+<li>Enchaîner des actions sans vérifier l'état intermédiaire sur les pages asynchrones.</li>
+<li>Utiliser <code>screenshot</code> pour &quot;voir ce qu'il y a&quot; à la place du <code>snapshot</code> — 10× plus lent et pas de <code>ref</code>.</li>
+<li>Supposer qu'un formulaire est soumis parce que <code>click</code> a fonctionné — toujours lire le snapshot suivant.</li>
+</ul>
+<p><strong>Pièges fréquents :</strong></p>
+<table><thead><tr><th>Symptôme</th><th>Cause probable</th><th>Remède</th></tr></thead><tbody><tr><td><code>ref</code> introuvable</td><td>Page rechargée depuis le dernier snapshot</td><td>Refaire un <code>snapshot</code></td></tr><tr><td>Champ rempli mais valeur ignorée</td><td>Input contrôlé (React) — <code>fill</code> non déclenche pas <code>onChange</code></td><td>Ajouter un <code>press: Tab</code> après le <code>fill</code></td></tr><tr><td>Click sans effet visible</td><td>Élément hors viewport</td><td><code>evaluate: element.scrollIntoView()</code> puis re-click</td></tr><tr><td>Timeout navigation</td><td>SPA avec routing client-side</td><td>Attendre un élément cible plutôt que <code>networkidle</code></td></tr><tr><td>Contenu iframe non visible dans snapshot</td><td>Iframe cross-origin</td><td>Naviguer directement vers l'URL de l'iframe</td></tr></tbody></table>
+<hr>
+<h2>Bonnes pratiques 2026</h2>
+<ul>
+<li><strong>Playwright MCP</strong> expose des outils discrets (<code>playwright_navigate</code>, <code>playwright_click</code>, etc.) — chaque appel est atomique, pas de session globale à gérer.</li>
+<li>Préférer les <strong>localisateurs sémantiques</strong> (label, role, text) aux XPath/CSS quand le <code>ref</code> n'est pas disponible.</li>
+<li>Sur les SPAs : attendre un élément clé (<code>snapshot</code> + vérifier sa présence) plutôt qu'un délai fixe.</li>
+<li>Pour les tests répétables : noter la séquence <code>navigate → snapshot → fill/click → snapshot → assert</code> comme pattern de base.</li>
+<li>En cas de CAPTCHA ou 2FA : signaler à l'utilisateur, ne pas tenter de contourner.</li>
+<li>Après un <code>playwright_close</code>, le contexte navigateur est détruit — relancer <code>navigate</code> pour recommencer.</li>
+</ul>
+<hr>
+<h2>Dépannage rapide</h2>
+<table><thead><tr><th>Problème</th><th>Solution</th></tr></thead><tbody><tr><td>Navigateur non démarré</td><td>Lancer <code>playwright_navigate</code> — le MCP démarre Chromium automatiquement</td></tr><tr><td>Domaine local inaccessible</td><td>Remplacer <code>localhost</code> par <code>127.0.0.1</code></td></tr><tr><td>Snapshot vide ou tronqué</td><td>Naviguer vers une sous-page plus ciblée</td></tr><tr><td>Éléments introuvables</td><td>Refaire <code>snapshot</code> — la page a peut-être rechargé</td></tr><tr><td>CORS sur <code>evaluate</code></td><td>Normal : le JS s'exécute dans le contexte de la page, pas externe</td></tr></tbody></table>
+</article>
+</main>
+<footer>Fait par <a href="https://github.com/vantaflow" target="_blank">@vantaflow</a> — MIT License</footer>
+<script>
+document.querySelectorAll('.copy-btn').forEach(b=>b.addEventListener('click',()=>{
+  navigator.clipboard.writeText(b.previousElementSibling.textContent).then(()=>{
+    b.textContent='Copié ✓';b.classList.add('ok');
+    setTimeout(()=>{b.textContent='Copier';b.classList.remove('ok')},1800);
+  });
+}));
+</script>
+</body>
+</html>

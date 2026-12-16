@@ -1,0 +1,22 @@
+atomVersion: 3
+id: rate-limiting.pitfall-fixed-window-burst
+title: Fixed window allows a 2x burst at the boundary
+type: pitfall
+layer: 1
+skill: security/rate-limiting
+rule: |
+  A fixed-window counter that resets on the clock lets a client send the full quota
+  at the end of one window and again at the start of the next, briefly doubling the
+  effective rate.
+why: |
+  Developers assume "100 per minute" means at most 100 in any 60 seconds, but a
+  fixed window measures calendar minutes, not a rolling window.
+remediation: |
+  Use a sliding-window counter (or sliding-log/weighted approximation) when boundary
+  bursts matter, and reserve fixed windows for tolerant, coarse limits.
+versions:
+  php: ">=7.4"
+tags: [rate-limiting, fixed-window, sliding-window, burst]
+confidence: high
+human-reviewed: true
+compile-target: references/pitfalls.md

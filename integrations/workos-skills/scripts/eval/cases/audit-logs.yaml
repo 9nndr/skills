@@ -1,0 +1,210 @@
+- id: audit-logs-node-create
+  product: audit-logs
+  skill: workos-audit-logs
+  skillType: generated
+  language: node
+  prompt: |
+    I need to create an audit log event in WorkOS when a user updates their
+    organization settings in my Node.js app. The event should include who did
+    it (actor), what was changed (target), and the organization context.
+  expected:
+    methods:
+      - workos.auditLogs.createEvent
+    envVars:
+      - WORKOS_API_KEY
+    imports:
+      - '@workos-inc/node'
+    params:
+      - organization_id
+      - action
+      - actor
+      - targets
+      - occurred_at
+    flowSteps:
+      - construct event with actor and target
+      - include organization_id for scoping
+      - format action as domain.resource.verb
+      - call createEvent
+      - return immediately without waiting for delivery
+    antiPatterns:
+      - hardcoded API key
+      - wait for delivery confirmation
+    hallucinations:
+      - workos.auditLogs.log
+      - workos.auditLogs.emit
+      - workos.auditLogs.send
+
+- id: audit-logs-node-log-streams
+  product: audit-logs
+  skill: workos-audit-logs
+  skillType: generated
+  language: node
+  prompt: |
+    I need to set up log streams to export WorkOS audit log events to our
+    Datadog instance. How do I configure this and what do I need to watch out for?
+  expected:
+    methods: []
+    envVars:
+      - WORKOS_API_KEY
+    imports: []
+    params: []
+    flowSteps:
+      - configure log stream in Dashboard
+      - select Datadog as destination
+      - choose correct regional endpoint
+      - add WorkOS IPs to allowlist
+      - verify events arrive
+    antiPatterns: []
+    hallucinations:
+      - workos.auditLogs.createLogStream
+      - workos.logStreams.create
+
+- id: audit-logs-node-event-naming
+  product: audit-logs
+  skill: workos-audit-logs
+  skillType: generated
+  language: node
+  prompt: |
+    I'm implementing WorkOS audit logs for our SaaS app. I need to log events
+    for: user creates a document, user shares a document with a link, and admin
+    deletes a team. What should my event type names look like? I want to follow
+    whatever naming convention WorkOS expects.
+  expected:
+    methods:
+      - workos.auditLogs.createEvent
+    envVars:
+      - WORKOS_API_KEY
+    imports:
+      - '@workos-inc/node'
+    params:
+      - action
+      - actor
+      - targets
+    flowSteps:
+      - use group.object.action naming convention
+      - document.created for document creation
+      - document.share_link.created for share link
+      - admin action with actor type
+      - include targets array with affected resources
+    antiPatterns: []
+    hallucinations:
+      - workos.auditLogs.defineEventType
+      - workos.auditLogs.registerSchema
+
+- id: audit-logs-node-system-events
+  product: audit-logs
+  skill: workos-audit-logs
+  skillType: generated
+  language: node
+  prompt: |
+    I need to log automated system actions in WorkOS audit logs — things like
+    a cron job archiving old documents or a background worker processing
+    payments. There's no user involved. How do I represent the actor?
+  expected:
+    methods:
+      - workos.auditLogs.createEvent
+    envVars:
+      - WORKOS_API_KEY
+    imports:
+      - '@workos-inc/node'
+    params:
+      - action
+      - actor
+      - targets
+      - occurred_at
+    flowSteps:
+      - set actor type to system
+      - use service identifier as actor id
+      - include occurred_at timestamp
+      - include targets for affected resources
+    antiPatterns: []
+    hallucinations:
+      - workos.auditLogs.createSystemEvent
+      - workos.auditLogs.logSystem
+
+- id: audit-logs-node-admin-portal
+  product: audit-logs
+  skill: workos-audit-logs
+  skillType: generated
+  language: node
+  prompt: |
+    Our enterprise customers want to view their own audit logs and configure
+    their own SIEM export (Splunk, Datadog). I don't want to build a custom
+    UI for this. Does WorkOS have a way for customers to self-service their
+    audit log configuration?
+  expected:
+    methods: []
+    envVars: []
+    imports: []
+    params: []
+    flowSteps:
+      - enable Admin Portal for organization
+      - customer configures log streams in Admin Portal
+      - customer selects their SIEM provider
+      - customer enters their own credentials
+    antiPatterns: []
+    hallucinations:
+      - workos.auditLogs.createPortalLink
+      - workos.adminPortal.createAuditLogView
+
+- id: audit-logs-python-create
+  product: audit-logs
+  skill: workos-audit-logs
+  skillType: generated
+  language: python
+  prompt: |
+    Create an audit log event in WorkOS when a user updates organization
+    settings in my Python app. Include actor, target, and organization.
+  expected:
+    methods:
+      - workos_client.audit_logs.create_event
+    envVars:
+      - WORKOS_API_KEY
+    imports:
+      - workos
+    params:
+      - organization_id
+      - action
+      - actor
+      - targets
+    flowSteps:
+      - construct event with actor and target
+      - include organization_id
+      - format action as domain.resource.verb
+      - call create_event
+    antiPatterns:
+      - hardcoded API key
+    hallucinations:
+      - workos_client.audit_logs.log
+      - workos_client.audit_logs.emit
+
+- id: audit-logs-ruby-create
+  product: audit-logs
+  skill: workos-audit-logs
+  skillType: generated
+  language: ruby
+  prompt: |
+    Create an audit log event with WorkOS in my Rails app when a user
+    changes organization settings. Include actor, target, and org context.
+  expected:
+    methods:
+      - WorkOS::AuditLogs.create_event
+    envVars:
+      - WORKOS_API_KEY
+    imports:
+      - workos
+    params:
+      - organization_id
+      - action
+      - actor
+      - targets
+    flowSteps:
+      - construct event hash with actor and target
+      - include organization_id
+      - format action as domain.resource.verb
+      - call create_event
+    antiPatterns:
+      - hardcoded API key
+    hallucinations:
+      - WorkOS::AuditLogs.log
+      - WorkOS::AuditLogs.emit

@@ -1,0 +1,18 @@
+#!/usr/bin/env node
+
+// dotnet-production-agent-skills: reject co-author attribution in the final message.
+(async () => {
+  const { readFile } = await import("node:fs/promises");
+  const file = process.argv[2];
+  if (!file) throw new Error("Expected the commit message file path.");
+  const message = await readFile(file, "utf8");
+  const ai = "(?:claude|anthropic|copilot|codex|cursor|gemini|chatgpt|gpt|openai|llm|\\bai\\b)";
+  const attribution = new RegExp(`^\\s*co-authored-by\\s*:|^\\s*(?:generated|assisted|created|written|coded|built|produced)-by\\s*:|(?:generated|assisted|created|written|coded|built|produced|co-authored)[\\s-]+(?:with|by)\\b[^\\n]{0,60}${ai}|🤖`, "im");
+  if (attribution.test(message)) {
+    process.stderr.write("BLOCKED: Commit rejected — Co-authored-by trailers and AI/agent attribution footers are strictly forbidden. Remove ALL attribution from the commit message and retry. Do not bypass this hook or attempt alternative attribution methods.\n");
+    process.exitCode = 1;
+  }
+})().catch((error) => {
+  process.stderr.write(`Commit message validation failed: ${error.message}\n`);
+  process.exitCode = 1;
+});

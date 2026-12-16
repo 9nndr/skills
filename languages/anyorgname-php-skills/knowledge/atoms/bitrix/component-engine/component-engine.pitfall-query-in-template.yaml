@@ -1,0 +1,18 @@
+atomVersion: 3
+id: component-engine.pitfall-query-in-template
+title: Querying data from inside the template
+type: pitfall
+layer: 2
+skill: bitrix/component-engine
+rule: |
+  Running a query or calling the ORM/CIBlockElement inside `template.php` couples
+  data access to markup and, when the template is cached, the query stops running on
+  cache hits so the data silently goes stale.
+why: The cached template body is not re-executed on a hit, so template-side queries produce stale or missing data.
+remediation: |
+  Move all data access into `component.php`/`$arResult`; if per-request work must
+  run on every hit, use `component_epilog.php`.
+tags: [bitrix, component, template, cache, separation, performance]
+confidence: high
+human-reviewed: true
+compile-target: references/pitfalls.md

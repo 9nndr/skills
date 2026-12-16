@@ -1,0 +1,19 @@
+atomVersion: 3
+id: databases-redis.pitfall-no-ttl-memory-leak
+title: Cache keys without TTL leak memory
+type: pitfall
+layer: 2
+skill: databases/redis
+rule: |
+  Writing cache entries with no expiry lets the keyspace grow without bound until
+  Redis hits maxmemory and either evicts unpredictably or rejects writes.
+why: Redis never removes a key on its own without a TTL or an eviction policy that targets it.
+remediation: |
+  Always `SET ... EX <seconds>` (or `SETEX`) for cache data, and configure an
+  eviction policy so keyless growth cannot OOM the instance.
+versions:
+  php: ">=7.4"
+tags: [redis, ttl, memory, cache, performance]
+confidence: high
+human-reviewed: true
+compile-target: references/pitfalls.md

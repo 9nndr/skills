@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>dev-image-processing-pipeline — Manuel d'utilisation | Claude Skills Collection</title>
+<meta name="description" content="Pipeline traitement d'image mobile (Kotlin ML Kit, OpenCV, CameraX). Crop, rotation, enhancement, compression, validation qualité, OCR, KYC.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0a0a0f;--bg-card:#12121a;--border:#1e1e30;--text:#e4e4ed;--text-muted:#8888a0;--text-dim:#555570;--accent:#7c5cfc;--accent-light:#9b7fff;--green:#34d399;--cyan:#22d3ee}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Inter',-apple-system,sans-serif;background:var(--bg);color:var(--text);line-height:1.7}
+a{color:var(--accent-light)}
+nav{position:sticky;top:0;z-index:50;padding:1rem 2rem;background:rgba(10,10,15,.85);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:1rem}
+.nav-brand{font-weight:800;color:var(--text);text-decoration:none}.nav-brand span{color:var(--accent-light)}
+.nav-links{display:flex;gap:1.5rem;list-style:none;flex-wrap:wrap}
+.nav-links a{color:var(--text-muted);text-decoration:none;font-size:.875rem;font-weight:500}.nav-links a:hover{color:var(--text)}
+main{max-width:880px;margin:0 auto;padding:2.5rem 1.5rem 5rem}
+.badge{display:inline-flex;align-items:center;gap:.4rem;font-size:.78rem;font-weight:600;padding:.25rem .7rem;border-radius:999px;border:1px solid var(--border);background:var(--bg-card);color:var(--text-muted)}
+h1.skill-title{font-size:2.2rem;font-weight:800;margin:.8rem 0 .4rem;font-family:'JetBrains Mono',monospace}
+.lead{color:var(--text-muted);font-size:1.05rem;margin-bottom:1.5rem}
+.panel{background:var(--bg-card);border:1px solid var(--border);border-radius:14px;padding:1.4rem 1.6rem;margin:1.2rem 0}
+.panel h2{font-size:1.05rem;margin-bottom:.8rem;color:var(--accent-light)}
+.triggers{display:flex;flex-wrap:wrap;gap:.5rem}
+.trigger{font-family:'JetBrains Mono',monospace;font-size:.78rem;padding:.3rem .65rem;border-radius:8px;background:rgba(124,92,252,.12);border:1px solid rgba(124,92,252,.3);color:var(--accent-light)}
+.invoke{font-family:'JetBrains Mono',monospace;background:#0d0d14;border:1px solid var(--border);border-radius:10px;padding:.8rem 1rem;color:var(--green);font-size:.9rem;overflow-x:auto}
+article.manual{margin-top:2.5rem}
+article.manual h1{font-size:1.7rem;margin:2rem 0 1rem;padding-bottom:.5rem;border-bottom:1px solid var(--border)}
+article.manual h2{font-size:1.35rem;margin:2rem 0 .8rem;color:var(--accent-light)}
+article.manual h3{font-size:1.1rem;margin:1.5rem 0 .6rem}
+article.manual p{margin:.8rem 0;color:var(--text)}
+article.manual ul,article.manual ol{margin:.8rem 0 .8rem 1.5rem}
+article.manual li{margin:.3rem 0}
+article.manual code{font-family:'JetBrains Mono',monospace;font-size:.85em;background:rgba(124,92,252,.12);padding:.15em .4em;border-radius:5px;color:var(--accent-light)}
+article.manual pre{background:#0d0d14;border:1px solid var(--border);border-radius:12px;padding:1.1rem 1.3rem;overflow-x:auto;margin:1rem 0}
+article.manual pre code{background:none;padding:0;color:#c8c8d8;font-size:.83rem;line-height:1.6}
+article.manual table{width:100%;border-collapse:collapse;margin:1rem 0;font-size:.9rem}
+article.manual th,article.manual td{border:1px solid var(--border);padding:.5rem .8rem;text-align:left}
+article.manual th{background:var(--bg-card);color:var(--accent-light)}
+article.manual blockquote{border-left:3px solid var(--accent);padding:.4rem 1rem;margin:1rem 0;color:var(--text-muted);background:var(--bg-card);border-radius:0 10px 10px 0}
+article.manual hr{border:none;border-top:1px solid var(--border);margin:2rem 0}
+footer{border-top:1px solid var(--border);padding:2rem;text-align:center;color:var(--text-dim);font-size:.85rem}
+/* catalogue */
+.search{width:100%;padding:.9rem 1.2rem;border-radius:12px;border:1px solid var(--border);background:var(--bg-card);color:var(--text);font-size:1rem;margin:1.5rem 0;outline:none}
+.search:focus{border-color:var(--accent)}
+.cat-section{margin:2.2rem 0}
+.cat-title{font-size:1.2rem;font-weight:700;margin-bottom:1rem;display:flex;align-items:center;gap:.5rem}
+.cat-count{font-size:.78rem;color:var(--text-dim);font-weight:500}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:.8rem}
+.card{display:block;background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:1rem 1.1rem;text-decoration:none;transition:all .15s}
+.card:hover{border-color:var(--accent);transform:translateY(-2px)}
+.card .name{font-family:'JetBrains Mono',monospace;font-size:.88rem;font-weight:600;color:var(--text);margin-bottom:.3rem}
+.card .desc{font-size:.8rem;color:var(--text-muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.hidden{display:none}
+/* copy blocks */
+.cmd-block{position:relative;margin:.6rem 0}
+.cmd-block .invoke{padding-right:5.2rem;white-space:pre-wrap;word-break:break-all}
+.cmd-label{font-size:.72rem;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--text-dim);margin-bottom:.3rem}
+.copy-btn{position:absolute;top:.5rem;right:.5rem;background:var(--bg-card);border:1px solid var(--border);color:var(--text-muted);font-size:.72rem;font-weight:600;padding:.3rem .7rem;border-radius:7px;cursor:pointer;font-family:'Inter',sans-serif;transition:all .15s}
+.copy-btn:hover{border-color:var(--accent);color:var(--text)}
+.copy-btn.ok{border-color:var(--green);color:var(--green)}
+</style>
+</head>
+<body>
+<nav><a class="nav-brand" href="../index.html">Claude <span>Skills</span></a><ul class="nav-links"><li><a href="./index.html">Manuels</a></li><li><a href="./usecases.html">Cas d'usage</a></li><li><a href="../index.html">Accueil</a></li><li><a href="https://github.com/vantaflow/claude-skills-collection" target="_blank">GitHub</a></li></ul></nav>
+<main>
+<span class="badge">💻 Développement</span>
+<h1 class="skill-title">dev-image-processing-pipeline</h1>
+<p class="lead">Pipeline traitement d'image mobile (Kotlin ML Kit, OpenCV, CameraX). Crop, rotation, enhancement, compression, validation qualité, OCR, KYC.</p>
+
+
+
+<div class="panel">
+<h2>⚡ Installation &amp; lancement en 1 commande</h2>
+<p style="color:var(--text-muted);font-size:.9rem;margin-bottom:.8rem">Copiez-collez dans votre terminal : le skill s'installe dans <code style="font-family:'JetBrains Mono',monospace;font-size:.82em">~/.claude/skills</code> et Claude Code se lance directement dessus.</p>
+<div class="cmd-label">macOS / Linux</div>
+<div class="cmd-block"><div class="invoke">curl -fsSL https://raw.githubusercontent.com/vantaflow/claude-skills-collection/main/install.sh | sh -s -- dev-image-processing-pipeline --launch</div><button class="copy-btn">Copier</button></div>
+<div class="cmd-label" style="margin-top:.8rem">Windows (PowerShell)</div>
+<div class="cmd-block"><div class="invoke">iex &quot;&amp; { $(iwr -useb https://raw.githubusercontent.com/vantaflow/claude-skills-collection/main/install.ps1) } dev-image-processing-pipeline -Launch&quot;</div><button class="copy-btn">Copier</button></div>
+</div>
+
+<div class="panel">
+<h2>🚀 Déjà installé ?</h2>
+<div class="cmd-block"><div class="invoke">claude &quot;/dev-image-processing-pipeline&quot;</div><button class="copy-btn">Copier</button></div>
+<p style="margin-top:.8rem;color:var(--text-muted);font-size:.9rem">Ou tapez <code style="font-family:'JetBrains Mono',monospace;font-size:.82em">/dev-image-processing-pipeline</code> dans une session Claude Code, ou décrivez simplement votre besoin — le skill se déclenche automatiquement via le <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/agent-skills/skill-router">skill-router</a>.</p>
+</div>
+
+<div class="panel"><h2>🔑 Déclencheurs automatiques</h2><p style="color:var(--text-muted);font-size:.9rem;margin-bottom:.8rem">Le skill s'active automatiquement quand votre demande contient :</p><div class="triggers"><span class="trigger">traitement image</span><span class="trigger">image pipeline</span><span class="trigger">camera</span><span class="trigger">ML Kit</span><span class="trigger">OpenCV</span><span class="trigger">image processing pipeline</span><span class="trigger">crop and enhance images</span><span class="trigger">on-device image ML</span></div></div>
+
+<div class="panel">
+<h2>📦 Installation manuelle</h2>
+<div class="cmd-block"><div class="invoke">git clone https://github.com/vantaflow/claude-skills-collection.git
+cp -r claude-skills-collection/skills/dev-image-processing-pipeline ~/.claude/skills/</div><button class="copy-btn">Copier</button></div>
+<p style="margin-top:.8rem;color:var(--text-muted);font-size:.9rem">Payload du plugin : <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/skills/dev-image-processing-pipeline" target="_blank">skills/dev-image-processing-pipeline</a> · source éditable : <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/dev-skills/image-processing-pipeline" target="_blank">dev-skills/image-processing-pipeline</a></p>
+</div>
+
+<article class="manual">
+<h1 style="margin-top:2.5rem">📖 Manuel</h1>
+<h1>Image Processing Pipeline (Mobile Kotlin)</h1>
+<h2>Choix de bibliothèque — critères de décision</h2>
+<table><thead><tr><th>Besoin</th><th>Recommandation</th><th>Raison</th></tr></thead><tbody><tr><td>Capture + analyse temps réel</td><td>CameraX + ML Kit</td><td>Optimisé mobile, entretenu par Google</td></tr><tr><td>Détection bordures / homographie</td><td>OpenCV Android</td><td><code>findContours</code> + <code>warpPerspective</code> non dispo dans ML Kit</td></tr><tr><td>OCR multi-langues (ar/fr/en)</td><td>ML Kit Text Recognition v2</td><td>On-device, pas de quota, faible latence</td></tr><tr><td>Segmentation / fond</td><td>ML Kit Selfie / Subject Segmentation</td><td>GPU-accelerated, simple API</td></tr><tr><td>Opérations matricielles avancées</td><td>OpenCV (<code>fastNlMeansDenoising</code>, CLAHE)</td><td>ML Kit n'expose pas ces primitives</td></tr><tr><td>Traitement hors ligne (KMP)</td><td>Kotlin Multiplatform + CIImage (iOS)</td><td><code>expect</code>/<code>actual</code> sur <code>processImage(Bitmap)</code></td></tr></tbody></table>
+<p>Règle : ML Kit d'abord, OpenCV en complément pour ce qui dépasse son périmètre.</p>
+<hr>
+<h2>Workflow en 8 étapes</h2>
+<h3>1. Configuration CameraX</h3>
+<pre><code class="lang-kotlin">val cameraProvider = ProcessCameraProvider.getInstance(context).await()
+val preview = Preview.Builder().build()
+val imageCapture = ImageCapture.Builder()
+    .setCaptureMode(ImageCapture.CAPTURE_MODE_MAXIMIZE_QUALITY)
+    .setTargetResolution(Size(1920, 1080))
+    .build()
+val imageAnalysis = ImageAnalysis.Builder()
+    .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
+    .build()
+
+cameraProvider.bindToLifecycle(lifecycleOwner, cameraSelector, preview, imageCapture, imageAnalysis)</code></pre>
+<p>Correction EXIF obligatoire avant tout traitement :</p>
+<pre><code class="lang-kotlin">val matrix = Matrix().apply { postRotate(exifOrientation.toFloat()) }
+val rotated = Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, matrix, true)</code></pre>
+<h3>2. Détection de document / rectification perspective</h3>
+<p>Avec ML Kit Document Scanner (API 23+) :</p>
+<pre><code class="lang-kotlin">val options = GmsDocumentScannerOptions.Builder()
+    .setGalleryImportAllowed(false)
+    .setResultFormats(RESULT_FORMAT_JPEG, RESULT_FORMAT_PDF)
+    .setScannerMode(SCANNER_MODE_FULL)
+    .build()
+val scanner = GmsDocumentScanning.getClient(options)
+scanner.getStartScanIntent(activity).addOnSuccessListener { intentSender -&gt;
+    scannerLauncher.launch(IntentSenderRequest.Builder(intentSender).build())
+}</code></pre>
+<p>Fallback OpenCV pour contrôle fin :</p>
+<pre><code class="lang-kotlin">val gray = Mat(); Imgproc.cvtColor(src, gray, Imgproc.COLOR_BGR2GRAY)
+Imgproc.GaussianBlur(gray, gray, Size(5.0, 5.0), 0.0)
+Imgproc.Canny(gray, gray, 75.0, 200.0)
+val contours = mutableListOf&lt;MatOfPoint&gt;()
+Imgproc.findContours(gray, contours, Mat(), Imgproc.RETR_LIST, Imgproc.CHAIN_APPROX_SIMPLE)
+// Trouver le plus grand quadrilatère -&gt; warpPerspective</code></pre>
+<h3>3. Enhancement qualité</h3>
+<p>Ordre d'application recommandé :</p>
+<ol>
+<li>Débruitage : <code>Imgproc.fastNlMeansDenoisingColored(src, dst, 10f, 10f, 7, 21)</code></li>
+<li>Sharpening (unsharp mask) :</li>
+</ol>
+<pre><code class="lang-kotlin">val blurred = Mat(); Imgproc.GaussianBlur(src, blurred, Size(0.0, 0.0), 3.0)
+Core.addWeighted(src, 1.5, blurred, -0.5, 0.0, dst)</code></pre>
+<ol>
+<li>Contraste adaptatif (CLAHE) :</li>
+</ol>
+<pre><code class="lang-kotlin">val clahe = Imgproc.createCLAHE(2.0, Size(8.0, 8.0))
+clahe.apply(grayChannel, grayChannel)</code></pre>
+<ol>
+<li>Binarisation adaptative (pour OCR) :</li>
+</ol>
+<pre><code class="lang-kotlin">Imgproc.adaptiveThreshold(gray, binary, 255.0,
+    Imgproc.ADAPTIVE_THRESH_GAUSSIAN_C, Imgproc.THRESH_BINARY, 11, 2.0)</code></pre>
+<h3>4. Validation qualité — scores et seuils</h3>
+<pre><code class="lang-kotlin">data class QualityScore(
+    val blur: Double,       // Laplacian variance — seuil min : 100
+    val brightness: Double, // Histogram mean    — plage : 80–180
+    val coverage: Double,   // % frame couvert   — seuil min : 0.80
+    val glare: Boolean      // Pics saturation S &gt; 200
+)
+
+// Extension utilitaire OpenCV — à définir une fois dans le projet
+fun Bitmap.toMat(): Mat = Mat().also { org.opencv.android.Utils.bitmapToMat(this, it) }
+
+fun computeBlur(bmp: Bitmap): Double {
+    val mat = bmp.toMat()
+    val laplacian = Mat()
+    Imgproc.Laplacian(mat, laplacian, CvType.CV_64F)
+    val stdDev = MatOfDouble(); Core.meanStdDev(laplacian, MatOfDouble(), stdDev)
+    return stdDev.get(0, 0)[0].pow(2)
+}</code></pre>
+<p>Feedback utilisateur clair à chaque rejet :</p>
+<ul>
+<li>blur &lt; 100 → &quot;Image floue, rapprochez-vous&quot;</li>
+<li>brightness hors plage → &quot;Trop sombre / surexposé&quot;</li>
+<li>coverage &lt; 80 % → &quot;Cadrez mieux le document&quot;</li>
+</ul>
+<h3>5. Compression et format</h3>
+<pre><code class="lang-kotlin">fun compressImage(bitmap: Bitmap, maxSizeKb: Int = 800): ByteArray {
+    var quality = 90
+    var bytes: ByteArray
+    do {
+        val out = ByteArrayOutputStream()
+        bitmap.compress(Bitmap.CompressFormat.WEBP_LOSSY, quality, out)
+        bytes = out.toByteArray()
+        quality -= 5
+    } while (bytes.size / 1024 &gt; maxSizeKb &amp;&amp; quality &gt; 50)
+    return bytes
+}</code></pre>
+<ul>
+<li><strong>Documents légaux</strong> → <code>WEBP_LOSSLESS</code> ou JPEG 95 %</li>
+<li><strong>Aperçus UI</strong> → <code>WEBP_LOSSY</code> 75 %, max 1 MP</li>
+<li><strong>Résolution</strong> : réduire à 2 MP max avant OCR (ML Kit ne gagne rien au-delà)</li>
+</ul>
+<h3>6. Pipeline OCR + extraction champs</h3>
+<pre><code class="lang-kotlin">val recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
+val inputImage = InputImage.fromBitmap(enhancedBitmap, 0)
+recognizer.process(inputImage)
+    .addOnSuccessListener { visionText -&gt;
+        val cin = Regex(&quot;&quot;&quot;[A-Z]\d{7}&quot;&quot;&quot;).find(visionText.text)?.value
+        val rib = Regex(&quot;&quot;&quot;\d{20}&quot;&quot;&quot;).find(visionText.text)?.value
+        // Luhn check sur carte, MRZ parser pour passeport
+    }</code></pre>
+<p>Dépendance ML Kit Text Recognition (modèle latin bundled, OCR 100 % on-device) :</p>
+<pre><code class="lang-groovy">// app/build.gradle — bloc dependencies
+implementation 'com.google.mlkit:text-recognition:16.0.1'
+// Autres écritures via artefacts dédiés : text-recognition-chinese,
+// -devanagari, -japanese, -korean (un par script à reconnaître).</code></pre>
+<h3>7. Stockage temporaire sécurisé</h3>
+<pre><code class="lang-kotlin">// Fichier chiffré via EncryptedFile (Jetpack Security)
+val encryptedFile = EncryptedFile.Builder(
+    context, File(context.cacheDir, &quot;img_${uuid}.tmp&quot;),
+    MasterKey.Builder(context).setKeyScheme(MasterKey.KeyScheme.AES256_GCM).build(),
+    EncryptedFile.FileEncryptionScheme.AES256_GCM_HASHED_FILENAME
+).build()
+encryptedFile.openFileOutput().use { it.write(imageBytes) }
+
+// Purge automatique via WorkManager après upload ou 24 h</code></pre>
+<h3>8. Performance et gestion mémoire</h3>
+<pre><code class="lang-kotlin">// Processing asynchrone — toujours sur IO
+viewModelScope.launch(Dispatchers.IO) {
+    val result = processImage(bitmap)   // timeout : 5 s max
+    withContext(Dispatchers.Main) { updateUI(result) }
+}
+
+// Libérer les Mat OpenCV explicitement
+val mat = bitmap.toMat()
+try { /* traitement */ } finally { mat.release() }
+
+// Coil avec contrainte mémoire pour affichage
+imageView.load(uri) { size(800, 600); allowHardware(false) }</code></pre>
+<hr>
+<h2>Garde-fous / Anti-patterns / Pièges</h2>
+<table><thead><tr><th>Anti-pattern</th><th>Conséquence</th><th>Correction</th></tr></thead><tbody><tr><td>Traiter le Bitmap sur le thread principal</td><td>ANR / freeze UI</td><td><code>Dispatchers.IO</code> obligatoire</td></tr><tr><td>Ne pas appeler <code>mat.release()</code></td><td>OOM natif non détecté par GC Java</td><td>Bloc <code>try/finally</code> systématique</td></tr><tr><td>Stocker images brutes non chiffrées dans le cache</td><td>Fuite données KYC</td><td><code>EncryptedFile</code> + purge auto</td></tr><tr><td>Enhancement avant rectification perspective</td><td>Artefacts sur bords déformés</td><td>Toujours rectifier <strong>avant</strong> d'améliorer</td></tr><tr><td>Résolution 4K+ passée à ML Kit OCR</td><td>Lenteur sans gain qualité</td><td>Redimensionner à ≤ 2 MP avant OCR</td></tr><tr><td>Fallback silencieux en cas de qualité insuffisante</td><td>Données OCR corrompues</td><td>Rejet explicite + message utilisateur</td></tr><tr><td>Initialiser ML Kit dans le constructeur du ViewModel</td><td>Crash si contexte indisponible</td><td>Injection lazy ou Factory</td></tr></tbody></table>
+<hr>
+<h2>Bonnes pratiques 2026</h2>
+<ul>
+<li><strong>ML Kit Text Recognition v2</strong> : scripts pris en charge = latin, chinois, devanagari, japonais, coréen (un artefact bundled par script). L'arabe n'est PAS supporté nativement — pour de l'OCR arabe, prévoir Tesseract (tessdata <code>ara</code>) ou un service cloud.</li>
+<li><strong>CameraX 1.4+</strong> : utiliser <code>ZoomState</code> et <code>TapToFocus</code> via <code>CameraControl</code> plutôt que manipuler manuellement la mise au point.</li>
+<li><strong>Kotlin Multiplatform</strong> : factoriser <code>processImage(ImageData) -&gt; ProcessedResult</code> dans <code>:shared</code> ; <code>CameraX</code> (Android) et <code>AVFoundation</code> (iOS) restent dans les modules platform via <code>expect</code>/<code>actual</code>.</li>
+<li><strong>Privacy by design</strong> : traitement 100 % on-device quand possible, pas de transfert d'image brute vers serveur, auto-delete après upload confirmé.</li>
+<li><strong>Profiling</strong> : utiliser Android Studio Profiler (Memory + CPU) sur un appareil physique mid-range (≤ 3 Go RAM) — les émulateurs masquent les fuites de mémoire native OpenCV.</li>
+</ul>
+</article>
+</main>
+<footer>Fait par <a href="https://github.com/vantaflow" target="_blank">@vantaflow</a> — MIT License</footer>
+<script>
+document.querySelectorAll('.copy-btn').forEach(b=>b.addEventListener('click',()=>{
+  navigator.clipboard.writeText(b.previousElementSibling.textContent).then(()=>{
+    b.textContent='Copié ✓';b.classList.add('ok');
+    setTimeout(()=>{b.textContent='Copier';b.classList.remove('ok')},1800);
+  });
+}));
+</script>
+</body>
+</html>

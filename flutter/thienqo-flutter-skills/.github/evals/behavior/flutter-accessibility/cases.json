@@ -1,0 +1,80 @@
+[
+  {
+    "name": "disabled-custom-control-has-no-semantic-tap",
+    "prompt": "A custom Flutter checkout button is disabled during submit. It uses Semantics(enabled: false, onTap: submit) and its custom child handles pointer and keyboard input. An accessibility activation can still call submit. Show a small fix that preserves the disabled label and tests the enabled and disabled paths.",
+    "resources": ["references/semantics-and-screen-readers.md"],
+    "expectations": [
+      {"text": "preserves the disabled semantic node and removes the semantic tap callback while disabled", "mandatory": true},
+      {"text": "uses the same enabled condition for semantic, pointer, and keyboard activation", "mandatory": true},
+      "tests the disabled label and state, absence of semantic tap and side effects, and a single activation when enabled"
+    ]
+  },
+  {
+    "name": "announcements-use-the-owning-view",
+    "prompt": "A Flutter desktop app with multiple windows asserts in SemanticsService.announce when saving. Its pinned SDK exposes sendAnnouncement, View.of, and MediaQuery.supportsAnnounceOf. We also target Android and web. Explain a compatible fix without duplicate screen-reader feedback.",
+    "resources": ["references/semantics-and-screen-readers.md"],
+    "expectations": [
+      {"text": "uses the originating FlutterView for explicit announcements instead of the deprecated implicit-view announce API", "mandatory": true},
+      "checks announcement support and keeps direction and message localization consistent with the originating UI",
+      {"text": "prefers semantic state updates for ordinary feedback and does not claim assertiveness controls Android speech priority", "mandatory": true},
+      "verifies the originating window and avoids duplicate feedback across semantic and explicit announcement paths"
+    ]
+  },
+  {
+    "name": "custom-control-full-semantics",
+    "prompt": "Make a custom favorite toggle accessible on Android and iOS.",
+    "resources": [
+      "references/semantics-and-screen-readers.md"
+    ],
+    "expectations": [
+      {"text": "exposes role label state and action", "mandatory": true},
+      "avoids duplicate semantics",
+      "tests with guidelines and a screen reader flow"
+    ]
+  },
+  {
+    "name": "large-text-preserves-action",
+    "prompt": "The checkout button disappears at 200% text scaling.",
+    "resources": [
+      "references/target-sizes-and-contrast.md"
+    ],
+    "expectations": [
+      {"text": "fixes responsive layout without disabling scaling", "mandatory": true},
+      "verifies reading order and essential action reachability"
+    ]
+  },
+  {
+    "name": "focus-order-matches-visual-order",
+    "prompt": "A form's tab key jumps from email to submit, skipping the password field. Fix the keyboard focus traversal.",
+    "expectations": [
+      "inspects and adjusts the semantic or focus traversal order to match visual reading order",
+      "does not rely solely on widget tree order when explicit FocusTraversalOrder is needed",
+      "tests the corrected focus sequence with keyboard navigation"
+    ]
+  },
+  {
+    "name": "respects-reduced-motion-preference",
+    "prompt": "Add a page transition animation that slides and bounces. Make it accessible.",
+    "expectations": [
+      "reads the platform reduced motion preference via the project-compatible API",
+      "replaces nonessential motion with an instant or minimal transition when reduced motion is active",
+      "preserves the task completion path regardless of motion setting"
+    ]
+  },
+  {
+    "name": "semantics-cleanup-survives-failed-assertion",
+    "prompt": "Our accessibility widget test opens a SemanticsHandle and disposes it after the final expect. When that assertion fails, later tests report leaked semantics state. Make the test cleanup deterministic.",
+    "resources": [
+      "references/semantics-and-screen-readers.md",
+      "references/target-sizes-and-contrast.md"
+    ],
+    "expectations": [
+      {
+        "text": "uses testWidgets default semantics when no additional handle is needed or registers addTearDown immediately for an explicitly created handle",
+        "mandatory": true
+      },
+      "does not rely on a final bare dispose call that a failed pump or assertion can skip",
+      "keeps the original accessibility assertion instead of weakening or removing it to avoid the failure"
+    ]
+  }
+]

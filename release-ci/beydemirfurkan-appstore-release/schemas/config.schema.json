@@ -1,0 +1,1721 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://beydemirfurkan.github.io/appstore-release/schemas/v1/config.schema.json",
+  "title": "appstore-release config",
+  "description": "Per-app App Store listing content. Credentials are NOT here — they come from the environment (ASC_KEY_ID, ASC_ISSUER_ID, ASC_P8_PATH or ASC_P8) and the numeric app id from ASC_APP_ID. Relative paths resolve against this file's directory.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["locale"],
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "$comment": {
+      "type": "string"
+    },
+    "bundleId": {
+      "type": "string",
+      "description": "Reverse-DNS bundle identifier, as registered with Apple. Required by the credentials operation.",
+      "pattern": "^[A-Za-z0-9.-]+$"
+    },
+    "appleTeamId": {
+      "type": "string",
+      "description": "10-character Apple Developer team id.",
+      "pattern": "^[A-Z0-9]{10}$"
+    },
+    "locale": {
+      "type": "string",
+      "description": "The App Store locale this config's content is written in, e.g. en-US or tr.",
+      "minLength": 2
+    },
+    "locales": {
+      "type": "object",
+      "description": "Additional App Store locales, keyed by locale code. Each entry overrides config.metadata for that locale; anything it omits is inherited. Omit this block entirely for a single-locale app.",
+      "propertyNames": {
+        "pattern": "^[a-z]{2}(-[A-Za-z0-9]+)*$"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/listing"
+      }
+    },
+    "metadata": {
+      "$ref": "#/$defs/listing",
+      "description": "The listing for config.locale, and the default for every entry in config.locales. Fields shared across locales belong here so they are written once."
+    },
+    "category": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "$comment": {
+          "type": "string"
+        },
+        "primary": {
+          "type": "string",
+          "description": "App Store category id, e.g. LIFESTYLE or PRODUCTIVITY."
+        },
+        "secondary": {
+          "type": "string",
+          "description": "Optional second category id."
+        }
+      }
+    },
+    "ageRating": {
+      "type": "object",
+      "description": "The age-rating declaration. Every key defaults to NONE or false, and the complete set is always sent — Apple returns 409 for a partial one. Omit this block for a 4+ app.",
+      "additionalProperties": false,
+      "properties": {
+        "$comment": {
+          "type": "string"
+        },
+        "advertising": {
+          "type": "boolean",
+          "description": "Defaults to false."
+        },
+        "ageAssurance": {
+          "type": "boolean",
+          "description": "Defaults to false. Required by Apple — sent as false when unset."
+        },
+        "alcoholTobaccoOrDrugUseOrReferences": {
+          "type": "string",
+          "enum": ["NONE", "INFREQUENT", "FREQUENT", "INFREQUENT_OR_MILD", "FREQUENT_OR_INTENSE"],
+          "description": "How much of this the app contains. Defaults to NONE. INFREQUENT_OR_MILD and FREQUENT_OR_INTENSE are the pre-2025 spellings, still accepted."
+        },
+        "contests": {
+          "type": "string",
+          "enum": ["NONE", "INFREQUENT", "FREQUENT", "INFREQUENT_OR_MILD", "FREQUENT_OR_INTENSE"],
+          "description": "How much of this the app contains. Defaults to NONE. INFREQUENT_OR_MILD and FREQUENT_OR_INTENSE are the pre-2025 spellings, still accepted."
+        },
+        "gambling": {
+          "type": "boolean",
+          "description": "Defaults to false."
+        },
+        "gamblingSimulated": {
+          "type": "string",
+          "enum": ["NONE", "INFREQUENT", "FREQUENT", "INFREQUENT_OR_MILD", "FREQUENT_OR_INTENSE"],
+          "description": "How much of this the app contains. Defaults to NONE. INFREQUENT_OR_MILD and FREQUENT_OR_INTENSE are the pre-2025 spellings, still accepted."
+        },
+        "gunsOrOtherWeapons": {
+          "type": "string",
+          "enum": ["NONE", "INFREQUENT", "FREQUENT", "INFREQUENT_OR_MILD", "FREQUENT_OR_INTENSE"],
+          "description": "How much of this the app contains. Defaults to NONE. INFREQUENT_OR_MILD and FREQUENT_OR_INTENSE are the pre-2025 spellings, still accepted."
+        },
+        "healthOrWellnessTopics": {
+          "type": "boolean",
+          "description": "Defaults to false."
+        },
+        "horrorOrFearThemes": {
+          "type": "string",
+          "enum": ["NONE", "INFREQUENT", "FREQUENT", "INFREQUENT_OR_MILD", "FREQUENT_OR_INTENSE"],
+          "description": "How much of this the app contains. Defaults to NONE. INFREQUENT_OR_MILD and FREQUENT_OR_INTENSE are the pre-2025 spellings, still accepted."
+        },
+        "kidsAgeBand": {
+          "type": ["string", "null"],
+          "enum": ["FIVE_AND_UNDER", "SIX_TO_EIGHT", "NINE_TO_ELEVEN", null],
+          "description": "Only for apps in the Kids category."
+        },
+        "lootBox": {
+          "type": "boolean",
+          "description": "Defaults to false."
+        },
+        "matureOrSuggestiveThemes": {
+          "type": "string",
+          "enum": ["NONE", "INFREQUENT", "FREQUENT", "INFREQUENT_OR_MILD", "FREQUENT_OR_INTENSE"],
+          "description": "How much of this the app contains. Defaults to NONE. INFREQUENT_OR_MILD and FREQUENT_OR_INTENSE are the pre-2025 spellings, still accepted."
+        },
+        "medicalOrTreatmentInformation": {
+          "type": "string",
+          "enum": ["NONE", "INFREQUENT", "FREQUENT", "INFREQUENT_OR_MILD", "FREQUENT_OR_INTENSE"],
+          "description": "How much of this the app contains. Defaults to NONE. INFREQUENT_OR_MILD and FREQUENT_OR_INTENSE are the pre-2025 spellings, still accepted."
+        },
+        "messagingAndChat": {
+          "type": "boolean",
+          "description": "Defaults to false."
+        },
+        "override": {
+          "type": "string",
+          "enum": ["NONE", "NINE_PLUS", "THIRTEEN_PLUS", "SIXTEEN_PLUS", "EIGHTEEN_PLUS", "UNRATED"],
+          "description": "Raise the computed rating (sent as ageRatingOverrideV2). Omit to let Apple compute it."
+        },
+        "parentalControls": {
+          "type": "boolean",
+          "description": "Defaults to false."
+        },
+        "profanityOrCrudeHumor": {
+          "type": "string",
+          "enum": ["NONE", "INFREQUENT", "FREQUENT", "INFREQUENT_OR_MILD", "FREQUENT_OR_INTENSE"],
+          "description": "How much of this the app contains. Defaults to NONE. INFREQUENT_OR_MILD and FREQUENT_OR_INTENSE are the pre-2025 spellings, still accepted."
+        },
+        "sexualContentGraphicAndNudity": {
+          "type": "string",
+          "enum": ["NONE", "INFREQUENT", "FREQUENT", "INFREQUENT_OR_MILD", "FREQUENT_OR_INTENSE"],
+          "description": "How much of this the app contains. Defaults to NONE. INFREQUENT_OR_MILD and FREQUENT_OR_INTENSE are the pre-2025 spellings, still accepted."
+        },
+        "sexualContentOrNudity": {
+          "type": "string",
+          "enum": ["NONE", "INFREQUENT", "FREQUENT", "INFREQUENT_OR_MILD", "FREQUENT_OR_INTENSE"],
+          "description": "How much of this the app contains. Defaults to NONE. INFREQUENT_OR_MILD and FREQUENT_OR_INTENSE are the pre-2025 spellings, still accepted."
+        },
+        "socialMedia": {
+          "type": "boolean",
+          "description": "The app includes social media features. Required by Apple for new apps and updates since September 2026. Defaults to false."
+        },
+        "socialMediaAgeRestricted": {
+          "type": "boolean",
+          "description": "Those social media features are restricted by age. Defaults to false."
+        },
+        "unrestrictedWebAccess": {
+          "type": "boolean",
+          "description": "Defaults to false."
+        },
+        "userGeneratedContent": {
+          "type": "boolean",
+          "description": "Defaults to false."
+        },
+        "violenceCartoonOrFantasy": {
+          "type": "string",
+          "enum": ["NONE", "INFREQUENT", "FREQUENT", "INFREQUENT_OR_MILD", "FREQUENT_OR_INTENSE"],
+          "description": "How much of this the app contains. Defaults to NONE. INFREQUENT_OR_MILD and FREQUENT_OR_INTENSE are the pre-2025 spellings, still accepted."
+        },
+        "violenceRealistic": {
+          "type": "string",
+          "enum": ["NONE", "INFREQUENT", "FREQUENT", "INFREQUENT_OR_MILD", "FREQUENT_OR_INTENSE"],
+          "description": "How much of this the app contains. Defaults to NONE. INFREQUENT_OR_MILD and FREQUENT_OR_INTENSE are the pre-2025 spellings, still accepted."
+        },
+        "violenceRealisticProlongedGraphicOrSadistic": {
+          "type": "string",
+          "enum": ["NONE", "INFREQUENT", "FREQUENT", "INFREQUENT_OR_MILD", "FREQUENT_OR_INTENSE"],
+          "description": "How much of this the app contains. Defaults to NONE. INFREQUENT_OR_MILD and FREQUENT_OR_INTENSE are the pre-2025 spellings, still accepted."
+        }
+      }
+    },
+    "ageRating4Plus": {
+      "type": "boolean",
+      "description": "Deprecated: set `ageRating` instead. `false` still means 'leave the declaration alone'."
+    },
+    "contentRights": {
+      "type": "string",
+      "enum": ["DOES_NOT_USE_THIRD_PARTY_CONTENT", "USES_THIRD_PARTY_CONTENT"],
+      "description": "Third-party content declaration, required before review."
+    },
+    "price": {
+      "description": "Either the string \"free\", or an amount and the territory it is quoted in. Apple takes a price point rather than an amount, so the nearest one is used.",
+      "oneOf": [
+        {
+          "type": "string",
+          "enum": ["free"]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["amount"],
+          "properties": {
+            "amount": {
+              "type": "number",
+              "minimum": 0,
+              "description": "Target customer price."
+            },
+            "baseTerritory": {
+              "type": "string",
+              "description": "Territory the amount is quoted in. Defaults to USA."
+            }
+          }
+        }
+      ]
+    },
+    "review": {
+      "type": "object",
+      "description": "What App Review needs in order to reach a human and to sign in.",
+      "additionalProperties": false,
+      "properties": {
+        "$comment": {
+          "type": "string"
+        },
+        "contactFirstName": {
+          "type": "string"
+        },
+        "contactLastName": {
+          "type": "string"
+        },
+        "contactPhone": {
+          "type": "string"
+        },
+        "contactEmail": {
+          "type": "string",
+          "format": "email"
+        },
+        "demoAccountRequired": {
+          "type": "boolean"
+        },
+        "demoAccountName": {
+          "type": "string"
+        },
+        "demoAccountPassword": {
+          "type": "string"
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 4000,
+          "description": "Free text for the reviewer."
+        },
+        "privacyPublished": {
+          "type": "boolean",
+          "description": "Set to true once App Privacy is published in App Store Connect. Apple exposes no API to read it, so this is your word for it; until then `check` blocks submission."
+        },
+        "releaseType": {
+          "type": "string",
+          "enum": ["MANUAL", "AFTER_APPROVAL", "SCHEDULED"],
+          "description": "Deprecated: use the top-level `release` block. Still honoured, with a warning."
+        }
+      }
+    },
+    "release": {
+      "type": "object",
+      "description": "When and how an approved version reaches the store.",
+      "additionalProperties": false,
+      "properties": {
+        "$comment": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string",
+          "enum": ["MANUAL", "AFTER_APPROVAL", "SCHEDULED"],
+          "description": "MANUAL waits for you to release it; AFTER_APPROVAL goes live as soon as Apple approves; SCHEDULED needs earliestDate."
+        },
+        "earliestDate": {
+          "type": "string",
+          "description": "ISO 8601 date-time. Required when type is SCHEDULED."
+        },
+        "phased": {
+          "type": "boolean",
+          "description": "Roll the update out to a percentage of users over seven days."
+        }
+      }
+    },
+    "screenshots": {
+      "type": "object",
+      "description": "Where the store screenshots live. Use `dir` alone for one device size, or `sets` for several. In either case a subdirectory named after a locale (./shots/tr/) overrides the base directory for that locale. PNG only, opaque (no alpha).",
+      "additionalProperties": false,
+      "properties": {
+        "$comment": {
+          "type": "string"
+        },
+        "api": {
+          "type": "string",
+          "enum": ["auto", "asset-library", "legacy"],
+          "description": "Which App Store Connect API uploads them. `auto` (default) uses the App Asset Library (API 4.5.1) when the app has one and falls back to the deprecated screenshot sets. iPhone Duo needs the asset library."
+        },
+        "dir": {
+          "type": "string",
+          "description": "Directory of exact-size PNGs, relative to this config file. Filename order is display order, and it must contain nothing but store screenshots."
+        },
+        "displayType": {
+          "type": "string",
+          "enum": [
+            "APP_IPHONE_67",
+            "APP_IPHONE_65",
+            "APP_IPHONE_61",
+            "APP_IPHONE_58",
+            "APP_IPHONE_55",
+            "APP_IPAD_PRO_3GEN_129",
+            "APP_IPAD_PRO_129",
+            "APP_IPAD_PRO_3GEN_11"
+          ],
+          "description": "The single device size, when `sets` is not used (legacy display type). APP_IPHONE_67 covers 6.7\" and 6.9\" (1320×2868, 1290×2796, 1260×2736) — there is no APP_IPHONE_69. Defaults to APP_IPHONE_67."
+        },
+        "from": {
+          "type": "string",
+          "description": "A folder exported by any screenshot tool, relative to this config. Every PNG under it is grouped by pixel size into device sets (iPhone 6.9\", iPad 13\", iPhone Duo…); a top-level folder named after a configured locale belongs to that locale. Use instead of `dir`/`sets`."
+        },
+        "placementGroup": {
+          "type": "string",
+          "pattern": "^[A-Z0-9_]+$",
+          "description": "App Asset Library placement group for the single set, e.g. IPHONE_DYNAMIC_ISLAND_LARGE_PROFILE. Usually inferred from the PNG size; `appstore-release screenshots --list-groups` prints the current ones."
+        },
+        "sets": {
+          "type": "array",
+          "description": "One entry per device size. Required when the app supports iPad: Apple will not accept a tablet-capable build with no iPad screenshots. Add an iPhone Duo entry (placementGroup) for apps built with the iOS 27.1 SDK — required from April 2027.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "displayType": {
+                "type": "string",
+                "enum": [
+                  "APP_IPHONE_67",
+                  "APP_IPHONE_65",
+                  "APP_IPHONE_61",
+                  "APP_IPHONE_58",
+                  "APP_IPHONE_55",
+                  "APP_IPAD_PRO_3GEN_129",
+                  "APP_IPAD_PRO_129",
+                  "APP_IPAD_PRO_3GEN_11"
+                ],
+                "description": "Legacy display type. Omit when placementGroup is given."
+              },
+              "dir": {
+                "type": "string",
+                "description": "Directory for this device size. Defaults to screenshots.dir."
+              },
+              "placementGroup": {
+                "type": "string",
+                "pattern": "^[A-Z0-9_]+$",
+                "description": "App Asset Library placement group. Required for groups with no legacy display type (iPhone Duo); otherwise inferred from the PNG size."
+              }
+            },
+            "description": "One device size: a displayType, a placementGroup, or both. With neither, the PNG size decides."
+          }
+        }
+      }
+    },
+    "credentials": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "$comment": {
+          "type": "string"
+        },
+        "outputDir": {
+          "type": "string",
+          "description": "Where the credentials operation writes the .p12, the provisioning profile and credentials.json. Git-ignore it: these are secrets."
+        }
+      }
+    },
+    "subscription": {
+      "type": "object",
+      "description": "Omit this whole block if the app has no subscription.",
+      "additionalProperties": false,
+      "properties": {
+        "$comment": {
+          "type": "string"
+        },
+        "familySharable": {
+          "type": "boolean"
+        },
+        "group": {
+          "type": "string",
+          "description": "Reference name of its subscription group; created if missing. Defaults to the app's first group."
+        },
+        "groupDisplayName": {
+          "type": "string",
+          "description": "Customer-visible name of the subscription group."
+        },
+        "groupLevel": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Rank within the group; 1 is the highest tier."
+        },
+        "introOffer": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["type", "duration"],
+          "description": "Introductory offer. A FREE_TRIAL has no price; paid offers are priced in priceTerritory.",
+          "properties": {
+            "type": {
+              "type": "string",
+              "enum": ["FREE_TRIAL", "PAY_AS_YOU_GO", "PAY_UP_FRONT"]
+            },
+            "duration": {
+              "type": "string",
+              "enum": [
+                "THREE_DAYS",
+                "ONE_WEEK",
+                "TWO_WEEKS",
+                "ONE_MONTH",
+                "TWO_MONTHS",
+                "THREE_MONTHS",
+                "SIX_MONTHS",
+                "ONE_YEAR"
+              ]
+            },
+            "periods": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "How many periods a PAY_AS_YOU_GO offer lasts."
+            },
+            "priceAmount": {
+              "type": "number",
+              "minimum": 0,
+              "description": "Offer price for paid offers."
+            }
+          }
+        },
+        "localeDescription": {
+          "type": "string",
+          "description": "What the subscription unlocks."
+        },
+        "localeName": {
+          "type": "string",
+          "description": "Display name of this subscription."
+        },
+        "localizations": {
+          "type": "object",
+          "description": "Subscription texts for locales other than `locale`, keyed by locale code. Each entry overrides localeName / localeDescription / groupDisplayName for that locale and inherits what it omits.",
+          "propertyNames": {
+            "pattern": "^[a-z]{2}(-[A-Za-z0-9]+)*$"
+          },
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "name": {
+                "type": "string",
+                "description": "Display name of the subscription in this locale."
+              },
+              "description": {
+                "type": "string",
+                "description": "Its description in this locale."
+              },
+              "groupName": {
+                "type": "string",
+                "description": "The subscription group's display name in this locale."
+              }
+            }
+          }
+        },
+        "name": {
+          "type": "string",
+          "description": "Reference name. Needed only to create the subscription when it does not exist yet."
+        },
+        "period": {
+          "type": "string",
+          "enum": ["ONE_WEEK", "ONE_MONTH", "TWO_MONTHS", "THREE_MONTHS", "SIX_MONTHS", "ONE_YEAR"],
+          "description": "Billing period. Needed only to create the subscription."
+        },
+        "priceAmount": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Target price; the nearest Apple price point is used."
+        },
+        "priceTerritory": {
+          "type": "string",
+          "description": "Base territory for the price, e.g. USA. Defaults to USA."
+        },
+        "productId": {
+          "type": "string",
+          "description": "The subscription's product id, as created in App Store Connect."
+        },
+        "reviewNote": {
+          "type": "string",
+          "description": "Note for App Review about this product."
+        },
+        "reviewScreenshot": {
+          "type": "string",
+          "description": "Path to a paywall screenshot, relative to this config. Without it the subscription stays MISSING_METADATA."
+        },
+        "promotionalOffers": {
+          "type": "array",
+          "description": "Promotional offers for existing and lapsed subscribers, redeemed in the app with a signed offer. Created when missing; Apple does not allow changing one afterwards — create a new offerCode instead.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["offerCode", "name", "type", "duration"],
+            "properties": {
+              "$comment": {
+                "type": "string"
+              },
+              "offerCode": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_.-]{1,64}$",
+                "description": "The identifier the app passes to StoreKit. Unique per subscription."
+              },
+              "name": {
+                "type": "string",
+                "maxLength": 64,
+                "description": "Reference name, shown only in App Store Connect."
+              },
+              "type": {
+                "type": "string",
+                "enum": ["FREE_TRIAL", "PAY_AS_YOU_GO", "PAY_UP_FRONT"]
+              },
+              "duration": {
+                "type": "string",
+                "enum": [
+                  "THREE_DAYS",
+                  "ONE_WEEK",
+                  "TWO_WEEKS",
+                  "ONE_MONTH",
+                  "TWO_MONTHS",
+                  "THREE_MONTHS",
+                  "SIX_MONTHS",
+                  "ONE_YEAR"
+                ]
+              },
+              "periods": {
+                "type": "integer",
+                "minimum": 1,
+                "description": "How many periods a PAY_AS_YOU_GO offer lasts. Default 1."
+              },
+              "priceAmount": {
+                "type": "number",
+                "minimum": 0,
+                "description": "Price in the plan's priceTerritory, for PAY_AS_YOU_GO and PAY_UP_FRONT. The nearest price point is used."
+              },
+              "prices": {
+                "type": "object",
+                "description": "Prices in further territories, e.g. { \"USA\": 1.99 }. Apple documents no equalization for offers, so a territory not listed here gets no offer.",
+                "propertyNames": {
+                  "pattern": "^[A-Z]{3}$"
+                },
+                "additionalProperties": {
+                  "type": "number",
+                  "minimum": 0
+                }
+              },
+              "territories": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[A-Z]{3}$"
+                },
+                "description": "For a FREE_TRIAL: the territories it is offered in. Default: the plan's priceTerritory."
+              }
+            }
+          }
+        },
+        "offerCodes": {
+          "type": "array",
+          "description": "Offer codes: codes customers redeem in the App Store. Created when missing; their terms cannot change afterwards.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name", "type", "duration", "eligibility"],
+            "properties": {
+              "$comment": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string",
+                "maxLength": 64,
+                "description": "Reference name; also how this config finds the offer again."
+              },
+              "type": {
+                "type": "string",
+                "enum": ["FREE_TRIAL", "PAY_AS_YOU_GO", "PAY_UP_FRONT"]
+              },
+              "duration": {
+                "type": "string",
+                "enum": [
+                  "THREE_DAYS",
+                  "ONE_WEEK",
+                  "TWO_WEEKS",
+                  "ONE_MONTH",
+                  "TWO_MONTHS",
+                  "THREE_MONTHS",
+                  "SIX_MONTHS",
+                  "ONE_YEAR"
+                ]
+              },
+              "periods": {
+                "type": "integer",
+                "minimum": 1,
+                "description": "How many periods a PAY_AS_YOU_GO offer lasts. Default 1."
+              },
+              "priceAmount": {
+                "type": "number",
+                "minimum": 0,
+                "description": "Price in the plan's priceTerritory, for PAY_AS_YOU_GO and PAY_UP_FRONT. The nearest price point is used."
+              },
+              "prices": {
+                "type": "object",
+                "description": "Prices in further territories, e.g. { \"USA\": 1.99 }. Apple documents no equalization for offers, so a territory not listed here gets no offer.",
+                "propertyNames": {
+                  "pattern": "^[A-Z]{3}$"
+                },
+                "additionalProperties": {
+                  "type": "number",
+                  "minimum": 0
+                }
+              },
+              "territories": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[A-Z]{3}$"
+                },
+                "description": "For a FREE_TRIAL: the territories it is offered in. Default: the plan's priceTerritory."
+              },
+              "eligibility": {
+                "type": "array",
+                "minItems": 1,
+                "uniqueItems": true,
+                "items": {
+                  "type": "string",
+                  "enum": ["NEW", "EXISTING", "EXPIRED"]
+                },
+                "description": "Who may redeem: new, existing or lapsed subscribers."
+              },
+              "stackWithIntroOffer": {
+                "type": "boolean",
+                "description": "true: a new subscriber gets the introductory offer too. Default false (the code replaces it)."
+              },
+              "autoRenew": {
+                "type": "boolean",
+                "description": "Whether the subscription renews after the offer. Default: Apple's."
+              },
+              "active": {
+                "type": "boolean",
+                "description": "false deactivates the offer and its codes. Default true."
+              },
+              "customCodes": {
+                "type": "array",
+                "description": "Codes you choose, such as RAMADAN. Created when missing.",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["code", "count"],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9]{1,64}$"
+                    },
+                    "count": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "description": "How many redemptions the code allows."
+                    },
+                    "expires": {
+                      "type": "string",
+                      "format": "date",
+                      "description": "YYYY-MM-DD. Default: no expiry."
+                    },
+                    "active": {
+                      "type": "boolean",
+                      "description": "false deactivates this code. Default true."
+                    }
+                  }
+                }
+              },
+              "oneTimeCodes": {
+                "type": "array",
+                "description": "Batches of single-use codes, generated only by `appstore-release offer-codes` and written to a CSV file.",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["count", "expires", "output"],
+                  "properties": {
+                    "count": {
+                      "type": "integer",
+                      "minimum": 1
+                    },
+                    "expires": {
+                      "type": "string",
+                      "format": "date",
+                      "description": "YYYY-MM-DD"
+                    },
+                    "environment": {
+                      "type": "string",
+                      "enum": ["PRODUCTION", "SANDBOX"],
+                      "description": "Default PRODUCTION."
+                    },
+                    "output": {
+                      "type": "string",
+                      "description": "Where to write the codes (CSV), inside the repository. Keep it out of git."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "easMetadata": {
+      "type": "string",
+      "description": "Path to an Expo EAS Metadata store.config.json, relative to this file. Its listing, age rating, categories, release and review details are used; anything set in this file wins."
+    },
+    "subscriptions": {
+      "type": "array",
+      "description": "Several subscriptions — plans, tiers, groups. Each entry has the same shape as `subscription`. Use instead of `subscription`.",
+      "items": {
+        "type": "object",
+        "description": "Omit this whole block if the app has no subscription.",
+        "additionalProperties": false,
+        "properties": {
+          "$comment": {
+            "type": "string"
+          },
+          "familySharable": {
+            "type": "boolean"
+          },
+          "group": {
+            "type": "string",
+            "description": "Reference name of its subscription group; created if missing. Defaults to the app's first group."
+          },
+          "groupDisplayName": {
+            "type": "string",
+            "description": "Customer-visible name of the subscription group."
+          },
+          "groupLevel": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Rank within the group; 1 is the highest tier."
+          },
+          "introOffer": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["type", "duration"],
+            "description": "Introductory offer. A FREE_TRIAL has no price; paid offers are priced in priceTerritory.",
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": ["FREE_TRIAL", "PAY_AS_YOU_GO", "PAY_UP_FRONT"]
+              },
+              "duration": {
+                "type": "string",
+                "enum": [
+                  "THREE_DAYS",
+                  "ONE_WEEK",
+                  "TWO_WEEKS",
+                  "ONE_MONTH",
+                  "TWO_MONTHS",
+                  "THREE_MONTHS",
+                  "SIX_MONTHS",
+                  "ONE_YEAR"
+                ]
+              },
+              "periods": {
+                "type": "integer",
+                "minimum": 1,
+                "description": "How many periods a PAY_AS_YOU_GO offer lasts."
+              },
+              "priceAmount": {
+                "type": "number",
+                "minimum": 0,
+                "description": "Offer price for paid offers."
+              }
+            }
+          },
+          "localeDescription": {
+            "type": "string",
+            "description": "What the subscription unlocks."
+          },
+          "localeName": {
+            "type": "string",
+            "description": "Display name of this subscription."
+          },
+          "localizations": {
+            "type": "object",
+            "description": "Subscription texts for locales other than `locale`, keyed by locale code. Each entry overrides localeName / localeDescription / groupDisplayName for that locale and inherits what it omits.",
+            "propertyNames": {
+              "pattern": "^[a-z]{2}(-[A-Za-z0-9]+)*$"
+            },
+            "additionalProperties": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "description": "Display name of the subscription in this locale."
+                },
+                "description": {
+                  "type": "string",
+                  "description": "Its description in this locale."
+                },
+                "groupName": {
+                  "type": "string",
+                  "description": "The subscription group's display name in this locale."
+                }
+              }
+            }
+          },
+          "name": {
+            "type": "string",
+            "description": "Reference name. Needed only to create the subscription when it does not exist yet."
+          },
+          "period": {
+            "type": "string",
+            "enum": ["ONE_WEEK", "ONE_MONTH", "TWO_MONTHS", "THREE_MONTHS", "SIX_MONTHS", "ONE_YEAR"],
+            "description": "Billing period. Needed only to create the subscription."
+          },
+          "priceAmount": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Target price; the nearest Apple price point is used."
+          },
+          "priceTerritory": {
+            "type": "string",
+            "description": "Base territory for the price, e.g. USA. Defaults to USA."
+          },
+          "productId": {
+            "type": "string",
+            "description": "The subscription's product id, as created in App Store Connect."
+          },
+          "reviewNote": {
+            "type": "string",
+            "description": "Note for App Review about this product."
+          },
+          "reviewScreenshot": {
+            "type": "string",
+            "description": "Path to a paywall screenshot, relative to this config. Without it the subscription stays MISSING_METADATA."
+          },
+          "promotionalOffers": {
+            "type": "array",
+            "description": "Promotional offers for existing and lapsed subscribers, redeemed in the app with a signed offer. Created when missing; Apple does not allow changing one afterwards — create a new offerCode instead.",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["offerCode", "name", "type", "duration"],
+              "properties": {
+                "$comment": {
+                  "type": "string"
+                },
+                "offerCode": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_.-]{1,64}$",
+                  "description": "The identifier the app passes to StoreKit. Unique per subscription."
+                },
+                "name": {
+                  "type": "string",
+                  "maxLength": 64,
+                  "description": "Reference name, shown only in App Store Connect."
+                },
+                "type": {
+                  "type": "string",
+                  "enum": ["FREE_TRIAL", "PAY_AS_YOU_GO", "PAY_UP_FRONT"]
+                },
+                "duration": {
+                  "type": "string",
+                  "enum": [
+                    "THREE_DAYS",
+                    "ONE_WEEK",
+                    "TWO_WEEKS",
+                    "ONE_MONTH",
+                    "TWO_MONTHS",
+                    "THREE_MONTHS",
+                    "SIX_MONTHS",
+                    "ONE_YEAR"
+                  ]
+                },
+                "periods": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "description": "How many periods a PAY_AS_YOU_GO offer lasts. Default 1."
+                },
+                "priceAmount": {
+                  "type": "number",
+                  "minimum": 0,
+                  "description": "Price in the plan's priceTerritory, for PAY_AS_YOU_GO and PAY_UP_FRONT. The nearest price point is used."
+                },
+                "prices": {
+                  "type": "object",
+                  "description": "Prices in further territories, e.g. { \"USA\": 1.99 }. Apple documents no equalization for offers, so a territory not listed here gets no offer.",
+                  "propertyNames": {
+                    "pattern": "^[A-Z]{3}$"
+                  },
+                  "additionalProperties": {
+                    "type": "number",
+                    "minimum": 0
+                  }
+                },
+                "territories": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[A-Z]{3}$"
+                  },
+                  "description": "For a FREE_TRIAL: the territories it is offered in. Default: the plan's priceTerritory."
+                }
+              }
+            }
+          },
+          "offerCodes": {
+            "type": "array",
+            "description": "Offer codes: codes customers redeem in the App Store. Created when missing; their terms cannot change afterwards.",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["name", "type", "duration", "eligibility"],
+              "properties": {
+                "$comment": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string",
+                  "maxLength": 64,
+                  "description": "Reference name; also how this config finds the offer again."
+                },
+                "type": {
+                  "type": "string",
+                  "enum": ["FREE_TRIAL", "PAY_AS_YOU_GO", "PAY_UP_FRONT"]
+                },
+                "duration": {
+                  "type": "string",
+                  "enum": [
+                    "THREE_DAYS",
+                    "ONE_WEEK",
+                    "TWO_WEEKS",
+                    "ONE_MONTH",
+                    "TWO_MONTHS",
+                    "THREE_MONTHS",
+                    "SIX_MONTHS",
+                    "ONE_YEAR"
+                  ]
+                },
+                "periods": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "description": "How many periods a PAY_AS_YOU_GO offer lasts. Default 1."
+                },
+                "priceAmount": {
+                  "type": "number",
+                  "minimum": 0,
+                  "description": "Price in the plan's priceTerritory, for PAY_AS_YOU_GO and PAY_UP_FRONT. The nearest price point is used."
+                },
+                "prices": {
+                  "type": "object",
+                  "description": "Prices in further territories, e.g. { \"USA\": 1.99 }. Apple documents no equalization for offers, so a territory not listed here gets no offer.",
+                  "propertyNames": {
+                    "pattern": "^[A-Z]{3}$"
+                  },
+                  "additionalProperties": {
+                    "type": "number",
+                    "minimum": 0
+                  }
+                },
+                "territories": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[A-Z]{3}$"
+                  },
+                  "description": "For a FREE_TRIAL: the territories it is offered in. Default: the plan's priceTerritory."
+                },
+                "eligibility": {
+                  "type": "array",
+                  "minItems": 1,
+                  "uniqueItems": true,
+                  "items": {
+                    "type": "string",
+                    "enum": ["NEW", "EXISTING", "EXPIRED"]
+                  },
+                  "description": "Who may redeem: new, existing or lapsed subscribers."
+                },
+                "stackWithIntroOffer": {
+                  "type": "boolean",
+                  "description": "true: a new subscriber gets the introductory offer too. Default false (the code replaces it)."
+                },
+                "autoRenew": {
+                  "type": "boolean",
+                  "description": "Whether the subscription renews after the offer. Default: Apple's."
+                },
+                "active": {
+                  "type": "boolean",
+                  "description": "false deactivates the offer and its codes. Default true."
+                },
+                "customCodes": {
+                  "type": "array",
+                  "description": "Codes you choose, such as RAMADAN. Created when missing.",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["code", "count"],
+                    "properties": {
+                      "code": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9]{1,64}$"
+                      },
+                      "count": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "description": "How many redemptions the code allows."
+                      },
+                      "expires": {
+                        "type": "string",
+                        "format": "date",
+                        "description": "YYYY-MM-DD. Default: no expiry."
+                      },
+                      "active": {
+                        "type": "boolean",
+                        "description": "false deactivates this code. Default true."
+                      }
+                    }
+                  }
+                },
+                "oneTimeCodes": {
+                  "type": "array",
+                  "description": "Batches of single-use codes, generated only by `appstore-release offer-codes` and written to a CSV file.",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["count", "expires", "output"],
+                    "properties": {
+                      "count": {
+                        "type": "integer",
+                        "minimum": 1
+                      },
+                      "expires": {
+                        "type": "string",
+                        "format": "date",
+                        "description": "YYYY-MM-DD"
+                      },
+                      "environment": {
+                        "type": "string",
+                        "enum": ["PRODUCTION", "SANDBOX"],
+                        "description": "Default PRODUCTION."
+                      },
+                      "output": {
+                        "type": "string",
+                        "description": "Where to write the codes (CSV), inside the repository. Keep it out of git."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "inAppPurchases": {
+      "type": "array",
+      "description": "One-time in-app purchases, e.g. a lifetime unlock.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["productId"],
+        "description": "A one-time in-app purchase, created when missing.",
+        "properties": {
+          "$comment": {
+            "type": "string"
+          },
+          "productId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "description": "Reference name. Needed only to create it."
+          },
+          "type": {
+            "type": "string",
+            "enum": ["NON_CONSUMABLE", "CONSUMABLE", "NON_RENEWING_SUBSCRIPTION"],
+            "description": "Defaults to NON_CONSUMABLE (a lifetime unlock)."
+          },
+          "familySharable": {
+            "type": "boolean"
+          },
+          "reviewNote": {
+            "type": "string"
+          },
+          "localeName": {
+            "type": "string",
+            "description": "Display name in the config's locale."
+          },
+          "localeDescription": {
+            "type": "string"
+          },
+          "localizations": {
+            "type": "object",
+            "propertyNames": {
+              "pattern": "^[a-z]{2}(-[A-Za-z0-9]+)*$"
+            },
+            "additionalProperties": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "description": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "priceTerritory": {
+            "type": "string",
+            "description": "Base territory for the price. Defaults to USA."
+          },
+          "priceAmount": {
+            "type": "number",
+            "minimum": 0
+          },
+          "reviewScreenshot": {
+            "type": "string",
+            "description": "Screenshot for App Review, relative to this config."
+          }
+        }
+      }
+    },
+    "testflight": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "What `appstore-release testflight` does with the newest build: notes, groups, testers, beta review.",
+      "properties": {
+        "$comment": {
+          "type": "string"
+        },
+        "whatToTest": {
+          "description": "What to Test: one string for the config's locale, or an object keyed by locale.",
+          "oneOf": [
+            {
+              "type": "string",
+              "maxLength": 4000
+            },
+            {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string",
+                "maxLength": 4000
+              }
+            }
+          ]
+        },
+        "groups": {
+          "type": "array",
+          "description": "Beta groups to put the build in; created when missing. A string is an external group.",
+          "items": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["name"],
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "internal": {
+                    "type": "boolean",
+                    "description": "Internal groups need App Store Connect users and no beta review."
+                  },
+                  "publicLink": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "testers": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["email", "group"],
+            "properties": {
+              "email": {
+                "type": "string",
+                "format": "email"
+              },
+              "group": {
+                "type": "string"
+              },
+              "firstName": {
+                "type": "string"
+              },
+              "lastName": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 4000,
+          "description": "Beta app description — required before external testing."
+        },
+        "feedbackEmail": {
+          "type": "string",
+          "format": "email"
+        },
+        "usesNonExemptEncryption": {
+          "type": "boolean",
+          "description": "Export compliance answer, when the build does not carry ITSAppUsesNonExemptEncryption."
+        },
+        "submitForReview": {
+          "type": "boolean",
+          "description": "Send the build to beta app review when an external group has it. Defaults to true."
+        }
+      }
+    },
+    "preflight": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "The offline check of the app itself (`appstore-release preflight`, and the App section of `check`).",
+      "properties": {
+        "$comment": {
+          "type": "string"
+        },
+        "ignore": {
+          "type": "array",
+          "description": "Findings that do not apply to this app. Each stays in the report as information, with its reason, so the decision is on record.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "reason"],
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^app\\.",
+                "description": "A finding id, e.g. app.account-deletion; it also covers ids under it (app.permission.default-text covers every key)."
+              },
+              "reason": {
+                "type": "string",
+                "minLength": 3,
+                "description": "Why it does not apply. Required: a waiver without a reason is just a hidden warning."
+              }
+            }
+          }
+        }
+      }
+    },
+    "accessibility": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Accessibility Nutrition Labels: what the app supports, per device. A feature left out is not claimed. Written as a draft, and published when publish is true.",
+      "properties": {
+        "$comment": {
+          "type": "string"
+        },
+        "publish": {
+          "type": "boolean",
+          "description": "Publish the declarations on the App Store. Default false (draft only)."
+        },
+        "url": {
+          "type": "string",
+          "format": "uri",
+          "description": "A page that describes the app's accessibility (App Information → Accessibility URL)."
+        },
+        "iphone": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "$comment": {
+              "type": "string"
+            },
+            "voiceover": {
+              "type": "boolean"
+            },
+            "voiceControl": {
+              "type": "boolean"
+            },
+            "largerText": {
+              "type": "boolean"
+            },
+            "darkInterface": {
+              "type": "boolean"
+            },
+            "differentiateWithoutColorAlone": {
+              "type": "boolean"
+            },
+            "sufficientContrast": {
+              "type": "boolean"
+            },
+            "reducedMotion": {
+              "type": "boolean"
+            },
+            "captions": {
+              "type": "boolean"
+            },
+            "audioDescriptions": {
+              "type": "boolean"
+            }
+          }
+        },
+        "ipad": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "$comment": {
+              "type": "string"
+            },
+            "voiceover": {
+              "type": "boolean"
+            },
+            "voiceControl": {
+              "type": "boolean"
+            },
+            "largerText": {
+              "type": "boolean"
+            },
+            "darkInterface": {
+              "type": "boolean"
+            },
+            "differentiateWithoutColorAlone": {
+              "type": "boolean"
+            },
+            "sufficientContrast": {
+              "type": "boolean"
+            },
+            "reducedMotion": {
+              "type": "boolean"
+            },
+            "captions": {
+              "type": "boolean"
+            },
+            "audioDescriptions": {
+              "type": "boolean"
+            }
+          }
+        },
+        "mac": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "$comment": {
+              "type": "string"
+            },
+            "voiceover": {
+              "type": "boolean"
+            },
+            "voiceControl": {
+              "type": "boolean"
+            },
+            "largerText": {
+              "type": "boolean"
+            },
+            "darkInterface": {
+              "type": "boolean"
+            },
+            "differentiateWithoutColorAlone": {
+              "type": "boolean"
+            },
+            "sufficientContrast": {
+              "type": "boolean"
+            },
+            "reducedMotion": {
+              "type": "boolean"
+            },
+            "captions": {
+              "type": "boolean"
+            },
+            "audioDescriptions": {
+              "type": "boolean"
+            }
+          }
+        },
+        "appleTv": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "$comment": {
+              "type": "string"
+            },
+            "voiceover": {
+              "type": "boolean"
+            },
+            "voiceControl": {
+              "type": "boolean"
+            },
+            "largerText": {
+              "type": "boolean"
+            },
+            "darkInterface": {
+              "type": "boolean"
+            },
+            "differentiateWithoutColorAlone": {
+              "type": "boolean"
+            },
+            "sufficientContrast": {
+              "type": "boolean"
+            },
+            "reducedMotion": {
+              "type": "boolean"
+            },
+            "captions": {
+              "type": "boolean"
+            },
+            "audioDescriptions": {
+              "type": "boolean"
+            }
+          }
+        },
+        "appleWatch": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "$comment": {
+              "type": "string"
+            },
+            "voiceover": {
+              "type": "boolean"
+            },
+            "voiceControl": {
+              "type": "boolean"
+            },
+            "largerText": {
+              "type": "boolean"
+            },
+            "darkInterface": {
+              "type": "boolean"
+            },
+            "differentiateWithoutColorAlone": {
+              "type": "boolean"
+            },
+            "sufficientContrast": {
+              "type": "boolean"
+            },
+            "reducedMotion": {
+              "type": "boolean"
+            },
+            "captions": {
+              "type": "boolean"
+            },
+            "audioDescriptions": {
+              "type": "boolean"
+            }
+          }
+        },
+        "vision": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "$comment": {
+              "type": "string"
+            },
+            "voiceover": {
+              "type": "boolean"
+            },
+            "voiceControl": {
+              "type": "boolean"
+            },
+            "largerText": {
+              "type": "boolean"
+            },
+            "darkInterface": {
+              "type": "boolean"
+            },
+            "differentiateWithoutColorAlone": {
+              "type": "boolean"
+            },
+            "sufficientContrast": {
+              "type": "boolean"
+            },
+            "reducedMotion": {
+              "type": "boolean"
+            },
+            "captions": {
+              "type": "boolean"
+            },
+            "audioDescriptions": {
+              "type": "boolean"
+            }
+          }
+        }
+      }
+    },
+    "previews": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["dir"],
+      "description": "App previews (videos), through the App Asset Library. Files are grouped by pixel size into device groups; a locale subfolder replaces the folder for that locale.",
+      "properties": {
+        "$comment": {
+          "type": "string"
+        },
+        "dir": {
+          "type": "string",
+          "description": "Folder of .mov / .mp4 / .m4v previews, shown in file-name order."
+        },
+        "placementGroup": {
+          "type": "string",
+          "description": "Only when a size fits several groups: which one (see `appstore-release screenshots --list-groups`)."
+        },
+        "posterFrame": {
+          "type": "string",
+          "description": "The frame shown before playback, as a time code, e.g. 00:00:05:00."
+        }
+      }
+    },
+    "customProductPages": {
+      "type": "array",
+      "description": "Custom product pages: alternative product pages with their own URL, text and media. Matched by name; a new page version is created only when the config differs from the approved one. submit sends an editable page version with the app.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "locales"],
+        "properties": {
+          "$comment": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "Reference name, shown only in App Store Connect; how this config finds the page again."
+          },
+          "deepLink": {
+            "type": "string",
+            "description": "Where the app opens from this page, e.g. myapp://ramadan.",
+            "pattern": "^[A-Za-z][A-Za-z0-9+.-]*:\\S+$"
+          },
+          "visible": {
+            "type": "boolean",
+            "description": "Whether the page's URL is live. Default: App Store Connect's."
+          },
+          "locales": {
+            "type": "object",
+            "description": "Per locale: promotional text and folders of screenshots and previews (grouped by pixel size).",
+            "propertyNames": {
+              "pattern": "^[a-z]{2,3}(-[A-Za-z0-9]{2,4})?$"
+            },
+            "additionalProperties": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "promotionalText": {
+                  "type": "string",
+                  "maxLength": 170
+                },
+                "screenshots": {
+                  "type": "string",
+                  "description": "Folder of exact-size PNG screenshots."
+                },
+                "previews": {
+                  "type": "string",
+                  "description": "Folder of .mov / .mp4 previews."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "experiments": {
+      "type": "array",
+      "description": "Product page optimization: A/B tests of the product page (v2 API). Edited while prepared, sent with the app by submit, started only when start is true.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "trafficProportion", "treatments"],
+        "properties": {
+          "$comment": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "Reference name; how this config finds the test again."
+          },
+          "trafficProportion": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "description": "Percent of App Store visitors who see a treatment instead of the original page."
+          },
+          "start": {
+            "type": "boolean",
+            "description": "Start the test once Apple approves it. Default false."
+          },
+          "treatments": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 3,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["name", "locales"],
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "maxLength": 64
+                },
+                "appIconName": {
+                  "type": "string",
+                  "description": "An alternate app icon in the build, by name."
+                },
+                "locales": {
+                  "type": "object",
+                  "propertyNames": {
+                    "pattern": "^[a-z]{2,3}(-[A-Za-z0-9]{2,4})?$"
+                  },
+                  "additionalProperties": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "screenshots": {
+                        "type": "string",
+                        "description": "Folder of exact-size PNG screenshots for this treatment."
+                      },
+                      "previews": {
+                        "type": "string",
+                        "description": "Folder of .mov / .mp4 previews for this treatment."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "reports": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Settings for `sales` and `analytics`.",
+      "properties": {
+        "$comment": {
+          "type": "string"
+        },
+        "vendorNumber": {
+          "type": "string",
+          "pattern": "^[0-9]+$",
+          "description": "Your vendor number: App Store Connect → Payments and Financial Reports."
+        }
+      }
+    }
+  },
+  "$defs": {
+    "listing": {
+      "type": "object",
+      "description": "The textual listing for one App Store locale. Apple splits these across two resources; this tool routes each field to the right one.",
+      "additionalProperties": false,
+      "properties": {
+        "$comment": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 30,
+          "description": "App name as shown on the App Store."
+        },
+        "subtitle": {
+          "type": "string",
+          "maxLength": 30,
+          "description": "One line under the name."
+        },
+        "privacyPolicyUrl": {
+          "type": "string",
+          "format": "uri",
+          "description": "Required before review."
+        },
+        "supportUrl": {
+          "type": "string",
+          "format": "uri",
+          "description": "Required before review."
+        },
+        "marketingUrl": {
+          "type": "string",
+          "format": "uri"
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 4000,
+          "description": "Full description. No emoji — App Store Connect rejects them with 409 ATTRIBUTE.INVALID.INVALID_CHARACTERS. Bullets and em dashes are fine."
+        },
+        "keywords": {
+          "type": "string",
+          "maxLength": 100,
+          "description": "Comma-separated, up to 100 bytes in UTF-8 including the commas (ç, ş, ü count two; Japanese and Chinese three)."
+        },
+        "promotionalText": {
+          "type": "string",
+          "maxLength": 170,
+          "description": "Editable without a new build."
+        },
+        "copyright": {
+          "type": "string",
+          "description": "Required, even for a free app; without it App Store Connect refuses 'Add for Review'."
+        },
+        "whatsNew": {
+          "type": "string",
+          "maxLength": 4000,
+          "description": "Release notes. ONLY for updates — setting it on a first version returns 409 STATE_ERROR."
+        }
+      },
+      "title": "Localized listing"
+    }
+  }
+}

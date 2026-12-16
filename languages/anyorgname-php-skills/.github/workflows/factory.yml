@@ -1,0 +1,58 @@
+name: factory
+
+# Release-driven Skill Factory (§30). Primary workflow for upstream releases.
+# Triggered by a repository_dispatch from a watcher, or manually with a release id.
+on:
+  workflow_dispatch:
+    inputs:
+      release:
+        description: "Release id (e.g. laravel@13.0.0-mock)"
+        required: true
+        default: "laravel@13.0.0-mock"
+  repository_dispatch:
+    types: [release-event]
+
+jobs:
+  factory-run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - run: npm install --no-audit --no-fund
+      - name: prepare graph + compiled artifacts
+        run: |
+          node packages/cli/bin/php-skills.mjs graph merge
+          node packages/cli/bin/php-skills.mjs graph export
+          node packages/cli/bin/php-skills.mjs compile --all
+      - name: impact
+        run: node packages/cli/bin/php-skills.mjs factory impact --release="${{ github.event.inputs.release || github.event.client_payload.release }}"
+      - name: run (apply L3, dry L2)
+        run: node packages/cli/bin/php-skills.mjs factory run --release="${{ github.event.inputs.release || github.event.client_payload.release }}" --apply
+      - name: verify (compile + eval + score)
+        run: |
+          node packages/cli/bin/php-skills.mjs compile --all
+          node packages/cli/bin/php-skills.mjs score --all
+          node packages/cli/bin/php-skills.mjs compile --all
+          node packages/cli/bin/php-skills.mjs validate --all
+          node packages/cli/bin/php-skills.mjs eval --all
+          node packages/cli/bin/php-skills.mjs golden status
+      - name: metrics
+        run: node packages/cli/bin/php-skills.mjs factory metrics
+      # A PR-factory step would open L3 auto-merge / L2 needs-review PRs here
+      # (factory/pr-policy.yaml). The PR body is written to factory/work-orders/*/pr.md.
+
+  factory-e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - run: npm install --no-audit --no-fund
+      - run: |
+          node packages/cli/bin/php-skills.mjs graph merge
+          node packages/cli/bin/php-skills.mjs compile --all
+      - name: factory e2e eval (mock releases)
+        run: node packages/cli/bin/php-skills.mjs factory eval

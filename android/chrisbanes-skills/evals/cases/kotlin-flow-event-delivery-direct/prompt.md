@@ -1,0 +1,1 @@
+Fix navigation delivery for one UI consumer. Buffer events across a brief collector gap and apply backpressure when the buffer fills. The UI accepts losing an event if the collector is cancelled after receipt and before handling completes. Explain that limit in your summary. Edit only `src/main/kotlin/example/Subject.kt`.

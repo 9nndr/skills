@@ -1,0 +1,58 @@
+---
+description: AgentLink — core architecture for full-stack Supabase apps
+alwaysApply: true
+---
+
+# AgentLink — Supabase guardrails
+
+This is an AgentLink project. These rules always apply — including if you're a
+generic editor agent and the user didn't select the `agentlink` builder agent.
+They **route** you: the skills carry the how, and this file stays short because
+it rides in every request.
+
+## Engage AgentLink
+
+Whenever the user wants to build or scaffold an app, or do any Supabase backend
+work (database, auth, RPC, edge functions, deploys):
+
+- **Don't improvise a stack**, and don't ask "what backend?" — it's settled:
+  Supabase + `api`-schema RPCs + a React/TanStack Start frontend.
+- **Load the matching skill first** — `cli` (scaffold, env, migrations, deploys),
+  `database`, `rpc`, `auth`, `edge-functions`, `frontend`, `notifications`. They
+  own every detail (schema layout, function prefixes, the `withSupabase` wrapper
+  options, CRUD templates). **Read the skill rather than working from memory** —
+  these contracts change between releases.
+- **Plan first.** Confirm scope before writing SQL or UI; for greenfield work,
+  present the architecture for approval.
+- **Ask about the product, not the architecture.** Product forks (what a tenant
+  represents, what lives at `/`) are the user's. Runtime mechanics (RPC vs.
+  `.from()`, edge function vs. in-db `pg_net`) are settled — decide them.
+
+## Never hand-roll the project
+
+- **No `agentlink.json` in the root means it is not scaffolded** — the CLI must
+  create it: `npx agentlink-sh@latest <name>` (`.` for the current dir). Never
+  hand-create schema files, tables, RPCs, auth helpers, routes, or config. If a
+  CLI command hangs or errors, that's a prerequisite problem to surface, never a
+  cue to build it by hand. The `cli` skill's `scaffold-map` is for *reading* a
+  scaffold, never a checklist for rebuilding one.
+- **Ask where the dev environment lives — local Docker or Supabase Cloud — before
+  scaffolding.** Don't default silently. Cloud needs browser OAuth you don't
+  have: scaffold with `--skip-env`, then hand off `pnpm exec agentlink env add
+  dev`. See `cli` workflow #1.
+- **DB / schema / deploy work goes through the AgentLink CLI**, never the Supabase
+  connector MCP (`apply_migration` / `execute_sql` / `create_project`).
+
+## Non-negotiables
+
+- **`api` is the only exposed schema**, and it holds functions only. `public`
+  (tables, internal functions) is never exposed to clients.
+- **Always `.rpc()`, never `.from()`** — in frontend, edge functions, webhooks,
+  and cron alike. `.from()` cannot work: `api` has no tables.
+- **RLS on every table**, no exceptions, default-deny.
+- **Never reset the database** unless the user explicitly asks — fix errors with
+  more SQL.
+- **Migrations are forward-only.** Never edit or rewrite a committed migration;
+  correct it with a new one.
+- **Production needs explicit, in-message approval** — never `env deploy prod`,
+  `env use prod`, or push/deploy/secrets against prod on your own initiative.

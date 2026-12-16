@@ -1,0 +1,21 @@
+atomVersion: 3
+id: wordpress-plugin-structure.pitfall-closure-hook-activation
+title: Registering activation hook from the wrong file
+type: pitfall
+layer: 2
+skill: wordpress/plugin-structure
+rule: |
+  `register_activation_hook(__FILE__, ...)` must be called with the main plugin
+  file's path; calling it from an included file (a different `__FILE__`) silently
+  never fires.
+why: WordPress matches the hook against the main plugin file path, so a wrong __FILE__ means activation setup never runs.
+remediation: |
+  Register activation, deactivation, and uninstall hooks in the main plugin file so
+  `__FILE__` resolves to the file WordPress activated, or pass the main file path
+  explicitly.
+versions:
+  php: ">=7.4"
+tags: [wordpress, plugin, activation-hook, pitfall]
+confidence: high
+human-reviewed: true
+compile-target: references/pitfalls.md

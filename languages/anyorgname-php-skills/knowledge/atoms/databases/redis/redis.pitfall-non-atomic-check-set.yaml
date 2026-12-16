@@ -1,0 +1,19 @@
+atomVersion: 3
+id: databases-redis.pitfall-non-atomic-check-set
+title: Non-atomic check-then-set races between requests
+type: pitfall
+layer: 2
+skill: databases/redis
+rule: |
+  Reading a key, deciding in PHP, then writing it back (e.g. GET then SET for a lock
+  or counter) races when two requests interleave and both act on the same stale read.
+why: The gap between read and write lets a concurrent client change the value, corrupting locks and counters.
+remediation: |
+  Use atomic primitives — `INCR`/`INCRBY` for counters, `SET key val NX EX` for
+  locks, or a Lua script via `EVAL` for multi-step logic that must be atomic.
+versions:
+  php: ">=7.4"
+tags: [redis, atomicity, concurrency, rate-limiting, locks]
+confidence: high
+human-reviewed: true
+compile-target: references/pitfalls.md

@@ -1,0 +1,23 @@
+atomVersion: 3
+id: controller.pitfall-request-get-untyped
+title: Reading unvalidated input with request get
+type: pitfall
+layer: 2
+skill: symfony/controller
+rule: |
+  Reading `$request->request->get('qty')` returns an untyped, unvalidated string
+  (or null), so downstream code silently mishandles missing or malformed input.
+why: |
+  `get()` performs no type coercion or validation; casting `(int)` a missing value
+  yields 0 and hides the error rather than rejecting the request.
+remediation: |
+  Bind the input with `#[MapRequestPayload]`/`#[MapQueryString]` on a validated
+  DTO, or `#[MapQueryParameter] int $qty` for a single typed scalar.
+versions:
+  php: ">=8.1"
+  framework:
+    symfony: ">=6.4"
+tags: [controller, input, request, validation]
+confidence: high
+human-reviewed: true
+compile-target: references/pitfalls.md

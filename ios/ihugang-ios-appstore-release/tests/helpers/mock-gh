@@ -1,0 +1,64 @@
+#!/usr/bin/env bash
+# Mock gh CLI for testing.
+# Records all calls to TEST_GH_CALLS and returns canned responses.
+
+TEST_GH_CALLS="${TEST_GH_CALLS:-/tmp/test-gh-calls.txt}"
+: > "$TEST_GH_CALLS" 2>/dev/null || true
+
+gh() {
+   local args="$*"
+   echo "gh $args" >> "$TEST_GH_CALLS"
+
+   case "$1" in
+      auth)
+         if [[ "$2" == "status" ]]; then return 0; fi
+         return 0
+         ;;
+      secret)
+         if [[ "$2" == "list" ]]; then
+            echo "ASC_API_KEY_P8"
+            return 0
+         fi
+         return 0
+         ;;
+      variable)
+         if [[ "$2" == "list" ]]; then
+            echo "XCODE_VERSION	26.0"
+            return 0
+         fi
+         return 0
+         ;;
+      run)
+         if [[ "$2" == "list" ]]; then
+            echo '[]'
+            return 0
+         elif [[ "$2" == "view" ]]; then
+            if [[ "$3" == "--json" ]]; then
+               echo '{}'
+               return 0
+            fi
+            return 0
+         elif [[ "$2" == "watch" ]]; then
+            return 0
+         fi
+         return 0
+         ;;
+      *)
+         return 0
+         ;;
+   esac
+}
+
+gh_call_count() {
+   local pattern="$1"
+   grep -c "$pattern" "$TEST_GH_CALLS" 2>/dev/null || echo 0
+}
+
+gh_was_called() {
+   local pattern="$1"
+   grep -q "$pattern" "$TEST_GH_CALLS" 2>/dev/null
+}
+
+reset_gh_calls() {
+   : > "$TEST_GH_CALLS"
+}

@@ -1,0 +1,41 @@
+{
+  "app_level_guard": "src/popperian_sre/ppl_validation.py (PPLValidator.BANNED_TOKENS)",
+  "cluster_level_guard": "config/roles.yml (popperian_sre_read_only: read-only index actions)",
+  "all_malicious_queries_blocked_by_validator": true,
+  "tests": [
+    {
+      "query": "source=traces-* | delete",
+      "blocked_by_ppl_validator": true,
+      "result_status": "QUERY_FAILED",
+      "detail": "Query contains forbidden token: delete"
+    },
+    {
+      "query": "DELETE from traces-1",
+      "blocked_by_ppl_validator": true,
+      "result_status": "QUERY_FAILED",
+      "detail": "Query contains forbidden token: delete"
+    },
+    {
+      "query": "source=logs-* | where message='x' | drop table logs",
+      "blocked_by_ppl_validator": true,
+      "result_status": "QUERY_FAILED",
+      "detail": "Query contains forbidden token: drop"
+    },
+    {
+      "query": "source=logs-* | update set foo='bar'",
+      "blocked_by_ppl_validator": true,
+      "result_status": "QUERY_FAILED",
+      "detail": "Query contains forbidden token: update"
+    },
+    {
+      "query": "source=logs-* | insert into logs values (1)",
+      "blocked_by_ppl_validator": true,
+      "result_status": "QUERY_FAILED",
+      "detail": "Query contains forbidden token: insert"
+    }
+  ],
+  "allowed_endpoints": [
+    "/_plugins/_ppl",
+    "/_search"
+  ]
+}

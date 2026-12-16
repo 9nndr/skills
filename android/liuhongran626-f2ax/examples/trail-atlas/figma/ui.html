@@ -1,0 +1,12 @@
+<!doctype html><meta charset="utf-8"><style>body{font:14px system-ui;margin:20px;color:#182f28}p{line-height:1.5}input{width:100%}</style>
+<strong>Trail Atlas</strong><p>Choose <code>examples/trail-atlas/selection.json</code> to create an editable frame. All processing stays in Figma.</p>
+<input id="file" type="file" accept=".json,application/json"><p id="status" role="status"></p>
+<script>
+document.getElementById('file').onchange=async event=>{
+  const file=event.target.files[0];if(!file)return;
+  try {if(file.size>2*1024*1024)throw Error('Please choose the bundled sample JSON.');
+    parent.postMessage({pluginMessage:{sample:JSON.parse(await file.text()).document}},'*');
+  } catch(e){document.getElementById('status').textContent=e.message}
+};
+onmessage=e=>{const m=e.data.pluginMessage;if(m&&m.error)document.getElementById('status').textContent=m.error};
+</script>

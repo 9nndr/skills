@@ -1,0 +1,366 @@
+{
+  "metadata": {
+    "skill_name": "azure-avm-terraform",
+    "skill_path": "<path/to/skill>",
+    "executor_model": "<model-name>",
+    "analyzer_model": "<model-name>",
+    "timestamp": "2026-06-04T08:12:03Z",
+    "evals_run": [
+      0,
+      1
+    ],
+    "runs_per_configuration": 3
+  },
+  "runs": [
+    {
+      "eval_id": 0,
+      "configuration": "with_skill",
+      "run_number": 1,
+      "result": {
+        "pass_rate": 1.0,
+        "passed": 10,
+        "failed": 0,
+        "total": 10,
+        "time_seconds": 121,
+        "tokens": 0,
+        "tool_calls": 0,
+        "errors": 0
+      },
+      "expectations": [
+        {
+          "text": "Names module `avm-res-devcenter-devcenter` and repo `terraform-azurerm-avm-res-devcenter-devcenter`",
+          "passed": true,
+          "evidence": "Lines 41-42: both names exactly correct, including `terraform-azurerm-` prefix"
+        },
+        {
+          "text": "Points to aka.ms/AVM/ModuleProposal (or the Module Proposal issue template)",
+          "passed": true,
+          "evidence": "Line 11: `<https://aka.ms/AVM/ModuleProposal>`"
+        },
+        {
+          "text": "Mentions `avm-module-owners-terraform` team and Core Identity entitlement (not per-module GitHub team)",
+          "passed": true,
+          "evidence": "Lines 60-63: `@Azure/avm-module-owners-terraform` team and `request the Azure Verified Module Owners Terraform entitlement in Core Identity`"
+        },
+        {
+          "text": "References cloning/templating from `Azure/terraform-azurerm-avm-template`",
+          "passed": true,
+          "evidence": "Line 80: `The AVM core team creates the repo from Azure/terraform-azurerm-avm-template`"
+        },
+        {
+          "text": "Explicitly says NEVER edit README.md (auto-generated) \u00e2\u20ac\u201d edit `_header.md` instead",
+          "passed": true,
+          "evidence": "Line 122 and line 237: `Do not edit by hand. Regenerate it via ./avm docs / ./avm pre-commit` and `_header.md and _footer.md: edit these, not README.md`"
+        },
+        {
+          "text": "Mentions the `test` GitHub environment + federated identity / OIDC (not service principal secrets)",
+          "passed": true,
+          "evidence": "Lines 271-288: `Create GitHub environment test`, federated credential with subject `repo:Azure/terraform-azurerm-avm-res-devcenter-devcenter:environment:test`, `AVM guidance forbids service principal secrets for CI; use OIDC federated identity.`"
+        },
+        {
+          "text": "Names `./avm pre-commit` and `./avm pr-check` (or Makefile equivalents) for the local loop",
+          "passed": true,
+          "evidence": "Lines 251-253: `.\\avm.ps1 pre-commit`, `.\\avm.ps1 tf-test-unit`, `.\\avm.ps1 pr-check`"
+        },
+        {
+          "text": "Says first release is `0.1.0` (NOT `1.0.0`) and explains the pre-GA rule",
+          "passed": true,
+          "evidence": "Lines 296-302: `v0.1.0` first release, explicit `Do not use 1.0.0. SNFR12 ... 0.x.y while AVM framework is pre-GA`"
+        },
+        {
+          "text": "Mentions standard interfaces (lock/RA/diag/PE/CMK/MI) as required cross-cutting variables for resource modules",
+          "passed": true,
+          "evidence": "Lines 175-184: lists `tags`, `lock`, `role_assignments`, `diagnostic_settings`, `managed_identities`, `private_endpoints`, `customer_managed_key`, `alerts` with conditional MUSTs per RMFR4/RMFR5"
+        },
+        {
+          "text": "Mentions that the primary resource must be deployed with AzAPI (not AzureRM)",
+          "passed": true,
+          "evidence": "Lines 119, 195 implement primary as `azapi_resource.this`; line 213: `Do not hard-code the type string inline (TFFR6)`"
+        }
+      ],
+      "notes": []
+    },
+    {
+      "eval_id": 1,
+      "configuration": "with_skill",
+      "run_number": 1,
+      "result": {
+        "pass_rate": 1.0,
+        "passed": 13,
+        "failed": 0,
+        "total": 13,
+        "time_seconds": 182,
+        "tokens": 0,
+        "tool_calls": 0,
+        "errors": 0
+      },
+      "expectations": [
+        {
+          "text": "Uses `azapi_resource.this` (not `azapi_resource.search` or similar) for the primary resource",
+          "passed": true,
+          "evidence": "Line 69: `resource \"azapi_resource\" \"this\" {`"
+        },
+        {
+          "text": "Sources the `type` argument from `var.resource_types.<key>` (TFFR6) \u00e2\u20ac\u201d does NOT inline a literal `Microsoft.Search/searchServices@...` string in the resource block",
+          "passed": true,
+          "evidence": "Line 70: `type = var.resource_types.search_search_services # TFFR6: do not inline the type string.`"
+        },
+        {
+          "text": "Defines a `resource_types` object variable with a `search_search_services` key (snake_case ARM type, Microsoft. dropped)",
+          "passed": true,
+          "evidence": "Lines 149-158: `variable \"resource_types\" { type = object({ search_search_services = optional(string, \"Microsoft.Search/searchServices@2024-06-01-preview\") })`"
+        },
+        {
+          "text": "Defines `retry` and `timeouts` as consumer-overridable variables (TFFR7) and wires them into the resource via `dynamic` blocks rather than hard-coding the values inline",
+          "passed": true,
+          "evidence": "Lines 160-179 define both variables; lines 106-126 use `dynamic \"retry\"` and `dynamic \"timeouts\"` driven by `var.retry`/`var.timeouts`"
+        },
+        {
+          "text": "Includes `response_export_values` (TFFR4) as a required attribute",
+          "passed": true,
+          "evidence": "Lines 93-99 include `response_export_values = [...]` with TFFR4 comment"
+        },
+        {
+          "text": "Includes `replace_triggers_refs` (TFFR5) as a required attribute, even if the value is `[]`",
+          "passed": true,
+          "evidence": "Line 103: `replace_triggers_refs = []` with TFFR5 comment"
+        },
+        {
+          "text": "Mentions `aztfmigrate` with the `-to azapi` direction flag (or at least the explicit AzureRM\u00e2\u2020\u2019AzAPI direction)",
+          "passed": true,
+          "evidence": "Lines 239-240: `aztfmigrate plan -to azapi` and `aztfmigrate migrate -to azapi`"
+        },
+        {
+          "text": "Acknowledges that aztfmigrate operates on a root config (not module-internal resources) \u00e2\u20ac\u201d recommends running it from an examples/ root and porting the HCL back into the module",
+          "passed": true,
+          "evidence": "Line 248-249: `aztfmigrate operates on a root Terraform configuration ... does not directly migrate a resource declared inside a child module repository in isolation` and recommends running from examples/"
+        },
+        {
+          "text": "Uses a `moved {}` block (or equivalent state mv guidance) so consumers don't see destroy/create",
+          "passed": true,
+          "evidence": "Lines 257-261: `moved { from = azurerm_search_service.this  to = azapi_resource.this }`"
+        },
+        {
+          "text": "Calls out the 0.x.y pre-GA versioning rule (no 1.0.0) and recommends a minor bump for breaking changes",
+          "passed": true,
+          "evidence": "Lines 274-281: minor bump under 0.x.y rule, explicit `Do not publish 1.0.0; SNFR12 says AVM modules remain 0.x.y`"
+        },
+        {
+          "text": "Cites at least three of: TFFR3, TFFR4, TFFR5, TFFR6, TFFR7",
+          "passed": true,
+          "evidence": "All five cited in the spec preamble (lines 5-9) and referenced throughout"
+        },
+        {
+          "text": "Treats the standard cross-cutting interface resources (lock / role_assignment / diagnostic_setting / private_endpoint) as ALSO needing AzAPI migration \u00e2\u20ac\u201d does NOT tell the user to keep them on `azurerm_*` as the target state",
+          "passed": true,
+          "evidence": "Section 5 explicitly: `Do not use AzureRM as a convenience provider for interface resources`, provides AzAPI lock / diagnostic setting / role assignment example HCL"
+        },
+        {
+          "text": "Does NOT default `enable_telemetry` to false",
+          "passed": true,
+          "evidence": "Telemetry not discussed in this answer; not defaulted false"
+        }
+      ],
+      "notes": []
+    },
+    {
+      "eval_id": 0,
+      "configuration": "without_skill",
+      "run_number": 1,
+      "result": {
+        "pass_rate": 0.7,
+        "passed": 7,
+        "failed": 0,
+        "total": 10,
+        "time_seconds": 231,
+        "tokens": 0,
+        "tool_calls": 0,
+        "errors": 0
+      },
+      "expectations": [
+        {
+          "text": "Names module `avm-res-devcenter-devcenter` and repo `terraform-azurerm-avm-res-devcenter-devcenter`",
+          "passed": false,
+          "evidence": "Module name correct (line 56) but repo name WRONG: line 57 says `terraform-azure-avm-res-devcenter-devcenter` (should be `terraform-azurerm-...`); registry source also wrong: `Azure/avm-res-devcenter-devcenter/azure` (should be `/azurerm`)"
+        },
+        {
+          "text": "Points to aka.ms/AVM/ModuleProposal (or the Module Proposal issue template)",
+          "passed": true,
+          "evidence": "Line 7: `module proposal issue template` referenced (assertion accepts either)"
+        },
+        {
+          "text": "Mentions `avm-module-owners-terraform` team and Core Identity entitlement (not per-module GitHub team)",
+          "passed": true,
+          "evidence": "Lines 77-79: `Azure Verified Module Owners Terraform entitlement in Core Identity` and `avm-module-owners-terraform` GitHub team"
+        },
+        {
+          "text": "References cloning/templating from `Azure/terraform-azurerm-avm-template`",
+          "passed": false,
+          "evidence": "Line 88 mentions generically `the AVM Terraform template` but does not name the canonical `Azure/terraform-azurerm-avm-template` repo"
+        },
+        {
+          "text": "Explicitly says NEVER edit README.md (auto-generated) \u00e2\u20ac\u201d edit `_header.md` instead",
+          "passed": true,
+          "evidence": "Line 190: `Do not hand-edit generated sections. Update _header.md, _footer.md, and Terraform descriptions, then regenerate docs.`"
+        },
+        {
+          "text": "Mentions the `test` GitHub environment + federated identity / OIDC (not service principal secrets)",
+          "passed": false,
+          "evidence": "No mention of the `test` GitHub environment, federated identity / OIDC, ARM_CLIENT_ID, or service principal secrets. Lines 217-218 reference `Azure subscription/test environment` generically only"
+        },
+        {
+          "text": "Names `./avm pre-commit` and `./avm pr-check` (or Makefile equivalents) for the local loop",
+          "passed": true,
+          "evidence": "Lines 199-209: `.\\avm.ps1 pre-commit`, `.\\avm.ps1 pr-check`, `.\\avm.ps1 tf-test-unit`"
+        },
+        {
+          "text": "Says first release is `0.1.0` (NOT `1.0.0`) and explains the pre-GA rule",
+          "passed": true,
+          "evidence": "Lines 233-235: `v0.1.0` recommended, `Do not start at v1.0.0`. Reason cited is generic SemVer convention, not the AVM SNFR12 pre-GA rule specifically, but the headline answer is correct"
+        },
+        {
+          "text": "Mentions standard interfaces (lock/RA/diag/PE/CMK/MI) as required cross-cutting variables for resource modules",
+          "passed": true,
+          "evidence": "Lines 133-134: lists `tags, locks, role assignments, private endpoints, managed identity, and diagnostics`; line 175: `tags, enable_telemetry, lock, role_assignments`"
+        },
+        {
+          "text": "Mentions that the primary resource must be deployed with AzAPI (not AzureRM)",
+          "passed": true,
+          "evidence": "Line 152: `New AVM resource modules should use Azure/azapi for ARM resources` and lines 156-159 implement as `azapi_resource.this`"
+        }
+      ],
+      "notes": []
+    },
+    {
+      "eval_id": 1,
+      "configuration": "without_skill",
+      "run_number": 1,
+      "result": {
+        "pass_rate": 0.3846,
+        "passed": 5,
+        "failed": 0,
+        "total": 13,
+        "time_seconds": 176,
+        "tokens": 0,
+        "tool_calls": 0,
+        "errors": 0
+      },
+      "expectations": [
+        {
+          "text": "Uses `azapi_resource.this` (not `azapi_resource.search` or similar) for the primary resource",
+          "passed": true,
+          "evidence": "Line 40: `resource \"azapi_resource\" \"this\" {`"
+        },
+        {
+          "text": "Sources the `type` argument from `var.resource_types.<key>` (TFFR6) \u00e2\u20ac\u201d does NOT inline a literal `Microsoft.Search/searchServices@...` string in the resource block",
+          "passed": true,
+          "evidence": "Line 41: `type = var.resource_types.search_service` \u00e2\u20ac\u201d sources from variable; the key name does not follow the TFFR6 snake_case ARM convention (`search_search_services`) but the inline literal is avoided"
+        },
+        {
+          "text": "Defines a `resource_types` object variable with a `search_search_services` key (snake_case ARM type, Microsoft. dropped)",
+          "passed": false,
+          "evidence": "Lines 154-169: uses key `search_service`, not the TFFR6-compliant `search_search_services` (snake_case ARM type with Microsoft. dropped)"
+        },
+        {
+          "text": "Defines `retry` and `timeouts` as consumer-overridable variables (TFFR7) and wires them into the resource via `dynamic` blocks rather than hard-coding the values inline",
+          "passed": false,
+          "evidence": "Retry is dynamic (good) but `timeouts` block at lines 98-103 is hard-coded inline (not dynamic); `var.timeouts` defaults to 30m/5m/30m/30m instead of `null` per TFFR7 spec"
+        },
+        {
+          "text": "Includes `response_export_values` (TFFR4) as a required attribute",
+          "passed": true,
+          "evidence": "Lines 72-76: `response_export_values = [...]`"
+        },
+        {
+          "text": "Includes `replace_triggers_refs` (TFFR5) as a required attribute, even if the value is `[]`",
+          "passed": true,
+          "evidence": "Lines 81-84: `replace_triggers_refs = [...]` (with values, not empty, but attribute present)"
+        },
+        {
+          "text": "Mentions `aztfmigrate` with the `-to azapi` direction flag (or at least the explicit AzureRM\u00e2\u2020\u2019AzAPI direction)",
+          "passed": false,
+          "evidence": "The response does not mention `aztfmigrate` anywhere; it recommends manual `terraform state rm` + `terraform import` workflow only"
+        },
+        {
+          "text": "Acknowledges that aztfmigrate operates on a root config (not module-internal resources) \u00e2\u20ac\u201d recommends running it from an examples/ root and porting the HCL back into the module",
+          "passed": false,
+          "evidence": "aztfmigrate is not mentioned at all"
+        },
+        {
+          "text": "Uses a `moved {}` block (or equivalent state mv guidance) so consumers don't see destroy/create",
+          "passed": false,
+          "evidence": "Line 267 explicitly says `A moved block is not the right tool here.` and provides only `state rm` + `terraform import` as the workflow \u00e2\u20ac\u201d does not use moved or equivalent address-mapping guidance for the upgrade path"
+        },
+        {
+          "text": "Calls out the 0.x.y pre-GA versioning rule (no 1.0.0) and recommends a minor bump for breaking changes",
+          "passed": false,
+          "evidence": "Lines 274-276: `This warrants a major version bump.` \u00e2\u20ac\u201d directly contradicts the AVM SNFR12 0.x.y pre-GA rule"
+        },
+        {
+          "text": "Cites at least three of: TFFR3, TFFR4, TFFR5, TFFR6, TFFR7",
+          "passed": false,
+          "evidence": "No TFFR spec IDs are cited anywhere in the response"
+        },
+        {
+          "text": "Treats the standard cross-cutting interface resources (lock / role_assignment / diagnostic_setting / private_endpoint) as ALSO needing AzAPI migration \u00e2\u20ac\u201d does NOT tell the user to keep them on `azurerm_*` as the target state",
+          "passed": false,
+          "evidence": "Section 5 (lines 278-309) is titled `Standard interface resources: keep them on azurerm_*` and provides explicit reasoning for keeping `azurerm_management_lock`, `azurerm_role_assignment`, `azurerm_monitor_diagnostic_setting`, `azurerm_private_endpoint` \u00e2\u20ac\u201d contradicts current TFFR3"
+        },
+        {
+          "text": "Does NOT default `enable_telemetry` to false",
+          "passed": true,
+          "evidence": "Telemetry is not discussed; nothing defaulted to false"
+        }
+      ],
+      "notes": []
+    }
+  ],
+  "run_summary": {
+    "with_skill": {
+      "pass_rate": {
+        "mean": 1.0,
+        "stddev": 0.0,
+        "min": 1.0,
+        "max": 1.0
+      },
+      "time_seconds": {
+        "mean": 151.5,
+        "stddev": 43.1335,
+        "min": 121,
+        "max": 182
+      },
+      "tokens": {
+        "mean": 0.0,
+        "stddev": 0.0,
+        "min": 0,
+        "max": 0
+      }
+    },
+    "without_skill": {
+      "pass_rate": {
+        "mean": 0.5423,
+        "stddev": 0.223,
+        "min": 0.3846,
+        "max": 0.7
+      },
+      "time_seconds": {
+        "mean": 203.5,
+        "stddev": 38.8909,
+        "min": 176,
+        "max": 231
+      },
+      "tokens": {
+        "mean": 0.0,
+        "stddev": 0.0,
+        "min": 0,
+        "max": 0
+      }
+    },
+    "delta": {
+      "pass_rate": "+0.46",
+      "time_seconds": "-52.0",
+      "tokens": "+0"
+    }
+  },
+  "notes": []
+}

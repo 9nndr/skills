@@ -1,0 +1,21 @@
+atomVersion: 3
+id: audit-refactoring.table-dead-code
+title: Detecting dead code
+type: decision-table-row
+layer: 1
+skill: audit/refactoring
+engine-id: audit-refactoring-engine
+condition: |
+  A method, class, or branch is never referenced by static analysis, has no callers in a
+  repo-wide search, and is not registered via config, routes, or DI.
+action: |
+  Emit a low-risk AUD-REFACTOR finding with the path:line and the absence-of-callers as
+  evidence; remediation is deletion after confirming no dynamic or reflective use.
+verify: |
+  Grep and a static analyzer both report zero references and the test suite plus a smoke
+  run pass with the code removed.
+rule: Dead code becomes a deletion finding once static and dynamic reachability are both ruled out.
+tags: [audit, refactoring, dead-code, findings, decision-engine]
+confidence: high
+human-reviewed: true
+compile-target: references/decision-engine.md

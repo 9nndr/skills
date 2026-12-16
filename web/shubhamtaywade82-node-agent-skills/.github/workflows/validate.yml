@@ -1,0 +1,85 @@
+name: Validate
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+
+# Superseded runs on the same branch/PR are cancelled instead of racing;
+# this both saves runner minutes and removes stale conclusions on Release PRs.
+concurrency:
+  group: validate-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    # A hung step (npm ci, install, test) must fail loudly instead of
+    # stalling the check to the default 6h and reporting ghost conclusions.
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: node --version
+      - run: npm --version
+      - name: Lint check (structural)
+        run: npm run validate
+      - name: Test suite
+        run: npm test
+      - name: Pack export smoke test
+        run: npm run pack:export
+      - name: Skill loader smoke test
+        run: |
+          node bin/skills.mjs route "add a Postgres transaction with an index" --repo .
+          node bin/skills.mjs list --category persistence
+          node bin/skills.mjs show node-architecture
+      - name: Cross-pack CLI smoke test (v3)
+        run: |
+          node bin/skills.mjs route "add a migration" --file src/order.ts
+          node bin/skills.mjs cross-route "add a migration for the orders table" --file app/models/order.rb
+          node bin/skills.mjs cross-route "add a migration for the orders table" --file src/order.ts
+      - name: Cross-pack manifest verification (v3)
+        run: node bin/cross-pack-verify.mjs
+      - name: MCP server smoke test
+        run: |
+          printf '%s\n' \
+            '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}' \
+            '{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}' \
+            '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"list_skills","arguments":{"category":"ai"}}}' \
+            '{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"route_cross_pack","arguments":{"prompt":"add a migration","file":"src/order.ts"}}}' \
+            | node lib/mcp-server.mjs
+      - name: Verify exported pack manifest
+        run: |
+          test -f dist/node-agent-skills/pack-manifest.json
+          test -f dist/node-agent-skills/checksums.sha256
+          node -e "const m=require('./dist/node-agent-skills/pack-manifest.json');console.log('skills:',m.skills,'adapters:',m.adapters,'files:',m.files.length)"
+      - name: Fixture repo adapter detection smoke test
+        run: |
+          # The skill loader should detect all declared adapters in the fixture's package.json.
+          DETECTED=$(node bin/skills.mjs detect-repo examples/ecommerce-api | python3 -c "import json,sys; d=json.load(sys.stdin); print(','.join(sorted(a['name'] for a in d)))")
+          for required in bullmq fastify ioredis pg pino zod; do
+            echo "checking adapter: $required"
+            echo "$DETECTED" | grep -q "\b$required\b" || (echo "missing $required in detected adapters: $DETECTED" && exit 1)
+          done
+          echo "all required adapters detected: $DETECTED"
+      - name: Fixture repo route prompt smoke test
+        run: |
+          # A "transactional outbox" prompt routed against the fixture should land on
+          # the transactional-outbox or postgresql-persistence primary.
+          PRIMARY=$(node bin/skills.mjs route "add a transactional outbox for order creation" --repo examples/ecommerce-api | python3 -c "import json,sys; d=json.load(sys.stdin); print(d['primary'])")
+          echo "primary: $PRIMARY"
+          test "$PRIMARY" = "node-transactional-outbox" || test "$PRIMARY" = "node-postgresql-persistence"
+      - name: Edge-worker fixture adapter detection smoke test
+        run: |
+          DETECTED=$(node bin/skills.mjs detect-repo examples/edge-worker | python3 -c "import json,sys; d=json.load(sys.stdin); print(','.join(sorted(a['name'] for a in d)))")
+          for required in vitest zod; do
+            echo "checking adapter: $required"
+            echo "$DETECTED" | grep -q "\b$required\b" || (echo "missing $required in detected adapters: $DETECTED" && exit 1)
+          done
+          echo "all required edge-worker adapters detected: $DETECTED"

@@ -1,0 +1,20 @@
+atomVersion: 3
+id: mysql-indexing.rule-leftmost-prefix
+title: Order composite columns by the leftmost-prefix rule
+type: decision-rule
+layer: 1
+skill: databases/mysql-indexing
+rule: |
+  In a composite index, put equality-filtered columns first, then one range or
+  sort column last. A composite index on `(a, b, c)` only helps queries that use
+  a leftmost prefix — `a`, or `a, b`, or `a, b, c` — never `b` alone.
+why: |
+  MySQL walks a B-tree left to right; skipping the leading column forces a full
+  scan of the index or the table, so column order decides whether the index is
+  usable at all.
+versions:
+  php: ">=7.4"
+tags: [mysql, indexing, composite-index, leftmost-prefix, performance]
+confidence: high
+human-reviewed: true
+compile-target: skill-md

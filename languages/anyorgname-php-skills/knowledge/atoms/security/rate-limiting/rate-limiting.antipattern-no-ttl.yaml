@@ -1,0 +1,21 @@
+atomVersion: 3
+id: rate-limiting.antipattern-no-ttl
+title: Incrementing a counter without an expiry
+type: anti-pattern
+layer: 1
+skill: security/rate-limiting
+rule: |
+  Do not `INCR` a rate-limit key without also setting a TTL — a counter with no
+  expiry never resets and leaks keys forever.
+why: |
+  Without an `EXPIRE`, the window never rolls over, so legitimate clients are locked
+  out permanently and Redis memory grows unbounded.
+remediation: |
+  Set the expiry when the key is first created (e.g. `INCR` then `EXPIRE` only on the
+  first hit, or `SET key 1 EX window NX` then `INCR`) so every window self-cleans.
+versions:
+  php: ">=7.4"
+tags: [rate-limiting, redis, ttl, anti-pattern]
+confidence: high
+human-reviewed: true
+compile-target: references/anti-patterns.md

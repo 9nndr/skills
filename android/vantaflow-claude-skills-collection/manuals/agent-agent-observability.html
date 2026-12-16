@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>agent-agent-observability — Manuel d'utilisation | Claude Skills Collection</title>
+<meta name="description" content="Instrumentation technique d'un agent IA — tracing distribué des appels LLM et outils, spans, métriques custom, corrélation de logs et dashboards de supervision. Pour les alertes et garde-fous de production, voir agent-monitoring-setup.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0a0a0f;--bg-card:#12121a;--border:#1e1e30;--text:#e4e4ed;--text-muted:#8888a0;--text-dim:#555570;--accent:#7c5cfc;--accent-light:#9b7fff;--green:#34d399;--cyan:#22d3ee}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Inter',-apple-system,sans-serif;background:var(--bg);color:var(--text);line-height:1.7}
+a{color:var(--accent-light)}
+nav{position:sticky;top:0;z-index:50;padding:1rem 2rem;background:rgba(10,10,15,.85);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:1rem}
+.nav-brand{font-weight:800;color:var(--text);text-decoration:none}.nav-brand span{color:var(--accent-light)}
+.nav-links{display:flex;gap:1.5rem;list-style:none;flex-wrap:wrap}
+.nav-links a{color:var(--text-muted);text-decoration:none;font-size:.875rem;font-weight:500}.nav-links a:hover{color:var(--text)}
+main{max-width:880px;margin:0 auto;padding:2.5rem 1.5rem 5rem}
+.badge{display:inline-flex;align-items:center;gap:.4rem;font-size:.78rem;font-weight:600;padding:.25rem .7rem;border-radius:999px;border:1px solid var(--border);background:var(--bg-card);color:var(--text-muted)}
+h1.skill-title{font-size:2.2rem;font-weight:800;margin:.8rem 0 .4rem;font-family:'JetBrains Mono',monospace}
+.lead{color:var(--text-muted);font-size:1.05rem;margin-bottom:1.5rem}
+.panel{background:var(--bg-card);border:1px solid var(--border);border-radius:14px;padding:1.4rem 1.6rem;margin:1.2rem 0}
+.panel h2{font-size:1.05rem;margin-bottom:.8rem;color:var(--accent-light)}
+.triggers{display:flex;flex-wrap:wrap;gap:.5rem}
+.trigger{font-family:'JetBrains Mono',monospace;font-size:.78rem;padding:.3rem .65rem;border-radius:8px;background:rgba(124,92,252,.12);border:1px solid rgba(124,92,252,.3);color:var(--accent-light)}
+.invoke{font-family:'JetBrains Mono',monospace;background:#0d0d14;border:1px solid var(--border);border-radius:10px;padding:.8rem 1rem;color:var(--green);font-size:.9rem;overflow-x:auto}
+article.manual{margin-top:2.5rem}
+article.manual h1{font-size:1.7rem;margin:2rem 0 1rem;padding-bottom:.5rem;border-bottom:1px solid var(--border)}
+article.manual h2{font-size:1.35rem;margin:2rem 0 .8rem;color:var(--accent-light)}
+article.manual h3{font-size:1.1rem;margin:1.5rem 0 .6rem}
+article.manual p{margin:.8rem 0;color:var(--text)}
+article.manual ul,article.manual ol{margin:.8rem 0 .8rem 1.5rem}
+article.manual li{margin:.3rem 0}
+article.manual code{font-family:'JetBrains Mono',monospace;font-size:.85em;background:rgba(124,92,252,.12);padding:.15em .4em;border-radius:5px;color:var(--accent-light)}
+article.manual pre{background:#0d0d14;border:1px solid var(--border);border-radius:12px;padding:1.1rem 1.3rem;overflow-x:auto;margin:1rem 0}
+article.manual pre code{background:none;padding:0;color:#c8c8d8;font-size:.83rem;line-height:1.6}
+article.manual table{width:100%;border-collapse:collapse;margin:1rem 0;font-size:.9rem}
+article.manual th,article.manual td{border:1px solid var(--border);padding:.5rem .8rem;text-align:left}
+article.manual th{background:var(--bg-card);color:var(--accent-light)}
+article.manual blockquote{border-left:3px solid var(--accent);padding:.4rem 1rem;margin:1rem 0;color:var(--text-muted);background:var(--bg-card);border-radius:0 10px 10px 0}
+article.manual hr{border:none;border-top:1px solid var(--border);margin:2rem 0}
+footer{border-top:1px solid var(--border);padding:2rem;text-align:center;color:var(--text-dim);font-size:.85rem}
+/* catalogue */
+.search{width:100%;padding:.9rem 1.2rem;border-radius:12px;border:1px solid var(--border);background:var(--bg-card);color:var(--text);font-size:1rem;margin:1.5rem 0;outline:none}
+.search:focus{border-color:var(--accent)}
+.cat-section{margin:2.2rem 0}
+.cat-title{font-size:1.2rem;font-weight:700;margin-bottom:1rem;display:flex;align-items:center;gap:.5rem}
+.cat-count{font-size:.78rem;color:var(--text-dim);font-weight:500}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:.8rem}
+.card{display:block;background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:1rem 1.1rem;text-decoration:none;transition:all .15s}
+.card:hover{border-color:var(--accent);transform:translateY(-2px)}
+.card .name{font-family:'JetBrains Mono',monospace;font-size:.88rem;font-weight:600;color:var(--text);margin-bottom:.3rem}
+.card .desc{font-size:.8rem;color:var(--text-muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.hidden{display:none}
+/* copy blocks */
+.cmd-block{position:relative;margin:.6rem 0}
+.cmd-block .invoke{padding-right:5.2rem;white-space:pre-wrap;word-break:break-all}
+.cmd-label{font-size:.72rem;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--text-dim);margin-bottom:.3rem}
+.copy-btn{position:absolute;top:.5rem;right:.5rem;background:var(--bg-card);border:1px solid var(--border);color:var(--text-muted);font-size:.72rem;font-weight:600;padding:.3rem .7rem;border-radius:7px;cursor:pointer;font-family:'Inter',sans-serif;transition:all .15s}
+.copy-btn:hover{border-color:var(--accent);color:var(--text)}
+.copy-btn.ok{border-color:var(--green);color:var(--green)}
+</style>
+</head>
+<body>
+<nav><a class="nav-brand" href="../index.html">Claude <span>Skills</span></a><ul class="nav-links"><li><a href="./index.html">Manuels</a></li><li><a href="./usecases.html">Cas d'usage</a></li><li><a href="../index.html">Accueil</a></li><li><a href="https://github.com/vantaflow/claude-skills-collection" target="_blank">GitHub</a></li></ul></nav>
+<main>
+<span class="badge">🤖 Agents IA</span>
+<h1 class="skill-title">agent-agent-observability</h1>
+<p class="lead">Instrumentation technique d'un agent IA — tracing distribué des appels LLM et outils, spans, métriques custom, corrélation de logs et dashboards de supervision. Pour les alertes et garde-fous de production, voir agent-monitoring-setup.</p>
+
+
+
+<div class="panel">
+<h2>⚡ Installation &amp; lancement en 1 commande</h2>
+<p style="color:var(--text-muted);font-size:.9rem;margin-bottom:.8rem">Copiez-collez dans votre terminal : le skill s'installe dans <code style="font-family:'JetBrains Mono',monospace;font-size:.82em">~/.claude/skills</code> et Claude Code se lance directement dessus.</p>
+<div class="cmd-label">macOS / Linux</div>
+<div class="cmd-block"><div class="invoke">curl -fsSL https://raw.githubusercontent.com/vantaflow/claude-skills-collection/main/install.sh | sh -s -- agent-agent-observability --launch</div><button class="copy-btn">Copier</button></div>
+<div class="cmd-label" style="margin-top:.8rem">Windows (PowerShell)</div>
+<div class="cmd-block"><div class="invoke">iex &quot;&amp; { $(iwr -useb https://raw.githubusercontent.com/vantaflow/claude-skills-collection/main/install.ps1) } agent-agent-observability -Launch&quot;</div><button class="copy-btn">Copier</button></div>
+</div>
+
+<div class="panel">
+<h2>🚀 Déjà installé ?</h2>
+<div class="cmd-block"><div class="invoke">claude &quot;/agent-agent-observability&quot;</div><button class="copy-btn">Copier</button></div>
+<p style="margin-top:.8rem;color:var(--text-muted);font-size:.9rem">Ou tapez <code style="font-family:'JetBrains Mono',monospace;font-size:.82em">/agent-agent-observability</code> dans une session Claude Code, ou décrivez simplement votre besoin — le skill se déclenche automatiquement via le <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/agent-skills/skill-router">skill-router</a>.</p>
+</div>
+
+<div class="panel"><h2>🔑 Déclencheurs automatiques</h2><p style="color:var(--text-muted);font-size:.9rem;margin-bottom:.8rem">Le skill s'active automatiquement quand votre demande contient :</p><div class="triggers"><span class="trigger">observabilité agent</span><span class="trigger">tracing agent</span><span class="trigger">LangSmith</span><span class="trigger">Langfuse</span><span class="trigger">OpenTelemetry agent</span><span class="trigger">spans LLM</span><span class="trigger">corréler les logs agent</span><span class="trigger">trace my agent</span><span class="trigger">LLM tracing</span><span class="trigger">agent spans</span></div></div>
+
+<div class="panel">
+<h2>📦 Installation manuelle</h2>
+<div class="cmd-block"><div class="invoke">git clone https://github.com/vantaflow/claude-skills-collection.git
+cp -r claude-skills-collection/skills/agent-agent-observability ~/.claude/skills/</div><button class="copy-btn">Copier</button></div>
+<p style="margin-top:.8rem;color:var(--text-muted);font-size:.9rem">Payload du plugin : <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/skills/agent-agent-observability" target="_blank">skills/agent-agent-observability</a> · source éditable : <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/agent-skills/agent-observability" target="_blank">agent-skills/agent-observability</a></p>
+</div>
+
+<article class="manual">
+<h1 style="margin-top:2.5rem">📖 Manuel</h1>
+<h1>Agent Observability</h1>
+<h2>Workflow</h2>
+<h3>1. Choisir la stratégie d'instrumentation</h3>
+<p>Identifie les trois piliers à couvrir selon le type d'agent :</p>
+<table><thead><tr><th>Type d'agent</th><th>Traces</th><th>Métriques prioritaires</th><th>Logs</th></tr></thead><tbody><tr><td>Agent autonome (ReAct)</td><td>Chaque itération reason→act</td><td>tokens/iter, nb iterations</td><td>prompt + tool calls</td></tr><tr><td>Orchestrateur multi-agents</td><td>Spans parent→enfant par sous-agent</td><td>latence inter-agents, taux délégation</td><td>handoff payloads</td></tr><tr><td>Agent RAG</td><td>Retrieval + LLM call séparés</td><td>recall@k, rerank score, latence retrieval</td><td>query + docs retenus</td></tr><tr><td>Pipeline séquentiel</td><td>Un span par étape du pipeline</td><td>throughput, erreurs par étape</td><td>inputs/outputs chaque step</td></tr></tbody></table>
+<p><strong>Critère de décision :</strong> si tu as plus de 2 agents en chaîne → distributed tracing obligatoire. Agent isolé → métriques + logs structurés suffisent pour commencer.</p>
+<hr>
+<h3>2. Instrumenter avec OpenTelemetry</h3>
+<p>Installer le SDK Python ou TypeScript selon le runtime :</p>
+<pre><code class="lang-bash"># Python
+pip install opentelemetry-sdk opentelemetry-exporter-otlp opentelemetry-instrumentation-httpx
+
+# TypeScript / Node
+npm install @opentelemetry/sdk-node @opentelemetry/exporter-otlp-http @opentelemetry/instrumentation-http</code></pre>
+<p>Initialiser le tracer en entrée de l'agent (une seule fois) :</p>
+<pre><code class="lang-python">from opentelemetry import trace
+from opentelemetry.sdk.trace import TracerProvider
+from opentelemetry.exporter.otlp.proto.http.trace_exporter import OTLPSpanExporter
+from opentelemetry.sdk.trace.export import BatchSpanProcessor
+
+provider = TracerProvider(resource=Resource({&quot;service.name&quot;: &quot;my-agent&quot;, &quot;agent.version&quot;: &quot;1.0&quot;}))
+provider.add_span_processor(BatchSpanProcessor(OTLPSpanExporter(endpoint=&quot;http://otel-collector:4318&quot;)))
+trace.set_tracer_provider(provider)
+tracer = trace.get_tracer(__name__)</code></pre>
+<p>Wrapper minimal autour des appels LLM :</p>
+<pre><code class="lang-python">def call_llm(prompt: str, model: str = &quot;claude-sonnet-4-6&quot;) -&gt; str:
+    with tracer.start_as_current_span(&quot;llm.call&quot;) as span:
+        span.set_attributes({
+            &quot;llm.model&quot;: model,
+            &quot;llm.prompt_tokens&quot;: count_tokens(prompt),
+            &quot;llm.prompt_hash&quot;: sha256(prompt)[:8],  # pas le texte en clair
+        })
+        response = client.messages.create(model=model, messages=[{&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: prompt}])
+        span.set_attributes({
+            &quot;llm.completion_tokens&quot;: response.usage.output_tokens,
+            &quot;llm.cost_usd&quot;: estimate_cost(response.usage),
+        })
+        return response.content[0].text</code></pre>
+<p>Propager le context entre agents (HTTP) :</p>
+<pre><code class="lang-python">from opentelemetry.propagate import inject, extract
+
+# Agent émetteur — injecter dans les headers
+headers = {}
+inject(headers)
+requests.post(&quot;http://sub-agent/run&quot;, json=payload, headers=headers)
+
+# Agent récepteur — extraire le context
+ctx = extract(request.headers)
+with tracer.start_as_current_span(&quot;sub_agent.run&quot;, context=ctx):
+    ...</code></pre>
+<hr>
+<h3>3. Définir les métriques custom agents IA</h3>
+<pre><code class="lang-python">from opentelemetry import metrics
+
+meter = metrics.get_meter(&quot;agent-metrics&quot;)
+
+# Compteurs et histogrammes à créer
+llm_tokens = meter.create_counter(&quot;agent.llm.tokens_total&quot;, unit=&quot;tokens&quot;)
+llm_latency = meter.create_histogram(&quot;agent.llm.latency_ms&quot;, unit=&quot;ms&quot;)
+tool_calls = meter.create_counter(&quot;agent.tool.calls_total&quot;)
+tool_errors = meter.create_counter(&quot;agent.tool.errors_total&quot;)
+task_iterations = meter.create_histogram(&quot;agent.task.iterations&quot;)
+agent_cost = meter.create_counter(&quot;agent.cost_usd_total&quot;, unit=&quot;USD&quot;)
+
+# Usage dans le code
+llm_tokens.add(tokens, {&quot;model&quot;: model, &quot;agent_id&quot;: agent_id})
+llm_latency.record(elapsed_ms, {&quot;model&quot;: model})</code></pre>
+<p>Métriques critiques à ne pas oublier :</p>
+<ul>
+<li><code>agent.task.success_rate</code> — taux de tâches réussies (objectif vs résultat)</li>
+<li><code>agent.loop.detected</code> — compteur de boucles infinies détectées</li>
+<li><code>agent.handoff.count</code> — délégations entre agents (multi-agent)</li>
+<li><code>agent.context_window.utilization</code> — % de fenêtre contexte utilisé</li>
+</ul>
+<hr>
+<h3>4. Structurer les logs avec corrélation trace</h3>
+<pre><code class="lang-python">import logging, json
+from opentelemetry import trace
+
+class AgentLogger:
+    def __init__(self, name: str):
+        self.logger = logging.getLogger(name)
+
+    def _base(self, extra: dict) -&gt; dict:
+        span = trace.get_current_span()
+        ctx = span.get_span_context()
+        return {
+            &quot;trace_id&quot;: format(ctx.trace_id, &quot;032x&quot;) if ctx.is_valid else None,
+            &quot;span_id&quot;: format(ctx.span_id, &quot;016x&quot;) if ctx.is_valid else None,
+            **extra,
+        }
+
+    def tool_call(self, tool: str, params: dict, result_summary: str):
+        self.logger.info(json.dumps(self._base({
+            &quot;event&quot;: &quot;tool.call&quot;,
+            &quot;tool&quot;: tool,
+            &quot;params_keys&quot;: list(params.keys()),  # pas les valeurs sensibles
+            &quot;result_summary&quot;: result_summary[:200],
+        })))
+
+    def decision(self, reason: str, action: str):
+        self.logger.info(json.dumps(self._base({
+            &quot;event&quot;: &quot;agent.decision&quot;,
+            &quot;reason&quot;: reason[:500],
+            &quot;action&quot;: action,
+        })))</code></pre>
+<p><strong>Règle de masquage PII</strong> : ne logguer que les clés des paramètres (pas les valeurs), tronquer les textes libres à 200-500 chars, ne jamais logguer tokens API, mots de passe, données personnelles.</p>
+<hr>
+<h3>5. Dashboards — panels essentiels</h3>
+<p><strong>Grafana / Datadog — structure recommandée :</strong></p>
+<pre><code>Panel 1 — Overview (last 1h)
+  - Agents actifs (gauge)
+  - Requêtes/min (time series)
+  - Taux d'erreur % (stat + threshold rouge &gt;5%)
+  - Coût total estimé (stat)
+
+Panel 2 — LLM Performance
+  - Latence p50/p95/p99 par modèle (histogram)
+  - Tokens consommés par requête (time series)
+  - Distribution des longueurs de prompt (histogram)
+
+Panel 3 — Tool Calls
+  - Top 10 outils les plus appelés (bar chart)
+  - Taux d'échec par outil (table)
+  - Latence moyenne par outil (bar chart)
+
+Panel 4 — Multi-agent (si applicable)
+  - Graphe de dépendances agents (node graph panel)
+  - Latence inter-agents (heatmap)
+  - Chaînes les plus longues (table)
+
+Panel 5 — Traces individuelles
+  - Lien vers Jaeger/Tempo avec filtre trace_id</code></pre>
+<hr>
+<h3>6. Alertes — seuils 2026</h3>
+<pre><code class="lang-yaml"># Prometheus AlertManager — exemples copiables
+- alert: AgentHighLatency
+  expr: histogram_quantile(0.95, agent_llm_latency_ms_bucket) &gt; 10000
+  for: 5m
+  labels: { severity: warning }
+  annotations:
+    summary: &quot;LLM p95 latency &gt; 10s sur {{ $labels.model }}&quot;
+
+- alert: AgentLoopDetected
+  expr: increase(agent_loop_detected_total[5m]) &gt; 0
+  labels: { severity: critical }
+  annotations:
+    summary: &quot;Boucle infinie détectée — agent {{ $labels.agent_id }}&quot;
+
+- alert: AgentHighCost
+  expr: increase(agent_cost_usd_total[1h]) &gt; 10
+  labels: { severity: warning }
+  annotations:
+    summary: &quot;Coût agent &gt; $10/h — vérifier les requêtes abusives&quot;
+
+- alert: AgentErrorRate
+  expr: rate(agent_tool_errors_total[5m]) / rate(agent_tool_calls_total[5m]) &gt; 0.1
+  for: 3m
+  labels: { severity: critical }</code></pre>
+<hr>
+<h3>7. Tracer les workflows multi-agents</h3>
+<p>Pattern recommandé — chaque agent reçoit et propage le trace context :</p>
+<pre><code class="lang-python"># Orchestrateur — crée la trace racine
+with tracer.start_as_current_span(&quot;orchestrator.task&quot;, attributes={&quot;task.id&quot;: task_id}):
+    # Déléguer à sous-agent A
+    with tracer.start_as_current_span(&quot;delegate.agent_a&quot;):
+        result_a = call_sub_agent(&quot;agent-a&quot;, payload_a)
+
+    # Déléguer à sous-agent B en parallèle
+    with tracer.start_as_current_span(&quot;delegate.agent_b&quot;):
+        result_b = call_sub_agent(&quot;agent-b&quot;, payload_b)
+
+    # Agréger
+    with tracer.start_as_current_span(&quot;aggregate&quot;):
+        final = aggregate(result_a, result_b)</code></pre>
+<p>Visualisation dans Jaeger/Tempo : waterfall view → identifier quel agent bloque la chaîne.</p>
+<hr>
+<h2>Anti-patterns et pièges</h2>
+<table><thead><tr><th>Piège</th><th>Conséquence</th><th>Solution</th></tr></thead><tbody><tr><td>Logguer le prompt complet en prod</td><td>Fuite PII + coût stockage élevé</td><td>Hash du prompt + tronquage</td></tr><tr><td>Créer un span par token streamé</td><td>Overhead OTel &gt; temps LLM</td><td>Un seul span par appel LLM complet</td></tr><tr><td>Pas de sampling en prod</td><td>Volume ingestion x100</td><td>Tail-based sampling à 10-20% + 100% sur erreurs</td></tr><tr><td>Alertes sur métriques brutes sans baseline</td><td>Fatigue d'alerte dès le lancement</td><td>Définir les seuils après 1 semaine d'observation</td></tr><tr><td>Trace context non propagé vers les workers async</td><td>Traces orphelines, corrélation impossible</td><td>Toujours passer le context explicitement aux threads/coroutines</td></tr><tr><td>Métriques LLM sans dimension <code>model</code></td><td>Impossible de comparer les modèles</td><td>Toujours tagger avec <code>model</code>, <code>agent_id</code>, <code>env</code></td></tr><tr><td>Retention 30 jours par défaut</td><td>Coûts ingestion élevés</td><td>7j traces détaillées, 90j métriques agrégées</td></tr></tbody></table>
+<hr>
+<h2>Bonnes pratiques 2026</h2>
+<ul>
+<li><strong>Sampling stratégique</strong> : 100% en dev, tail-based 10-20% en prod (garder 100% des erreurs et des spans lents).</li>
+<li><strong>OpenTelemetry Collector</strong> comme proxy — ne pas exporter directement depuis l'agent vers Datadog/Grafana, passer par le collector pour buffering et retry.</li>
+<li><strong>Semantic conventions LLM</strong> : utiliser les attributs standardisés <code>gen_ai.*</code> (spec OpenTelemetry Semantic Conventions for LLM Systems, stable depuis 2025).</li>
+<li><strong>Cost attribution</strong> : tagger chaque span avec <code>tenant_id</code> et <code>feature_id</code> pour le chargeback par équipe/feature.</li>
+<li><strong>Offline replay</strong> : sauvegarder les traces complètes des cas d'échec pour rejouer en local lors du debug.</li>
+<li><strong>SLO sur les agents</strong> : définir un SLO explicite (ex: 95% des tâches &lt; 15s, taux succès &gt; 98%) et alerter sur le burn rate, pas sur les seuils bruts.</li>
+</ul>
+</article>
+</main>
+<footer>Fait par <a href="https://github.com/vantaflow" target="_blank">@vantaflow</a> — MIT License</footer>
+<script>
+document.querySelectorAll('.copy-btn').forEach(b=>b.addEventListener('click',()=>{
+  navigator.clipboard.writeText(b.previousElementSibling.textContent).then(()=>{
+    b.textContent='Copié ✓';b.classList.add('ok');
+    setTimeout(()=>{b.textContent='Copier';b.classList.remove('ok')},1800);
+  });
+}));
+</script>
+</body>
+</html>

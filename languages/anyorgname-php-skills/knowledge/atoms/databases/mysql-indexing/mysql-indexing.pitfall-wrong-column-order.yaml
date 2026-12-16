@@ -1,0 +1,20 @@
+atomVersion: 3
+id: mysql-indexing.pitfall-wrong-column-order
+title: Composite index in the wrong column order is dead weight
+type: pitfall
+layer: 1
+skill: databases/mysql-indexing
+rule: |
+  An index on `(status, created_at)` does nothing for `WHERE created_at > ?` with
+  no `status` filter, because the query does not use the leftmost prefix.
+why: The B-tree is ordered by the first column, so a query that skips it cannot seek into the index.
+remediation: |
+  Order composite columns by usage — equality predicates first, then the range or
+  sort column — and add a separate index for queries that filter only on the
+  trailing column.
+versions:
+  php: ">=7.4"
+tags: [mysql, indexing, composite-index, leftmost-prefix, performance]
+confidence: high
+human-reviewed: true
+compile-target: references/pitfalls.md

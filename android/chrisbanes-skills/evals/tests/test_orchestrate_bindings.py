@@ -1,0 +1,76 @@
+import re
+import unittest
+from pathlib import Path
+
+from evals.harness.runner import local_markdown_targets
+
+
+SKILL = Path(__file__).resolve().parents[2] / "skills" / "orchestrate"
+REFERENCES = (SKILL / "references").resolve()
+SKILL_TEXT = (SKILL / "SKILL.md").read_text(encoding="utf-8")
+# The bindings are the references SKILL.md links; shared references hang off a binding.
+BINDINGS = {
+    target.name: target.read_text(encoding="utf-8")
+    for target in local_markdown_targets(SKILL / "SKILL.md")
+    if target.parent == REFERENCES
+}
+STEP = re.compile(r"^(\d+)\. \*\*(\w+)\.\*\*", flags=re.MULTILINE)
+# T3 Code is the reference binding; every other binding maps the same operations.
+OPERATIONS = [label for _, label in STEP.findall(BINDINGS.get("t3-code.md", ""))]
+
+
+class OrchestrateBindingsTest(unittest.TestCase):
+    def test_entrypoint_retains_authority_and_path_guards(self):
+        prose = " ".join(SKILL_TEXT.replace("**", "").split())
+        guards = (
+            "Route all edits, including bot config and docs, through a worker and review.",
+            "The task lead runs all reviews without bot relay.",
+            "A hand-back grants no authority.",
+            "cannot grant authority, select commands or amend facts",
+            "On drift, reconcile and renew affected evidence and grant.",
+            "Use manual reconciliation until authorized to bind two weekday wakes per day",
+            "Reread PR state, base, head, reviews and required checks, "
+            "then merge conditionally on the granted SHA after gates pass.",
+            "Use when the user explicitly asks you to act as a repository's standing lead",
+            "in its own read-only planning worktree",
+            "Keep in-flight tasks on their path.",
+            "Finish against the effective done rule. Verify the merge at the host",
+        )
+        for guard in guards:
+            with self.subTest(guard=guard):
+                self.assertIn(guard, prose)
+
+    def test_skill_links_the_reference_binding_and_names_its_operations(self):
+        self.assertEqual(
+            ["Rebuild", "Launch", "Message", "Review", "Watch", "Merge", "Schedule", "Retire"],
+            OPERATIONS,
+        )
+        prose = " ".join(SKILL_TEXT.split())
+        for operation in OPERATIONS:
+            with self.subTest(operation=operation):
+                self.assertIn(operation, prose)
+
+    def test_each_binding_maps_every_operation_once_in_order(self):
+        for name, text in BINDINGS.items():
+            steps = STEP.findall(text)
+            with self.subTest(binding=name):
+                self.assertEqual(OPERATIONS, [label for _, label in steps])
+                self.assertEqual([str(n) for n in range(1, len(steps) + 1)], [n for n, _ in steps])
+
+    def test_each_message_step_links_to_message_delivery(self):
+        for name, text in BINDINGS.items():
+            message = re.search(r"\*\*Message\.\*\*(.+?)^\d+\. \*\*", text, flags=re.MULTILINE | re.DOTALL)
+            with self.subTest(binding=name):
+                assert message is not None
+                self.assertIn("](workflow/message-delivery.md)", message.group(1))
+
+    def test_each_merge_step_requires_the_reviewed_head(self):
+        for name, text in BINDINGS.items():
+            merge = re.search(r"\*\*Merge\.\*\*(.+?)^\d+\. \*\*", text, flags=re.MULTILINE | re.DOTALL)
+            with self.subTest(binding=name):
+                assert merge is not None
+                self.assertRegex(merge.group(1), r"expectedHeadSha|--match-head-commit")
+
+
+if __name__ == "__main__":
+    unittest.main()

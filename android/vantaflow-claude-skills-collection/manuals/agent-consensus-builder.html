@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>agent-consensus-builder — Manuel d'utilisation | Claude Skills Collection</title>
+<meta name="description" content="Mécanismes de consensus et de vote entre agents pour prendre des décisions collectives fiables.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0a0a0f;--bg-card:#12121a;--border:#1e1e30;--text:#e4e4ed;--text-muted:#8888a0;--text-dim:#555570;--accent:#7c5cfc;--accent-light:#9b7fff;--green:#34d399;--cyan:#22d3ee}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Inter',-apple-system,sans-serif;background:var(--bg);color:var(--text);line-height:1.7}
+a{color:var(--accent-light)}
+nav{position:sticky;top:0;z-index:50;padding:1rem 2rem;background:rgba(10,10,15,.85);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:1rem}
+.nav-brand{font-weight:800;color:var(--text);text-decoration:none}.nav-brand span{color:var(--accent-light)}
+.nav-links{display:flex;gap:1.5rem;list-style:none;flex-wrap:wrap}
+.nav-links a{color:var(--text-muted);text-decoration:none;font-size:.875rem;font-weight:500}.nav-links a:hover{color:var(--text)}
+main{max-width:880px;margin:0 auto;padding:2.5rem 1.5rem 5rem}
+.badge{display:inline-flex;align-items:center;gap:.4rem;font-size:.78rem;font-weight:600;padding:.25rem .7rem;border-radius:999px;border:1px solid var(--border);background:var(--bg-card);color:var(--text-muted)}
+h1.skill-title{font-size:2.2rem;font-weight:800;margin:.8rem 0 .4rem;font-family:'JetBrains Mono',monospace}
+.lead{color:var(--text-muted);font-size:1.05rem;margin-bottom:1.5rem}
+.panel{background:var(--bg-card);border:1px solid var(--border);border-radius:14px;padding:1.4rem 1.6rem;margin:1.2rem 0}
+.panel h2{font-size:1.05rem;margin-bottom:.8rem;color:var(--accent-light)}
+.triggers{display:flex;flex-wrap:wrap;gap:.5rem}
+.trigger{font-family:'JetBrains Mono',monospace;font-size:.78rem;padding:.3rem .65rem;border-radius:8px;background:rgba(124,92,252,.12);border:1px solid rgba(124,92,252,.3);color:var(--accent-light)}
+.invoke{font-family:'JetBrains Mono',monospace;background:#0d0d14;border:1px solid var(--border);border-radius:10px;padding:.8rem 1rem;color:var(--green);font-size:.9rem;overflow-x:auto}
+article.manual{margin-top:2.5rem}
+article.manual h1{font-size:1.7rem;margin:2rem 0 1rem;padding-bottom:.5rem;border-bottom:1px solid var(--border)}
+article.manual h2{font-size:1.35rem;margin:2rem 0 .8rem;color:var(--accent-light)}
+article.manual h3{font-size:1.1rem;margin:1.5rem 0 .6rem}
+article.manual p{margin:.8rem 0;color:var(--text)}
+article.manual ul,article.manual ol{margin:.8rem 0 .8rem 1.5rem}
+article.manual li{margin:.3rem 0}
+article.manual code{font-family:'JetBrains Mono',monospace;font-size:.85em;background:rgba(124,92,252,.12);padding:.15em .4em;border-radius:5px;color:var(--accent-light)}
+article.manual pre{background:#0d0d14;border:1px solid var(--border);border-radius:12px;padding:1.1rem 1.3rem;overflow-x:auto;margin:1rem 0}
+article.manual pre code{background:none;padding:0;color:#c8c8d8;font-size:.83rem;line-height:1.6}
+article.manual table{width:100%;border-collapse:collapse;margin:1rem 0;font-size:.9rem}
+article.manual th,article.manual td{border:1px solid var(--border);padding:.5rem .8rem;text-align:left}
+article.manual th{background:var(--bg-card);color:var(--accent-light)}
+article.manual blockquote{border-left:3px solid var(--accent);padding:.4rem 1rem;margin:1rem 0;color:var(--text-muted);background:var(--bg-card);border-radius:0 10px 10px 0}
+article.manual hr{border:none;border-top:1px solid var(--border);margin:2rem 0}
+footer{border-top:1px solid var(--border);padding:2rem;text-align:center;color:var(--text-dim);font-size:.85rem}
+/* catalogue */
+.search{width:100%;padding:.9rem 1.2rem;border-radius:12px;border:1px solid var(--border);background:var(--bg-card);color:var(--text);font-size:1rem;margin:1.5rem 0;outline:none}
+.search:focus{border-color:var(--accent)}
+.cat-section{margin:2.2rem 0}
+.cat-title{font-size:1.2rem;font-weight:700;margin-bottom:1rem;display:flex;align-items:center;gap:.5rem}
+.cat-count{font-size:.78rem;color:var(--text-dim);font-weight:500}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:.8rem}
+.card{display:block;background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:1rem 1.1rem;text-decoration:none;transition:all .15s}
+.card:hover{border-color:var(--accent);transform:translateY(-2px)}
+.card .name{font-family:'JetBrains Mono',monospace;font-size:.88rem;font-weight:600;color:var(--text);margin-bottom:.3rem}
+.card .desc{font-size:.8rem;color:var(--text-muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.hidden{display:none}
+/* copy blocks */
+.cmd-block{position:relative;margin:.6rem 0}
+.cmd-block .invoke{padding-right:5.2rem;white-space:pre-wrap;word-break:break-all}
+.cmd-label{font-size:.72rem;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--text-dim);margin-bottom:.3rem}
+.copy-btn{position:absolute;top:.5rem;right:.5rem;background:var(--bg-card);border:1px solid var(--border);color:var(--text-muted);font-size:.72rem;font-weight:600;padding:.3rem .7rem;border-radius:7px;cursor:pointer;font-family:'Inter',sans-serif;transition:all .15s}
+.copy-btn:hover{border-color:var(--accent);color:var(--text)}
+.copy-btn.ok{border-color:var(--green);color:var(--green)}
+</style>
+</head>
+<body>
+<nav><a class="nav-brand" href="../index.html">Claude <span>Skills</span></a><ul class="nav-links"><li><a href="./index.html">Manuels</a></li><li><a href="./usecases.html">Cas d'usage</a></li><li><a href="../index.html">Accueil</a></li><li><a href="https://github.com/vantaflow/claude-skills-collection" target="_blank">GitHub</a></li></ul></nav>
+<main>
+<span class="badge">🤖 Agents IA</span>
+<h1 class="skill-title">agent-consensus-builder</h1>
+<p class="lead">Mécanismes de consensus et de vote entre agents pour prendre des décisions collectives fiables.</p>
+
+
+
+<div class="panel">
+<h2>⚡ Installation &amp; lancement en 1 commande</h2>
+<p style="color:var(--text-muted);font-size:.9rem;margin-bottom:.8rem">Copiez-collez dans votre terminal : le skill s'installe dans <code style="font-family:'JetBrains Mono',monospace;font-size:.82em">~/.claude/skills</code> et Claude Code se lance directement dessus.</p>
+<div class="cmd-label">macOS / Linux</div>
+<div class="cmd-block"><div class="invoke">curl -fsSL https://raw.githubusercontent.com/vantaflow/claude-skills-collection/main/install.sh | sh -s -- agent-consensus-builder --launch</div><button class="copy-btn">Copier</button></div>
+<div class="cmd-label" style="margin-top:.8rem">Windows (PowerShell)</div>
+<div class="cmd-block"><div class="invoke">iex &quot;&amp; { $(iwr -useb https://raw.githubusercontent.com/vantaflow/claude-skills-collection/main/install.ps1) } agent-consensus-builder -Launch&quot;</div><button class="copy-btn">Copier</button></div>
+</div>
+
+<div class="panel">
+<h2>🚀 Déjà installé ?</h2>
+<div class="cmd-block"><div class="invoke">claude &quot;/agent-consensus-builder&quot;</div><button class="copy-btn">Copier</button></div>
+<p style="margin-top:.8rem;color:var(--text-muted);font-size:.9rem">Ou tapez <code style="font-family:'JetBrains Mono',monospace;font-size:.82em">/agent-consensus-builder</code> dans une session Claude Code, ou décrivez simplement votre besoin — le skill se déclenche automatiquement via le <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/agent-skills/skill-router">skill-router</a>.</p>
+</div>
+
+<div class="panel"><h2>🔑 Déclencheurs automatiques</h2><p style="color:var(--text-muted);font-size:.9rem;margin-bottom:.8rem">Le skill s'active automatiquement quand votre demande contient :</p><div class="triggers"><span class="trigger">consensus agent</span><span class="trigger">vote agents</span><span class="trigger">décision collective</span><span class="trigger">agent voting</span><span class="trigger">multi-agent decision</span><span class="trigger">majority vote</span><span class="trigger">agent debate</span><span class="trigger">agent deliberation</span><span class="trigger">agent consensus</span><span class="trigger">majority vote between agents</span></div></div>
+
+<div class="panel">
+<h2>📦 Installation manuelle</h2>
+<div class="cmd-block"><div class="invoke">git clone https://github.com/vantaflow/claude-skills-collection.git
+cp -r claude-skills-collection/skills/agent-consensus-builder ~/.claude/skills/</div><button class="copy-btn">Copier</button></div>
+<p style="margin-top:.8rem;color:var(--text-muted);font-size:.9rem">Payload du plugin : <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/skills/agent-consensus-builder" target="_blank">skills/agent-consensus-builder</a> · source éditable : <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/agent-skills/consensus-builder" target="_blank">agent-skills/consensus-builder</a></p>
+</div>
+
+<article class="manual">
+<h1 style="margin-top:2.5rem">📖 Manuel</h1>
+<h1>Agent Consensus Builder</h1>
+<h2>Quand utiliser ce skill</h2>
+<table><thead><tr><th>Critère</th><th>Utilise le consensus</th><th>N'utilise PAS le consensus</th></tr></thead><tbody><tr><td>Nature de la question</td><td>Incertaine, subjective, multicritère</td><td>Factuelle, vérifiable, calculable</td></tr><tr><td>Conséquences d'erreur</td><td>Irréversibles ou coûteuses</td><td>Faibles, corrigeables facilement</td></tr><tr><td>Perspectives</td><td>Plusieurs angles utiles (risque, UX, technique)</td><td>Un seul expert suffit</td></tr><tr><td>Latence</td><td>Acceptable (&gt;2s)</td><td>Critique (&lt;500ms)</td></tr><tr><td>Budget tokens</td><td>Disponible (N × appels)</td><td>Contraint</td></tr></tbody></table>
+<p><strong>Règle rapide</strong> : si <code>grep -r &quot;answer&quot; knowledge_base</code> trouve la réponse, pas besoin de consensus. Si la décision dépend de valeurs ou de jugement, le consensus ajoute de la valeur.</p>
+<hr>
+<h2>Workflow en 10 étapes</h2>
+<h3>1. Qualifier la décision</h3>
+<p>Avant de lancer quoi que ce soit, score la décision sur 3 axes (0–3 chacun) :</p>
+<pre><code class="lang-python">def consensus_necessity_score(decision: dict) -&gt; int:
+    score = 0
+    if decision[&quot;is_reversible&quot;] is False: score += 2
+    if decision[&quot;uncertainty&quot;] == &quot;high&quot;: score += 2
+    if decision[&quot;perspectives_needed&quot;] &gt; 1: score += 1
+    # score &gt;= 3 → consensus justifié
+    # score &lt; 3 → agent unique suffisant
+    return score</code></pre>
+<h3>2. Définir la question et les options AVANT de lancer les agents</h3>
+<p>Format standard à passer à chaque agent :</p>
+<pre><code class="lang-python">CONSENSUS_PROMPT_TEMPLATE = &quot;&quot;&quot;
+Tu es un agent spécialisé en {role}.
+Question : {question}
+Options disponibles : {options}
+Contexte : {context}
+
+Réponds en JSON :
+{{
+  &quot;choice&quot;: &quot;&lt;une des options&gt;&quot;,
+  &quot;confidence&quot;: &lt;float 0.0-1.0&gt;,
+  &quot;rationale&quot;: &quot;&lt;explication concise&gt;&quot;,
+  &quot;risks&quot;: [&quot;&lt;risque 1&gt;&quot;, &quot;&lt;risque 2&gt;&quot;]
+}}
+&quot;&quot;&quot;</code></pre>
+<h3>3. Choisir la méthode de vote</h3>
+<table><thead><tr><th>Méthode</th><th>Usage</th><th>Quand</th><th>Seuil typique</th></tr></thead><tbody><tr><td>Majority vote</td><td>Binaire simple</td><td>Décision oui/non</td><td>&gt;50%</td></tr><tr><td>Supermajority</td><td>Décision risquée</td><td>Rollback, suppression de données</td><td>≥66%</td></tr><tr><td>Weighted vote</td><td>Agents spécialisés</td><td>Agent expert &gt; généraliste</td><td>Poids définis a priori</td></tr><tr><td>Confidence-weighted</td><td>Agents incertains</td><td>Analyse de sentiments, prévisions</td><td>Score agrégé</td></tr><tr><td>Borda count</td><td>N &gt; 2 options</td><td>Choix d'architecture, priorisation</td><td>Premier rang</td></tr></tbody></table>
+<pre><code class="lang-python">from collections import Counter
+from typing import Any
+
+def majority_vote(votes: list[str]) -&gt; str:
+    counts = Counter(votes)
+    winner, count = counts.most_common(1)[0]
+    return winner if count &gt; len(votes) / 2 else &quot;no_consensus&quot;
+
+def confidence_weighted_consensus(votes: list[dict[str, Any]]) -&gt; dict:
+    # votes = [{&quot;choice&quot;: &quot;A&quot;, &quot;confidence&quot;: 0.8}, ...]
+    scores: dict[str, float] = {}
+    for v in votes:
+        scores[v[&quot;choice&quot;]] = scores.get(v[&quot;choice&quot;], 0) + v[&quot;confidence&quot;]
+    total = sum(scores.values())
+    normalized = {k: round(v / total, 3) for k, v in scores.items()}
+    winner = max(normalized, key=normalized.get)
+    return {&quot;winner&quot;: winner, &quot;scores&quot;: normalized, &quot;strength&quot;: normalized[winner]}
+
+def borda_count(rankings: list[list[str]]) -&gt; str:
+    # rankings = [[&quot;A&quot;,&quot;B&quot;,&quot;C&quot;], [&quot;B&quot;,&quot;A&quot;,&quot;C&quot;], ...]
+    n = len(rankings[0])
+    scores: dict[str, int] = {}
+    for ranking in rankings:
+        for i, option in enumerate(ranking):
+            scores[option] = scores.get(option, 0) + (n - i - 1)
+    return max(scores, key=scores.get)</code></pre>
+<h3>4. Assurer la diversité d'opinion (critique)</h3>
+<p>Sans diversité, le consensus amplifie les biais. Minimum 2 axes de différenciation :</p>
+<pre><code class="lang-python">AGENT_CONFIGS = [
+    {&quot;role&quot;: &quot;risk_analyst&quot;,   &quot;temperature&quot;: 0.2, &quot;framing&quot;: &quot;Quels sont les risques ?&quot;},
+    {&quot;role&quot;: &quot;optimist&quot;,       &quot;temperature&quot;: 0.7, &quot;framing&quot;: &quot;Quels sont les gains potentiels ?&quot;},
+    {&quot;role&quot;: &quot;devils_advocate&quot;,&quot;temperature&quot;: 0.5, &quot;framing&quot;: &quot;Pourquoi cette option échouerait-elle ?&quot;},
+    {&quot;role&quot;: &quot;neutral_analyst&quot;,&quot;temperature&quot;: 0.3, &quot;framing&quot;: &quot;Évalue objectivement chaque option.&quot;},
+]
+# Règle : jamais 2 agents avec le même role + temperature + framing</code></pre>
+<h3>5. Lancer les agents en parallèle (Round 1)</h3>
+<pre><code class="lang-python">import asyncio
+
+async def run_vote(agents: list, question: str, options: list[str]) -&gt; list[dict]:
+    tasks = [agent.vote(question, options) for agent in agents]
+    results = await asyncio.gather(*tasks, return_exceptions=True)
+    # Filtrer les erreurs sans bloquer le vote
+    valid = [r for r in results if isinstance(r, dict)]
+    if len(valid) &lt; len(agents) // 2 + 1:
+        raise RuntimeError(&quot;Trop d'agents en échec pour un consensus fiable&quot;)
+    return valid</code></pre>
+<h3>6. Débat structuré (si no_consensus au Round 1)</h3>
+<p>3 rounds maximum. Au-delà, pas de valeur ajoutée.</p>
+<pre><code class="lang-python">async def run_debate(agents: list, question: str, options: list[str]) -&gt; dict:
+    # Round 1 : positions initiales (parallèle)
+    positions = await run_vote(agents, question, options)
+
+    # Round 2 : cross-examination (chaque agent voit les autres)
+    critiques = await asyncio.gather(*[
+        agent.critique(question, positions, own_idx=i)
+        for i, agent in enumerate(agents)
+    ])
+
+    # Round 3 : vote final avec toutes les informations
+    final_votes = await asyncio.gather(*[
+        agent.final_vote(question, options, positions, critiques)
+        for agent in agents
+    ])
+    return {&quot;votes&quot;: final_votes, &quot;positions&quot;: positions, &quot;critiques&quot;: critiques}</code></pre>
+<h3>7. Résoudre les deadlocks</h3>
+<p>Priorité décroissante :</p>
+<ol>
+<li><strong>Tiebreaker déterministe</strong> : option la plus conservatrice/sûre gagne (pas de hasard)</li>
+<li><strong>Moderator agent</strong> : agent supplémentaire invoqué avec le dossier complet (temperature=0.0)</li>
+<li><strong>Escalation humaine</strong> : présenter les options avec pro/contra à un humain</li>
+<li><strong>Random + logging explicite</strong> : dernier recours, jamais silencieux</li>
+</ol>
+<pre><code class="lang-python">def resolve_deadlock(votes: list[str], options: list[str], safety_order: list[str]) -&gt; str:
+    &quot;&quot;&quot;safety_order = options classées de la plus sûre à la plus risquée&quot;&quot;&quot;
+    counts = Counter(votes)
+    max_count = max(counts.values())
+    tied = [o for o, c in counts.items() if c == max_count]
+    # Préférer l'option la plus sûre parmi les ex-aequo
+    for safe_option in safety_order:
+        if safe_option in tied:
+            return safe_option
+    return tied[0]  # fallback</code></pre>
+<p><strong>Prévention</strong> : utilise toujours un nombre <strong>impair</strong> d'agents votants (3, 5, 7).</p>
+<h3>8. Valider le consensus et générer le minority report</h3>
+<pre><code class="lang-python">def validate_consensus(votes: list[dict], winner: str) -&gt; dict:
+    total = len(votes)
+    winner_votes = [v for v in votes if v[&quot;choice&quot;] == winner]
+    minority_votes = [v for v in votes if v[&quot;choice&quot;] != winner]
+    strength = len(winner_votes) / total
+
+    return {
+        &quot;winner&quot;: winner,
+        &quot;consensus_strength&quot;: round(strength, 3),
+        &quot;is_strong&quot;: strength &gt;= 0.66,
+        &quot;requires_human_review&quot;: strength &lt; 0.51,
+        &quot;minority_report&quot;: {
+            &quot;options&quot;: list({v[&quot;choice&quot;] for v in minority_votes}),
+            &quot;rationales&quot;: [v.get(&quot;rationale&quot;) for v in minority_votes],
+            &quot;risks_raised&quot;: [r for v in minority_votes for r in v.get(&quot;risks&quot;, [])],
+        },
+    }</code></pre>
+<h3>9. Optimiser les coûts avec l'escalade progressive</h3>
+<pre><code class="lang-python">async def adaptive_consensus(agents_pool: list, question: str, options: list) -&gt; dict:
+    # Étape 1 : vote rapide avec 2 agents (modèle léger possible)
+    quick_votes = await run_vote(agents_pool[:2], question, options)
+    result = confidence_weighted_consensus(quick_votes)
+    if result[&quot;strength&quot;] &gt;= 0.85:
+        return {**result, &quot;method&quot;: &quot;quick_vote&quot;, &quot;agents_used&quot;: 2}
+
+    # Étape 2 : vote étendu si pas de consensus fort
+    full_votes = await run_vote(agents_pool, question, options)
+    result = confidence_weighted_consensus(full_votes)
+    if result[&quot;strength&quot;] &gt;= 0.66:
+        return {**result, &quot;method&quot;: &quot;full_vote&quot;, &quot;agents_used&quot;: len(agents_pool)}
+
+    # Étape 3 : débat structuré si toujours pas de consensus
+    debate_result = await run_debate(agents_pool, question, options)
+    final = confidence_weighted_consensus(debate_result[&quot;votes&quot;])
+    return {**final, &quot;method&quot;: &quot;full_debate&quot;, &quot;agents_used&quot;: len(agents_pool)}</code></pre>
+<h3>10. Audit trail obligatoire</h3>
+<pre><code class="lang-python">import time
+
+def build_audit_log(session_id: str, question: str, options: list,
+                    agents_config: list, result: dict, duration_ms: int) -&gt; dict:
+    return {
+        &quot;session_id&quot;: session_id,
+        &quot;timestamp&quot;: time.time(),
+        &quot;question&quot;: question,
+        &quot;options&quot;: options,
+        &quot;agents&quot;: agents_config,           # roles, temperatures, framings
+        &quot;method&quot;: result[&quot;method&quot;],
+        &quot;winner&quot;: result[&quot;winner&quot;],
+        &quot;consensus_strength&quot;: result[&quot;strength&quot;],
+        &quot;minority_report&quot;: result.get(&quot;minority_report&quot;),
+        &quot;duration_ms&quot;: duration_ms,
+    }
+# Stocke en base ou fichier JSON — indispensable pour débugger les désaccords récurrents</code></pre>
+<hr>
+<h2>Intégration par framework</h2>
+<table><thead><tr><th>Framework</th><th>Pattern recommandé</th></tr></thead><tbody><tr><td><strong>LangGraph</strong></td><td>Nodes parallèles (<code>fan-out</code>) → nœud d'agrégation conditionnel</td></tr><tr><td><strong>AutoGen</strong></td><td><code>GroupChat</code> avec <code>speaker_selection=&quot;round_robin&quot;</code>, <code>GroupChatManager</code> comme modérateur</td></tr><tr><td><strong>CrewAI</strong></td><td><code>Crew</code> avec agents aux rôles distincts, <code>Process.hierarchical</code> pour le modérateur</td></tr><tr><td><strong>Custom asyncio</strong></td><td><code>asyncio.gather</code> + fonctions d'agrégation ci-dessus</td></tr></tbody></table>
+<hr>
+<h2>Anti-patterns et pièges</h2>
+<table><thead><tr><th>Anti-pattern</th><th>Pourquoi c'est un problème</th><th>Correctif</th></tr></thead><tbody><tr><td>Agents identiques (même prompt+temp)</td><td>Redondance, pas de diversité, amplifie les biais</td><td>Différencier rôle, température, framing</td></tr><tr><td>Consensus sur faits vérifiables</td><td>Hallucinations collectives amplifiées</td><td>Chercher la réponse avec des outils</td></tr><tr><td>Ignorer le minority report</td><td>Risques critiques souvent portés par la minorité</td><td>Logger et présenter les dissenting opinions</td></tr><tr><td>&gt;3 rounds de débat</td><td>Convergence nulle, coûts exponentiels</td><td>Limite stricte à 3 rounds</td></tr><tr><td>Ajuster le seuil après le vote</td><td>Biais de confirmation, résultat non fiable</td><td>Définir le seuil avant de lancer</td></tr><tr><td>Nombre pair d'agents</td><td>Deadlock structurel fréquent</td><td>Toujours 3, 5 ou 7 agents</td></tr><tr><td>Agents tous avec confidence=1.0</td><td>Le weighted vote perd tout intérêt</td><td>Forcer les agents à exprimer leur incertitude</td></tr></tbody></table>
+<hr>
+<h2>Règles non négociables</h2>
+<ol>
+<li><strong>Diversité obligatoire</strong> — Minimum 2 axes de différenciation entre agents (rôle, température, framing, contexte partiel). Sans ça, n'utilise qu'un seul agent.</li>
+<li><strong>Seuil défini avant le vote</strong> — Jamais rétroactivement. Documente-le dans l'audit trail.</li>
+<li><strong>Minority report toujours produit</strong> — Même si le consensus est fort à 90%.</li>
+<li><strong>Nombre impair d'agents</strong> — 3 minimum pour un vote significatif, 5 pour les décisions critiques.</li>
+<li><strong>Coût justifié</strong> — Chaque agent supplémentaire = N × coût. Commence par 2 agents, escalade seulement si nécessaire.</li>
+</ol>
+</article>
+</main>
+<footer>Fait par <a href="https://github.com/vantaflow" target="_blank">@vantaflow</a> — MIT License</footer>
+<script>
+document.querySelectorAll('.copy-btn').forEach(b=>b.addEventListener('click',()=>{
+  navigator.clipboard.writeText(b.previousElementSibling.textContent).then(()=>{
+    b.textContent='Copié ✓';b.classList.add('ok');
+    setTimeout(()=>{b.textContent='Copier';b.classList.remove('ok')},1800);
+  });
+}));
+</script>
+</body>
+</html>

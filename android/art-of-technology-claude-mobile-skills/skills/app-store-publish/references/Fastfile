@@ -1,0 +1,181 @@
+# fastlane/Fastfile — App Store publishing lanes
+#
+# Companion Appfile, option tables, and per-line notes: fastlane-lanes.md
+# Signing setup (match, certificates, profiles) belongs to the ios-build-sign skill.
+#
+# CONFIDENCE. Every action name and option key used here is verified against fastlane source
+# except the three marked [unverified] inline. The lanes as composed have NOT been executed.
+# Run `fastlane lanes` and `fastlane action <name>` on the machine before trusting a spelling.
+
+default_platform(:ios)
+
+WORKSPACE   = "MyApp.xcworkspace"        # use project: for a bare .xcodeproj
+SCHEME      = "MyApp"
+APP_ID      = "com.example.myapp"
+EXTENSIONS  = ["com.example.myapp.NotificationService"]
+
+platform :ios do
+  before_all do
+    # On CI: creates a temp keychain with an empty password, sets MATCH_KEYCHAIN_NAME and
+    # MATCH_KEYCHAIN_PASSWORD, and forces MATCH_READONLY=true. No-op off CI and on non-macOS.
+    setup_ci
+  end
+
+  desc "Resolve an App Store Connect API key from the environment"
+  private_lane :asc_key do
+    app_store_connect_api_key(
+      key_id:                ENV.fetch("APP_STORE_CONNECT_API_KEY_KEY_ID"),
+      issuer_id:             ENV.fetch("APP_STORE_CONNECT_API_KEY_ISSUER_ID"),
+      key_content:           ENV.fetch("APP_STORE_CONNECT_API_KEY_KEY"),
+      is_key_content_base64: true,
+      in_house:              false
+    )
+  end
+
+  desc "Archive with the App Store distribution profile"
+  private_lane :archive_for_store do |options|
+    api_key = options[:api_key]
+
+    sync_code_signing(
+      type:           "appstore",
+      app_identifier: [APP_ID] + EXTENSIONS,
+      readonly:       is_ci,
+      api_key:        api_key
+    )
+
+    build_app(
+      workspace:        WORKSPACE,
+      scheme:           SCHEME,
+      configuration:    "Release",
+      clean:            true,
+      # gym still speaks the legacy export_method name. xcodebuild's own current value is
+      # "app-store-connect" — that belongs in export_options, not here.
+      export_method:    "app-store",
+      output_directory: "build",
+      output_name:      "MyApp.ipa",
+      include_symbols:  true,
+      export_options: {
+        signingStyle: "manual",
+        provisioningProfiles: ([APP_ID] + EXTENSIONS).map { |id|
+          [id, "match AppStore #{id}"]
+        }.to_h,
+        uploadSymbols:                  true,
+        stripSwiftSymbols:              true,
+        # Keep OUR build number. true lets Xcode silently bump it and desynchronise CI.
+        manageAppVersionAndBuildNumber: false
+      }
+    )
+  end
+
+  # ---------------------------------------------------------------------------
+  # beta — build, upload to TestFlight, notify testers
+  # ---------------------------------------------------------------------------
+  desc "Build and ship to TestFlight, notifying the external beta group"
+  lane :beta do
+    api_key = asc_key
+
+    # Ask App Store Connect what the highest build number is, rather than trusting a local
+    # counter. live: false looks at the TestFlight/processing side, not the released version.
+    increment_build_number(
+      build_number: app_store_build_number(api_key: api_key, live: false) + 1,
+      xcodeproj:    "MyApp.xcodeproj"
+    )
+
+    archive_for_store(api_key: api_key)
+
+    upload_to_testflight(
+      api_key: api_key,
+      ipa:     "build/MyApp.ipa",
+
+      # "What to Test" for this build. Keep it short and user-facing.
+      changelog: File.read("../CHANGELOG_LATEST.md"),
+
+      # App-level Test Information. Unchanged values can be omitted after the first run.
+      beta_app_description:    "Note-taking app. Sync requires an account.",
+      beta_app_feedback_email: "beta@example.com",
+
+      # Answers Beta App Review will otherwise stall on.
+      demo_account_required: true,
+      beta_app_review_info: {
+        contact_email:      "review@example.com",
+        contact_first_name: "Sam",
+        contact_last_name:  "Reviewer",
+        contact_phone:      "+15550000000",
+        demo_account_name:     ENV.fetch("DEMO_ACCOUNT_NAME"),
+        demo_account_password: ENV.fetch("DEMO_ACCOUNT_PASSWORD"),
+        notes: "Sign in with the demo account, then tap + to create a note. Sync is automatic."
+      },
+
+      # Distribution. distribute_external: true means the FIRST build added to each named group
+      # goes to Beta App Review before any external tester sees it.
+      distribute_external:     true,
+      groups:                  ["Public beta"],
+      notify_external_testers: true,
+
+      # Wait for processing so a failure fails this lane rather than surfacing in an email.
+      skip_waiting_for_build_processing: false,
+      wait_processing_timeout_duration:  1800,
+
+      # Standard HTTPS only. Setting this avoids the export-compliance prompt blocking release.
+      uses_non_exempt_encryption: false
+    )
+  end
+
+  # ---------------------------------------------------------------------------
+  # release — build, upload, submit for review, phased release
+  # ---------------------------------------------------------------------------
+  desc "Build, upload, and submit a version to App Review with phased release"
+  lane :release do
+    api_key = asc_key
+
+    increment_build_number(
+      build_number: app_store_build_number(api_key: api_key, live: false) + 1,
+      xcodeproj:    "MyApp.xcodeproj"
+    )
+
+    archive_for_store(api_key: api_key)
+
+    upload_to_app_store(
+      api_key: api_key,
+      ipa:     "build/MyApp.ipa",
+
+      # Local sources of truth for the store listing. deliver OVERWRITES App Store Connect
+      # from these directories — omit them to upload the binary and leave metadata alone.
+      metadata_path:    "./fastlane/metadata",
+      screenshots_path: "./fastlane/screenshots",
+
+      submit_for_review: true,
+      force:             true,   # skip the interactive HTML preview confirmation
+
+      # Release control. automatic_release: false means an approved version waits for you.
+      automatic_release: false,
+      # [unverified] option name for staged rollout to existing users. Confirm with
+      # `fastlane action upload_to_app_store` before relying on it; if absent, set phased
+      # release in App Store Connect or via the API (see review-submission-api.md).
+      phased_release:    true,
+
+      precheck_include_in_app_purchases: false,
+
+      submission_information: {
+        add_id_info_uses_idfa:              false,
+        export_compliance_uses_encryption:  false
+      }
+    )
+  end
+
+  # ---------------------------------------------------------------------------
+  # distribute_existing — add an already-uploaded build to a group, no rebuild
+  # ---------------------------------------------------------------------------
+  desc "Distribute a build that is already in App Store Connect"
+  lane :distribute_existing do |options|
+    upload_to_testflight(
+      api_key:                 asc_key,
+      app_identifier:          APP_ID,
+      build_number:            options.fetch(:build_number).to_s,
+      distribute_only:         true,
+      distribute_external:     true,
+      groups:                  Array(options[:groups] || ["Public beta"]),
+      notify_external_testers: true
+    )
+  end
+end

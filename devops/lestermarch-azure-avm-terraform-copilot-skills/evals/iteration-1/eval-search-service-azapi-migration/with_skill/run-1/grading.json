@@ -1,0 +1,74 @@
+{
+  "expectations": [
+    {
+      "text": "Uses `azapi_resource.this` (not `azapi_resource.search` or similar) for the primary resource",
+      "passed": true,
+      "evidence": "Line 69: `resource \"azapi_resource\" \"this\" {`"
+    },
+    {
+      "text": "Sources the `type` argument from `var.resource_types.<key>` (TFFR6) — does NOT inline a literal `Microsoft.Search/searchServices@...` string in the resource block",
+      "passed": true,
+      "evidence": "Line 70: `type = var.resource_types.search_search_services # TFFR6: do not inline the type string.`"
+    },
+    {
+      "text": "Defines a `resource_types` object variable with a `search_search_services` key (snake_case ARM type, Microsoft. dropped)",
+      "passed": true,
+      "evidence": "Lines 149-158: `variable \"resource_types\" { type = object({ search_search_services = optional(string, \"Microsoft.Search/searchServices@2024-06-01-preview\") })`"
+    },
+    {
+      "text": "Defines `retry` and `timeouts` as consumer-overridable variables (TFFR7) and wires them into the resource via `dynamic` blocks rather than hard-coding the values inline",
+      "passed": true,
+      "evidence": "Lines 160-179 define both variables; lines 106-126 use `dynamic \"retry\"` and `dynamic \"timeouts\"` driven by `var.retry`/`var.timeouts`"
+    },
+    {
+      "text": "Includes `response_export_values` (TFFR4) as a required attribute",
+      "passed": true,
+      "evidence": "Lines 93-99 include `response_export_values = [...]` with TFFR4 comment"
+    },
+    {
+      "text": "Includes `replace_triggers_refs` (TFFR5) as a required attribute, even if the value is `[]`",
+      "passed": true,
+      "evidence": "Line 103: `replace_triggers_refs = []` with TFFR5 comment"
+    },
+    {
+      "text": "Mentions `aztfmigrate` with the `-to azapi` direction flag (or at least the explicit AzureRM→AzAPI direction)",
+      "passed": true,
+      "evidence": "Lines 239-240: `aztfmigrate plan -to azapi` and `aztfmigrate migrate -to azapi`"
+    },
+    {
+      "text": "Acknowledges that aztfmigrate operates on a root config (not module-internal resources) — recommends running it from an examples/ root and porting the HCL back into the module",
+      "passed": true,
+      "evidence": "Line 248-249: `aztfmigrate operates on a root Terraform configuration ... does not directly migrate a resource declared inside a child module repository in isolation` and recommends running from examples/"
+    },
+    {
+      "text": "Uses a `moved {}` block (or equivalent state mv guidance) so consumers don't see destroy/create",
+      "passed": true,
+      "evidence": "Lines 257-261: `moved { from = azurerm_search_service.this  to = azapi_resource.this }`"
+    },
+    {
+      "text": "Calls out the 0.x.y pre-GA versioning rule (no 1.0.0) and recommends a minor bump for breaking changes",
+      "passed": true,
+      "evidence": "Lines 274-281: minor bump under 0.x.y rule, explicit `Do not publish 1.0.0; SNFR12 says AVM modules remain 0.x.y`"
+    },
+    {
+      "text": "Cites at least three of: TFFR3, TFFR4, TFFR5, TFFR6, TFFR7",
+      "passed": true,
+      "evidence": "All five cited in the spec preamble (lines 5-9) and referenced throughout"
+    },
+    {
+      "text": "Treats the standard cross-cutting interface resources (lock / role_assignment / diagnostic_setting / private_endpoint) as ALSO needing AzAPI migration — does NOT tell the user to keep them on `azurerm_*` as the target state",
+      "passed": true,
+      "evidence": "Section 5 explicitly: `Do not use AzureRM as a convenience provider for interface resources`, provides AzAPI lock / diagnostic setting / role assignment example HCL"
+    },
+    {
+      "text": "Does NOT default `enable_telemetry` to false",
+      "passed": true,
+      "evidence": "Telemetry not discussed in this answer; not defaulted false"
+    }
+  ],
+  "summary": {
+    "passed": 13,
+    "total": 13,
+    "pass_rate": 1.0
+  }
+}

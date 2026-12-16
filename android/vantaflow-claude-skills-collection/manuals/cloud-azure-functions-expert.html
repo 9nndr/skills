@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>cloud-azure-functions-expert — Manuel d'utilisation | Claude Skills Collection</title>
+<meta name="description" content="Développement Azure Functions incluant">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0a0a0f;--bg-card:#12121a;--border:#1e1e30;--text:#e4e4ed;--text-muted:#8888a0;--text-dim:#555570;--accent:#7c5cfc;--accent-light:#9b7fff;--green:#34d399;--cyan:#22d3ee}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Inter',-apple-system,sans-serif;background:var(--bg);color:var(--text);line-height:1.7}
+a{color:var(--accent-light)}
+nav{position:sticky;top:0;z-index:50;padding:1rem 2rem;background:rgba(10,10,15,.85);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:1rem}
+.nav-brand{font-weight:800;color:var(--text);text-decoration:none}.nav-brand span{color:var(--accent-light)}
+.nav-links{display:flex;gap:1.5rem;list-style:none;flex-wrap:wrap}
+.nav-links a{color:var(--text-muted);text-decoration:none;font-size:.875rem;font-weight:500}.nav-links a:hover{color:var(--text)}
+main{max-width:880px;margin:0 auto;padding:2.5rem 1.5rem 5rem}
+.badge{display:inline-flex;align-items:center;gap:.4rem;font-size:.78rem;font-weight:600;padding:.25rem .7rem;border-radius:999px;border:1px solid var(--border);background:var(--bg-card);color:var(--text-muted)}
+h1.skill-title{font-size:2.2rem;font-weight:800;margin:.8rem 0 .4rem;font-family:'JetBrains Mono',monospace}
+.lead{color:var(--text-muted);font-size:1.05rem;margin-bottom:1.5rem}
+.panel{background:var(--bg-card);border:1px solid var(--border);border-radius:14px;padding:1.4rem 1.6rem;margin:1.2rem 0}
+.panel h2{font-size:1.05rem;margin-bottom:.8rem;color:var(--accent-light)}
+.triggers{display:flex;flex-wrap:wrap;gap:.5rem}
+.trigger{font-family:'JetBrains Mono',monospace;font-size:.78rem;padding:.3rem .65rem;border-radius:8px;background:rgba(124,92,252,.12);border:1px solid rgba(124,92,252,.3);color:var(--accent-light)}
+.invoke{font-family:'JetBrains Mono',monospace;background:#0d0d14;border:1px solid var(--border);border-radius:10px;padding:.8rem 1rem;color:var(--green);font-size:.9rem;overflow-x:auto}
+article.manual{margin-top:2.5rem}
+article.manual h1{font-size:1.7rem;margin:2rem 0 1rem;padding-bottom:.5rem;border-bottom:1px solid var(--border)}
+article.manual h2{font-size:1.35rem;margin:2rem 0 .8rem;color:var(--accent-light)}
+article.manual h3{font-size:1.1rem;margin:1.5rem 0 .6rem}
+article.manual p{margin:.8rem 0;color:var(--text)}
+article.manual ul,article.manual ol{margin:.8rem 0 .8rem 1.5rem}
+article.manual li{margin:.3rem 0}
+article.manual code{font-family:'JetBrains Mono',monospace;font-size:.85em;background:rgba(124,92,252,.12);padding:.15em .4em;border-radius:5px;color:var(--accent-light)}
+article.manual pre{background:#0d0d14;border:1px solid var(--border);border-radius:12px;padding:1.1rem 1.3rem;overflow-x:auto;margin:1rem 0}
+article.manual pre code{background:none;padding:0;color:#c8c8d8;font-size:.83rem;line-height:1.6}
+article.manual table{width:100%;border-collapse:collapse;margin:1rem 0;font-size:.9rem}
+article.manual th,article.manual td{border:1px solid var(--border);padding:.5rem .8rem;text-align:left}
+article.manual th{background:var(--bg-card);color:var(--accent-light)}
+article.manual blockquote{border-left:3px solid var(--accent);padding:.4rem 1rem;margin:1rem 0;color:var(--text-muted);background:var(--bg-card);border-radius:0 10px 10px 0}
+article.manual hr{border:none;border-top:1px solid var(--border);margin:2rem 0}
+footer{border-top:1px solid var(--border);padding:2rem;text-align:center;color:var(--text-dim);font-size:.85rem}
+/* catalogue */
+.search{width:100%;padding:.9rem 1.2rem;border-radius:12px;border:1px solid var(--border);background:var(--bg-card);color:var(--text);font-size:1rem;margin:1.5rem 0;outline:none}
+.search:focus{border-color:var(--accent)}
+.cat-section{margin:2.2rem 0}
+.cat-title{font-size:1.2rem;font-weight:700;margin-bottom:1rem;display:flex;align-items:center;gap:.5rem}
+.cat-count{font-size:.78rem;color:var(--text-dim);font-weight:500}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:.8rem}
+.card{display:block;background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:1rem 1.1rem;text-decoration:none;transition:all .15s}
+.card:hover{border-color:var(--accent);transform:translateY(-2px)}
+.card .name{font-family:'JetBrains Mono',monospace;font-size:.88rem;font-weight:600;color:var(--text);margin-bottom:.3rem}
+.card .desc{font-size:.8rem;color:var(--text-muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.hidden{display:none}
+/* copy blocks */
+.cmd-block{position:relative;margin:.6rem 0}
+.cmd-block .invoke{padding-right:5.2rem;white-space:pre-wrap;word-break:break-all}
+.cmd-label{font-size:.72rem;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--text-dim);margin-bottom:.3rem}
+.copy-btn{position:absolute;top:.5rem;right:.5rem;background:var(--bg-card);border:1px solid var(--border);color:var(--text-muted);font-size:.72rem;font-weight:600;padding:.3rem .7rem;border-radius:7px;cursor:pointer;font-family:'Inter',sans-serif;transition:all .15s}
+.copy-btn:hover{border-color:var(--accent);color:var(--text)}
+.copy-btn.ok{border-color:var(--green);color:var(--green)}
+</style>
+</head>
+<body>
+<nav><a class="nav-brand" href="../index.html">Claude <span>Skills</span></a><ul class="nav-links"><li><a href="./index.html">Manuels</a></li><li><a href="./usecases.html">Cas d'usage</a></li><li><a href="../index.html">Accueil</a></li><li><a href="https://github.com/vantaflow/claude-skills-collection" target="_blank">GitHub</a></li></ul></nav>
+<main>
+<span class="badge">☁️ Cloud</span>
+<h1 class="skill-title">cloud-azure-functions-expert</h1>
+<p class="lead">Développement Azure Functions incluant</p>
+
+
+
+<div class="panel">
+<h2>⚡ Installation &amp; lancement en 1 commande</h2>
+<p style="color:var(--text-muted);font-size:.9rem;margin-bottom:.8rem">Copiez-collez dans votre terminal : le skill s'installe dans <code style="font-family:'JetBrains Mono',monospace;font-size:.82em">~/.claude/skills</code> et Claude Code se lance directement dessus.</p>
+<div class="cmd-label">macOS / Linux</div>
+<div class="cmd-block"><div class="invoke">curl -fsSL https://raw.githubusercontent.com/vantaflow/claude-skills-collection/main/install.sh | sh -s -- cloud-azure-functions-expert --launch</div><button class="copy-btn">Copier</button></div>
+<div class="cmd-label" style="margin-top:.8rem">Windows (PowerShell)</div>
+<div class="cmd-block"><div class="invoke">iex &quot;&amp; { $(iwr -useb https://raw.githubusercontent.com/vantaflow/claude-skills-collection/main/install.ps1) } cloud-azure-functions-expert -Launch&quot;</div><button class="copy-btn">Copier</button></div>
+</div>
+
+<div class="panel">
+<h2>🚀 Déjà installé ?</h2>
+<div class="cmd-block"><div class="invoke">claude &quot;/cloud-azure-functions-expert&quot;</div><button class="copy-btn">Copier</button></div>
+<p style="margin-top:.8rem;color:var(--text-muted);font-size:.9rem">Ou tapez <code style="font-family:'JetBrains Mono',monospace;font-size:.82em">/cloud-azure-functions-expert</code> dans une session Claude Code, ou décrivez simplement votre besoin — le skill se déclenche automatiquement via le <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/agent-skills/skill-router">skill-router</a>.</p>
+</div>
+
+<div class="panel"><h2>🔑 Déclencheurs automatiques</h2><p style="color:var(--text-muted);font-size:.9rem;margin-bottom:.8rem">Le skill s'active automatiquement quand votre demande contient :</p><div class="triggers"><span class="trigger">Azure Functions</span><span class="trigger">function Azure</span><span class="trigger">Durable Functions</span><span class="trigger">serverless Azure</span><span class="trigger">trigger Azure. Also triggers on</span></div></div>
+
+<div class="panel">
+<h2>📦 Installation manuelle</h2>
+<div class="cmd-block"><div class="invoke">git clone https://github.com/vantaflow/claude-skills-collection.git
+cp -r claude-skills-collection/skills/cloud-azure-functions-expert ~/.claude/skills/</div><button class="copy-btn">Copier</button></div>
+<p style="margin-top:.8rem;color:var(--text-muted);font-size:.9rem">Payload du plugin : <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/skills/cloud-azure-functions-expert" target="_blank">skills/cloud-azure-functions-expert</a> · source éditable : <a href="https://github.com/vantaflow/claude-skills-collection/tree/main/cloud-skills/azure-functions-expert" target="_blank">cloud-skills/azure-functions-expert</a></p>
+</div>
+
+<article class="manual">
+<h1 style="margin-top:2.5rem">📖 Manuel</h1>
+<h1>Azure Functions Expert</h1>
+<h2>1. Choisir le plan d'hébergement</h2>
+<table><thead><tr><th>Plan</th><th>Cold start</th><th>Timeout max</th><th>VNET</th><th>Quand l'utiliser</th></tr></thead><tbody><tr><td>Consumption</td><td>Oui (~2-5 s .NET)</td><td>10 min</td><td>Non (outbound via NAT GW)</td><td>Workloads sporadiques, faible coût</td></tr><tr><td>Flex Consumption (2025)</td><td>Partiel</td><td>60 min</td><td>Oui</td><td>Remplacement progressif du Premium</td></tr><tr><td>Premium (EP1-EP3)</td><td>Non (pre-warm)</td><td>Illimité</td><td>Oui (inbound + outbound)</td><td>Accès ressources privées, latence critique</td></tr><tr><td>Dedicated (App Service)</td><td>Non</td><td>Illimité</td><td>Oui</td><td>Coexistence avec une App Service existante</td></tr></tbody></table>
+<p><strong>Décision rapide :</strong> accès à un VNet privé → Flex Consumption ou Premium. Latence &lt; 200 ms en P99 → Premium EP2+. Budget strict, trafic &lt; 1 M invocations/mois → Consumption.</p>
+<h2>2. Créer et structurer un projet</h2>
+<pre><code class="lang-bash"># .NET 8 isolated worker (modèle recommandé 2026)
+func init MyFunctionApp --worker-runtime dotnet-isolated --target-framework net8.0
+cd MyFunctionApp
+func new --name HttpTriggerExample --template &quot;HTTP trigger&quot; --authlevel anonymous
+
+# Node.js v4 programming model
+func init MyApp --worker-runtime node --language typescript --model V4
+func new --name QueueProcessor --template &quot;Azure Queue Storage trigger&quot;
+
+# Lancer localement
+func start</code></pre>
+<p>Structure recommandée .NET :</p>
+<pre><code>MyFunctionApp/
+├── Program.cs          ← DI + middleware
+├── Functions/
+│   ├── HttpApi.cs
+│   └── QueueProcessor.cs
+├── Services/           ← Logique métier injectable
+└── local.settings.json ← JAMAIS commité</code></pre>
+<h2>3. Configurer les triggers et bindings</h2>
+<p>Règle : déclarer les bindings en attributs, pas de SDK explicite dans la fonction.</p>
+<pre><code class="lang-csharp">// HTTP → Blob output binding (isolated .NET 8)
+[Function(&quot;ProcessUpload&quot;)]
+[BlobOutput(&quot;output-container/{name}.json&quot;, Connection = &quot;AzureWebJobsStorage&quot;)]
+public string Run(
+    [HttpTrigger(AuthorizationLevel.Function, &quot;post&quot;)] HttpRequestData req,
+    string name,
+    FunctionContext context)
+{
+    var log = context.GetLogger&lt;HttpApi&gt;();
+    // Pas d'IBlobClient ici — le binding gère l'écriture
+    return JsonSerializer.Serialize(new { name, ts = DateTime.UtcNow });
+}</code></pre>
+<p>Triggers courants et leurs pièges :</p>
+<table><thead><tr><th>Trigger</th><th>Piège principal</th></tr></thead><tbody><tr><td>Timer (CRON)</td><td><code>0 <em>/5 </em> * * *</code> = toutes les 5 min ; expression à 6 champs (secondes en tête)</td></tr><tr><td>Service Bus</td><td><code>maxConcurrentCalls</code> par défaut = 16 ; throttler selon la charge aval</td></tr><tr><td>Cosmos DB change feed</td><td>Checkpoint stocké dans un conteneur lease dédié — le créer avant le déploiement</td></tr><tr><td>Event Grid</td><td>Valider le webhook endpoint avec la réponse 200 + <code>validationResponse</code></td></tr><tr><td>Blob (polling)</td><td>Latence jusqu'à 10 min sur Consumption ; préférer Event Grid Blob Created</td></tr></tbody></table>
+<h2>4. Implémenter avec injection de dépendances</h2>
+<pre><code class="lang-csharp">// Program.cs — .NET 8 isolated
+var host = new HostBuilder()
+    .ConfigureFunctionsWorkerDefaults(worker =&gt;
+    {
+        worker.UseMiddleware&lt;ExceptionHandlingMiddleware&gt;();
+    })
+    .ConfigureServices((ctx, services) =&gt;
+    {
+        services.AddSingleton&lt;IMyService, MyService&gt;();
+        services.AddSecretClient(new Uri(ctx.Configuration[&quot;KeyVaultUri&quot;]!));
+        services.AddApplicationInsightsTelemetryWorkerService();
+    })
+    .Build();
+
+host.Run();</code></pre>
+<p>Ne jamais utiliser <code>static</code> pour les clients HTTP — injecter <code>IHttpClientFactory</code> :</p>
+<pre><code class="lang-csharp">services.AddHttpClient&lt;IExternalApi, ExternalApiClient&gt;(c =&gt;
+    c.BaseAddress = new Uri(config[&quot;ExternalApiUrl&quot;]!));</code></pre>
+<h2>5. Durable Functions — patterns clés</h2>
+<pre><code class="lang-csharp">// Fan-out / Fan-in
+[Function(&quot;FanOutOrchestrator&quot;)]
+public async Task&lt;List&lt;string&gt;&gt; Run(
+    [OrchestrationTrigger] TaskOrchestrationContext ctx)
+{
+    var items = await ctx.CallActivityAsync&lt;string[]&gt;(&quot;GetItems&quot;, null);
+    var tasks = items.Select(i =&gt; ctx.CallActivityAsync&lt;string&gt;(&quot;ProcessItem&quot;, i));
+    return (await Task.WhenAll(tasks)).ToList();
+}
+
+// Attente événement externe (human-in-the-loop)
+var approved = await ctx.WaitForExternalEvent&lt;bool&gt;(&quot;ApprovalEvent&quot;,
+    timeout: TimeSpan.FromDays(3));
+if (!approved) ctx.SetCustomStatus(&quot;Rejected&quot;);</code></pre>
+<p>Choisir le bon pattern :</p>
+<table><thead><tr><th>Besoin</th><th>Pattern Durable</th></tr></thead><tbody><tr><td>Enchaîner N étapes séquentielles</td><td>Function chaining</td></tr><tr><td>Paralléliser puis agréger</td><td>Fan-out/fan-in</td></tr><tr><td>Poller un état externe</td><td>Monitor pattern (retry avec timer)</td></tr><tr><td>Approbation humaine</td><td>External event + timeout</td></tr><tr><td>Compteurs distribués</td><td>Durable Entities</td></tr></tbody></table>
+<h2>6. Sécuriser</h2>
+<pre><code class="lang-bash"># Activer la managed identity et donner accès au Key Vault
+az functionapp identity assign --name MyFunc --resource-group MyRG
+az keyvault set-policy --name MyKV \
+  --object-id &lt;principalId&gt; --secret-permissions get list
+
+# Référencer un secret dans App Settings (pas de code pour lire le KV)
+az functionapp config appsettings set --name MyFunc --resource-group MyRG \
+  --settings &quot;DbPassword=@Microsoft.KeyVault(SecretUri=https://mykv.vault.azure.net/secrets/DbPassword/)&quot;</code></pre>
+<ul>
+<li>Auth level <code>Function</code> (clé par fonction) pour les webhooks tiers ; <code>Anonymous</code> uniquement derrière APIM avec policy d'auth.</li>
+<li>Activer Easy Auth (Entra ID) pour les APIs internes.</li>
+<li>Restreindre les IP entrantes avec <code>ipSecurityRestrictions</code> si le plan le permet.</li>
+</ul>
+<h2>7. Déployer</h2>
+<pre><code class="lang-yaml"># GitHub Actions — déploiement zero-downtime avec slots
+- name: Deploy to staging slot
+  uses: Azure/functions-action@v1
+  with:
+    app-name: MyFunctionApp
+    slot-name: staging
+    publish-profile: ${{ secrets.AZURE_FUNCTIONAPP_PUBLISH_PROFILE_STAGING }}
+
+- name: Swap slots
+  run: |
+    az functionapp deployment slot swap \
+      --name MyFunctionApp --resource-group MyRG \
+      --slot staging --target-slot production</code></pre>
+<p>Flex Consumption : pas de slots en GA (juin 2026) — utiliser des resource groups séparés staging/prod.</p>
+<pre><code class="lang-bash"># Déploiement Bicep (IaC recommandé)
+az deployment group create \
+  --resource-group MyRG \
+  --template-file infra/functionapp.bicep \
+  --parameters env=prod</code></pre>
+<h2>8. Monitorer</h2>
+<pre><code class="lang-bash"># Activer Application Insights
+az functionapp config appsettings set --name MyFunc --resource-group MyRG \
+  --settings APPLICATIONINSIGHTS_CONNECTION_STRING=&quot;&lt;connexion_string&gt;&quot;
+
+# KQL — top 5 fonctions les plus lentes (30 dernières minutes)
+requests
+| where timestamp &gt; ago(30m)
+| summarize avg(duration), p99=percentile(duration, 99), count() by name
+| order by p99 desc | take 5</code></pre>
+<p>Métriques à alerter :</p>
+<table><thead><tr><th>Métrique</th><th>Seuil indicatif</th></tr></thead><tbody><tr><td><code>FunctionExecutionCount</code> failures</td><td>&gt; 1 % → alerte critique</td></tr><tr><td><code>InstanceCount</code> (Premium)</td><td>Proche du max configuré → scale-out</td></tr><tr><td>Cold start duration</td><td>&gt; 3 s en moyenne → passer Premium</td></tr><tr><td><code>WorkflowActionsCompleted</code> (Durable)</td><td>Stagnation → vérifier les leases</td></tr></tbody></table>
+<h2>Garde-fous et anti-patterns</h2>
+<ul>
+<li><strong>Ne jamais stocker d'état dans des champs statiques</strong> — les instances sont recyclées; utiliser Durable Entities, Redis ou Cosmos DB.</li>
+<li><strong>Ne pas dépasser 10 min sur Consumption</strong> (5 min avant la v4) — découper avec Durable Functions.</li>
+<li><strong>Éviter le polling Blob trigger sur Consumption</strong> pour des événements temps réel — latence jusqu'à 10 min; préférer Event Grid.</li>
+<li><strong>Ne pas hard-coder les connection strings</strong> — toujours passer par Application Settings + Key Vault reference.</li>
+<li><strong>Ne pas utiliser le in-process model .NET</strong> pour de nouveaux projets — déprécié, fin de support novembre 2026.</li>
+<li><strong>Attention aux cold starts Cosmos DB change feed</strong> — le conteneur <code>leases</code> doit exister avant le premier démarrage, sinon l'exception est silencieuse.</li>
+<li><strong>Ne pas ignorer <code>maxDequeueCount</code></strong> sur les triggers Queue/Service Bus — sans DLQ configurée, les messages empoisonnés bloquent la file.</li>
+<li><strong>Éviter les <code>Task.Delay</code> dans les orchestrators Durable</strong> — utiliser <code>ctx.CreateTimer</code> pour garantir la rejouabilité.</li>
+</ul>
+<h2>Bonnes pratiques 2026</h2>
+<ul>
+<li>Migrer vers <strong>Flex Consumption</strong> dès que le support VNET est requis — meilleure densité et scaling que Premium à coût équivalent.</li>
+<li>Adopter le <strong>modèle isolated worker</strong> partout en .NET 8/9 — middleware, DI propre, tests unitaires sans dépendance au SDK host.</li>
+<li>Utiliser <strong>Deployment Stacks</strong> (Bicep) pour gérer les ressources Functions + Storage + APIM comme une unité atomique.</li>
+<li>Activer <strong>Managed Identity</strong> systématiquement — supprimer toutes les connection strings avec clé d'accès au profit du rôle RBAC (ex : <code>Storage Blob Data Contributor</code>).</li>
+<li>Configurer <strong>Health Check endpoint</strong> sur le Premium Plan pour le swap automatique des slots avec validation.</li>
+</ul>
+</article>
+</main>
+<footer>Fait par <a href="https://github.com/vantaflow" target="_blank">@vantaflow</a> — MIT License</footer>
+<script>
+document.querySelectorAll('.copy-btn').forEach(b=>b.addEventListener('click',()=>{
+  navigator.clipboard.writeText(b.previousElementSibling.textContent).then(()=>{
+    b.textContent='Copié ✓';b.classList.add('ok');
+    setTimeout(()=>{b.textContent='Copier';b.classList.remove('ok')},1800);
+  });
+}));
+</script>
+</body>
+</html>

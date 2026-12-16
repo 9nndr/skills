@@ -1,0 +1,24 @@
+atomVersion: 3
+id: autowiring.pitfall-scalar-not-autowired
+title: Expecting a scalar argument to autowire
+type: pitfall
+layer: 2
+skill: symfony/autowiring
+rule: |
+  A `string $apiKey` or `int $timeout` constructor argument fails with
+  `Cannot autowire ... argument ... it is type-hinted string` because scalars have
+  no service type to resolve.
+why: |
+  Autowiring matches services by class/interface; a scalar has no type identity in
+  the container to look up.
+remediation: |
+  Provide the value with `#[Autowire('%env(API_KEY)%')]` on the argument or a
+  `_defaults.bind` entry keyed by `$apiKey`.
+versions:
+  php: ">=8.1"
+  framework:
+    symfony: ">=6.4"
+tags: [autowiring, binding, error-handling]
+confidence: high
+human-reviewed: true
+compile-target: references/pitfalls.md

@@ -1,0 +1,52 @@
+atomVersion: 3
+id: devops-deployment-strategies.example-atomic-symlink
+title: Atomic symlink release with FPM reload
+type: example
+canonical: true
+layer: 1
+skill: devops/deployment-strategies
+context: Releasing a new build to a host with zero downtime and an instant rollback path.
+good: |
+  ```bash version=8.3
+  set -euo pipefail
+  REL="releases/$(date +%Y%m%d%H%M%S)"
+  cp -r artifact "$REL"
+  php "$REL/artisan" migrate --force        # expand-phase only
+  ln -sfn "$REL" current.tmp && mv -Tf current.tmp current   # atomic swap
+  kill -USR2 "$(cat /run/php-fpm.pid)"       # graceful reload picks up new code
+  ls -1dt releases/*/ | tail -n +6 | xargs rm -rf   # keep last 5
+  ```
+edge-cases:
+  - title: Instant rollback to the previous release
+    when: The new release fails its health check
+    code: |
+      ```bash version=8.3
+      PREV=$(ls -1dt releases/*/ | sed -n 2p)
+      ln -sfn "$PREV" current.tmp && mv -Tf current.tmp current
+      kill -USR2 "$(cat /run/php-fpm.pid)"
+      ```
+  - title: PHP 7.4 host using the same flow
+    when: The target host still runs PHP 7.4
+    code: |
+      ```bash version=7.4
+      ln -sfn "$REL" current.tmp && mv -Tf current.tmp current
+      kill -USR2 "$(cat /run/php7.4-fpm.pid)"
+      ```
+wrong: |
+  ```bash version=8.3
+  # non-atomic: requests hit a half-updated tree, and no FPM reload
+  cd current && git pull origin main
+  php artisan migrate --force   # may include a destructive drop mid-rollout
+  ```
+why: |
+  The good path copies into a fresh directory, runs only expand-phase migrations,
+  swaps the symlink atomically with `mv -T`, and reloads FPM so new code is served —
+  rollback is a second symlink flip. The wrong path pulls into the live directory
+  (half-updated state), skips the reload, and risks a destructive migration during
+  the rollout. The identical shape works on PHP 7.4.
+versions:
+  php: ">=7.4"
+tags: [deployment, example, canonical, atomic-release, rollback]
+confidence: high
+human-reviewed: true
+compile-target: references/examples.md

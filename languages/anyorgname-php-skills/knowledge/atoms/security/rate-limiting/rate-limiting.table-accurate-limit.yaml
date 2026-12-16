@@ -1,0 +1,18 @@
+atomVersion: 3
+id: security-rate-limiting.table-accurate-limit
+title: Limit must be accurate with no boundary burst
+type: decision-table-row
+layer: 2
+skill: security/rate-limiting
+engine-id: rate-limit-choice
+condition: The limit must hold over any rolling window with no edge burst
+action: |
+  Use a sliding-window counter (sorted set or Lua) updated atomically in Redis.
+verify: |
+  Sending the quota at a window boundary and again just after does not exceed the
+  rolling limit.
+rule: Use a sliding window when boundary bursts are unacceptable.
+tags: [rate-limiting, sliding-window, redis, table]
+confidence: high
+human-reviewed: true
+compile-target: references/decision-engine.md

@@ -1,0 +1,148 @@
+# The fidelity pass
+
+[preview.md → The fidelity pass](preview.md#the-fidelity-pass-when-a-reference-image-was-given) owns the triggers and the exit condition. This file owns the pass itself: what to
+inventory, and what to do with each gap you find.
+
+**It runs at two moments, not one.** The **asset half** belongs to phase 2, before you author
+anything — deciding which of the reference's graphics the format can reach at all. The
+**comparison half** belongs to phase 4, against the render. Doing the first one late is how a
+lookalike gets built and then graded against the reference by the agent that built it.
+
+## Why it is a written list and not a look
+
+"Nothing jumped out" is not a result. A side-by-side glance passes screens the user rejects on
+sight, because "close" is a claim about *structure* and fidelity lives in everything else — colour,
+weight, glyph style, the proportion between two blocks.
+
+A gestalt comparison against the reference ships emoji standing in for designed line icons,
+colours named from memory, a gradient flattened to a solid, eyeballed proportions and an
+undisclosed font downgrade — every one of them reachable, and disclosing a substitution does not
+fix it. You fix the gaps you can see, and only the written inventory makes them visible: the list
+is the mechanism, not the looking.
+
+## 1. Inventory the reference — and do the ASSET half in phase 2
+
+Two passes over the same list, at two different moments, because one of them is useless late.
+
+**In phase 2, before you author anything: which of these is an element, and which is an asset?**
+The format reaches a **solid or gradient `fill`, a monochrome glyph, a rounded rectangle, and text
+in a face you have, in one colour or a linear gradient**. Everything else in the reference is an
+**asset** — a photographic or textured background, lettering filled with a texture or an image,
+an illustration, a glow, a mesh, a chart, and any shape that is not a rounded rectangle.
+
+Run every asset through phase 2's three states. **Never resolve one to the nearest element**: a
+flat fill where the reference has a texture, a `text` where it has a designed lockup, a rounded
+pill where it has an angled ribbon. Each of those renders perfectly, passes every gate, and is a
+different design — the fake-footer and fake-carousel mistake with the reference standing in for
+the missing element.
+
+Doing this at phase 2 rather than phase 4 is the whole point. By phase 4 the lookalike is built
+and you are grading your own lookalike against the reference, where "close" reads as a pass.
+
+**In phase 4, per element, against the re-opened file:** match, gap, or unreachable —
+
+- colours, sampled from the image rather than named from memory
+- typeface feel: weight, width, whether it is a system face
+- icon style: line vs filled, corner radius, stroke weight
+- photographs, illustrations, and backgrounds — gradient, glow, texture
+- the proportions between blocks, not their absolute pixel sizes
+
+A reference with a device frame needs its screen bounds located before any measurement, and
+`render-measure.py` measures either image — both in
+[preview.md → Comparing against a reference image](preview.md#comparing-against-a-reference-image).
+
+## 2. Close every gap the format can reach
+
+- **Colour** — sample it; never name it from memory.
+- **Size and spacing** — match the reference's *proportions* with relative layout
+  (`fill`/`hug`/`relative`). Never hardcode fixed container widths or heights to match image
+  pixels; fixed geometry breaks across devices.
+- **Layout** — reach for the layout props before padding or docking. A reference is one phone's
+  height; on a taller phone the surplus has to go somewhere, and on a screen with a hero it goes
+  to the hero at `height: fill`, with the bar in flow
+  ([patterns.md → A tall phone's extra height goes to the
+  hero](patterns.md#a-tall-phones-extra-height-goes-to-the-hero)). A bar that content taller than
+  the phone scrolls past is the `footer` element, not something you position. A screen assembled
+  from gaps plus reserved padding is the shape that reads as "broken everywhere": a dead void
+  under the content on a tall device, or a bar sitting on top of it.
+- **Gradients and glows** — rebuild them as a `fill` with `stops`, and gradient lettering as the
+  `text`'s own gradient `color`; do not flatten either to a solid.
+- **Words baked into an illustration** — when a live `text` replaces them, any artwork that sat in
+  front of the words goes back on top of the text, never under it. When the source frames have
+  similar names, set the exported file beside the reference at its slot and compare before you
+  upload: a near-namesake frame looks right alone and wrong in place.
+
+### Where each kind of graphic goes
+
+One row per thing that is not plain text on a plain surface. The ladder underneath every row is
+[media.md](media.md#when-a-graphic-cannot-be-an-element-draw-it-and-upload-it) — element, then a
+file you were given, then **a styled placeholder and an ask**, and only when the ask cannot be
+answered, a crop from the reference or a drawing. Asking outranks cropping because it gets their
+real full-resolution asset where a crop gets a 1x copy of their mockup.
+
+| In the reference | Where it goes |
+| :--- | :--- |
+| a monochrome glyph | an `icon` with `raw` SVG in `_meta.icons`: a bundle glyph renders in the preview, a `custom` one draws only on a device ([flow-schema.md trap 23](flow-schema.md#23-a-phosphor-icon-resolves-from-the-renderers-own-bundle-and-raw-does-not-override-it)). Never rasterize this one, and **never an emoji** — a placeholder asks to be filled, an emoji looks finished and ships a different design ([flow-schema.md trap 5](flow-schema.md)) |
+| a multicolour or gradient glyph, an illustration | no element expresses it → styled placeholder and an ask. Only if the ask cannot be answered: crop it out of the reference if its backdrop is flat ([crop.py](crop.py)), else draw and rasterize it and **say you drew it** |
+| a chart of the user's own numbers, a map, a camera view, an animation that follows the user | a **custom element** the app draws, with the reference's look as its fallback image ([custom-elements.md](custom-elements.md)) |
+| a textured or photographic background, a glow, a mesh, an illustrative chart | an asset. Their file if they have one — and note you **cannot** rebuild a texture from the reference, because the content occludes it and `objectFit` has no tile mode. On a real paywall screenshot the largest clean band is 352×50, and covering the screen with it stretches the texture 15× into vertical smears. A radial glow is not a `fill` with stops |
+| lettering filled with a linear gradient | a `text` whose `color` is the gradient, sampled stop by stop, never an image of the words ([flow-schema.md → Gradient text](flow-schema.md#gradient-text-a-texts-color-can-be-a-linear-gradient)). It paints the whole element: an accent word in a gradient is its own `text` beside the solid ones |
+| **lettering whose treatment is unreachable** — texture- or image-filled, a display face the account lacks, outlined, distorted | an **asset**, not a downgraded `text`. A `text` takes one colour or a linear gradient and nothing else, so the treatment is genuinely out of reach. Ship a styled empty `image` at the measured box and ask for the lockup. **Unless it carries a variable or a price**, which an image cannot: then it stays `text`, and an unreachable treatment is a disclosed solid-colour downgrade |
+| a shape that is not a rounded rectangle — a ribbon, a burst, a badge with angled ends | an asset. Its **backing** goes down the ladder; a label on top stays a `text`, so ask for the backing alone whenever the label has to translate |
+
+## 3. Turn what the format cannot reach into named user asks
+
+**Inventory behaviours and effects too, not only graphics.** For every button, field and visual
+effect in the reference, ask what it does in the app it came from and whether the flow does the
+same: a sign-up form that creates an account, a social sign-in, a blurred background, an outlined
+word. Each one the builder cannot do yet is named to the user the way `SKILL.md`'s What you print
+says, with what the screen does instead — a button that only sends a custom action is listed
+there, because to the user it looks like a working sign-up.
+
+Never a silent downgrade, and never one line buried in a paragraph — collect assets into the
+[missing-assets block](build.md#the-missing-assets-block), so the user sees the whole list and can answer it in
+one go.
+
+**Ship every placeholder fully styled**, as [build.md → Assets](build.md#assets-upload-the-file-then-build-with-its-url)
+state 3 says, so the upload lands styled instead of handing the user styling work
+([flow-schema.md trap 5](flow-schema.md)); an empty entry does not occupy the space the real asset
+will ([media.md → Geometry](media.md#geometry-what-changes-when-the-asset-lands)).
+
+The routes are **not symmetric**, so say which one applies rather than offering both everywhere:
+
+| Asset | You can upload it for them | Builder only |
+| :--- | :--- | :--- |
+| PNG / JPEG / WEBP, ≤ 20 MiB (an animated WebP plays one frame; a GIF is refused) | yes — `flows media upload` | also fine |
+| SVG | no — `http_500`, reproducible | yes |
+| a font: `.ttf` or `.otf`, one file per weight and style, or a variable file (WOFF and WOFF2 are refused) | yes — `fonts upload`, then the face and name checks ([media.md](media.md#uploading-a-font)); a CLI with no `fonts` commands, or MCP only: no | also fine; they set the iOS and Android font name on every face, then tell you the family name |
+| video, or any motion: mp4 or webm, ≤ 30 s, ≥ 640 px each side, ≤ 50 MiB (a GIF is refused: ask for an mp4) | yes — `flows media upload-video` ([media.md](media.md#uploading-a-video)); a CLI with no such command: no | also fine, into a sourceless `video` element: [media.md](media.md#the-video-placeholder) |
+
+**A font gets a substitute in the meantime, and the substitution is disclosed** — name the face you
+used and how it differs. An undisclosed font downgrade is one of the defects this pass exists to stop.
+
+### "Design around it" — the third route, and the one rule that makes it safe
+
+The block offers a third answer beside the two upload routes: *replace that region with something
+the format can build*. It exists because a placeholder has no exit when the reference is **someone
+else's screen** — the user is never going to supply a competitor's photograph, so today's
+checkerboard is permanent.
+
+Notice what that route is: it is **substituting a reachable element for an unreachable graphic**,
+which is the exact defect this whole pass exists to prevent. The only thing separating them is
+consent, so the rules are about consent and nothing else:
+
+1. **Never take it unasked.** The default is always the styled placeholder. An agent that decides
+   for itself that a graphic is "probably a competitor's" and swaps in a gradient card has
+   committed the defect this pass prevents, with a better excuse.
+2. **A substitute is named, not just made** — what it replaced, and what you chose instead. It then
+   goes through this pass like anything else, because a replacement you designed is a design you
+   are now responsible for.
+3. **One region you handle; a whole selling composition you do not.** If replacing the asset means
+   redesigning what the screen sells — a hero that carried the proof, a card that carried the
+   offer — that is a conversion decision and belongs to
+   the **`paywall-teardown`** skill, which already owns that call. Swapping a
+   decorative graphic for a gradient is not.
+
+## 4. Re-render and walk the pair again
+
+Until the [exit condition](preview.md#the-fidelity-pass-when-a-reference-image-was-given) holds.

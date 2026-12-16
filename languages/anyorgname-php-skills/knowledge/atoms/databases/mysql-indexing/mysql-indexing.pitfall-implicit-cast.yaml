@@ -1,0 +1,21 @@
+atomVersion: 3
+id: mysql-indexing.pitfall-implicit-cast
+title: Type mismatch causes a silent implicit cast and full scan
+type: pitfall
+layer: 1
+skill: databases/mysql-indexing
+rule: |
+  Comparing an indexed numeric column to a quoted string (`WHERE user_id = '42'`)
+  or a VARCHAR column to a number forces an implicit type conversion that
+  disables the index.
+why: MySQL casts one side per row to make the types match, which prevents an index seek.
+remediation: |
+  Bind parameters with the correct PHP type so the driver sends a matching SQL
+  type, and align column types across joined tables (both INT, or both VARCHAR
+  with the same collation).
+versions:
+  php: ">=7.4"
+tags: [mysql, indexing, implicit-cast, performance, sql]
+confidence: high
+human-reviewed: true
+compile-target: references/pitfalls.md

@@ -1,0 +1,56 @@
+SOT_REPO = "https://github.com/renderinc/skills.git"
+SOT_BRANCH = "main"
+DESTINATION_REPO = "https://github.com/render-oss/skills.git"
+DESTINATION_BRANCH = "main"
+
+DESTINATION_FILES = [
+  ".claude-plugin/**",
+  ".github/**",
+  "hooks/**",
+  "scripts/**",
+  "skills/**",
+  ".gitignore",
+  ".mcp.json",
+  "copy.bara.sky",
+  "LICENSE",
+
+  "README.md",
+]
+
+DESTINATION_FILES_EXCLUDE = [
+  ".github/workflows/copybara-push.yaml",
+  ".github/workflows/hooks.yml",
+  ".github/workflows/shared-content.yml",
+  ".github/workflows/skillet-evals.yml",
+  "scripts/shared-content.mjs",
+  "scripts/shared-content.test.mjs",
+  "scripts/auto-approve-render.test.mjs",
+  "scripts/blueprint-eval-contract.test.mjs",
+  "skills/**/evals.json",
+  "skillet.eval.yaml",
+  "package.json",
+  "pnpm-lock.yaml",
+  "pnpm-workspace.yaml",
+  "EVALS.md",
+]
+
+DEFAULT_COMITTER = "Render Engineering <dev-public@render.com>"
+
+# Push workflow
+core.workflow(
+    name = "push",
+    origin = git.github_origin(
+        url = SOT_REPO,
+        ref = SOT_BRANCH,
+    ),
+    destination = git.github_destination(
+        url = DESTINATION_REPO,
+        push = DESTINATION_BRANCH,
+    ),
+    origin_files = glob(DESTINATION_FILES, exclude = DESTINATION_FILES_EXCLUDE),
+    authoring = authoring.pass_thru(default = DEFAULT_COMITTER),
+    mode = "ITERATIVE",
+    transformations = [
+        metadata.restore_author("ORIGINAL_AUTHOR", search_all_changes = True),
+    ],
+)

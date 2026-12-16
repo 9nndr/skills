@@ -1,0 +1,22 @@
+atomVersion: 3
+id: eloquent-casting.pitfall-invalid-enum-value
+title: Enum cast throws on a stored value outside the enum
+type: pitfall
+layer: 1
+skill: laravel/eloquent-casting
+rule: |
+  An enum cast calls `Enum::from()` on the stored scalar, so a legacy or corrupt
+  row with an unknown value throws a `ValueError` when the model hydrates.
+why: |
+  Existing rows written before the enum existed may hold values no case maps to,
+  and `from()` rejects them at read time.
+remediation: |
+  Backfill or migrate legacy rows to valid enum values before switching on the
+  enum cast, and add cases for every value already stored.
+versions:
+  framework:
+    laravel: ">=10.0"
+tags: [eloquent, casting, enum, migration]
+confidence: high
+human-reviewed: true
+compile-target: references/pitfalls.md

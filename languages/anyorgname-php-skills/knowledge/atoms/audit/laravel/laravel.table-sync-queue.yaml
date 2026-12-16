@@ -1,0 +1,21 @@
+atomVersion: 3
+id: audit-laravel.table-sync-queue
+title: Detecting a sync queue in production
+type: decision-table-row
+layer: 1
+skill: audit/laravel
+engine-id: audit-laravel-engine
+condition: |
+  A production or shared config sets `QUEUE_CONNECTION=sync` (or leaves the default) while
+  jobs implementing `ShouldQueue` are dispatched, so every job runs inline in the request.
+action: |
+  Emit an AUD-LARAVEL finding citing the config line as evidence; remediation is to set a
+  real driver (redis, sqs, database) and run a supervised worker or Horizon.
+verify: |
+  `config('queue.default')` is a real driver in production and dispatched jobs run on a
+  worker off the request path.
+rule: Sync queue in production becomes a finding remediated by a real driver plus a worker.
+tags: [audit, laravel, queue, sync, production, findings, decision-engine]
+confidence: high
+human-reviewed: true
+compile-target: references/decision-engine.md

@@ -1,0 +1,19 @@
+atomVersion: 3
+id: transactions.rule-rollback-on-exception
+title: Guarantee rollback on every failure path
+type: decision-rule
+layer: 1
+skill: databases/transactions
+rule: |
+  Run the transaction inside try/catch (or a framework closure): commit on
+  success, roll back in the catch, and rethrow. Never leave a path where an
+  exception escapes with the transaction still open.
+why: |
+  A leaked open transaction holds locks until the connection is reused or times
+  out, blocking other writers and risking a stale commit of partial work.
+versions:
+  php: ">=7.4"
+tags: [transactions, rollback, error-handling, performance]
+confidence: high
+human-reviewed: true
+compile-target: skill-md

@@ -1,0 +1,24 @@
+- name: Bootstrap app server
+  hosts: all
+  become: true
+  roles:
+    - clouddrove.common
+    - base
+  tasks:
+    - name: Download k3s installer
+      ansible.builtin.get_url:
+        url: https://get.k3s.io
+        dest: /tmp/k3s-install.sh
+        mode: "0755"
+
+    - name: Install k3s
+      ansible.builtin.shell: /tmp/k3s-install.sh
+
+    - name: Restart k3s
+      ansible.builtin.command: systemctl restart k3s
+
+    - name: Register runner
+      ansible.builtin.command: >
+        /opt/runner/config.sh --unattended
+        --url https://github.com/example/repo
+        --token {{ runner_token }}

@@ -1,0 +1,57 @@
+atomVersion: 3
+id: drupal-routing-controllers.example-route
+skill: drupal/routing-controllers
+title: Route to a controller with access and upcasting
+type: example
+canonical: true
+layer: 1
+context: A route shows a node title, restricted by permission, with the node upcast from the path.
+good: |
+  ```php version=8.1
+  # my_module.routing.yml
+  my_module.node_summary:
+    path: '/summary/{node}'
+    defaults:
+      _controller: 'Drupal\my_module\Controller\SummaryController::show'
+      _title: 'Summary'
+    requirements:
+      _permission: 'access content'
+
+  // src/Controller/SummaryController.php
+  namespace Drupal\my_module\Controller;
+  use Drupal\Core\Controller\ControllerBase;
+  use Drupal\node\NodeInterface;
+
+  final class SummaryController extends ControllerBase {
+      public function show(NodeInterface $node): array {
+          return ['#markup' => $this->t('Title: @t', ['@t' => $node->label()])];
+      }
+  }
+  ```
+wrong: |
+  ```php version=8.1
+  # No requirements block => 403 for everyone; raw {id} => no upcasting.
+  my_module.node_summary:
+    path: '/summary/{id}'
+    defaults:
+      _controller: 'Drupal\my_module\Controller\SummaryController::show'
+
+  // Controller loads manually and returns raw HTML (no cache metadata).
+  public function show($id) {
+      $node = \Drupal::entityTypeManager()->getStorage('node')->load($id);
+      return new Response('Title: ' . $node->label());
+  }
+  ```
+why: |
+  The good route declares a `_permission` requirement so access is enforced before the controller, and names the placeholder `{node}` so Drupal upcasts it into a loaded `NodeInterface` (404 when missing). Returning a render array preserves cache metadata. The wrong version has no requirements (403 for all), loads the entity manually, and returns raw HTML that loses cacheability.
+versions:
+  php: '>=8.1'
+tags:
+  - drupal
+  - example
+  - canonical
+  - routing
+  - access
+confidence: high
+human-reviewed: true
+compile-target: references/examples.md

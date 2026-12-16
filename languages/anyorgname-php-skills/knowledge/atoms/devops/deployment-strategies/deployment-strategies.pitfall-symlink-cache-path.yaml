@@ -1,0 +1,17 @@
+atomVersion: 3
+id: devops-deployment-strategies.pitfall-symlink-cache-path
+title: FPM resolves the symlink once and pins the old path
+type: pitfall
+layer: 1
+skill: devops/deployment-strategies
+rule: PHP-FPM and opcache can cache the resolved real path of the `current` symlink, so a swap has no effect until reload.
+why: Requests keep executing the previous release's absolute path even though the symlink now points elsewhere.
+remediation: |
+  Reload FPM after every symlink swap, or reference the release directory by its
+  real path in the pool config and reload on deploy.
+versions:
+  php: ">=7.4"
+tags: [deployment, symlink, php-fpm, realpath]
+confidence: high
+human-reviewed: true
+compile-target: references/pitfalls.md
