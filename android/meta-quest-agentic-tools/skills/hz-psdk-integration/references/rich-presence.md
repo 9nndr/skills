@@ -1,0 +1,3 @@
+# Rich Presence API
+
+Rich Presence: do not use. `rich-presence-kotlin` is deprecated and every call fails; use [Group Presence](group-presence.md) (`GroupPresence.set(options)` / `clear()`). Migrate `RichPresence.set()` / `clear()` / `getDestinations()` to `GroupPresence.set()` / `clear()` / `getDestinations()` (HzOS v201), `RichPresenceOptions` to `GroupPresenceOptions`, `RichPresenceException` to `GroupPresenceException`, and `richpresence.enums.RichPresenceStatusCode` to `grouppresence.enums.GroupPresenceStatusCode`. `withApiName` becomes `withDestinationApiName`, `richpresence.models.Destination` becomes `grouppresence.models.Destination`, and `getDestinations(coroutineScope)` keeps its shape and returns `PagedResults<Destination>`.

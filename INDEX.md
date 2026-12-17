@@ -1,9 +1,9 @@
 # Skills library, index
 
-Agent skills (SKILL.md packs), API collections and reference lists collected from GitHub so they can be reused on any build without hunting for links again. 1190 entries: 956 copied into this repo, 234 linked.
+Agent skills (SKILL.md packs), API collections and reference lists collected from GitHub so they can be reused on any build without hunting for links again. 1193 entries: 958 copied into this repo, 235 linked.
 
-- 956 repos are copied into this repo, each with its own LICENSE file. 216 files carry redacted example credentials; see LOCAL-CHANGES.md.
-- 234 more are linked but not copied, because their licence does not allow redistribution or the repo is too large to keep here.
+- 958 repos are copied into this repo, each with its own LICENSE file. 216 files carry redacted example credentials; see LOCAL-CHANGES.md.
+- 235 more are linked but not copied, because their licence does not allow redistribution or the repo is too large to keep here.
 - Every entry was checked against the GitHub API when it was added: repo resolves, licence read, size measured, last push date read, SKILL.md or collection content counted. `sources.tsv` pins the exact commit of each copy.
 - Folder names are `<owner>-<repo>`, lowercased, which is the GitHub repo the copy came from.
 
@@ -546,6 +546,7 @@ Linked only:
 | `android/ronjunevaldoz-shadcn-compose` | https://github.com/ronjunevaldoz/shadcn-compose | 70 Kotlin Multiplatform skills built around a shadcn-style Compose component library: Compose state, layouts, animation, design systems, adaptive layout, navigation, networking, Ktor auth, SQLDelight, DataStore, paging, offline-first, WorkManager, push notifications, in-app purchases, deep linking, R8, Roborazzi, publishing, XCFramework and CI. | Apache-2.0 | 9.9 MB | Building a Kotlin Multiplatform or Compose app and wanting per-topic guidance for each layer. |
 | `android/hujiayucc-lsposed-mod-dev-skill` | https://github.com/hujiayucc/LSPosed-Mod-Dev.skill | A skill for LSPosed module development, structured as a short entry point plus an on-demand knowledge base, templates and an index of cases to keep context small. | Apache-2.0 | 199 KB | Writing or debugging an LSPosed or Xposed module. |
 | `android/rock3r-jewel-tooling` | https://github.com/rock3r/jewel-tooling | 7 skills from a Compose tooling plugin: Compose stability and recomposition analysis with Jewel, repairing Detekt findings, collecting static and screenshot evidence, babysitting a pull request, local plugin development and git worktrees. | Apache-2.0 | 29 MB | Reviewing Compose code for stability problems or keeping a PR moving. |
+| `android/meta-quest-agentic-tools` | https://github.com/meta-quest/agentic-tools | 56 skills for building VR on Meta Quest and Horizon OS: porting Android 2D apps to VR, checking 2D app readiness, API upgrades, Godot VR on the XR simulator, WebXR and the Immersive Web SDK, the Meta XR operator with hand tracking and grabbed objects, plus immersive design guidance. | Apache-2.0 | 1.7 MB | Building or porting an app for Quest, or adding XR to an Android app. |
 
 Linked only:
 
@@ -644,6 +645,7 @@ Linked only:
 | `ios/ivan-magda-uikit-expert-skill` | https://github.com/ivan-magda/uikit-expert-skill | One deep UIKit skill: view controller lifecycle, memory management, concurrency, collection views and diffable data sources, modern UIKit in Swift. | MIT | 613 KB | Writing or reviewing UIKit code. |
 | `ios/alesanabriav7-ios-architect-skill` | https://github.com/alesanabriav7/ios-architect-skill | 6 iOS architecture skills: SwiftUI feature architecture, GRDB persistence, Swift concurrency, design system, platform integration, testing and visual checks. | MIT | 285 KB | Structuring a new iOS feature. |
 | `ios/terryc21-workflow-audit` | https://github.com/Terryc21/workflow-audit | 2 skills for auditing an Xcode SwiftUI workflow: planning a change and reviewing how the project builds, previews and tests. | Apache-2.0 | 1.4 MB | Reviewing an Xcode project's working setup. |
+| `ios/artemnovichkov-skills` | https://github.com/artemnovichkov/skills | 6 iOS workflow skills: editing Xcode project files, xcodebuild notifications, OSLog logging, Crashlytics setup, comparing an implementation against a design, and a lightweight delivery checklist. | MIT | 445 KB | Working on an iOS project's build, logging, crash reporting or design review. |
 
 Linked only:
 
@@ -1247,6 +1249,7 @@ Linked only:
 | https://github.com/adobe/skills | 186 Adobe skills: document handling for docx, xlsx and pdf, accessibility fixes, plus Adobe Analytics work such as KPI pulses, funnel analysis, segment comparison and executive briefings. | Apache-2.0 | 61 MB | Working with Adobe tooling or office documents. | Over 40 MB, so it is linked rather than copied. |
 | https://github.com/storybookjs/skills | 20 official Storybook skills: init and setup, upgrades, writing and testing stories, component docs, UI review. | None | 25 KB | Setting up or maintaining Storybook. | No licence file, so it is linked rather than copied. |
 | https://github.com/AyushRajSinghParihar/apple-human-interface-skills | A portable Apple HIG pack: one router skill, 13 subskills and around 158 article guides covering components, patterns and platform behaviour. | None | 12 MB | Needing a detailed HIG reference for a specific Apple component or pattern. |  |
+| https://github.com/coinbase/cds | 25 skills from Coinbase's design system: component usage and styles, design-to-code, migrating a React Native screen to Compose, accessibility, documentation writing, API deprecation and code review. | None | 1.0 GB | Working with a design system at component level, or porting React Native UI to Compose. |  |
 
 ## Testing and QA
 
