@@ -1,9 +1,9 @@
 # Skills library, index
 
-Agent skills (SKILL.md packs), API collections and reference lists collected from GitHub so they can be reused on any build without hunting for links again. 1193 entries: 958 copied into this repo, 235 linked.
+Agent skills (SKILL.md packs), API collections and reference lists collected from GitHub so they can be reused on any build without hunting for links again. 1204 entries: 963 copied into this repo, 241 linked.
 
-- 958 repos are copied into this repo, each with its own LICENSE file. 216 files carry redacted example credentials; see LOCAL-CHANGES.md.
-- 235 more are linked but not copied, because their licence does not allow redistribution or the repo is too large to keep here.
+- 963 repos are copied into this repo, each with its own LICENSE file. 216 files carry redacted example credentials; see LOCAL-CHANGES.md.
+- 241 more are linked but not copied, because their licence does not allow redistribution or the repo is too large to keep here.
 - Every entry was checked against the GitHub API when it was added: repo resolves, licence read, size measured, last push date read, SKILL.md or collection content counted. `sources.tsv` pins the exact commit of each copy.
 - Folder names are `<owner>-<repo>`, lowercased, which is the GitHub repo the copy came from.
 
@@ -392,6 +392,7 @@ Some packs keep their skills one level down (`skills/<name>/SKILL.md`, `.github/
 | `general/obie-skills` | https://github.com/obie/skills | 9 skills: MCP OAuth setup, Rails activity timelines and TipTap autosave, stimulus refinements, decision dockets, deletion tests, graph work. | MIT | 213 KB | Setting up OAuth for an MCP server or a Rails feature. |
 | `general/moonlight-lupin-agent-skills` | https://github.com/moonlight-lupin/agent-skills | 46 skills and plugins: briefs, builds, debugging, decision logs, deep research, curation, contrastive refinement, disk triage, plugin conversion. | MIT | 3.5 MB | Running research or build routines with an agent. |
 | `general/elastic-elastic-docs-skills` | https://github.com/elastic/elastic-docs-skills | 26 skills for writing and reviewing technical documentation: drafting feature and workflow docs, style and contradiction checks, frontmatter and applies-to tagging, code sample validation, changelogs, redirects and page openings. | Apache-2.0 | 1.6 MB | Writing or reviewing docs, release notes or changelogs for a software project. |
+| `general/mattpocock-skills` | https://github.com/mattpocock/skills | 39 engineering skills from Matt Pocock: code review, codebase design, domain modelling, diagnosing bugs, TDD, spec writing, implementation loops, docs, triage, TypeScript deep modules, scaffolding exercises, plus writing and research passes. | MIT | 2.8 MB | Working through real engineering tasks and wanting a disciplined process for them. |
 
 Linked only:
 
@@ -447,6 +448,7 @@ Linked only:
 | https://github.com/nesquikm/dev-process-toolkit | 34 process skills: spec-driven development, TDD loops, brainstorming, debugging, dependency research, doc review, delivery gates, best-practice checks. | MIT | 41 MB | Adding a disciplined process around a codebase. | Over 40 MB, so it is linked rather than copied. |
 | https://github.com/rohitg00/pro-workflow | 41 workflow skills: context engineering and optimisation, agent teams, batch orchestration, bug capture, cost tracking, design engineering, removing generic output. | None | 758 KB | Keeping a long-running agent session productive. | No licence file, so it is linked rather than copied. |
 | https://github.com/amplitude/builder-skills | 62 skills written for product managers at Amplitude: metric trees, product-led growth strategy, experiment, chart and dashboard analysis, account health, feedback analysis, working-backwards documents and the seven powers. | None | 1.0 MB | Doing product analysis and planning work around a product's metrics. |  |
+| https://github.com/MicrosoftDocs/Agent-Skills | 201 curated skills for Microsoft and Azure services, from App Service, AKS and API Management to Entra ID, AI services and data platforms, each drawn from the product documentation. | CC-BY-4.0 | 87 MB | Working with an Azure service and needing current, specific guidance. |  |
 
 ## Android and Kotlin
 
@@ -772,6 +774,7 @@ Linked only:
 | `web/cap-go-capgo-skills` | https://github.com/Cap-go/capgo-skills | 129 Capacitor skills: platform upgrades from v4 through v9, app intents, accessibility, app store release, plus agent context auditing. | MIT | 1.2 MB | Upgrading or extending a Capacitor app. |
 | `web/algolia-skills` | https://github.com/algolia/skills | 21 Algolia skills: data modelling, autocomplete, crawler, CLI, audit, discovery planning, events and insights, agent studio and evaluations. | MIT | 508 KB | Adding search to a site or app. |
 | `web/strapi-skills` | https://github.com/strapi/skills | 5 Strapi skills: custom fields, version upgrades, product building, docs and MCP capabilities. | MIT | 331 KB | Building or upgrading a Strapi backend. |
+| `web/oxylabs-agent-skills` | https://github.com/oxylabs/agent-skills | 5 Oxylabs skills: the web scraper API, residential proxies, the web unblocker, video data extraction and an agent browser workflow. | MIT | 1.8 MB | Scraping sites at scale and dealing with blocks or proxy rotation. |
 
 Linked only:
 
@@ -787,6 +790,8 @@ Linked only:
 | https://github.com/Shopify/liquid-skills | 3 Liquid skills: theme standards, theme accessibility, and Liquid language support. | None | 71 KB | Editing a Liquid theme. | No licence file, so it is linked rather than copied. |
 | https://github.com/vercel/vercel-plugin | 57 Vercel skills: AI SDK and AI Gateway, auth, bot protection, deployment protection, builds and agents, benchmarking end to end, bootstrapping a project. | NOASSERTION | 5.5 MB | Building or deploying on Vercel. | Licence could not be identified, so it is linked rather than copied. |
 | https://github.com/angular/skills | 2 official Angular skills: the Angular developer guide and creating a new Angular app. | None | 920 KB | Starting or working in an Angular project. | No licence file, so it is linked rather than copied. |
+| https://github.com/vercel-labs/agent-skills | 9 official Vercel skills: React best practices, composition patterns, React Native guidance, view transitions, web design guidelines, deploy to Vercel, the CLI with tokens, optimisation and writing guidelines. | None | 12 MB | Building a React or React Native front end, or deploying to Vercel. |  |
+| https://github.com/remotion-dev/skills | 14 Remotion skills for making video in React: best practices, captions, elements, interactivity, maps, markup, multimedia, licensing, docs and project creation. | None | 788 KB | Building programmatic video or animations with Remotion. |  |
 
 ## Languages and frameworks
 
@@ -973,6 +978,7 @@ Linked only:
 | `databases/prisma-skills` | https://github.com/prisma/skills | 11 Prisma skills: ORM setup, client API, Postgres setup and upgrades, MongoDB upgrade, driver adapters, CLI, Prisma Compute. | MIT | 567 KB | Working with Prisma ORM or Prisma Postgres. |
 | `databases/planetscale-skills` | https://github.com/planetscale/skills | 16 PlanetScale skills: Postgres and Neki safety reviews, change gates and approval contracts, SQL commenter instrumentation, query insights, CLI automation, agent operating model. | MIT | 506 KB | Running Postgres on PlanetScale safely. |
 | `databases/elastic-agent-skills` | https://github.com/elastic/agent-skills | 64 official Elastic skills: Elasticsearch index design, ingest, ES|QL, query optimisation, reindexing and search relevance, cluster health and anomaly detection, Kibana dashboards, alerting, workflows and cases, plus security detection rules, threat hunting and SRE triage. | Apache-2.0 | 1.5 MB | Working with Elasticsearch or Kibana, or investigating security and reliability alerts. |
+| `databases/clickhouse-agent-skills` | https://github.com/ClickHouse/agent-skills | 11 official ClickHouse skills: architecture advice, best practices, JS and Node client coding and troubleshooting, chDB datastore and SQL, managed Postgres root-cause analysis, the ClickStack OpenTelemetry collector and infrastructure setup. | Apache-2.0 | 791 KB | Designing, querying or debugging a ClickHouse deployment. |
 
 Linked only:
 
@@ -1230,6 +1236,7 @@ The web design links (impeccable, hallmark, taste-skill) under Web also apply he
 | `design/asimawdah-material-expressive-skill` | https://github.com/asimawdah/material-expressive-skill | A skill for Material 3 and Material 3 Expressive interfaces: expressive components, theming, motion, adaptive layouts, mapping Material to other platforms and accessibility review. | MIT | 3.7 MB | Designing or modernising an interface in Material 3 Expressive. |
 | `design/madebymustafa-design-taste` | https://github.com/madebymustafa/design-taste | 24 design skills for interfaces that do not look machine-made: ten visual genre directions from editorial minimal to neo-brutalism and quiet luxury, plus typography, colour, motion, GSAP, landing pages, design systems, code review and UX copy. | MIT | 17 MB | Building a landing page, portfolio or product UI that needs a deliberate visual direction. |
 | `design/carlosziegler-apple-hig-skills` | https://github.com/CarlosZiegler/apple-hig-skills | 21 Apple Human Interface Guidelines skills: foundations, principles, controls, navigation, menus, presentation, inputs, accessibility, patterns, iOS, games, health, media, commerce, AI, privacy and identity, spatial design and system experiences. | MIT | 132 KB | Designing or reviewing an interface for Apple platforms against the HIG. |
+| `design/jakubkrehel-skills` | https://github.com/jakubkrehel/skills | 17 skills for building interfaces: better UI, layout, typography, colour, motion and accessibility, interface review, viewport audit, state machines, design explanation and writing. | MIT | 1.0 MB | Improving the visual quality of an interface, screen by screen. |
 
 Linked only:
 
@@ -1250,6 +1257,7 @@ Linked only:
 | https://github.com/storybookjs/skills | 20 official Storybook skills: init and setup, upgrades, writing and testing stories, component docs, UI review. | None | 25 KB | Setting up or maintaining Storybook. | No licence file, so it is linked rather than copied. |
 | https://github.com/AyushRajSinghParihar/apple-human-interface-skills | A portable Apple HIG pack: one router skill, 13 subskills and around 158 article guides covering components, patterns and platform behaviour. | None | 12 MB | Needing a detailed HIG reference for a specific Apple component or pattern. |  |
 | https://github.com/coinbase/cds | 25 skills from Coinbase's design system: component usage and styles, design-to-code, migrating a React Native screen to Compose, accessibility, documentation writing, API deprecation and code review. | None | 1.0 GB | Working with a design system at component level, or porting React Native UI to Compose. |  |
+| https://github.com/MengTo/Skills | 301 design skills from Meng To: interface and layout systems, typography and colour, 3D scenes and materials, motion and animation studies, illustration and image direction for product work. | MIT | 142 MB | Needing a specific visual technique or 3D and motion treatment for a design. |  |
 
 ## Testing and QA
 
@@ -1464,6 +1472,7 @@ Linked only:
 | `data-ml/dbt-labs-dbt-agent-skills` | https://github.com/dbt-labs/dbt-agent-skills | 17 official dbt skills: adding unit tests, building the semantic layer, maintaining documentation, mermaid DAGs, the dbt MCP server, migrations between platforms and to dbt v2, answering questions with dbt. | Apache-2.0 | 1.6 MB | Working in a dbt project. |
 | `data-ml/langchain-ai-langsmith-skills` | https://github.com/langchain-ai/langsmith-skills | 7 LangSmith skills: datasets, evaluators, graph evaluators, experiment diagnosis, online evaluation engineering, tracing, custom apps. | MIT | 733 KB | Evaluating and tracing an LLM feature. |
 | `data-ml/dagster-io-skills` | https://github.com/dagster-io/skills | 4 Dagster skills: an expert guide to assets, jobs, schedules, sensors and partitions, a community components reference, and a migration path from Airflow. | Apache-2.0 | 3.4 MB | Building data pipelines on Dagster or moving off Airflow. |
+| `data-ml/huggingface-skills` | https://github.com/huggingface/skills | 28 Hugging Face skills: the CLI, datasets, Spaces and Gradio apps, ZeroGPU, jobs, sandboxes, memory, paper lookup, vision training, TRL training, sentence transformers, Transformers.js and SageMaker deployment planning. | Apache-2.0 | 2.2 MB | Working with models, datasets or Spaces on Hugging Face. |
 
 Linked only:
 
@@ -1476,6 +1485,7 @@ Linked only:
 | https://github.com/ivanshamaev/de-agent-skills | 159 data-engineering skills: Airflow DAG factories, StarRocks backfills, Airbyte, capacity planning, anomaly detection, query cost analysis, incident response. | None | 1.4 MB | Running a data platform. | No licence file, so it is linked rather than copied. |
 | https://github.com/openai/skills | 44 skills from OpenAI's Codex catalog: ChatGPT apps, CLI creation, Cloudflare deploys, ASP.NET Core, Figma design system and code connect workflows, goal definition. | None | 2.5 MB | Working with OpenAI tooling or Figma handoff. | No licence file, so it is linked rather than copied. |
 | https://github.com/langchain-ai/langchain-skills | 30 LangChain skills: deep agents core, memory and orchestration, Python and TypeScript quickstarts, evaluation engineering, agent experiments, monitoring and tracing. | MIT | 113 MB | Building a LangChain or deep agent system. | Hundreds of megabytes, so it is linked rather than copied. |
+| https://github.com/databricks/databricks-agent-skills | 237 skills for building on Databricks: apps and app design, AI/BI dashboards, DBSQL, data discovery, asset bundles, AI functions and runtime, with core platform guidance. | None | 6.1 MB | Building data or AI workloads on Databricks. |  |
 
 ## Security
 
@@ -1593,6 +1603,7 @@ Linked only:
 | Source | What it is | Licence | Size | Use when | Why linked |
 | --- | --- | --- | --- | --- | --- |
 | https://github.com/zhangyu1818/skills | 9 skills: choosing a macOS menu bar app lifecycle, microphone permissions on macOS, Tailwind setup, browser debugging, pull request review loop, writing ADRs and RFCs. | None | 57 KB | Building a small macOS utility. | No licence file, so it is linked rather than copied. |
+| https://github.com/TheQtCompanyRnD/agent-skills | 14 official Qt skills: QML and C++ documentation and code review, CMake project setup, Canvas2D, the QML profiler, generating Qt components from Figma and extracting design tokens, plus build guidance. | None | 705 KB | Building a Qt application for desktop or mobile. |  |
 
 ## What is not here
 
