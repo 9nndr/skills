@@ -1,9 +1,9 @@
 # Skills library, index
 
-Agent skills (SKILL.md packs), API collections and reference lists collected from GitHub so they can be reused on any build without hunting for links again. 1204 entries: 963 copied into this repo, 241 linked.
+Agent skills (SKILL.md packs), API collections and reference lists collected from GitHub so they can be reused on any build without hunting for links again. 1207 entries: 965 copied into this repo, 242 linked.
 
-- 963 repos are copied into this repo, each with its own LICENSE file. 216 files carry redacted example credentials; see LOCAL-CHANGES.md.
-- 241 more are linked but not copied, because their licence does not allow redistribution or the repo is too large to keep here.
+- 965 repos are copied into this repo, each with its own LICENSE file. 216 files carry redacted example credentials; see LOCAL-CHANGES.md.
+- 242 more are linked but not copied, because their licence does not allow redistribution or the repo is too large to keep here.
 - Every entry was checked against the GitHub API when it was added: repo resolves, licence read, size measured, last push date read, SKILL.md or collection content counted. `sources.tsv` pins the exact commit of each copy.
 - Folder names are `<owner>-<repo>`, lowercased, which is the GitHub repo the copy came from.
 
@@ -549,6 +549,7 @@ Linked only:
 | `android/hujiayucc-lsposed-mod-dev-skill` | https://github.com/hujiayucc/LSPosed-Mod-Dev.skill | A skill for LSPosed module development, structured as a short entry point plus an on-demand knowledge base, templates and an index of cases to keep context small. | Apache-2.0 | 199 KB | Writing or debugging an LSPosed or Xposed module. |
 | `android/rock3r-jewel-tooling` | https://github.com/rock3r/jewel-tooling | 7 skills from a Compose tooling plugin: Compose stability and recomposition analysis with Jewel, repairing Detekt findings, collecting static and screenshot evidence, babysitting a pull request, local plugin development and git worktrees. | Apache-2.0 | 29 MB | Reviewing Compose code for stability problems or keeping a PR moving. |
 | `android/meta-quest-agentic-tools` | https://github.com/meta-quest/agentic-tools | 56 skills for building VR on Meta Quest and Horizon OS: porting Android 2D apps to VR, checking 2D app readiness, API upgrades, Godot VR on the XR simulator, WebXR and the Immersive Web SDK, the Meta XR operator with hand tracking and grabbed objects, plus immersive design guidance. | Apache-2.0 | 1.7 MB | Building or porting an app for Quest, or adding XR to an Android app. |
+| `android/rn2kmp-skills` | https://github.com/rn2kmp/skills | 2 skills for incremental React Native to Kotlin Multiplatform migration: move screen logic and state to Kotlin while keeping the React Native UI, or embed Compose Multiplatform screens in existing routes and check visual parity. | Apache-2.0 | 33 KB | Migrating a React Native app one screen at a time rather than rewriting it. |
 
 Linked only:
 
@@ -587,6 +588,7 @@ Linked only:
 | https://github.com/santimattius/performance-compose-skills | 10 Jetpack Compose skills focused on performance: composition and recomposition, effects, the modifier system, animations, Navigation 3, previews and tooling, architecture, auditing and Views interop. | None | 247 KB | Writing or auditing Compose UI where recomposition cost and frame time matter. |  |
 | https://github.com/ricky9667/android-kmp-architecture-skills | 8 Android and Kotlin Multiplatform architecture skills: module structure, Compose UI, data layer, Koin injection, navigation, MVI presentation, error handling and testing, following Philipp Lackner's teaching. | None | 20 KB | Structuring a new Android or KMP app and wanting a known architecture to follow. |  |
 | https://github.com/MihaiCristianCondrea/App-Toolkit-for-Android | 128 Android skills from an app toolkit project: AGP 9 upgrades, adaptive layouts, build validation, data and domain layers, DataStore, intents and intent security, localisation, Android for Cars, plus an Android CLI workflow. | GPL-3.0 | 640 MB | Working through Android build, architecture or platform-specific tasks. |  |
+| https://github.com/google-ai-edge/litert-samples | 13 LiteRT guides covering Android LiteRT runtime and LiteRT-LM, Flutter integration, compiled model migration, model conversion and quantization, and on-device verification. | Apache-2.0 | 342 MB | Adding on-device inference to an Android or Flutter app, or migrating to the compiled model API. | Sample repository exceeds the vendoring size limit. |
 
 ## iOS and Apple platforms
 
@@ -1047,7 +1049,7 @@ Infrastructure, cloud CLIs, Kubernetes, CI/CD and cost. Several of these are ope
 | `devops/grafana-skills` | https://github.com/grafana/skills | 54 Grafana skills across the stack: Prometheus and PromQL, Loki, Mimir, Tempo, Pyroscope, Alloy, OpenTelemetry, dashboards, alerting and on-call, k6 load and browser tests, cost management, cardinality and label strategy, plus plugin and skill authoring. | Apache-2.0 | 1.2 MB | Setting up or debugging observability with Grafana, Prometheus or k6. |
 | `devops/railwayapp-railway-skills` | https://github.com/railwayapp/railway-skills | A skill for operating Railway: sign-in, projects, services, databases and buckets, deploys, infrastructure as code, environments, variables and domains. | MIT | 925 KB | Deploying a service or managing infrastructure on Railway. |
 | `devops/render-oss-skills` | https://github.com/render-oss/skills | 22 Render skills: web services, static sites, background workers, cron jobs and workflows, Postgres, key-value, disks, Docker, blueprints, domains, environment variables, networking, private services, scaling, monitoring, debugging, the CLI and MCP, and migrating from Heroku. | MIT | 655 KB | Deploying or operating services on Render. |
-| `devops/splunk-agent-skills` | https://github.com/splunk/splunk-agent-skills | 41 Splunk skills: data onboarding, forwarder fleets and ingest troubleshooting, field extraction and CIM mapping, search acceleration, dashboards, alerts and notable events, app and add-on lifecycle, deployment servers, custom visualisations and performance advice. | Apache-2.0 | 1.6 MB | Running or tuning a Splunk deployment. |
+| `devops/splunk-splunk-agent-skills` | https://github.com/splunk/splunk-agent-skills | 41 Splunk skills: data onboarding, forwarder fleets and ingest troubleshooting, field extraction and CIM mapping, search acceleration, dashboards, alerts and notable events, app and add-on lifecycle, deployment servers, custom visualisations and performance advice. | Apache-2.0 | 1.6 MB | Running or tuning a Splunk deployment. |
 | `devops/incident-io-skills` | https://github.com/incident-io/skills | 12 official incident.io skills: incidents, on-call, postmortems, reliability reviews, service catalog and architecture documents, plus extensions and skill authoring. | MIT | 457 KB | Running incidents and postmortems, or documenting service architecture. |
 
 Linked only:
@@ -1237,6 +1239,7 @@ The web design links (impeccable, hallmark, taste-skill) under Web also apply he
 | `design/madebymustafa-design-taste` | https://github.com/madebymustafa/design-taste | 24 design skills for interfaces that do not look machine-made: ten visual genre directions from editorial minimal to neo-brutalism and quiet luxury, plus typography, colour, motion, GSAP, landing pages, design systems, code review and UX copy. | MIT | 17 MB | Building a landing page, portfolio or product UI that needs a deliberate visual direction. |
 | `design/carlosziegler-apple-hig-skills` | https://github.com/CarlosZiegler/apple-hig-skills | 21 Apple Human Interface Guidelines skills: foundations, principles, controls, navigation, menus, presentation, inputs, accessibility, patterns, iOS, games, health, media, commerce, AI, privacy and identity, spatial design and system experiences. | MIT | 132 KB | Designing or reviewing an interface for Apple platforms against the HIG. |
 | `design/jakubkrehel-skills` | https://github.com/jakubkrehel/skills | 17 skills for building interfaces: better UI, layout, typography, colour, motion and accessibility, interface review, viewport audit, state machines, design explanation and writing. | MIT | 1.0 MB | Improving the visual quality of an interface, screen by screen. |
+| `design/rubenglez-mobile-design` | https://github.com/RubenGlez/mobile-design | Mobile product design guide with separate Android and iOS references, plus checklists for navigation, forms, touch accessibility, motion and haptics, localisation, adaptive layouts and error states. | MIT | 192 KB | Designing or reviewing a mobile screen across Android and iOS. |
 
 Linked only:
 
