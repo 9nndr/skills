@@ -1,0 +1,46 @@
+config:
+  model: gpt-4
+  max_tokens: 2000
+  temperature: 0.3
+
+scenarios:
+  - name: coil_imageloader_configuration
+    prompt: |
+      Create a Coil 3 ImageLoader configuration with MemoryCache (25% max size)
+      and DiskCache (100MB limit).
+    expected_patterns:
+      - "ImageLoader\\.Builder\\(context\\)"
+      - "MemoryCache\\.Builder"
+      - "maxSizePercent"
+      - "DiskCache\\.Builder"
+      - "maxSizeBytes"
+    forbidden_patterns:
+      - "Glide"
+      - "Picasso"
+    tags:
+      - coil
+      - imageloader
+      - cache
+    mock_response: |
+      package com.example.fooapp.core.image
+
+      import android.content.Context
+      import coil3.ImageLoader
+      import coil3.disk.DiskCache
+      import coil3.memory.MemoryCache
+
+      fun createImageLoader(context: Context): ImageLoader {
+          return ImageLoader.Builder(context)
+              .memoryCache {
+                  MemoryCache.Builder()
+                      .maxSizePercent(context, 0.25)
+                      .build()
+              }
+              .diskCache {
+                  DiskCache.Builder()
+                      .directory(context.cacheDir.resolve("image_cache"))
+                      .maxSizeBytes(100L * 1024 * 1024)
+                      .build()
+              }
+              .build()
+      }

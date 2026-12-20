@@ -1,0 +1,177 @@
+openapi: 3.0.3
+info:
+  title: Return Zero Items & Actions API
+  version: 1.0.0
+  description: >
+    Canonical Return Zero RESTful API specification supporting opaque-cursor pagination,
+    idempotent outbox mutations, and Bearer token authentication.
+
+servers:
+  - url: https://api.example.com
+    description: Production API Server
+
+paths:
+  /v1/items:
+    get:
+      summary: List items with opaque cursor pagination
+      description: >
+        Fetches items ordered by creation time. Use opaque cursor returned by next_cursor
+        to fetch subsequent pages. Prevents window shifting on head insertions.
+      parameters:
+        - name: cursor
+          in: query
+          required: false
+          schema:
+            type: string
+          description: Opaque pagination cursor (null or omitted for first page)
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 20
+          description: Max items to return per page
+      responses:
+        '200':
+          description: Page of items with next cursor
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Item'
+                  next_cursor:
+                    type: string
+                    nullable: true
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /v1/items/{itemId}:
+    get:
+      summary: Get single item detail
+      parameters:
+        - name: itemId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Item detail
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Item'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /v1/items/{itemId}/actions:
+    post:
+      summary: Perform mutation on item (idempotent)
+      description: >
+        Queued outbox mutation executed by client. Server dedupes on action_id / Idempotency-Key.
+      parameters:
+        - name: itemId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+            format: uuid
+          description: Client-generated UUID matching action_id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [action_id, kind]
+              properties:
+                action_id:
+                  type: string
+                  format: uuid
+                kind:
+                  type: string
+                  enum: [LIKE, UNLIKE, COMMENT]
+                payload:
+                  type: string
+                  nullable: true
+      responses:
+        '200':
+          description: Mutation committed, returns updated authoritative Item
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [item]
+                properties:
+                  item:
+                    $ref: '#/components/schemas/Item'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  responses:
+    BadRequest:
+      description: Permanent client error (invalid payload or format)
+    Unauthorized:
+      description: Missing or expired Bearer token
+    NotFound:
+      description: Item not found
+
+  schemas:
+    Item:
+      type: object
+      required: [id, author_id, created_at, content, counters, my_actions]
+      properties:
+        id:
+          type: string
+        author_id:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        content:
+          type: string
+        counters:
+          type: object
+          required: [likes, comments]
+          properties:
+            likes:
+              type: integer
+            comments:
+              type: integer
+        my_actions:
+          type: object
+          required: [liked]
+          properties:
+            liked:
+              type: boolean
+        image_url:
+          type: string
+          nullable: true
+        image_aspect_ratio:
+          type: number
+          format: float
+          nullable: true
+
+security:
+  - BearerAuth: []

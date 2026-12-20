@@ -1,0 +1,45 @@
+config:
+  model: gpt-4
+  max_tokens: 2000
+  temperature: 0.3
+
+scenarios:
+  - name: hilt_binds_repository_module
+    prompt: |
+      Create a Dagger Hilt module FooDetailModule installed in SingletonComponent
+      that binds OfflineFirstFooDetailRepository to FooDetailRepository.
+    expected_patterns:
+      - "@Module"
+      - "@InstallIn\\(SingletonComponent::class\\)"
+      - "@Binds"
+      - "@Singleton"
+      - "abstract class FooDetailModule"
+      - "abstract fun bindFooDetailRepository"
+    forbidden_patterns:
+      - "dagger\\.android"
+      - "HasAndroidInjector"
+    tags:
+      - hilt
+      - di
+      - dagger
+    mock_response: |
+      package com.example.fooapp.feature.foo_detail.di
+
+      import dagger.Binds
+      import dagger.Module
+      import dagger.hilt.InstallIn
+      import dagger.hilt.components.SingletonComponent
+      import javax.inject.Singleton
+      import com.example.fooapp.feature.foo_detail.api.repository.FooDetailRepository
+      import com.example.fooapp.feature.foo_detail.data.OfflineFirstFooDetailRepository
+
+      @Module
+      @InstallIn(SingletonComponent::class)
+      abstract class FooDetailModule {
+
+          @Binds
+          @Singleton
+          abstract fun bindFooDetailRepository(
+              impl: OfflineFirstFooDetailRepository,
+          ): FooDetailRepository
+      }

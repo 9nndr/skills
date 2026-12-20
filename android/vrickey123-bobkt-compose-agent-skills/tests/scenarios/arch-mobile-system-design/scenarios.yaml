@@ -1,0 +1,46 @@
+config:
+  model: gpt-4
+  max_tokens: 2000
+  temperature: 0.3
+
+scenarios:
+  - name: cache_policy_and_conflict_resolution
+    prompt: |
+      Define a system design contract with CacheStrategy enum, typed SyncPolicy with Duration,
+      and ConflictResolution enum (SERVER_WINS, CLIENT_WINS, TIMESTAMP_LAST_WRITE_WINS).
+    expected_patterns:
+      - "enum class CacheStrategy"
+      - "data class SyncPolicy"
+      - "Duration"
+      - "enum class ConflictResolution"
+      - "SERVER_WINS"
+      - "CLIENT_WINS"
+    forbidden_patterns:
+      - "cache\\.clear\\(\\)"
+    tags:
+      - system-design
+      - cache
+      - sync
+    mock_response: |
+      package com.example.fooapp.core.system
+
+      import kotlin.time.Duration
+      import kotlin.time.Duration.Companion.hours
+
+      enum class CacheStrategy {
+          CACHE_FIRST,
+          NETWORK_FIRST,
+          CACHE_THEN_NETWORK,
+      }
+
+      data class SyncPolicy(
+          val maxStaleDuration: Duration = 24.hours,
+          val retryAttempts: Int = 3,
+          val requiresUnmeteredNetwork: Boolean = false,
+      )
+
+      enum class ConflictResolution {
+          SERVER_WINS,
+          CLIENT_WINS,
+          TIMESTAMP_LAST_WRITE_WINS,
+      }

@@ -1,0 +1,57 @@
+config:
+  model: gpt-4
+  max_tokens: 2000
+  temperature: 0.3
+
+scenarios:
+  - name: offline_first_repository_implementation
+    prompt: |
+      Create an offline-first FooDetailRepository implementation that observes Room
+      FooDetailEntityDao Flow, fetches from RemoteDataSource, and caches to Room.
+    expected_patterns:
+      - "@Singleton"
+      - "@Inject constructor"
+      - "remoteDataSource"
+      - "localDao"
+      - "observeDetail"
+      - "refreshDetail"
+    forbidden_patterns:
+      - "androidx\\.lifecycle\\.ViewModel"
+      - "androidx\\.compose"
+    tags:
+      - repository
+      - offline-first
+      - data
+    mock_response: |
+      package com.example.fooapp.feature.foo_detail.data
+
+      import javax.inject.Inject
+      import javax.inject.Singleton
+      import kotlinx.coroutines.CoroutineDispatcher
+      import kotlinx.coroutines.withContext
+      import kotlinx.coroutines.flow.Flow
+      import kotlinx.coroutines.flow.map
+      import com.example.fooapp.feature.foo_detail.api.model.FooDetail
+      import com.example.fooapp.feature.foo_detail.api.repository.FooDetailRepository
+      import com.example.fooapp.feature.foo_detail.data.datasource.FooDetailRemoteDataSource
+      import com.example.fooapp.feature.foo_detail.data.local.FooDetailEntityDao
+      import com.example.fooapp.core.di.IoDispatcher
+
+      @Singleton
+      class OfflineFirstFooDetailRepository @Inject constructor(
+          private val remoteDataSource: FooDetailRemoteDataSource,
+          private val localDao: FooDetailEntityDao,
+          @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
+      ) : FooDetailRepository {
+
+          override fun observeDetail(id: String): Flow<FooDetail> {
+              return localDao.getDetailFlow(id).map { entity ->
+                  entity?.asExternalModel() ?: FooDetail.Empty
+              }
+          }
+
+          override suspend fun refreshDetail(id: String): Unit = withContext(ioDispatcher) {
+              val network = remoteDataSource.fetchDetail(id)
+              localDao.upsertDetail(network.asEntity())
+          }
+      }

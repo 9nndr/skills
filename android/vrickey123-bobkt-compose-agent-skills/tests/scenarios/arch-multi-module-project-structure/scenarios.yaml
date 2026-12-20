@@ -1,0 +1,26 @@
+config:
+  model: gpt-4
+  max_tokens: 2000
+  temperature: 0.3
+
+scenarios:
+  - name: gradle_feature_api_dependency_wiring
+    prompt: |
+      Declare the Gradle Kotlin DSL dependency block for a feature UI module
+      that depends on :feature:foo-detail-api and :core:ui, without depending on implementation.
+    expected_patterns:
+      - 'implementation\(project\(":feature:foo-detail-api"\)\)'
+      - 'implementation\(project\(":core:ui"\)\)'
+    forbidden_patterns:
+      - 'project\(":feature:foo-detail-data"\)'
+      - 'project\(":feature:foo-detail-impl"\)'
+    tags:
+      - gradle
+      - multi-module
+      - architecture
+    mock_response: |
+      dependencies {
+          implementation(project(":feature:foo-detail-api"))
+          implementation(project(":core:ui"))
+          implementation(project(":core:model"))
+      }

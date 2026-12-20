@@ -1,0 +1,41 @@
+config:
+  model: gpt-4
+  max_tokens: 2000
+  temperature: 0.3
+
+scenarios:
+  - name: immutable_domain_model_definition
+    prompt: |
+      Create an immutable domain model FooDetail with @Immutable, val properties,
+      and sealed interface DetailInsetItem hierarchy. Must have zero Room annotations.
+    expected_patterns:
+      - "@Immutable"
+      - "data class FooDetail"
+      - "val id: String"
+      - "val title: String"
+      - "sealed interface DetailInsetItem"
+    forbidden_patterns:
+      - "@Entity"
+      - "@PrimaryKey"
+      - "var "
+    tags:
+      - model
+      - domain
+      - immutability
+    mock_response: |
+      package com.example.fooapp.feature.foo_detail.api.model
+
+      import androidx.compose.runtime.Immutable
+
+      @Immutable
+      data class FooDetail(
+          val id: String,
+          val title: String,
+          val insets: List<DetailInsetItem> = emptyList(),
+      )
+
+      sealed interface DetailInsetItem {
+          val id: String
+          data class Paragraph(override val id: String, val text: String) : DetailInsetItem
+          data class Image(override val id: String, val url: String) : DetailInsetItem
+      }

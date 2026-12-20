@@ -1,8 +1,8 @@
 # Skills library, index
 
-Agent skills (SKILL.md packs), API collections and reference lists collected from GitHub so they can be reused on any build without hunting for links again. 1207 entries: 965 copied into this repo, 242 linked.
+Agent skills (SKILL.md packs), API collections and reference lists collected from GitHub so they can be reused on any build without hunting for links again. 1209 entries: 967 copied into this repo, 242 linked.
 
-- 965 repos are copied into this repo, each with its own LICENSE file. 216 files carry redacted example credentials; see LOCAL-CHANGES.md.
+- 967 repos are copied into this repo, each with its own LICENSE file. 216 files carry redacted example credentials; see LOCAL-CHANGES.md.
 - 242 more are linked but not copied, because their licence does not allow redistribution or the repo is too large to keep here.
 - Every entry was checked against the GitHub API when it was added: repo resolves, licence read, size measured, last push date read, SKILL.md or collection content counted. `sources.tsv` pins the exact commit of each copy.
 - Folder names are `<owner>-<repo>`, lowercased, which is the GitHub repo the copy came from.
@@ -550,6 +550,7 @@ Linked only:
 | `android/rock3r-jewel-tooling` | https://github.com/rock3r/jewel-tooling | 7 skills from a Compose tooling plugin: Compose stability and recomposition analysis with Jewel, repairing Detekt findings, collecting static and screenshot evidence, babysitting a pull request, local plugin development and git worktrees. | Apache-2.0 | 29 MB | Reviewing Compose code for stability problems or keeping a PR moving. |
 | `android/meta-quest-agentic-tools` | https://github.com/meta-quest/agentic-tools | 56 skills for building VR on Meta Quest and Horizon OS: porting Android 2D apps to VR, checking 2D app readiness, API upgrades, Godot VR on the XR simulator, WebXR and the Immersive Web SDK, the Meta XR operator with hand tracking and grabbed objects, plus immersive design guidance. | Apache-2.0 | 1.7 MB | Building or porting an app for Quest, or adding XR to an Android app. |
 | `android/rn2kmp-skills` | https://github.com/rn2kmp/skills | 2 skills for incremental React Native to Kotlin Multiplatform migration: move screen logic and state to Kotlin while keeping the React Native UI, or embed Compose Multiplatform screens in existing routes and check visual parity. | Apache-2.0 | 33 KB | Migrating a React Native app one screen at a time rather than rewriting it. |
+| `android/vrickey123-bobkt-compose-agent-skills` | https://github.com/vrickey123/bobkt-compose-agent-skills | 24 Kotlin and Compose guides for a modular app: unidirectional data flow, Hilt, navigation, Gradle Kotlin DSL, testing, Coil, repositories, database DAOs and an outbox dispatcher. | Apache-2.0 | 5.2 MB | Designing or reviewing a multi-module Compose app with clear boundaries between UI, domain and data. |
 
 Linked only:
 
@@ -701,6 +702,7 @@ Linked only:
 | `flutter/serverpod-skills-registry` | https://github.com/serverpod/skills-registry | 62 skills for Dart and Flutter packages, with deep Riverpod coverage: migration to Riverpod 3, auto-dispose, cancellation, codegen and hooks, containers, families, consumers, practices. | BSD-3-Clause | 137 KB | Working with Riverpod or another Dart package. |
 | `flutter/gabuldev-flutter-skills` | https://github.com/gabuldev/flutter-skills | 16 Flutter skills for house conventions: Clean Architecture, state management, dependency injection, theming and design system, forms, caching, concurrency, accessibility, monorepo layout, new modules, running the app, testing, web and store delivery. | MIT | 75 KB | Running a Flutter codebase with a fixed architecture and wanting agents to follow it. |
 | `flutter/flutter-tizen-skills` | https://github.com/flutter-tizen/skills | 13 skills for Flutter on Tizen: environment setup, devices, TPK builds, plugin creation and use, integration and regression tests, TV remote input, plus lint setup and validation for skill files. | BSD-3-Clause | 434 KB | Building a Flutter app for Samsung Tizen TVs or watches. |
+| `flutter/simformsolutionspvtltd-flutter-ai-skills` | https://github.com/SimformSolutionsPvtLtd/flutter-ai-skills | 2 Flutter maintenance skills: audit unused Dart code, assets, dependencies and localization keys, or plan and verify a Flutter SDK upgrade across Android, iOS, web and desktop. | MIT | 346 KB | Preparing a Flutter SDK upgrade or cleaning up a Flutter app, package or monorepo. |
 
 Linked only:
 

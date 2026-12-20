@@ -1,0 +1,48 @@
+config:
+  model: gpt-4
+  max_tokens: 2000
+  temperature: 0.3
+
+scenarios:
+  - name: outbox_sync_coroutine_worker
+    prompt: |
+      Create a WorkManager CoroutineWorker OutboxSyncWorker using Hilt Assisted Injection
+      that drains pending events from OutboxEventDao and returns Result.success().
+    expected_patterns:
+      - "@HiltWorker"
+      - "@AssistedInject constructor"
+      - "@Assisted.*context: Context"
+      - "@Assisted.*workerParams: WorkerParameters"
+      - "CoroutineWorker\\(context, workerParams\\)"
+      - "override suspend fun doWork\\(\\): Result"
+    forbidden_patterns:
+      - ": Worker\\("
+      - "Thread\\.sleep"
+    tags:
+      - workmanager
+      - worker
+      - outbox
+    mock_response: |
+      package com.example.fooapp.core.outbox
+
+      import android.content.Context
+      import androidx.hilt.work.HiltWorker
+      import androidx.work.CoroutineWorker
+      import androidx.work.ListenableWorker.Result
+      import androidx.work.WorkerParameters
+      import dagger.assisted.Assisted
+      import dagger.assisted.AssistedInject
+      import com.example.fooapp.core.database.outbox.OutboxEventDao
+
+      @HiltWorker
+      class OutboxSyncWorker @AssistedInject constructor(
+          @Assisted context: Context,
+          @Assisted workerParams: WorkerParameters,
+          private val outboxDao: OutboxEventDao,
+      ) : CoroutineWorker(context, workerParams) {
+
+          override suspend fun doWork(): Result {
+              val pending = outboxDao.getPendingEvents()
+              return Result.success()
+          }
+      }

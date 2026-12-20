@@ -1,0 +1,45 @@
+config:
+  model: gpt-4
+  max_tokens: 2000
+  temperature: 0.3
+
+scenarios:
+  - name: compose_asyncimage_accessible_thumbnail
+    prompt: |
+      Create a Jetpack Compose thumbnail Composable using Coil 3 AsyncImage
+      with model, contentDescription, Modifier, and ContentScale.Crop.
+    expected_patterns:
+      - "@Composable"
+      - "AsyncImage\\("
+      - "model = "
+      - "contentDescription = "
+      - "modifier = "
+      - "ContentScale\\.Crop"
+    forbidden_patterns:
+      - "import coil\\.compose"
+      - "openStream"
+    tags:
+      - coil
+      - asyncimage
+      - compose
+    mock_response: |
+      package com.example.fooapp.core.ui.image
+
+      import androidx.compose.runtime.Composable
+      import androidx.compose.ui.Modifier
+      import androidx.compose.ui.layout.ContentScale
+      import coil3.compose.AsyncImage
+
+      @Composable
+      fun FooItemThumbnail(
+          imageUrl: String,
+          contentDescription: String?,
+          modifier: Modifier = Modifier,
+      ) {
+          AsyncImage(
+              model = imageUrl,
+              contentDescription = contentDescription,
+              modifier = modifier,
+              contentScale = ContentScale.Crop,
+          )
+      }

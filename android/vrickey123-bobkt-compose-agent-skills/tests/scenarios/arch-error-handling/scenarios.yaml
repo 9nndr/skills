@@ -1,0 +1,42 @@
+config:
+  model: gpt-4
+  max_tokens: 2000
+  temperature: 0.3
+
+scenarios:
+  - name: safe_api_call_with_cancellation_rethrow
+    prompt: |
+      Create a safeApiCall coroutine error boundary returning AppResult<T> that
+      specifically catches and rethrows CancellationException.
+    expected_patterns:
+      - "sealed interface AppResult"
+      - "safeApiCall"
+      - "catch.*CancellationException"
+      - "throw e"
+      - "AppResult\\.Error"
+    forbidden_patterns:
+      - "catch \\(e: Exception\\) \\{\\}" # empty catch
+    tags:
+      - error-handling
+      - result
+      - coroutines
+    mock_response: |
+      package com.example.fooapp.core.result
+
+      import kotlinx.coroutines.CancellationException
+
+      sealed interface AppResult<out T> {
+          data class Success<T>(val data: T) : AppResult<T>
+          data class Error(val throwable: Throwable) : AppResult<Nothing>
+          data object Loading : AppResult<Nothing>
+      }
+
+      suspend fun <T> safeApiCall(block: suspend () -> T): AppResult<T> {
+          return try {
+              AppResult.Success(block())
+          } catch (e: CancellationException) {
+              throw e
+          } catch (e: Exception) {
+              AppResult.Error(e)
+          }
+      }

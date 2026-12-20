@@ -1,0 +1,41 @@
+config:
+  model: gpt-4
+  max_tokens: 2000
+  temperature: 0.3
+
+scenarios:
+  - name: outbox_dao_fifo_pending_events
+    prompt: |
+      Create a Room DAO OutboxEventDao for an offline-first transactional outbox.
+      Must query pending events in FIFO order by createdAt and provide @Upsert enqueue.
+    expected_patterns:
+      - "@Dao"
+      - "@Query\\(.*ORDER BY createdAt ASC.*\\)"
+      - "getPendingEvents"
+      - "@Upsert"
+      - "suspend fun enqueueEvent"
+    forbidden_patterns:
+      - "ConcurrentLinkedQueue"
+    tags:
+      - outbox
+      - room
+      - dao
+    mock_response: |
+      package com.example.fooapp.core.database.outbox
+
+      import androidx.room.Dao
+      import androidx.room.Query
+      import androidx.room.Upsert
+
+      @Dao
+      interface OutboxEventDao {
+
+          @Query("SELECT * FROM outbox_events WHERE status = 'PENDING' ORDER BY createdAt ASC")
+          suspend fun getPendingEvents(): List<OutboxEventEntity>
+
+          @Upsert
+          suspend fun enqueueEvent(event: OutboxEventEntity)
+
+          @Query("UPDATE outbox_events SET status = :status WHERE id = :id")
+          suspend fun updateStatus(id: String, status: String)
+      }

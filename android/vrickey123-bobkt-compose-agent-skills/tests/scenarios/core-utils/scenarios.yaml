@@ -1,0 +1,40 @@
+config:
+  model: gpt-4
+  max_tokens: 2000
+  temperature: 0.3
+
+scenarios:
+  - name: coroutine_dispatchers_contract
+    prompt: |
+      Define an injectable CoroutineDispatchers interface with io, computation, and main dispatchers,
+      and provide a DefaultCoroutineDispatchers implementation.
+    expected_patterns:
+      - "interface CoroutineDispatchers"
+      - "val io: CoroutineDispatcher"
+      - "val computation: CoroutineDispatcher"
+      - "val main: CoroutineDispatcher"
+      - "class DefaultCoroutineDispatchers"
+    forbidden_patterns:
+      - "java\\.util\\.Date"
+      - "SimpleDateFormat"
+    tags:
+      - utils
+      - coroutines
+      - dispatchers
+    mock_response: |
+      package com.example.fooapp.core.utils
+
+      import kotlinx.coroutines.CoroutineDispatcher
+      import kotlinx.coroutines.Dispatchers
+
+      interface CoroutineDispatchers {
+          val io: CoroutineDispatcher
+          val computation: CoroutineDispatcher
+          val main: CoroutineDispatcher
+      }
+
+      class DefaultCoroutineDispatchers : CoroutineDispatchers {
+          override val io: CoroutineDispatcher = Dispatchers.IO
+          override val computation: CoroutineDispatcher = Dispatchers.Default
+          override val main: CoroutineDispatcher = Dispatchers.Main
+      }

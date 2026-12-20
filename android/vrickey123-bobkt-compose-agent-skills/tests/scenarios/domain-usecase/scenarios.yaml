@@ -1,0 +1,37 @@
+config:
+  model: gpt-4
+  max_tokens: 2000
+  temperature: 0.3
+
+scenarios:
+  - name: pure_kotlin_domain_usecase_invoke
+    prompt: |
+      Create a pure Kotlin domain UseCase GetFooDetailUseCase that takes itemId
+      and returns Flow<FooDetail>. Must have zero Android framework imports.
+    expected_patterns:
+      - "@Inject constructor"
+      - "operator fun invoke"
+      - "Flow<FooDetail>"
+      - "repository"
+    forbidden_patterns:
+      - "import android\\."
+      - "import androidx\\."
+    tags:
+      - usecase
+      - clean-architecture
+      - pure-kotlin
+    mock_response: |
+      package com.example.fooapp.feature.foo_detail.domain
+
+      import javax.inject.Inject
+      import kotlinx.coroutines.flow.Flow
+      import com.example.fooapp.feature.foo_detail.api.model.FooDetail
+      import com.example.fooapp.feature.foo_detail.api.repository.FooDetailRepository
+
+      class GetFooDetailUseCase @Inject constructor(
+          private val repository: FooDetailRepository,
+      ) {
+          operator fun invoke(itemId: String): Flow<FooDetail> {
+              return repository.observeDetail(itemId)
+          }
+      }

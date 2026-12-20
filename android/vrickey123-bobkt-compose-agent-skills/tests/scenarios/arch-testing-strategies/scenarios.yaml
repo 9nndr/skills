@@ -1,0 +1,90 @@
+config:
+  model: gpt-4
+  max_tokens: 2000
+  temperature: 0.3
+
+scenarios:
+  - name: viewmodel_unit_test_main_dispatcher
+    prompt: |
+      Create a Kotlin unit test for FooDetailViewModel verifying state emission.
+      Use MainDispatcherRule, runTest, and virtual time advancement.
+    expected_patterns:
+      - "@get:Rule"
+      - "MainDispatcherRule"
+      - "runTest"
+      - "advanceUntilIdle"
+      - "assertEquals"
+    forbidden_patterns:
+      - "runBlocking"
+      - "Thread\\.sleep"
+      - "InstantTaskExecutorRule"
+    tags:
+      - unit-test
+      - coroutines
+      - viewmodel
+    mock_response: |
+      package com.example.fooapp.feature.foo_detail
+
+      import org.junit.Assert.assertEquals
+      import org.junit.Rule
+      import org.junit.Test
+      import kotlinx.coroutines.test.runTest
+      import kotlinx.coroutines.test.advanceUntilIdle
+      import com.example.fooapp.core.testing.MainDispatcherRule
+
+      class FooDetailViewModelTest {
+          @get:Rule
+          val mainDispatcherRule = MainDispatcherRule()
+
+          private val fakeRepository = FakeFooDetailRepository()
+
+          @Test
+          fun stateEmitsSuccessWhenDataLoaded() = runTest {
+              val viewModel = FooDetailViewModel(fakeRepository)
+              advanceUntilIdle()
+              assertEquals(FooDetailUiState.Success("Sample Item"), viewModel.uiState.value)
+          }
+      }
+
+  - name: compose_hilt_integration_test_ordering
+    prompt: |
+      Create an Android UI integration test using Hilt and Jetpack Compose.
+      Ensure Hilt rule is ordered before Compose test rule.
+    expected_patterns:
+      - "@HiltAndroidTest"
+      - "HiltAndroidRule\\(this\\)"
+      - "createAndroidComposeRule"
+      - "order = 0"
+      - "order = 1"
+    forbidden_patterns:
+      - "InstantTaskExecutorRule"
+      - "runBlocking"
+    tags:
+      - compose-test
+      - hilt
+      - integration
+    mock_response: |
+      package com.example.fooapp.feature.foo_detail
+
+      import dagger.hilt.android.testing.HiltAndroidRule
+      import dagger.hilt.android.testing.HiltAndroidTest
+      import androidx.compose.ui.test.junit4.createAndroidComposeRule
+      import androidx.compose.ui.test.onNodeWithText
+      import androidx.compose.ui.test.assertIsDisplayed
+      import org.junit.Rule
+      import org.junit.Test
+
+      @HiltAndroidTest
+      class FooDetailScreenIntegrationTest {
+          @get:Rule(order = 0)
+          val hiltRule = HiltAndroidRule(this)
+
+          @get:Rule(order = 1)
+          val composeTestRule = createAndroidComposeRule<MainActivity>()
+
+          @Test
+          fun verifyDetailContentDisplayed() {
+              hiltRule.inject()
+              composeTestRule.onNodeWithText("Detail Header").assertIsDisplayed()
+          }
+      }

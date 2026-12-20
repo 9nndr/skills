@@ -1,0 +1,53 @@
+config:
+  model: gpt-4
+  max_tokens: 2000
+  temperature: 0.3
+
+scenarios:
+  - name: viewmodel_stateflow_whilesubscribed
+    prompt: |
+      Create a Kotlin Jetpack ViewModel for FooDetail that loads a detail flow
+      from GetFooDetailUseCase and transforms it into StateFlow with WhileSubscribed(5_000).
+    expected_patterns:
+      - "@HiltViewModel"
+      - "@Inject constructor"
+      - "viewModelScope"
+      - "WhileSubscribed\\(5_000\\)"
+      - "stateIn"
+      - "StateFlow<"
+    forbidden_patterns:
+      - "GlobalScope"
+      - "LiveData"
+      - "MutableLiveData"
+      - "android\\.content\\.Context"
+    tags:
+      - viewmodel
+      - udf
+      - coroutines
+    mock_response: |
+      package com.example.fooapp.feature.foo_detail
+
+      import androidx.lifecycle.ViewModel
+      import androidx.lifecycle.viewModelScope
+      import dagger.hilt.android.lifecycle.HiltViewModel
+      import javax.inject.Inject
+      import kotlinx.coroutines.flow.StateFlow
+      import kotlinx.coroutines.flow.SharingStarted
+      import kotlinx.coroutines.flow.map
+      import kotlinx.coroutines.flow.stateIn
+      import com.example.fooapp.feature.foo_detail.domain.GetFooDetailUseCase
+      import com.example.fooapp.feature.foo_detail.model.FooDetailUiState
+
+      @HiltViewModel
+      class FooDetailViewModel @Inject constructor(
+          getFooDetailUseCase: GetFooDetailUseCase,
+      ) : ViewModel() {
+
+          val uiState: StateFlow<FooDetailUiState> = getFooDetailUseCase("item-123")
+              .map { detail -> FooDetailUiState.Success(detail) }
+              .stateIn(
+                  scope = viewModelScope,
+                  started = SharingStarted.WhileSubscribed(5_000),
+                  initialValue = FooDetailUiState.Loading,
+              )
+      }

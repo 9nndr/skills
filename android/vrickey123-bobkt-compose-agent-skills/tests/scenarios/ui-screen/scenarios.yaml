@@ -1,0 +1,83 @@
+config:
+  model: gpt-4
+  max_tokens: 2000
+  temperature: 0.3
+
+scenarios:
+  - name: stateless_compose_screen_with_route
+    prompt: |
+      Create a Jetpack Compose screen for FooDetail containing a stateful FooDetailRoute
+      and a stateless FooDetailScreen with Modifier parameter, Scaffold, and @Preview.
+    expected_patterns:
+      - "@Composable"
+      - "fun FooDetailRoute"
+      - "fun FooDetailScreen"
+      - "modifier: Modifier = Modifier"
+      - "Scaffold"
+      - "@Preview"
+    forbidden_patterns:
+      - "android\\.widget\\.TextView"
+      - "findViewById"
+    tags:
+      - compose
+      - screen
+      - ui
+    mock_response: |
+      package com.example.fooapp.feature.foo_detail
+
+      import androidx.compose.foundation.layout.Box
+      import androidx.compose.foundation.layout.fillMaxSize
+      import androidx.compose.foundation.layout.padding
+      import androidx.compose.material3.CircularProgressIndicator
+      import androidx.compose.material3.Scaffold
+      import androidx.compose.material3.Text
+      import androidx.compose.runtime.Composable
+      import androidx.compose.runtime.getValue
+      import androidx.compose.ui.Alignment
+      import androidx.compose.ui.Modifier
+      import androidx.compose.ui.tooling.preview.Preview
+      import androidx.hilt.navigation.compose.hiltViewModel
+      import androidx.lifecycle.compose.collectAsStateWithLifecycle
+
+      @Composable
+      fun FooDetailRoute(
+          viewModel: FooDetailViewModel = hiltViewModel(),
+          onBackClick: () -> Unit,
+      ) {
+          val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+          FooDetailScreen(
+              uiState = uiState,
+              onBackClick = onBackClick,
+          )
+      }
+
+      @Composable
+      fun FooDetailScreen(
+          uiState: FooDetailUiState,
+          onBackClick: () -> Unit,
+          modifier: Modifier = Modifier,
+      ) {
+          Scaffold(modifier = modifier.fillMaxSize()) { innerPadding ->
+              Box(
+                  modifier = Modifier
+                      .fillMaxSize()
+                      .padding(innerPadding),
+                  contentAlignment = Alignment.Center,
+              ) {
+                  when (uiState) {
+                      is FooDetailUiState.Loading -> CircularProgressIndicator()
+                      is FooDetailUiState.Success -> Text(text = uiState.title)
+                      is FooDetailUiState.Error -> Text(text = "Error loading detail")
+                  }
+              }
+          }
+      }
+
+      @Preview(showBackground = true)
+      @Composable
+      private fun FooDetailScreenPreview() {
+          FooDetailScreen(
+              uiState = FooDetailUiState.Success("Sample Item"),
+              onBackClick = {},
+          )
+      }

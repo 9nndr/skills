@@ -1,0 +1,43 @@
+config:
+  model: gpt-4
+  max_tokens: 2000
+  temperature: 0.3
+
+scenarios:
+  - name: typesafe_navigation_route_registration
+    prompt: |
+      Define a type-safe Serializable route FooDetailRoute(val itemId: String)
+      and register it in NavGraphBuilder using type-safe composable<FooDetailRoute>.
+    expected_patterns:
+      - "@Serializable"
+      - "data class FooDetailRoute"
+      - "composable<FooDetailRoute>"
+      - "toRoute<FooDetailRoute>\\(\\)"
+    forbidden_patterns:
+      - 'composable\("detail/'
+      - 'arguments\?\.getString'
+    tags:
+      - navigation
+      - compose
+      - routes
+    mock_response: |
+      package com.example.fooapp.navigation
+
+      import androidx.navigation.NavGraphBuilder
+      import androidx.navigation.NavHostController
+      import androidx.navigation.compose.composable
+      import androidx.navigation.toRoute
+      import kotlinx.serialization.Serializable
+      import com.example.fooapp.feature.foo_detail.FooDetailRoute
+
+      @Serializable
+      data class FooDetailRoute(val itemId: String)
+
+      fun NavGraphBuilder.fooDetailDestination(navController: NavHostController) {
+          composable<FooDetailRoute> { backStackEntry ->
+              val route: FooDetailRoute = backStackEntry.toRoute<FooDetailRoute>()
+              FooDetailRoute(
+                  onBackClick = { navController.popBackStack() },
+              )
+          }
+      }
