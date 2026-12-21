@@ -1,9 +1,9 @@
 # Skills library, index
 
-Agent skills (SKILL.md packs), API collections and reference lists collected from GitHub so they can be reused on any build without hunting for links again. 1209 entries: 967 copied into this repo, 242 linked.
+Agent skills (SKILL.md packs), API collections and reference lists collected from GitHub so they can be reused on any build without hunting for links again. 1214 entries: 971 copied into this repo, 243 linked.
 
-- 967 repos are copied into this repo, each with its own LICENSE file. 216 files carry redacted example credentials; see LOCAL-CHANGES.md.
-- 242 more are linked but not copied, because their licence does not allow redistribution or the repo is too large to keep here.
+- 971 repos are copied into this repo, each with its own LICENSE file. 216 files carry redacted example credentials; see LOCAL-CHANGES.md.
+- 243 more are linked but not copied, because their licence does not allow redistribution or the repo is too large to keep here.
 - Every entry was checked against the GitHub API when it was added: repo resolves, licence read, size measured, last push date read, SKILL.md or collection content counted. `sources.tsv` pins the exact commit of each copy.
 - Folder names are `<owner>-<repo>`, lowercased, which is the GitHub repo the copy came from.
 
@@ -551,6 +551,8 @@ Linked only:
 | `android/meta-quest-agentic-tools` | https://github.com/meta-quest/agentic-tools | 56 skills for building VR on Meta Quest and Horizon OS: porting Android 2D apps to VR, checking 2D app readiness, API upgrades, Godot VR on the XR simulator, WebXR and the Immersive Web SDK, the Meta XR operator with hand tracking and grabbed objects, plus immersive design guidance. | Apache-2.0 | 1.7 MB | Building or porting an app for Quest, or adding XR to an Android app. |
 | `android/rn2kmp-skills` | https://github.com/rn2kmp/skills | 2 skills for incremental React Native to Kotlin Multiplatform migration: move screen logic and state to Kotlin while keeping the React Native UI, or embed Compose Multiplatform screens in existing routes and check visual parity. | Apache-2.0 | 33 KB | Migrating a React Native app one screen at a time rather than rewriting it. |
 | `android/vrickey123-bobkt-compose-agent-skills` | https://github.com/vrickey123/bobkt-compose-agent-skills | 24 Kotlin and Compose guides for a modular app: unidirectional data flow, Hilt, navigation, Gradle Kotlin DSL, testing, Coil, repositories, database DAOs and an outbox dispatcher. | Apache-2.0 | 5.2 MB | Designing or reviewing a multi-module Compose app with clear boundaries between UI, domain and data. |
+| `android/rajashekarraju-skills` | https://github.com/RajashekarRaju/skills | 16 Kotlin and Jetpack Compose guides covering keyboard, D-pad and remote focus, screen-reader and text-scaling checks, state and effects, animation, UI tests, Material 3 and Kotlin concurrency and API design. | Apache-2.0 | 77 KB | Reviewing a Compose screen for accessibility or fixing focus behavior on Android TV or with a hardware keyboard. |
+| `android/googlemaps-agent-skills` | https://github.com/googlemaps/agent-skills | 2 official Google Maps skills: platform guidance for maps, Places, routes and location features, plus an Android Navigation SDK 7.x to 8.0 migration guide covering build requirements, removed dependencies and API changes. | Apache-2.0 | 183 KB | Adding a Google Maps feature or upgrading Navigation SDK in a Java or Kotlin Android app. |
 
 Linked only:
 
@@ -590,6 +592,7 @@ Linked only:
 | https://github.com/ricky9667/android-kmp-architecture-skills | 8 Android and Kotlin Multiplatform architecture skills: module structure, Compose UI, data layer, Koin injection, navigation, MVI presentation, error handling and testing, following Philipp Lackner's teaching. | None | 20 KB | Structuring a new Android or KMP app and wanting a known architecture to follow. |  |
 | https://github.com/MihaiCristianCondrea/App-Toolkit-for-Android | 128 Android skills from an app toolkit project: AGP 9 upgrades, adaptive layouts, build validation, data and domain layers, DataStore, intents and intent security, localisation, Android for Cars, plus an Android CLI workflow. | GPL-3.0 | 640 MB | Working through Android build, architecture or platform-specific tasks. |  |
 | https://github.com/google-ai-edge/litert-samples | 13 LiteRT guides covering Android LiteRT runtime and LiteRT-LM, Flutter integration, compiled model migration, model conversion and quantization, and on-device verification. | Apache-2.0 | 342 MB | Adding on-device inference to an Android or Flutter app, or migrating to the compiled model API. | Sample repository exceeds the vendoring size limit. |
+| https://github.com/pluginagentmarketplace/custom-plugin-android | 7 Android skills covering Kotlin fundamentals, platform lifecycle, Compose and XML UI, Room and data, Retrofit networking, MVVM and clean architecture, testing and Play Store release. | Custom (NOASSERTION) | 325 KB | Working through an Android feature layer by layer and wanting one reference pack per layer. | Licence is not a standard open licence. |
 
 ## iOS and Apple platforms
 
@@ -880,6 +883,7 @@ Per-language and per-framework packs. These are the ones to install when the wor
 | `languages/google-rust-skills` | https://github.com/google/rust-skills | 8 Google skills for Rust: a structured unsafe-code review, an experimental variant, plus reference documents for the language and its tooling. | Apache-2.0 | 2.5 MB | Reviewing unsafe Rust before it ships. |
 | `languages/kitakkun-kotlin-compiler-plugin-skills` | https://github.com/kitakkun/kotlin-compiler-plugin-skills | A router-style skill for writing Kotlin compiler plugins: scaffolding a project, K2 FIR frontend extensions, IR backend transforms, custom diagnostics and synthetic declarations, testing, packaging as a Gradle plugin and supporting several Kotlin versions, with per-topic reference guides and source citations. | MIT | 1.3 MB | Writing or debugging a Kotlin compiler plugin, code generator or .kts dialect. |
 | `languages/youndie-kotlin-skills` | https://github.com/youndie/kotlin-skills | 14 skills for Kotlin full-stack work: KMP project structure, shared contracts, Ktor server features, Compose client features and design-to-Compose, native C interop, testing, library release, plus product brief and backlog workflows. | MIT | 764 KB | Building a Kotlin Multiplatform app with a Ktor server and Compose client. |
+| `languages/react-native-community-skills` | https://github.com/react-native-community/skills | 2 official React Native Community skills: migrating a library to the strict API and upgrading a React Native app across versions. | MIT | 20 KB | Upgrading a React Native app or making a library work with the strict API. |
 
 Linked only:
 
@@ -1307,6 +1311,7 @@ Linked only:
 | `testing/lambdatest-agent-skills` | https://github.com/LambdaTest/agent-skills | 92 skills for the TestMu AI (formerly LambdaTest) platform: accessibility, agent testing checks, API analysis, compliance, design, documentation, health monitoring and inference from files. | MIT | 1.3 MB | Running cross-browser or device tests through LambdaTest. |
 | `testing/petrkindlmann-qa-skills` | https://github.com/petrkindlmann/qa-skills | 50 QA and test-automation skills: test generation, API testing, browser testing, bug reproduction and triage, accessibility testing, chaos engineering, analytics tracking checks. | MIT | 8.1 MB | Setting up or reviewing test coverage. |
 | `testing/appium-skills` | https://github.com/appium/skills | 11 Appium skills: driver setup for Espresso, UiAutomator2, XCUITest, Safari, Chromium and Gecko, real-device XCUITest configuration, environment preparation and troubleshooting. | Apache-2.0 | 416 KB | Setting up or fixing Appium tests for Android and iOS apps. |
+| `testing/browserstack-agent-skills` | https://github.com/browserstack/agent-skills | 11 official BrowserStack skills: App Automate Appium suites for Java, JavaScript and Python, plus Selenium and Playwright onboarding for the web products. | MIT | 266 KB | Running Appium tests for an Android or iOS app on BrowserStack real devices. |
 
 Linked only:
 

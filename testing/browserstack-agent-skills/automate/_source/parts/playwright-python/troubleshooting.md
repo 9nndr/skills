@@ -1,0 +1,9 @@
+| `failed to setup playwright: No module named 'playwright._impl._connection'`, then no build on the API | Playwright 1.65 or newer, which the SDK doesn't support yet: install `playwright==1.64.1` in the `.venv` and re-run. This shows in the console, not in `log/`, so read both |
+| `Executable doesn't exist … playwright install` | The SDK didn't take over the launch: either the run didn't start with `.venv/bin/browserstack-sdk`, or the Playwright version isn't supported yet (row above) |
+| Tests run on the user's machine and the API shows no build | The user's Selenium packages in the same environment, or a custom launch: use the separate `.venv` (B2) and the standard fixtures |
+| Sessions have no name and stay `done` | The SDK detected the wrong framework: set `framework: pytest` (or `behave`) in `browserstack.yml` |
+| macOS Ventura WebKit: `LocatorAssertions.to_have_count` fails with an empty message | Seen on Ventura WebKit runs of the sample: use macOS Sequoia for WebKit |
+| iOS: `Only one browser context is allowed` from the second test on | `pytest-playwright` opens a new context per test in one shared browser: add the function-scoped `browser` fixture in `conftest.py` (B1) so each test gets its own session. Tests that open several contexts themselves can't run on real iOS |
+| Real Android: `AssertionError` at `assert pre_launched_browser`, sessions end `error` / `ABRUPT_CLOSE` | Playwright Python can't drive real Android through the SDK: remove the Android row (B1) |
+| `Invalid 'browser'. Use 'chrome', 'edge', 'playwright-chromium', 'playwright-webkit' or 'playwright-firefox' only` | A desktop row has `browserName: Safari`: change it to `playwright-webkit` with `browserVersion: latest`. Keep `safari` only on real iPhone rows |
+| `browserType.connect: Error: Unsupported browser version` on a `playwright-webkit` row | The row kept a Safari version (for example `15.6`): set `browserVersion: latest` |
