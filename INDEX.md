@@ -1,9 +1,9 @@
 # Skills library, index
 
-Agent skills (SKILL.md packs), API collections and reference lists collected from GitHub so they can be reused on any build without hunting for links again. 1214 entries: 971 copied into this repo, 243 linked.
+Agent skills (SKILL.md packs), API collections and reference lists collected from GitHub so they can be reused on any build without hunting for links again. 1219 entries: 973 copied into this repo, 246 linked.
 
-- 971 repos are copied into this repo, each with its own LICENSE file. 216 files carry redacted example credentials; see LOCAL-CHANGES.md.
-- 243 more are linked but not copied, because their licence does not allow redistribution or the repo is too large to keep here.
+- 973 repos are copied into this repo, each with its own LICENSE file. 218 files carry redacted example credentials; see LOCAL-CHANGES.md.
+- 246 more are linked but not copied, because their licence does not allow redistribution or the repo is too large to keep here.
 - Every entry was checked against the GitHub API when it was added: repo resolves, licence read, size measured, last push date read, SKILL.md or collection content counted. `sources.tsv` pins the exact commit of each copy.
 - Folder names are `<owner>-<repo>`, lowercased, which is the GitHub repo the copy came from.
 
@@ -593,6 +593,8 @@ Linked only:
 | https://github.com/MihaiCristianCondrea/App-Toolkit-for-Android | 128 Android skills from an app toolkit project: AGP 9 upgrades, adaptive layouts, build validation, data and domain layers, DataStore, intents and intent security, localisation, Android for Cars, plus an Android CLI workflow. | GPL-3.0 | 640 MB | Working through Android build, architecture or platform-specific tasks. |  |
 | https://github.com/google-ai-edge/litert-samples | 13 LiteRT guides covering Android LiteRT runtime and LiteRT-LM, Flutter integration, compiled model migration, model conversion and quantization, and on-device verification. | Apache-2.0 | 342 MB | Adding on-device inference to an Android or Flutter app, or migrating to the compiled model API. | Sample repository exceeds the vendoring size limit. |
 | https://github.com/pluginagentmarketplace/custom-plugin-android | 7 Android skills covering Kotlin fundamentals, platform lifecycle, Compose and XML UI, Room and data, Retrofit networking, MVVM and clean architecture, testing and Play Store release. | Custom (NOASSERTION) | 325 KB | Working through an Android feature layer by layer and wanting one reference pack per layer. | Licence is not a standard open licence. |
+| https://github.com/ionic-team/capacitor-skills | 4 official Capacitor skills: generating a native plugin, generating build actions, migrating an iOS app to the UIScene lifecycle, and migrating Cordova plugins. | No licence file | 403 KB | Wrapping a web app for Android or iOS and needing a native plugin, or moving off Cordova. | No licence file. |
+| https://github.com/almasumdev/awesome-kotlin-android-agent-skills | 20 Kotlin and Android skills: Compose state, navigation, animations, images, performance, accessibility and UI tests, Gradle Kotlin DSL and CI, coroutines and Flow, Retrofit, architecture and data layer, LiveData to Flow and Views to Compose migrations, localisation. | Custom (NOASSERTION) | 65 KB | Modernising an Android app screen by screen, or checking Compose and coroutine code against a checklist. | Dual licence, not a standard open licence. |
 
 ## iOS and Apple platforms
 
@@ -706,6 +708,8 @@ Linked only:
 | `flutter/gabuldev-flutter-skills` | https://github.com/gabuldev/flutter-skills | 16 Flutter skills for house conventions: Clean Architecture, state management, dependency injection, theming and design system, forms, caching, concurrency, accessibility, monorepo layout, new modules, running the app, testing, web and store delivery. | MIT | 75 KB | Running a Flutter codebase with a fixed architecture and wanting agents to follow it. |
 | `flutter/flutter-tizen-skills` | https://github.com/flutter-tizen/skills | 13 skills for Flutter on Tizen: environment setup, devices, TPK builds, plugin creation and use, integration and regression tests, TV remote input, plus lint setup and validation for skill files. | BSD-3-Clause | 434 KB | Building a Flutter app for Samsung Tizen TVs or watches. |
 | `flutter/simformsolutionspvtltd-flutter-ai-skills` | https://github.com/SimformSolutionsPvtLtd/flutter-ai-skills | 2 Flutter maintenance skills: audit unused Dart code, assets, dependencies and localization keys, or plan and verify a Flutter SDK upgrade across Android, iOS, web and desktop. | MIT | 346 KB | Preparing a Flutter SDK upgrade or cleaning up a Flutter app, package or monorepo. |
+| `flutter/dart-lang-skills` | https://github.com/dart-lang/skills | 15 official Dart skills: unit tests, mocks and coverage, static analysis, package conflicts, FFI and ffigen, pattern matching, primary constructors, documentation and CLI apps. | BSD-3-Clause | 273 KB | Writing or fixing Dart code in a Flutter app or package, especially tests, analysis and FFI setup. |
+| `flutter/draz26648-flutter_craft_skills` | https://github.com/draz26648/flutter_craft_skills | 12 Flutter skills for code quality and design fidelity: accessibility and RTL, architecture, codebase conventions, performance, responsive and adaptive layout, golden tests, a review gate, state management, design tokens and Figma to widget. | MIT | 222 KB | Reviewing or tightening a Flutter codebase, or turning a Figma design into widgets with shared design tokens. |
 
 Linked only:
 
@@ -1377,6 +1381,7 @@ Linked only:
 | https://github.com/zeke/preview-deployments-skill | One skill that adds preview deployments to Cloudflare apps using GitHub Actions workflows. | None | 827 KB | Every pull request should get a preview URL. | No licence file, so it is linked rather than copied. |
 | https://github.com/thearkxd/store-screenshots-skill | One skill that generates App Store and Google Play screenshots from real app screens. | NOASSERTION | 58 MB | Producing store screenshots without a design pass. | Over 40 MB with an unclear licence, so it is linked rather than copied. |
 | https://github.com/DojoCodingLabs/app-gtm-release-toolkit | 15 launch skills: store submission for Play and the App Store, Microsoft Store submission, MAUI publishing, KMP builds, CI/CD setup, code push, monetisation, app security, launch plan, pre-launch checklist. | NOASSERTION | 260 KB | Taking an app from build to store listing. | Licence could not be identified, so it is linked rather than copied. |
+| https://github.com/deonmenezes/mobile-app-skill | 52 skills for shipping a mobile app, built around the App Store Connect CLI: build lifecycle, app creation, metadata sync, screenshot capture and resize, release flow and store changelog. | Custom (NOASSERTION) | 7 MB | Automating App Store Connect steps, screenshots or release notes during an app release. | Licence reported as unrecognized. |
 
 ## APIs, datasets and collections
 

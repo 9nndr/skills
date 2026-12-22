@@ -1,0 +1,473 @@
+#!/usr/bin/env python3
+"""Repository validator for the Flutter Craft Skills marketplace.
+
+Checks the things that silently rot: skill frontmatter, name/directory agreement,
+description limits, Claude/Codex manifest consistency, and the duplicate-tree regression
+that this repo already suffered once.
+
+Usage: python3 scripts/validate.py
+Exit codes: 0 clean, 1 at least one error.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+
+# Hosts may truncate long discovery metadata; well before this a description stops being
+# read closely.
+DESCRIPTION_HARD_LIMIT = 1024
+DESCRIPTION_SOFT_LIMIT = 800
+NAME_RE = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
+
+# A skill may address its own resources or another skill bundled beside it.
+RESOURCE_REF_RE = re.compile(
+    r"(?<![A-Za-z0-9_.-])((?:\.\./[A-Za-z0-9_.-]+/)?(?:scripts|references)/(?:[A-Za-z0-9_.-]+/)*[A-Za-z0-9_.-]+)"
+)
+
+# A `../` reference only resolves while the sibling skill is installed beside this one. The
+# plugins guarantee that; install.sh vendoring skills one by one does not, so it rewrites the
+# one cross-skill link it knows how to satisfy — the profile spec — into a local copy. Any
+# other `../` link would pass here and break on a vendored install. Keep this in step with
+# localise_profile_link in install.sh.
+LOCALISABLE_REF_RE = re.compile(r"\.\./[a-z0-9-]+/references/flutter-profile\.md")
+
+# Metadata a user reads when choosing a plugin. Every host shows its own copy, so a wording
+# fix made in one manifest and not the others means Claude Code and Codex users are shown
+# different plugins under the same name.
+SHARED_METADATA_KEYS = ("description", "keywords", "homepage", "license", "author")
+
+# Files deliberately duplicated across plugins, because each plugin has to work when it is
+# the only one installed. Duplication is only safe while something fails the build when the
+# copies drift — which is the lesson of the top-level skills/ mirror that this repo removed.
+SHARED_FILENAMES = {"flutter-profile.md"}
+
+errors: list[str] = []
+warnings: list[str] = []
+
+
+def error(msg: str) -> None:
+    errors.append(msg)
+
+
+def warn(msg: str) -> None:
+    warnings.append(msg)
+
+
+def rel(p: Path) -> str:
+    return str(p.relative_to(ROOT))
+
+
+def parse_frontmatter(path: Path) -> dict[str, str] | None:
+    """Minimal YAML frontmatter reader.
+
+    Deliberately not using PyYAML so CI needs no dependencies. Handles the flat
+    `key: value` shape these skills use, including values that wrap onto later lines.
+    """
+    text = path.read_text(encoding="utf-8")
+    if not text.startswith("---\n"):
+        error(f"{rel(path)}: missing YAML frontmatter (must start with '---')")
+        return None
+    end = text.find("\n---\n", 4)
+    if end == -1:
+        error(f"{rel(path)}: frontmatter is not closed with '---'")
+        return None
+
+    fields: dict[str, str] = {}
+    key: str | None = None
+    for line in text[4:end].split("\n"):
+        m = re.match(r"^([A-Za-z][A-Za-z0-9_-]*):\s?(.*)$", line)
+        if m:
+            key = m.group(1)
+            fields[key] = m.group(2).strip()
+        elif key and line.strip():
+            fields[key] += " " + line.strip()
+
+    for field, raw in list(fields.items()):
+        if raw.startswith('"'):
+            try:
+                value = json.loads(raw)
+            except json.JSONDecodeError as exc:
+                error(f"{rel(path)}: frontmatter field '{field}' has invalid quoting: {exc}")
+                return None
+            if not isinstance(value, str):
+                error(f"{rel(path)}: frontmatter field '{field}' must be a string")
+                return None
+            fields[field] = value
+        elif raw.startswith("'"):
+            if not raw.endswith("'"):
+                error(f"{rel(path)}: frontmatter field '{field}' has invalid quoting")
+                return None
+            fields[field] = raw[1:-1].replace("''", "'")
+        elif re.search(r":\s", raw):
+            error(
+                f"{rel(path)}: frontmatter field '{field}' contains an unquoted ': ' "
+                "and is not valid YAML"
+            )
+            return None
+    return fields
+
+
+def check_links(md: Path, body: str, skill_dir: Path) -> None:
+    """Every referenced script and reference file must exist, and be addressed portably."""
+    if "$SKILL_DIR" in body:
+        error(f"{rel(md)}: uses $SKILL_DIR, which is not a real variable")
+    if "CLAUDE_PLUGIN_ROOT" in body:
+        error(
+            f"{rel(md)}: uses CLAUDE_PLUGIN_ROOT, which is unavailable in Codex. "
+            "Resolve resources relative to the loaded SKILL.md path."
+        )
+
+    for ref in RESOURCE_REF_RE.findall(body):
+        if not (skill_dir / ref).exists():
+            error(f"{rel(md)}: references '{ref}' which does not exist")
+        if ref.startswith("../") and not LOCALISABLE_REF_RE.fullmatch(ref):
+            error(
+                f"{rel(md)}: references '{ref}' in another skill. install.sh can only "
+                "localise ../<skill>/references/flutter-profile.md, so this link breaks "
+                "whenever skills are vendored one by one. Copy the file into this skill "
+                "or describe it in prose instead."
+            )
+
+
+def check_no_commands(plugin_dir: Path) -> None:
+    """Plugin commands are Claude-only; the same capability as a skill reaches both hosts.
+
+    flutter-adapt started as a command and Codex users had no way to run it until it became
+    a skill. An empty commands/ directory is left alone — git does not track one, so it can
+    only be a leftover on somebody's machine, and it ships nothing.
+    """
+    commands_dir = plugin_dir / "commands"
+    if not commands_dir.is_dir():
+        return
+    for cmd in sorted(commands_dir.rglob("*.md")):
+        error(
+            f"{rel(cmd)}: plugin commands are Claude-only, so Codex users never get this. "
+            "Ship it as a skill instead, as flutter-adapt now is."
+        )
+
+
+def check_shared_copies() -> None:
+    """A file duplicated across plugins must be byte-identical in every copy."""
+    for filename in sorted(SHARED_FILENAMES):
+        copies = sorted((ROOT / "plugins").rglob(filename))
+        if len(copies) < 2:
+            continue
+        first = copies[0].read_bytes()
+        for other in copies[1:]:
+            if other.read_bytes() != first:
+                error(
+                    f"{rel(other)} has drifted from {rel(copies[0])}. These are deliberate "
+                    "copies so each plugin stands alone; they have to stay identical."
+                )
+
+
+def check_skill(skill_dir: Path) -> str | None:
+    """Validate one skill directory. Returns its declared name, if any."""
+    md = skill_dir / "SKILL.md"
+    if not md.is_file():
+        error(f"{rel(skill_dir)}: no SKILL.md")
+        return None
+
+    fields = parse_frontmatter(md)
+    if fields is None:
+        return None
+
+    name = fields.get("name")
+    if not name:
+        error(f"{rel(md)}: frontmatter has no 'name'")
+    else:
+        if not NAME_RE.match(name):
+            error(f"{rel(md)}: name '{name}' must be lowercase-kebab-case")
+        if name != skill_dir.name:
+            error(f"{rel(md)}: name '{name}' does not match directory '{skill_dir.name}'")
+
+    desc = fields.get("description")
+    if not desc:
+        error(f"{rel(md)}: frontmatter has no 'description' — the skill will never trigger")
+    else:
+        n = len(desc)
+        if n > DESCRIPTION_HARD_LIMIT:
+            error(f"{rel(md)}: description is {n} chars, over the {DESCRIPTION_HARD_LIMIT} limit")
+        elif n > DESCRIPTION_SOFT_LIMIT:
+            warn(f"{rel(md)}: description is {n} chars, over the {DESCRIPTION_SOFT_LIMIT} soft limit")
+
+    # Explicit invocation must agree on both hosts; unsupported frontmatter alone
+    # cannot enforce Codex invocation policy.
+    explicit = fields.get("disable-model-invocation") == "true"
+    host_policy = skill_dir / "agents" / "openai.yaml"
+    codex_explicit = host_policy.is_file() and bool(re.search(
+        r"^\s*allow_implicit_invocation:\s*false\s*$", host_policy.read_text(), re.MULTILINE
+    ))
+    if explicit != codex_explicit:
+        error(f"{rel(md)}: Claude and Codex implicit invocation policies disagree")
+
+    check_links(md, md.read_text(encoding="utf-8"), skill_dir)
+
+    for script in (skill_dir / "scripts").glob("*"):
+        if script.is_file() and script.suffix in {".sh", ".py"} and not script.stat().st_mode & 0o111:
+            warn(f"{rel(script)}: not executable")
+
+    return name
+
+
+def main() -> int:
+    # --- the regression that already happened once -------------------------------
+    if (ROOT / "skills").exists():
+        error(
+            "a top-level skills/ directory is back. plugins/ is the only source of "
+            "truth; the mirror drifted out of sync before v1.0.0 and was removed."
+        )
+
+    # --- marketplace ---------------------------------------------------------------
+    marketplace_path = ROOT / ".claude-plugin" / "marketplace.json"
+    if not marketplace_path.is_file():
+        error("missing .claude-plugin/marketplace.json")
+        return report()
+
+    try:
+        marketplace = json.loads(marketplace_path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as exc:
+        error(f"marketplace.json is not valid JSON: {exc}")
+        return report()
+
+    declared = marketplace.get("plugins", [])
+    if not declared:
+        error("marketplace.json declares no plugins")
+
+    on_disk = sorted(p.name for p in (ROOT / "plugins").iterdir() if p.is_dir())
+    listed = sorted(p.get("name", "") for p in declared)
+    if on_disk != listed:
+        error(f"marketplace.json lists {listed} but plugins/ contains {on_disk}")
+
+    # --- Codex marketplace ---------------------------------------------------------
+    codex_marketplace_path = ROOT / ".agents" / "plugins" / "marketplace.json"
+    if not codex_marketplace_path.is_file():
+        error("missing .agents/plugins/marketplace.json")
+        codex_marketplace: dict[str, object] = {}
+    else:
+        try:
+            codex_marketplace = json.loads(codex_marketplace_path.read_text(encoding="utf-8"))
+        except json.JSONDecodeError as exc:
+            error(f".agents/plugins/marketplace.json is not valid JSON: {exc}")
+            codex_marketplace = {}
+
+    codex_entries = codex_marketplace.get("plugins", [])
+    if codex_marketplace.get("name") != marketplace.get("name"):
+        error(
+            "Codex marketplace name "
+            f"{codex_marketplace.get('name')!r} does not match Claude marketplace name "
+            f"{marketplace.get('name')!r}"
+        )
+    if not isinstance(codex_entries, list) or not codex_entries:
+        error("Codex marketplace declares no plugins")
+        codex_entries = []
+
+    codex_listed = sorted(
+        entry.get("name", "") for entry in codex_entries if isinstance(entry, dict)
+    )
+    if on_disk != codex_listed:
+        error(f"Codex marketplace lists {codex_listed} but plugins/ contains {on_disk}")
+
+    for entry in codex_entries:
+        if not isinstance(entry, dict):
+            error("Codex marketplace contains a non-object plugin entry")
+            continue
+        pname = entry.get("name", "<unnamed>")
+        source = entry.get("source")
+        expected_path = f"./plugins/{pname}"
+        if not isinstance(source, dict) or source.get("source") != "local":
+            error(f"Codex marketplace plugin '{pname}' must use a local source")
+        elif source.get("path") != expected_path:
+            error(
+                f"Codex marketplace plugin '{pname}' source is {source.get('path')!r}; "
+                f"expected {expected_path!r}"
+            )
+        policy = entry.get("policy")
+        if not isinstance(policy, dict):
+            error(f"Codex marketplace plugin '{pname}' has no policy object")
+        else:
+            if policy.get("installation") not in {
+                "NOT_AVAILABLE",
+                "AVAILABLE",
+                "INSTALLED_BY_DEFAULT",
+            }:
+                error(f"Codex marketplace plugin '{pname}' has invalid installation policy")
+            if policy.get("authentication") not in {"ON_INSTALL", "ON_USE"}:
+                error(f"Codex marketplace plugin '{pname}' has invalid authentication policy")
+        if not entry.get("category"):
+            error(f"Codex marketplace plugin '{pname}' has no category")
+
+    # --- each plugin ---------------------------------------------------------------
+    all_skill_names: dict[str, str] = {}
+
+    for entry in declared:
+        pname = entry.get("name", "<unnamed>")
+        source = entry.get("source", "")
+        plugin_dir = (ROOT / source.removeprefix("./")).resolve() if source else None
+
+        if not plugin_dir or not plugin_dir.is_dir():
+            error(f"marketplace.json: plugin '{pname}' source '{source}' does not exist")
+            continue
+
+        manifest_path = plugin_dir / ".claude-plugin" / "plugin.json"
+        if not manifest_path.is_file():
+            error(f"{rel(plugin_dir)}: missing .claude-plugin/plugin.json")
+            continue
+
+        try:
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        except json.JSONDecodeError as exc:
+            error(f"{rel(manifest_path)}: not valid JSON: {exc}")
+            continue
+
+        if manifest.get("name") != pname:
+            error(
+                f"{rel(manifest_path)}: name '{manifest.get('name')}' does not match "
+                f"marketplace entry '{pname}'"
+            )
+        if manifest.get("version") != entry.get("version"):
+            error(
+                f"plugin '{pname}': version {manifest.get('version')!r} in plugin.json "
+                f"but {entry.get('version')!r} in marketplace.json"
+            )
+        if not manifest.get("version"):
+            error(f"{rel(manifest_path)}: no version — users never receive updates without one")
+        # A marketplace entry need not repeat plugin.json's metadata, but whatever it does
+        # repeat is what the catalog shows before install, so it has to agree.
+        for key in SHARED_METADATA_KEYS:
+            if key in entry and entry[key] != manifest.get(key):
+                error(
+                    f"plugin '{pname}': marketplace.json '{key}' differs from "
+                    f"{rel(manifest_path)}. The catalog would describe a plugin that is "
+                    "not the one installed; keep the copies identical."
+                )
+
+        codex_manifest_path = plugin_dir / ".codex-plugin" / "plugin.json"
+        if not codex_manifest_path.is_file():
+            error(f"{rel(plugin_dir)}: missing .codex-plugin/plugin.json")
+        else:
+            try:
+                codex_manifest = json.loads(codex_manifest_path.read_text(encoding="utf-8"))
+            except json.JSONDecodeError as exc:
+                error(f"{rel(codex_manifest_path)}: not valid JSON: {exc}")
+            else:
+                if codex_manifest.get("name") != pname:
+                    error(
+                        f"{rel(codex_manifest_path)}: name {codex_manifest.get('name')!r} "
+                        f"does not match marketplace entry '{pname}'"
+                    )
+                if codex_manifest.get("version") != manifest.get("version"):
+                    error(
+                        f"plugin '{pname}': Codex version "
+                        f"{codex_manifest.get('version')!r} but Claude version "
+                        f"{manifest.get('version')!r}"
+                    )
+                for key in SHARED_METADATA_KEYS:
+                    if codex_manifest.get(key) != manifest.get(key):
+                        error(
+                            f"plugin '{pname}': '{key}' in {rel(codex_manifest_path)} "
+                            f"differs from {rel(manifest_path)}. Codex and Claude Code users "
+                            "would be shown different plugins under one name; keep the "
+                            "copies identical."
+                        )
+                if codex_manifest.get("skills") != "./skills/":
+                    error(f"{rel(codex_manifest_path)}: skills must point to './skills/'")
+                interface = codex_manifest.get("interface")
+                required_interface = {
+                    "displayName",
+                    "shortDescription",
+                    "longDescription",
+                    "developerName",
+                    "category",
+                    "capabilities",
+                    "defaultPrompt",
+                }
+                if not isinstance(interface, dict):
+                    error(f"{rel(codex_manifest_path)}: missing interface metadata")
+                else:
+                    missing = sorted(key for key in required_interface if not interface.get(key))
+                    if missing:
+                        error(
+                            f"{rel(codex_manifest_path)}: missing interface fields "
+                            f"{', '.join(missing)}"
+                        )
+
+        check_no_commands(plugin_dir)
+
+        skills_dir = plugin_dir / "skills"
+        if not skills_dir.is_dir():
+            error(f"{rel(plugin_dir)}: no skills/ directory")
+            continue
+
+        for skill_dir in sorted(p for p in skills_dir.iterdir() if p.is_dir()):
+            name = check_skill(skill_dir)
+            if name:
+                if name in all_skill_names:
+                    error(
+                        f"skill name '{name}' is declared twice: "
+                        f"{all_skill_names[name]} and {rel(skill_dir)}"
+                    )
+                all_skill_names[name] = rel(skill_dir)
+
+    check_shared_copies()
+    check_changelog({p.get("version", "") for p in declared if p.get("version")})
+
+    if all_skill_names:
+        print(f"Validated {len(all_skill_names)} skills across {len(declared)} plugins.")
+
+    return report()
+
+
+def check_changelog(versions: set[str]) -> None:
+    """Every shipped version needs an entry, and the newest one goes on top.
+
+    The README described a directory that did not exist and omitted one that did, for two
+    releases running. Docs drift silently unless something fails the build, and the
+    changelog is the doc most worth keeping honest — it is the only record of why a check
+    started failing on code that used to pass.
+    """
+    path = ROOT / "CHANGELOG.md"
+    if not path.is_file():
+        error("no CHANGELOG.md")
+        return
+
+    text = path.read_text(encoding="utf-8")
+    ordered = re.findall(r"^##\s+(\d+\.\d+\.\d+)\s*$", text, re.MULTILINE)
+    headings = set(ordered)
+    for version in sorted(versions):
+        if version not in headings:
+            error(f"CHANGELOG.md has no '## {version}' entry for the current release")
+
+    # An entry existing somewhere is not enough. Readers take the top entry as the current
+    # release, so an entry filed below an older one, or a new entry written ahead of the
+    # manifest bump that ships it, misdescribes what users actually install. Versions that
+    # are not X.Y.Z can never have a heading and already failed above.
+    semver = [v for v in versions if re.fullmatch(r"\d+\.\d+\.\d+", v)]
+    if ordered and semver:
+        shipped = max(semver, key=lambda v: tuple(int(part) for part in v.split(".")))
+        if ordered[0] != shipped:
+            error(
+                f"CHANGELOG.md's first entry is '## {ordered[0]}' but the manifests ship "
+                f"{shipped}. The top entry must describe the version being shipped."
+            )
+
+
+def report() -> int:
+    for w in warnings:
+        print(f"warning: {w}")
+    for e in errors:
+        print(f"error: {e}")
+    if errors:
+        print(f"\n{len(errors)} error(s), {len(warnings)} warning(s).")
+        return 1
+    print(f"OK — {len(warnings)} warning(s).")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
