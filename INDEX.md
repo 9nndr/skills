@@ -1,9 +1,9 @@
 # Skills library, index
 
-Agent skills (SKILL.md packs), API collections and reference lists collected from GitHub so they can be reused on any build without hunting for links again. 1219 entries: 973 copied into this repo, 246 linked.
+Agent skills (SKILL.md packs), API collections and reference lists collected from GitHub so they can be reused on any build without hunting for links again. 1222 entries: 975 copied into this repo, 247 linked.
 
-- 973 repos are copied into this repo, each with its own LICENSE file. 218 files carry redacted example credentials; see LOCAL-CHANGES.md.
-- 246 more are linked but not copied, because their licence does not allow redistribution or the repo is too large to keep here.
+- 975 repos are copied into this repo, each with its own LICENSE file. 218 files carry redacted example credentials; see LOCAL-CHANGES.md.
+- 247 more are linked but not copied, because their licence does not allow redistribution or the repo is too large to keep here.
 - Every entry was checked against the GitHub API when it was added: repo resolves, licence read, size measured, last push date read, SKILL.md or collection content counted. `sources.tsv` pins the exact commit of each copy.
 - Folder names are `<owner>-<repo>`, lowercased, which is the GitHub repo the copy came from.
 
@@ -553,6 +553,8 @@ Linked only:
 | `android/vrickey123-bobkt-compose-agent-skills` | https://github.com/vrickey123/bobkt-compose-agent-skills | 24 Kotlin and Compose guides for a modular app: unidirectional data flow, Hilt, navigation, Gradle Kotlin DSL, testing, Coil, repositories, database DAOs and an outbox dispatcher. | Apache-2.0 | 5.2 MB | Designing or reviewing a multi-module Compose app with clear boundaries between UI, domain and data. |
 | `android/rajashekarraju-skills` | https://github.com/RajashekarRaju/skills | 16 Kotlin and Jetpack Compose guides covering keyboard, D-pad and remote focus, screen-reader and text-scaling checks, state and effects, animation, UI tests, Material 3 and Kotlin concurrency and API design. | Apache-2.0 | 77 KB | Reviewing a Compose screen for accessibility or fixing focus behavior on Android TV or with a hardware keyboard. |
 | `android/googlemaps-agent-skills` | https://github.com/googlemaps/agent-skills | 2 official Google Maps skills: platform guidance for maps, Places, routes and location features, plus an Android Navigation SDK 7.x to 8.0 migration guide covering build requirements, removed dependencies and API changes. | Apache-2.0 | 183 KB | Adding a Google Maps feature or upgrading Navigation SDK in a Java or Kotlin Android app. |
+| `android/guillemroca-agent-skills-kotlin-multiplatform` | https://github.com/GuillemRoca/agent-skills-kotlin-multiplatform | 29 engineering skills for Kotlin and Compose Multiplatform: API and interface design, Compose Multiplatform UI, CI and automation, code review, simplification, debugging, deprecation and migration, architecture decision records, end-to-end verification and git workflow. | MIT | 186 KB | Setting up or reviewing a Kotlin Multiplatform project, or tightening the engineering process around one. |
+| `android/veora-sizen-dev-android-testing-skills` | https://github.com/veora-sizen-dev/android-testing-skills | 54 Android testing skills split between ADB work (connecting to devices, installing and managing apps, logcat, screenshots and screen recording, instrumented tests, CI scripting) and Compose UI testing (semantics matchers, clicking and scrolling, text input, assertions on bounds and node state, choosing a test rule, auditing an existing suite). | Apache-2.0 | 488 KB | Writing or debugging Compose UI tests, or driving a device over ADB in CI. |
 
 Linked only:
 
@@ -595,6 +597,7 @@ Linked only:
 | https://github.com/pluginagentmarketplace/custom-plugin-android | 7 Android skills covering Kotlin fundamentals, platform lifecycle, Compose and XML UI, Room and data, Retrofit networking, MVVM and clean architecture, testing and Play Store release. | Custom (NOASSERTION) | 325 KB | Working through an Android feature layer by layer and wanting one reference pack per layer. | Licence is not a standard open licence. |
 | https://github.com/ionic-team/capacitor-skills | 4 official Capacitor skills: generating a native plugin, generating build actions, migrating an iOS app to the UIScene lifecycle, and migrating Cordova plugins. | No licence file | 403 KB | Wrapping a web app for Android or iOS and needing a native plugin, or moving off Cordova. | No licence file. |
 | https://github.com/almasumdev/awesome-kotlin-android-agent-skills | 20 Kotlin and Android skills: Compose state, navigation, animations, images, performance, accessibility and UI tests, Gradle Kotlin DSL and CI, coroutines and Flow, Retrofit, architecture and data layer, LiveData to Flow and Views to Compose migrations, localisation. | Custom (NOASSERTION) | 65 KB | Modernising an Android app screen by screen, or checking Compose and coroutine code against a checklist. | Dual licence, not a standard open licence. |
+| https://github.com/almasumdev/awesome-kotlin-multiplatform-agent-skills | 21 Kotlin Multiplatform skills: expect/actual, project structure, shared modules, KMP Gradle and CI, Ktor client, kotlinx.serialization, SQLDelight, offline sync, Compose Multiplatform navigation and testing, binary size, accessibility, and Android to KMP and Swift to KMP migration. | Custom (NOASSERTION) | 63 KB | Moving shared code into a KMP module, or setting up a new Kotlin Multiplatform project. | Dual licence, not a standard open licence. |
 
 ## iOS and Apple platforms
 
