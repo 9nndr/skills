@@ -1,9 +1,9 @@
 # Skills library, index
 
-Agent skills (SKILL.md packs), API collections and reference lists collected from GitHub so they can be reused on any build without hunting for links again. 1222 entries: 975 copied into this repo, 247 linked.
+Agent skills (SKILL.md packs), API collections and reference lists collected from GitHub so they can be reused on any build without hunting for links again. 1225 entries: 977 copied into this repo, 248 linked.
 
-- 975 repos are copied into this repo, each with its own LICENSE file. 218 files carry redacted example credentials; see LOCAL-CHANGES.md.
-- 247 more are linked but not copied, because their licence does not allow redistribution or the repo is too large to keep here.
+- 977 repos are copied into this repo, each with its own LICENSE file. 218 files carry redacted example credentials; see LOCAL-CHANGES.md.
+- 248 more are linked but not copied, because their licence does not allow redistribution or the repo is too large to keep here.
 - Every entry was checked against the GitHub API when it was added: repo resolves, licence read, size measured, last push date read, SKILL.md or collection content counted. `sources.tsv` pins the exact commit of each copy.
 - Folder names are `<owner>-<repo>`, lowercased, which is the GitHub repo the copy came from.
 
@@ -555,6 +555,7 @@ Linked only:
 | `android/googlemaps-agent-skills` | https://github.com/googlemaps/agent-skills | 2 official Google Maps skills: platform guidance for maps, Places, routes and location features, plus an Android Navigation SDK 7.x to 8.0 migration guide covering build requirements, removed dependencies and API changes. | Apache-2.0 | 183 KB | Adding a Google Maps feature or upgrading Navigation SDK in a Java or Kotlin Android app. |
 | `android/guillemroca-agent-skills-kotlin-multiplatform` | https://github.com/GuillemRoca/agent-skills-kotlin-multiplatform | 29 engineering skills for Kotlin and Compose Multiplatform: API and interface design, Compose Multiplatform UI, CI and automation, code review, simplification, debugging, deprecation and migration, architecture decision records, end-to-end verification and git workflow. | MIT | 186 KB | Setting up or reviewing a Kotlin Multiplatform project, or tightening the engineering process around one. |
 | `android/veora-sizen-dev-android-testing-skills` | https://github.com/veora-sizen-dev/android-testing-skills | 54 Android testing skills split between ADB work (connecting to devices, installing and managing apps, logcat, screenshots and screen recording, instrumented tests, CI scripting) and Compose UI testing (semantics matchers, clicking and scrolling, text input, assertions on bounds and node state, choosing a test rule, auditing an existing suite). | Apache-2.0 | 488 KB | Writing or debugging Compose UI tests, or driving a device over ADB in CI. |
+| `android/wenubey-claude-android-skills` | https://github.com/wenubey/claude-android-skills | 8 Android skills for a Compose app: CI/CD setup, release, Play Store assets, Compose animation and Compose UI tests, a Koin feature module, and ViewModel tests with unidirectional data flow. | MIT | 59 KB | Shipping a Compose app to Play, or adding tests and CI to an Android project that has neither. |
 
 Linked only:
 
@@ -598,6 +599,7 @@ Linked only:
 | https://github.com/ionic-team/capacitor-skills | 4 official Capacitor skills: generating a native plugin, generating build actions, migrating an iOS app to the UIScene lifecycle, and migrating Cordova plugins. | No licence file | 403 KB | Wrapping a web app for Android or iOS and needing a native plugin, or moving off Cordova. | No licence file. |
 | https://github.com/almasumdev/awesome-kotlin-android-agent-skills | 20 Kotlin and Android skills: Compose state, navigation, animations, images, performance, accessibility and UI tests, Gradle Kotlin DSL and CI, coroutines and Flow, Retrofit, architecture and data layer, LiveData to Flow and Views to Compose migrations, localisation. | Custom (NOASSERTION) | 65 KB | Modernising an Android app screen by screen, or checking Compose and coroutine code against a checklist. | Dual licence, not a standard open licence. |
 | https://github.com/almasumdev/awesome-kotlin-multiplatform-agent-skills | 21 Kotlin Multiplatform skills: expect/actual, project structure, shared modules, KMP Gradle and CI, Ktor client, kotlinx.serialization, SQLDelight, offline sync, Compose Multiplatform navigation and testing, binary size, accessibility, and Android to KMP and Swift to KMP migration. | Custom (NOASSERTION) | 63 KB | Moving shared code into a KMP module, or setting up a new Kotlin Multiplatform project. | Dual licence, not a standard open licence. |
+| https://github.com/aihip/android-claude-code-skills | 6 Android skills: change review, project analysis, translation sync, APK analysis, and turning a Figma design into Android screens. | None | 377 KB | Reviewing an Android change, auditing an APK, or moving design work into screens. | No licence file. |
 
 ## iOS and Apple platforms
 
@@ -1371,6 +1373,7 @@ Linked only:
 | `release-ci/tramlinehq-store-quirks` | https://github.com/tramlinehq/store-quirks | A reference for App Store and Play Store release quirks: phased and staged rollouts, version codes and names, build versioning, TestFlight, App Bundle Explorer, App Store Connect API behaviour, cancelling submissions and removing apps from sale, with the two stores compared side by side. | CC0-1.0 | 1.3 MB | Planning or debugging a store release and unsure how Apple or Google handles a case. |
 | `release-ci/jetbrains-teamcity-skills` | https://github.com/JetBrains/teamcity-skills | 7 TeamCity skills: onboarding, the CLI, diagnostics, getting a first green build, migrating GitHub Actions workflows to TeamCity, and the IntelliJ plugin. | Apache-2.0 | 1.2 MB | Setting up TeamCity CI or moving pipelines onto it. |
 | `release-ci/ilan-uzan-app-store-preflight` | https://github.com/ilan-uzan/app-store-preflight | An App Store preflight audit: checks an app against the App Review Guidelines and App Store Connect submission requirements, compares the listing with the app, marks each check pass or fail with evidence, then fixes what can be fixed in code. Covers privacy manifests, purpose strings, account deletion, Sign in with Apple and in-app purchase review. | MIT | 1.2 MB | Preparing an iOS app for App Review or working through a rejection. |
+| `release-ci/dimeloper-mobile-app-skills` | https://github.com/dimeloper/mobile-app-skills | 5 skills for shipping and promoting a mobile app: QA flows to run before release, App Store and Play screenshots, store listing capture, a promo video, and Expo live activities. | MIT | 772 KB | Preparing store screenshots, a promo video or a release QA pass for an app. |
 
 Linked only:
 

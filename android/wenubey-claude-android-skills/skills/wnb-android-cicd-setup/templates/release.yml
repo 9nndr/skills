@@ -1,0 +1,114 @@
+name: Release
+
+# Ship a version by pushing an annotated tag; its message becomes the release notes:
+#   git tag -a v1.2.3 -m "What changed for players" && git push origin v1.2.3
+# The bundle goes to Play's internal track first, then waits for approval before production.
+on:
+  push:
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
+
+# Releases run one at a time and are never cancelled half-way through an upload.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions:
+  contents: write # to create the GitHub release
+
+jobs:
+  internal:
+    name: Build and upload to internal testing
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      # checkout leaves the tag lightweight; fetch it again so its annotation (the notes) is available.
+      - name: Fetch the annotated tag
+        run: git fetch --force origin "refs/tags/${GITHUB_REF_NAME}:refs/tags/${GITHUB_REF_NAME}"
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      # Play allows 500 characters of release notes per language.
+      - name: Release notes from the tag message
+        run: |
+          notes="$(git tag -l --format='%(contents)' "$GITHUB_REF_NAME" | sed '/-----BEGIN PGP SIGNATURE-----/,$d')"
+          [ -n "$notes" ] || notes="Bug fixes and improvements."
+          printf '%s' "$notes" | head -c 500 > "$RUNNER_TEMP/notes.txt"
+          cp "$RUNNER_TEMP/notes.txt" app/src/main/play/release-notes/en-US/default.txt
+
+      # Rebuild the gitignored keystore.properties from secrets; the key only exists for this job.
+      - name: Signing config
+        env:
+          UPLOAD_KEYSTORE_BASE64: ${{ secrets.UPLOAD_KEYSTORE_BASE64 }}
+          UPLOAD_STORE_PASSWORD: ${{ secrets.UPLOAD_STORE_PASSWORD }}
+          UPLOAD_KEY_PASSWORD: ${{ secrets.UPLOAD_KEY_PASSWORD }}
+        run: |
+          echo "$UPLOAD_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/upload.jks"
+          {
+            echo "storeFile=$RUNNER_TEMP/upload.jks"
+            echo "storePassword=$UPLOAD_STORE_PASSWORD"
+            echo "keyAlias=upload"
+            echo "keyPassword=$UPLOAD_KEY_PASSWORD"
+          } > keystore.properties
+
+      # versionName comes from the tag (v1.2.3 → 1.2.3) and versionCode is derived from it.
+      # Gradle Play Publisher uploads the signed bundle and the R8 mapping file.
+      - name: Unit tests, then publish to the internal track
+        env:
+          ANDROID_PUBLISHER_CREDENTIALS: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: ./gradlew testDebugUnitTest publishReleaseBundle -PversionName="${GITHUB_REF_NAME#v}"
+
+      - name: Keep the bundle and mapping file
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-${{ github.ref_name }}
+          path: |
+            app/build/outputs/bundle/release/*.aab
+            app/build/outputs/mapping/release/mapping.txt
+          retention-days: 90
+
+      - name: GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --notes-file "$RUNNER_TEMP/notes.txt" --verify-tag
+
+  production:
+    name: Promote to production
+    needs: internal
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # The job waits here until it is approved on the run page (Settings → Environments → production).
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Fetch the annotated tag
+        run: git fetch --force origin "refs/tags/${GITHUB_REF_NAME}:refs/tags/${GITHUB_REF_NAME}"
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Release notes from the tag message
+        run: |
+          notes="$(git tag -l --format='%(contents)' "$GITHUB_REF_NAME" | sed '/-----BEGIN PGP SIGNATURE-----/,$d')"
+          [ -n "$notes" ] || notes="Bug fixes and improvements."
+          printf '%s' "$notes" | head -c 500 > app/src/main/play/release-notes/en-US/default.txt
+
+      # Moves the exact bundle that was tested on internal to production; nothing is rebuilt.
+      - name: Promote internal → production
+        env:
+          ANDROID_PUBLISHER_CREDENTIALS: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: >
+          ./gradlew promoteReleaseArtifact
+          --from-track internal --promote-track production --release-status completed
+          -PversionName="${GITHUB_REF_NAME#v}"

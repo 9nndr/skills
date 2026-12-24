@@ -1,0 +1,130 @@
+<!doctype html>
+<!-- Editorial store set, iPhone 6.9". One stage of N x 1320 by 2868 px, sliced into N panels by render.sh.
+     Open as deck.html?lang=en. Add ?measure=1 to print every phone and card's margins (seams.sh reads it).
+     Real captures only: every phone and every lifted card is a crop of a file in captures/<lang>/.
+     The files shipped in captures/en/ are labelled placeholders. Replace them before anything ships. -->
+<html><head><meta charset="utf-8">
+<!-- Two voices: a tight grotesque for the setup, an italic serif for the payoff. Both SIL OFL.
+     Check each font's subsets against your locales (SKILL.md, section 4). -->
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter+Tight:wght@700&display=block" rel="stylesheet">
+<style>
+  /* Palette: read these from the app's theme file, never invent them (SKILL.md, section 3). */
+  :root {
+    --brand:#2F5D8A; --brand-deep:#264C72;      /* panels 1 and last, and their soft shapes */
+    --neutral:#F1ECE2; --neutral-2:#E9E2D5;     /* most panels: a warm off-white so white cards stand out */
+    --dark:#1B2430; --dark-2:#243040;           /* one panel mid-strip */
+    --ink:#1B2430; --accent:#2F5D8A;            /* headline on neutral: sans, italic */
+    --on-brand-accent:#CFE0F0;                  /* italic on brand and dark */
+    --spark:#E8BE78;                            /* one warm accent, used once */
+    --n:6;
+  }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  html, body { width:calc(var(--n) * 1320px); height:2868px; overflow:hidden; background:#000; }
+  .stage { position:relative; width:100%; height:2868px; font-family:"Inter Tight",Inter,sans-serif; }
+  /* Backgrounds clip to their panel; content (.fg) does not, so a phone that runs off one panel continues on the next. */
+  .panel { position:absolute; top:0; width:1320px; height:2868px; overflow:hidden; }
+  .fg { position:absolute; top:0; width:1320px; height:2868px; }
+  .blob { position:absolute; border-radius:50%; }
+  .head { position:absolute; left:96px; top:170px; width:1128px; line-height:.98; letter-spacing:-.035em; white-space:nowrap; }
+  .head.r { text-align:right; }
+  .head .s { display:block; font-weight:700; font-size:150px; }
+  .head .i { display:block; font-family:"Instrument Serif",serif; font-style:italic; font-weight:400; font-size:250px; letter-spacing:-.02em; line-height:.95; margin-top:6px; }
+  .on-dark .s { color:#fff; } .on-dark .i { color:var(--on-brand-accent); }
+  .on-light .s { color:var(--ink); } .on-light .i { color:var(--accent); }
+  .spark .i { color:var(--spark) !important; }
+  .phone { position:absolute; background:#0E1214; border-radius:13.5% / 6.25%; padding:29px; box-shadow:0 60px 120px rgba(10,16,24,.38), 0 0 0 3px rgba(255,255,255,.10) inset; }
+  .phone .scr { position:relative; width:100%; aspect-ratio:1320/2868; border-radius:11.6% / 5.35%; overflow:hidden; }
+  .phone .scr img { width:100%; height:100%; display:block; }
+  .phone .island { position:absolute; left:50%; top:1.15%; width:28%; height:3.6%; margin-left:-14%; background:#050808; border-radius:999px; }
+  .crop { position:absolute; overflow:hidden; background:#fff; box-shadow:0 40px 90px rgba(10,16,24,.30), 0 6px 18px rgba(10,16,24,.12); }
+  .crop img { position:absolute; display:block; max-width:none; }
+  #measure { position:absolute; left:0; top:0; color:#fff; font:20px monospace; }
+</style>
+<script src="deck-data.js"></script>
+</head>
+<body><div class="stage" id="stage"></div>
+<script>
+  const params = new URLSearchParams(location.search);
+  const lang = params.get('lang') || 'en';
+  document.documentElement.lang = lang;
+  const H = HEADLINES[lang] || HEADLINES.en;
+  const W = 1320, N = Number(getComputedStyle(document.documentElement).getPropertyValue('--n'));
+  const img = f => `captures/${lang}/${f}.png`;
+  const C = { ...CROPS, ...(CROPS_LANG[lang] || {}) };
+
+  const head = (n, cls) => `<div class="head ${cls}"><span class="s">${H[n][0]}</span><span class="i">${H[n][1]}</span></div>`;
+  const phone = (f, style, island = true) => `<div class="phone" style="${style}"><div class="scr"><img src="${img(f)}">${island ? '<div class=island></div>' : ''}</div></div>`;
+  // crop(capture, box "x,y,w,h" in capture px, style incl. width): shows that part of the capture at the element's width.
+  const crop = (f, box, style, bg = '#fff') => `<div class="crop" data-f="${f}" data-box="${box}" style="${style};background:${bg}"></div>`;
+  const blob = (w, l, t, c) => `<div class="blob" style="width:${w}px;height:${w}px;left:${l}px;top:${t}px;background:${c}"></div>`;
+
+  // P(index, ground, blobs, content): pushes a clipped background, returns an unclipped content layer.
+  const bgs = [];
+  const P = (i, bg, blobs, content) => { bgs.push(`<div class="panel" style="left:${i * W}px;background:${bg}">${blobs}</div>`); return `<div class="fg" style="left:${i * W}px">${content}</div>`; };
+
+  // Tilt sequence, written down before placing anything: -7, shared upright, +5, -5, upright.
+  const panels = [
+    // 1 brand: the whole product in one line
+    P(0, 'var(--brand)', blob(1500, 340, 1500, 'var(--brand-deep)'), `${head(1, 'on-dark')}
+      ${phone('01', 'width:960px;left:200px;top:840px;transform:rotate(-7deg)')}`),
+    // 2 neutral: first reason to install (shares the phone with 3, so it carries two cards of its own)
+    P(1, 'var(--neutral)', blob(1100, -300, 1900, 'var(--neutral-2)'), head(2, 'on-light')),
+    // 3 neutral: second reason (right-aligned headline, its own two cards)
+    P(2, 'var(--neutral)', blob(900, 760, 900, 'var(--neutral-2)'), head(3, 'on-light r')),
+    // 4 dark: the differentiator, the spark colour on its italic line
+    P(3, 'var(--dark)', blob(1700, -190, 1500, 'var(--dark-2)'), `${head(4, 'on-dark spark')}
+      ${phone('03', 'width:960px;left:160px;top:960px;transform:rotate(5deg)')}
+      ${crop('03', C.card3, 'width:1160px;left:60px;top:2330px;border-radius:52px;transform:rotate(-3deg)')}`),
+    // 5 neutral: more proof, phone tilted the other way, cards on the other side
+    P(4, 'var(--neutral)', blob(1200, 500, 1750, 'var(--neutral-2)'), `${head(5, 'on-light')}
+      ${phone('04', 'width:940px;left:250px;top:940px;transform:rotate(-5deg)')}
+      ${crop('04', C.card2, 'width:820px;left:60px;top:1500px;border-radius:44px;transform:rotate(3deg)')}
+      ${crop('04', C.card4, 'width:1060px;left:120px;top:2240px;border-radius:44px;transform:rotate(-2.5deg)')}`),
+    // 6 brand: close on the brand colour
+    P(5, 'var(--brand)', blob(1500, 340, 1500, 'var(--brand-deep)'), `${head(6, 'on-dark')}
+      ${phone('01', 'width:1010px;left:155px;top:800px')}
+      ${crop('01', C.card1, 'width:1180px;left:70px;top:2120px;border-radius:52px;transform:rotate(-3deg)')}`),
+    // Cross-panel: one phone shared by 2 and 3, upright, crossing the seam at x = 2640 with 560 px on each side.
+    `<div style="position:absolute;left:0;top:0">
+      ${phone('02', 'width:1120px;left:2080px;top:760px')}
+      ${crop('02', C.card1, 'width:1100px;left:1420px;top:1100px;border-radius:50px;transform:rotate(-4deg)')}
+      ${crop('02', C.card2, 'width:1100px;left:1400px;top:2050px;border-radius:46px;transform:rotate(3deg)')}
+      ${crop('02', C.card3, 'width:920px;left:2960px;top:1200px;border-radius:44px;transform:rotate(3.5deg)')}
+      ${crop('02', C.card4, 'width:880px;left:3010px;top:2150px;border-radius:44px;transform:rotate(-3deg)')}</div>`,
+  ];
+  document.getElementById('stage').innerHTML = bgs.join('') + panels.join('');
+
+  document.querySelectorAll('.crop').forEach(el => {
+    const [x, y, w, h] = el.dataset.box.split(',').map(Number);
+    const k = parseFloat(el.style.width) / w;
+    el.style.height = h * k + 'px';
+    const im = new Image();
+    im.src = img(el.dataset.f);
+    im.style.width = W * k + 'px'; im.style.left = -x * k + 'px'; im.style.top = -y * k + 'px';
+    el.appendChild(im);
+  });
+
+  document.fonts.ready.then(() => {
+    // Long languages: shrink a headline line until it fits the 1128 px measure.
+    document.querySelectorAll('.head .s, .head .i').forEach(el => {
+      let size = parseFloat(getComputedStyle(el).fontSize);
+      while (el.scrollWidth > 1128 && size > 60) { size -= 4; el.style.fontSize = size + 'px'; }
+    });
+    if (params.has('measure')) {
+      // One line per phone and card: panel, kind, left/right/bottom margin against that panel.
+      // Negative left/right = crosses a seam (must be deliberate); 0 to 40 = too close, move it.
+      const rows = [...document.querySelectorAll('.phone, .crop')].map(el => {
+        const r = el.getBoundingClientRect();
+        const p = Math.min(N - 1, Math.max(0, Math.floor((r.left + r.right) / 2 / W)));
+        const L = Math.round(r.left - p * W), R = Math.round((p + 1) * W - r.right), B = Math.round(2868 - r.bottom);
+        const kind = el.classList.contains('phone') ? 'phone' : 'crop ';
+        const src = el.dataset.f || el.querySelector('img').getAttribute('src').split('/').pop().replace('.png', '');
+        const flag = (L < 0 || R < 0) ? 'CROSSES' : (L < 40 || R < 40) ? 'TOO-CLOSE' : 'ok';
+        return `panel ${p + 1}\t${kind}\t${src}\tleft ${L}\tright ${R}\tbottom ${B}\t${flag}`;
+      });
+      const pre = document.createElement('pre'); pre.id = 'measure'; pre.textContent = rows.join('\n');
+      document.body.appendChild(pre);
+    }
+    document.body.dataset.ready = '1';
+  });
+</script></body></html>
