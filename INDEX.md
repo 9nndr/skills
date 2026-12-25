@@ -1,8 +1,8 @@
 # Skills library, index
 
-Agent skills (SKILL.md packs), API collections and reference lists collected from GitHub so they can be reused on any build without hunting for links again. 1225 entries: 977 copied into this repo, 248 linked.
+Agent skills (SKILL.md packs), API collections and reference lists collected from GitHub so they can be reused on any build without hunting for links again. 1227 entries: 979 copied into this repo, 248 linked.
 
-- 977 repos are copied into this repo, each with its own LICENSE file. 218 files carry redacted example credentials; see LOCAL-CHANGES.md.
+- 979 repos are copied into this repo, each with its own LICENSE file. 218 files carry redacted example credentials; see LOCAL-CHANGES.md.
 - 248 more are linked but not copied, because their licence does not allow redistribution or the repo is too large to keep here.
 - Every entry was checked against the GitHub API when it was added: repo resolves, licence read, size measured, last push date read, SKILL.md or collection content counted. `sources.tsv` pins the exact commit of each copy.
 - Folder names are `<owner>-<repo>`, lowercased, which is the GitHub repo the copy came from.
@@ -715,6 +715,8 @@ Linked only:
 | `flutter/simformsolutionspvtltd-flutter-ai-skills` | https://github.com/SimformSolutionsPvtLtd/flutter-ai-skills | 2 Flutter maintenance skills: audit unused Dart code, assets, dependencies and localization keys, or plan and verify a Flutter SDK upgrade across Android, iOS, web and desktop. | MIT | 346 KB | Preparing a Flutter SDK upgrade or cleaning up a Flutter app, package or monorepo. |
 | `flutter/dart-lang-skills` | https://github.com/dart-lang/skills | 15 official Dart skills: unit tests, mocks and coverage, static analysis, package conflicts, FFI and ffigen, pattern matching, primary constructors, documentation and CLI apps. | BSD-3-Clause | 273 KB | Writing or fixing Dart code in a Flutter app or package, especially tests, analysis and FFI setup. |
 | `flutter/draz26648-flutter_craft_skills` | https://github.com/draz26648/flutter_craft_skills | 12 Flutter skills for code quality and design fidelity: accessibility and RTL, architecture, codebase conventions, performance, responsive and adaptive layout, golden tests, a review gate, state management, design tokens and Figma to widget. | MIT | 222 KB | Reviewing or tightening a Flutter codebase, or turning a Figma design into widgets with shared design tokens. |
+| `flutter/khannipu-bd-flutter-skills` | https://github.com/khannipu-bd/flutter-skills | 16 Flutter skills with architectural rules: project architecture, Riverpod conventions, routing and navigation, forms and validation, Dio networking, local storage, auth and security, animations, localisation and accessibility, performance, platform channels, flavours with CI/CD and an error troubleshooter. | MIT | 70 KB | Starting a Flutter app with a fixed architecture, or checking one area such as routing, Riverpod or flavours against rules. |
+| `flutter/ritikpatle-flutter-ai-skills` | https://github.com/RitikPatle/flutter-ai-skills | 37 Flutter skills for building an app end to end: MVVM architecture, app shell and navigation, auth login, Firebase analytics and Crashlytics, flavours and environments, dependency injection, accessibility, animations, API contract alignment, app tour, code quality review and the Android-native side. | MIT | 171 KB | Building a Flutter app feature by feature, or aligning Firebase, flavours and navigation conventions across a project. |
 
 Linked only:
 
