@@ -1,9 +1,9 @@
 # Skills library, index
 
-Agent skills (SKILL.md packs), API collections and reference lists collected from GitHub so they can be reused on any build without hunting for links again. 1227 entries: 979 copied into this repo, 248 linked.
+Agent skills (SKILL.md packs), API collections and reference lists collected from GitHub so they can be reused on any build without hunting for links again. 1228 entries: 979 copied into this repo, 249 linked.
 
 - 979 repos are copied into this repo, each with its own LICENSE file. 218 files carry redacted example credentials; see LOCAL-CHANGES.md.
-- 248 more are linked but not copied, because their licence does not allow redistribution or the repo is too large to keep here.
+- 249 more are linked but not copied, because their licence does not allow redistribution or the repo is too large to keep here.
 - Every entry was checked against the GitHub API when it was added: repo resolves, licence read, size measured, last push date read, SKILL.md or collection content counted. `sources.tsv` pins the exact commit of each copy.
 - Folder names are `<owner>-<repo>`, lowercased, which is the GitHub repo the copy came from.
 
@@ -600,6 +600,7 @@ Linked only:
 | https://github.com/almasumdev/awesome-kotlin-android-agent-skills | 20 Kotlin and Android skills: Compose state, navigation, animations, images, performance, accessibility and UI tests, Gradle Kotlin DSL and CI, coroutines and Flow, Retrofit, architecture and data layer, LiveData to Flow and Views to Compose migrations, localisation. | Custom (NOASSERTION) | 65 KB | Modernising an Android app screen by screen, or checking Compose and coroutine code against a checklist. | Dual licence, not a standard open licence. |
 | https://github.com/almasumdev/awesome-kotlin-multiplatform-agent-skills | 21 Kotlin Multiplatform skills: expect/actual, project structure, shared modules, KMP Gradle and CI, Ktor client, kotlinx.serialization, SQLDelight, offline sync, Compose Multiplatform navigation and testing, binary size, accessibility, and Android to KMP and Swift to KMP migration. | Custom (NOASSERTION) | 63 KB | Moving shared code into a KMP module, or setting up a new Kotlin Multiplatform project. | Dual licence, not a standard open licence. |
 | https://github.com/aihip/android-claude-code-skills | 6 Android skills: change review, project analysis, translation sync, APK analysis, and turning a Figma design into Android screens. | None | 377 KB | Reviewing an Android change, auditing an APK, or moving design work into screens. | No licence file. |
+| https://github.com/Kotlin/kmp-agp9-migration | A single official Kotlin skill for migrating a Kotlin or Kotlin Multiplatform project to Android Gradle Plugin 9.0: build script changes, removed and moved DSL, plugin updates and the order to apply them. | Apache-2.0 | 41 KB | Upgrading an Android project's Gradle setup to AGP 9, or planning that upgrade for a KMP module. | Repository is archived; kept for the migration guide. |
 
 ## iOS and Apple platforms
 
