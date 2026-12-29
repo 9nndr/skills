@@ -50,7 +50,7 @@ import io
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from core import CSV_CONFIG, AVAILABLE_STACKS, MAX_RESULTS, RTL_LEVEL_CHOICES, UNTRUNCATED_COLS, search, search_stack
-from design_system import generate_design_system
+from design_system import DataFileError, generate_design_system
 
 # Force UTF-8 for stdout/stderr to handle emojis on Windows (cp1252 default)
 if sys.stdout.encoding and sys.stdout.encoding.lower() != 'utf-8':
@@ -59,6 +59,18 @@ if sys.stderr.encoding and sys.stderr.encoding.lower() != 'utf-8':
     sys.stderr = io.TextIOWrapper(sys.stderr.buffer, encoding='utf-8')
 
 TRUNCATE_AT = 300
+
+
+def exit_with_error(error, json_payload=None):
+    """Report a data error on stderr and exit non-zero.
+
+    Missing or unreadable data files must not look like a successful (but
+    degraded) recommendation, so both text and --json modes fail loudly.
+    """
+    if json_payload is not None:
+        print(json_module.dumps(json_payload, indent=2, ensure_ascii=False))
+    print(f"Error: {error}", file=sys.stderr)
+    sys.exit(1)
 
 
 def format_output(result, full=False):
@@ -149,6 +161,20 @@ def validate_args(parser, args):
         parser.error("--domain cannot be combined with --design-system; run a separate --domain query")
     if not args.design_system:
         _require_design_system(parser, args)
+        return
+    if args.page is not None and not args.persist:
+        parser.error("--page requires --persist")
+    if not args.persist and not args.preview:
+        file_write_only = [
+            flag for flag, present in (
+                ("--output-dir", args.output_dir is not None),
+                ("--force", args.force),
+            )
+            if present
+        ]
+        if file_write_only:
+            verb = "requires" if len(file_write_only) == 1 else "require"
+            parser.error(f"{', '.join(file_write_only)} {verb} --persist or --preview")
 
 
 if __name__ == "__main__":
@@ -211,23 +237,29 @@ if __name__ == "__main__":
                     "it only applies to --domain and --stack searches",
                     file=sys.stderr,
                 )
-        result = generate_design_system(
-            args.query,
-            args.project_name,
-            args.format or "ascii",
-            persist=args.persist,
-            page=args.page,
-            output_dir=args.output_dir,
-            variance=args.variance,
-            motion=args.motion,
-            density=args.density,
-            force=args.force,
-            preview=args.preview,
-            token_format=args.tokens,
-            lang=args.lang,
-            direction=args.direction,
-            ui_direction=args.ui_direction,
-        )
+        try:
+            result = generate_design_system(
+                args.query,
+                args.project_name,
+                args.format or "ascii",
+                persist=args.persist,
+                page=args.page,
+                output_dir=args.output_dir,
+                variance=args.variance,
+                motion=args.motion,
+                density=args.density,
+                force=args.force,
+                preview=args.preview,
+                token_format=args.tokens,
+                lang=args.lang,
+                direction=args.direction,
+                ui_direction=args.ui_direction,
+            )
+        except DataFileError as exc:
+            exit_with_error(
+                str(exc),
+                {"error": str(exc)} if args.json else None,
+            )
 
         if args.json:
             payload = {
@@ -286,6 +318,8 @@ if __name__ == "__main__":
                 "use --domain style or --domain product"
             )
         result = search_stack(args.query, args.stack, max_results)
+        if result.get("error"):
+            exit_with_error(result["error"], result if args.json else None)
         if args.json:
             print(json_module.dumps(result, indent=2, ensure_ascii=False))
         else:
@@ -296,6 +330,8 @@ if __name__ == "__main__":
             result = search(args.query, args.domain, max_results, rtl=args.rtl)
         except ValueError as exc:
             parser.error(str(exc))
+        if result.get("error"):
+            exit_with_error(result["error"], result if args.json else None)
         if args.json:
             print(json_module.dumps(result, indent=2, ensure_ascii=False))
         else:

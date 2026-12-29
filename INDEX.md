@@ -1,8 +1,8 @@
 # Skills library, index
 
-Agent skills (SKILL.md packs), API collections and reference lists collected from GitHub so they can be reused on any build without hunting for links again. 1231 entries: 981 copied into this repo, 250 linked.
+Agent skills (SKILL.md packs), API collections and reference lists collected from GitHub so they can be reused on any build without hunting for links again. 1234 entries: 984 copied into this repo, 250 linked.
 
-- 981 repos are copied into this repo, each with its own LICENSE file. 218 files carry redacted example credentials; see LOCAL-CHANGES.md.
+- 984 repos are copied into this repo, each with its own LICENSE file. 218 files carry redacted example credentials; see LOCAL-CHANGES.md.
 - 250 more are linked but not copied, because their licence does not allow redistribution or the repo is too large to keep here.
 - Every entry was checked against the GitHub API when it was added: repo resolves, licence read, size measured, last push date read, SKILL.md or collection content counted. `sources.tsv` pins the exact commit of each copy.
 - Folder names are `<owner>-<repo>`, lowercased, which is the GitHub repo the copy came from.
@@ -1261,6 +1261,9 @@ The web design links (impeccable, hallmark, taste-skill) under Web also apply he
 | `design/carlosziegler-apple-hig-skills` | https://github.com/CarlosZiegler/apple-hig-skills | 21 Apple Human Interface Guidelines skills: foundations, principles, controls, navigation, menus, presentation, inputs, accessibility, patterns, iOS, games, health, media, commerce, AI, privacy and identity, spatial design and system experiences. | MIT | 132 KB | Designing or reviewing an interface for Apple platforms against the HIG. |
 | `design/jakubkrehel-skills` | https://github.com/jakubkrehel/skills | 17 skills for building interfaces: better UI, layout, typography, colour, motion and accessibility, interface review, viewport audit, state machines, design explanation and writing. | MIT | 1.0 MB | Improving the visual quality of an interface, screen by screen. |
 | `design/rubenglez-mobile-design` | https://github.com/RubenGlez/mobile-design | Mobile product design guide with separate Android and iOS references, plus checklists for navigation, forms, touch accessibility, motion and haptics, localisation, adaptive layouts and error states. | MIT | 192 KB | Designing or reviewing a mobile screen across Android and iOS. |
+| `design/google-gemini-demolab` | https://github.com/google-gemini/demolab | Four skills from the Gemini team: gemini-frontend-design (opening-screen format, layout, colour, type, imagery and motion for web UI), deep-research, research-visuals, nano-banana-parallax. | Apache-2.0 | 292 KB | Designing or redesigning a web interface and wanting a committed visual direction instead of a template. |
+| `design/dammyjay93-interface-design` | https://github.com/Dammyjay93/interface-design | Craft-first product-interface skill: intent brief, domain exploration, visual hierarchy, token architecture, depth and motion polish, a system template and two worked systems (warmth, precision), plus design-review and design-deslop commands. | MIT | 160 KB | Building or reviewing dashboards, tools and app screens that should look decided rather than generated. |
+| `design/guanmo-ai-ui-moments` | https://github.com/guanmo-ai/ui-moments | A gallery of named UI moments and card patterns with their code: a browsable site, the card sources, and tooling that builds a standalone card page. | MIT | 2.2 MB | Picking a concrete motion or card pattern and starting from its real implementation. |
 
 Linked only:
 

@@ -71,7 +71,7 @@ CAM_[Asset]_Hero  +  EMPTY_CamTarget_[Subject]
 | Low orbit cinematic | Elevated 3/4, key light from upper-left |
 | Side profile | Orthographic feel: camera perpendicular to longest axis |
 
-**MCP validation:** `get_viewport_screenshot` at Numpad 0 camera view. Compare subject size and angle to reference.
+**MCP validation:** Verify the hero camera view (see `mcp-tools.md`). Compare subject size and angle to reference.
 
 ## Phase 2 — Geometry Match (Least → Most Detail)
 
@@ -143,7 +143,7 @@ Activate **rendering** skill for pass output and final stills.
 After each phase, capture and compare:
 
 ```
-1. get_viewport_screenshot (or render still at hero camera)
+1. Capture a verified hero camera preview or render a still from that camera
 2. List GAPS vs reference (max 5 prioritized items)
 3. Fix gaps via MCP
 4. Re-screenshot
@@ -165,16 +165,22 @@ After each phase, capture and compare:
 ```
 blender-director
   → reference-image-match (this doc)
-  → [discipline: hard-surface | environment-artist | character-artist]
+  → [discipline examples: hard-surface | prop-artist | environment-artist | character-artist]
   → [style: realistic-style | horror-style | stylized-style | lowpoly-style]
   → materials → lighting → rendering
   → visual-match-checklist → validation-checklist
 ```
 
+**Wearable example — a leather hat.** The photo guides appearance. The intended use determines whether the hat needs fitting, deformation or simulation.
+
+- **Standalone product render.** `prop-artist` can model the hat. Check scale against a size guide and compare silhouette, construction and materials with the photo. No character, rig or simulation is needed.
+- **Fitted to a character.** Check fit and clearance at rest and in the requested poses, with help from `character-artist` as needed. Even a rigid brim can clip a shoulder when the head turns.
+- **Moving fabric flaps.** Check deformation and clipping against the character throughout the requested motion, such as a run. Only simulate if the brief calls for it, using `cloth-sim` when available.
+
 ## MCP Execution Checklist
 
 - [ ] `get_scene_info` or audit script — bounds, collections, materials
-- [ ] `get_viewport_screenshot` — baseline before changes
+- [ ] Baseline viewport preview before changes
 - [ ] Reference analysis written
 - [ ] Camera + target empty positioned
 - [ ] Geometry tiers 1→2→3

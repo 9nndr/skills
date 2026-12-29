@@ -5,9 +5,9 @@
 # Blender Skills
 
 **95 Specialized Skills for Blender Artists.**
-**Transform Cursor, Claude Code, Kiro, and Codex into your Senior Technical Art team — not a tutorial bot.**
+**Transform Cursor, Claude Code, Kiro, Codex, Muse, and Antigravity into your Senior Technical Art team — not a tutorial bot.**
 
-[![Version](https://img.shields.io/badge/version-1.3.0-blue.svg)](version.json)
+[![Version](https://img.shields.io/badge/version-2.2.0-blue.svg)](version.json)
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![Skills](https://img.shields.io/badge/skills-95-orange.svg)](.claude/skills/)
 [![Blender MCP](https://img.shields.io/badge/Blender_MCP-integrated-blueviolet.svg)](docs/BLENDER_MCP_SETUP.md)
@@ -15,7 +15,11 @@
 [![Claude Code](https://img.shields.io/badge/Claude_Code-plugin-black.svg)](https://docs.anthropic.com/en/docs/claude-code)
 [![Kiro](https://img.shields.io/badge/Kiro-compatible-purple.svg)](https://kiro.dev)
 [![Codex](https://img.shields.io/badge/Codex-compatible-green.svg)](https://openai.com/codex)
+[![Muse](https://img.shields.io/badge/Muse-compatible-blue.svg)](https://dev.meta.ai/docs/muse-code/extending)
+[![Antigravity](https://img.shields.io/badge/Antigravity-compatible-orange.svg)](https://antigravity.google/docs/skills/)
 [![Website](https://img.shields.io/badge/website-blender--skills.vercel.app-orange.svg)](https://blender-skills.vercel.app/)
+
+<a href="https://trendshift.io/repositories/74897?utm_source=repository-badge&amp;utm_medium=badge&amp;utm_campaign=badge-repository-74897" target="_blank" rel="noopener noreferrer"><img src="https://trendshift.io/api/badge/repositories/74897" alt="arjun988/blender-skills | Trendshift" width="250" height="55"/></a>
 
 </div>
 
@@ -23,10 +27,18 @@
 
 ## Quick Start
 
-> **Marketplace listing is currently under review by Anthropic.**
-> Install directly from GitHub in the meantime.
+Works with **Cursor**, **Claude Code**, **Kiro**, **Codex**, **Muse**, and **Antigravity** — same skill pack, Blender MCP execution.
 
-Works with **Cursor**, **Claude Code**, **Kiro**, and **Codex** — same skill pack, Blender MCP execution.
+**One command** (run from your project; needs Node 18+):
+
+```bash
+npx --yes github:arjun988/blender-skills -- --agent cursor
+npx --yes github:arjun988/blender-skills -- --agent cursor --pack lite
+```
+
+`--agent` can be `cursor`, `claude`, `muse`, `antigravity`, `kiro`, `codex`, or `all`. Lite installs 19 core production skills plus shared `references/`.
+
+**Release zip** (no clone): download `blender-skills-<version>-full.zip` or `-lite.zip` from [Releases](https://github.com/arjun988/blender-skills/releases), then run `node bin/blender-skills.mjs --agent cursor` inside the extracted folder.
 
 **Claude Code**
 ```bash
@@ -40,6 +52,13 @@ git clone https://github.com/arjun988/blender-skills.git
 Copy-Item -Recurse -Force "blender-skills\.claude\skills\*" ".cursor\skills\"
 ```
 
+**Cursor (macOS / Linux)**
+```bash
+git clone https://github.com/arjun988/blender-skills.git
+mkdir -p .cursor/skills
+cp -r blender-skills/.claude/skills/* .cursor/skills/
+```
+
 **Kiro**
 ```bash
 # Copy skill folders into your Kiro skills directory, then restart Kiro
@@ -51,6 +70,19 @@ cp -r blender-skills/.claude/skills/* /path/to/kiro/skills/
 # Mount or copy skills into your Codex skills path
 cp -r blender-skills/.claude/skills/* /path/to/codex/skills/
 # or: ln -s /path/to/blender-skills/.claude/skills /path/to/codex/skills/blender-skills
+```
+
+**Muse**
+```bash
+mkdir -p .agents/skills
+cp -r blender-skills/.claude/skills/* .agents/skills/
+# or: muse skills import --from claude
+```
+
+**Antigravity**
+```bash
+mkdir -p .agents/skills
+cp -r blender-skills/.claude/skills/* .agents/skills/
 ```
 
 For all installation methods and first steps, see the **[Quick Start Guide](https://blender-skills.vercel.app/getting-started/)**.
@@ -120,7 +152,7 @@ Full paths and workflows: **[SKILLS_GUIDE.md](SKILLS_GUIDE.md)**.
 Every skill executes **directly in Blender** via MCP — no UI walkthroughs, no manual steps.
 
 ```
-Blender (running) ← BlenderMCP addon ← Cursor / Claude Code / Kiro / Codex
+Blender (running) ← BlenderMCP addon ← Cursor / Claude Code / Kiro / Codex / Muse / Antigravity
 ```
 
 **Setup in 4 steps:**
@@ -138,6 +170,8 @@ Full guide: **[docs/BLENDER_MCP_SETUP.md](docs/BLENDER_MCP_SETUP.md)**
 | `.mcp.json` + `.claude/skills/` | Claude Code |
 | Kiro skills dir + Blender MCP | Kiro |
 | Codex skills path + Blender MCP | Codex |
+| `.agents/skills/` + Blender MCP | Muse |
+| `.agents/skills/` + Blender MCP | Antigravity |
 
 ---
 
@@ -222,6 +256,7 @@ docs/
 | [SKILLS_GUIDE.md](SKILLS_GUIDE.md) | Skill index, decision trees, workflows |
 | [docs/BLENDER_MCP_SETUP.md](docs/BLENDER_MCP_SETUP.md) | Blender MCP connection guide |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | How to add skills and contribute |
+| [SECURITY.md](SECURITY.md) | `execute_blender_code` safety |
 | [CHANGELOG.md](CHANGELOG.md) | Version history |
 | [.claude/skills/references/](.claude/skills/references/) | Shared pipeline standards |
 
@@ -268,7 +303,7 @@ MIT License — See [LICENSE](LICENSE) for details.
 
 <div align="center">
 
-**Built for Cursor, Claude Code, Kiro & Codex** | **Blender MCP** | **95 Skills** | **175+ Reference Files**
+**Built for Cursor, Claude Code, Kiro, Codex, Muse & Antigravity** | **Blender MCP** | **95 Skills** | **175+ Reference Files**
 
 Inspired by [jeffallan/claude-skills](https://github.com/Jeffallan/claude-skills)
 

@@ -6,6 +6,59 @@ Format: [Semantic Versioning](https://semver.org/) — `Major.Minor.Patch`
 
 ---
 
+## [2.2.0] — 2026-12-27
+
+### Added
+- One-command installer (`npx --yes github:arjun988/blender-skills`) for Cursor, Claude Code, Muse, Antigravity, Kiro, and Codex
+- Lite pack of 19 core production skills, plus `--skills` for a custom subset
+- GitHub Release workflow that publishes full and lite zip archives on version tags
+- Vercel Web Analytics on the documentation site
+
+### Changed
+- Version **2.1.0 → 2.2.0**
+- Install docs cover the installer, lite pack, and release zips
+
+---
+
+## [2.1.0] — 2026-12-27
+
+### Added
+- Redesigned documentation site (blender-skills.vercel.app) with a Blender-inspired dark theme, node-graph, viewport, and dope-sheet visuals
+- Independent coverage section quoting third-party audits, tests, and reviews with links to each source
+- "Flagged in public, fixed in public" section listing reviewer-reported issues and their fixes
+- Per-agent install tabs and live GitHub star and fork counts on the site
+
+### Changed
+- Version **2.0.0 → 2.1.0**
+- Site metadata now sets `metadataBase`, Open Graph, and Twitter card fields
+- Site sidebar links to `SECURITY.md` instead of the removed `ROADMAP.md`
+- Privacy page covers all six agents and optional third-party services
+
+---
+
+## [2.0.0] — 2026-12-27
+
+### Added
+- **meshy-3d** skill for Meshy text-to-3D, image-to-3D, multi-image generation, retexture, and GLB import
+- Cross-platform Blender MCP launch via `uvx` in `.mcp.json` and `.cursor/mcp.json`
+- Install docs for Muse, Antigravity, Kiro, Codex, and other Agent Skills clients
+- `scripts/validate-skills.py` schema validator and `.claude/skills` → `.cursor/skills` sync check
+- GitHub Actions workflow for skill validation
+- Issue templates, pull request template, and `SECURITY.md` for `execute_blender_code`
+
+### Changed
+- Skill count **94 → 95**
+- Version **1.3.0 → 2.0.0**
+- `blender-director` routes Meshy generate/retexture requests to `meshy-3d`
+- Claude Code plugin install command is `/plugin install blender-skills@blender-skills`
+- MCP setup docs cover Windows, macOS, and Linux
+- `ROADMAP.md` refreshed for the 2.0 line
+
+### Fixed
+- Duplicate `role` key in `blender-director` frontmatter that blocked skill loading
+
+---
+
 ## [1.3.0] — 2026-07-10
 
 ### Added
