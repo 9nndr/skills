@@ -1,0 +1,33 @@
+name: Version Freshness Check
+
+on:
+  schedule:
+    - cron: '0 9 1 */3 *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Make scripts executable
+        run: chmod +x kmp-clean-architecture/scripts/check-versions.sh
+      - name: Run version check
+        run: |
+          ./kmp-clean-architecture/scripts/check-versions.sh > version-report.txt
+          cat version-report.txt >> $GITHUB_STEP_SUMMARY
+      - name: Open issue if UNKNOWN found
+        if: always()
+        run: |
+          if grep -q "UNKNOWN" version-report.txt; then
+            gh issue create \
+              --title "Version check: manual review needed ($(date -u +%Y-%m-%d))" \
+              --body-file version-report.txt \
+              --label "maintenance"
+          fi
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

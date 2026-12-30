@@ -1,9 +1,9 @@
 # Skills library, index
 
-Agent skills (SKILL.md packs), API collections and reference lists collected from GitHub so they can be reused on any build without hunting for links again. 1234 entries: 984 copied into this repo, 250 linked.
+Agent skills (SKILL.md packs), API collections and reference lists collected from GitHub so they can be reused on any build without hunting for links again. 1236 entries: 985 copied into this repo, 251 linked.
 
-- 984 repos are copied into this repo, each with its own LICENSE file. 218 files carry redacted example credentials; see LOCAL-CHANGES.md.
-- 250 more are linked but not copied, because their licence does not allow redistribution or the repo is too large to keep here.
+- 985 repos are copied into this repo, each with its own LICENSE file. 218 files carry redacted example credentials; see LOCAL-CHANGES.md.
+- 251 more are linked but not copied, because their licence does not allow redistribution or the repo is too large to keep here.
 - Every entry was checked against the GitHub API when it was added: repo resolves, licence read, size measured, last push date read, SKILL.md or collection content counted. `sources.tsv` pins the exact commit of each copy.
 - Folder names are `<owner>-<repo>`, lowercased, which is the GitHub repo the copy came from.
 
@@ -557,6 +557,7 @@ Linked only:
 | `android/veora-sizen-dev-android-testing-skills` | https://github.com/veora-sizen-dev/android-testing-skills | 54 Android testing skills split between ADB work (connecting to devices, installing and managing apps, logcat, screenshots and screen recording, instrumented tests, CI scripting) and Compose UI testing (semantics matchers, clicking and scrolling, text input, assertions on bounds and node state, choosing a test rule, auditing an existing suite). | Apache-2.0 | 488 KB | Writing or debugging Compose UI tests, or driving a device over ADB in CI. |
 | `android/wenubey-claude-android-skills` | https://github.com/wenubey/claude-android-skills | 8 Android skills for a Compose app: CI/CD setup, release, Play Store assets, Compose animation and Compose UI tests, a Koin feature module, and ViewModel tests with unidirectional data flow. | MIT | 59 KB | Shipping a Compose app to Play, or adding tests and CI to an Android project that has neither. |
 | `android/davideagostini-ai-dev-skills` | https://github.com/davideagostini/ai-dev-skills | 6 skills for Android work: reviewing Compose code, starting a Compose screen or feature, GitHub pull requests and CI, Play Store release notes, and simplifying code after a change. | MIT | 87 KB | Reviewing Compose code, drafting release notes, or setting up a PR and CI flow for an Android project. |
+| `android/ofekamirav-kmp-clean-architecture-skill` | https://github.com/ofekamirav/kmp-clean-architecture-skill | A Kotlin Multiplatform clean architecture skill with a long reference guide plus data-layer and feature-layer agent briefs: shared module layout, dependency direction, repositories, use cases and where platform code belongs. | MIT | 216 KB | Scaffolding shared modules in a KMP project, or deciding how a feature should be split across data, domain and platform layers. |
 
 Linked only:
 
@@ -603,6 +604,7 @@ Linked only:
 | https://github.com/aihip/android-claude-code-skills | 6 Android skills: change review, project analysis, translation sync, APK analysis, and turning a Figma design into Android screens. | None | 377 KB | Reviewing an Android change, auditing an APK, or moving design work into screens. | No licence file. |
 | https://github.com/Kotlin/kmp-agp9-migration | A single official Kotlin skill for migrating a Kotlin or Kotlin Multiplatform project to Android Gradle Plugin 9.0: build script changes, removed and moved DSL, plugin updates and the order to apply them. | Apache-2.0 | 41 KB | Upgrading an Android project's Gradle setup to AGP 9, or planning that upgrade for a KMP module. | Repository is archived; kept for the migration guide. |
 | https://github.com/rasy007/android-skills | 6 Android skills: an ADB toolkit, architecture scaffolding, crash log analysis, a Gradle doctor, a dependency library lookup and a ProGuard helper. | None | 51 KB | Debugging a crash, fixing a Gradle build, or checking ProGuard rules in an Android app. | No licence file. |
+| https://github.com/firdaus1453/kmp-skill | A KMP and Compose Multiplatform app-builder skill with ten reference docs: project setup, Gradle convention plugins, core and feature modules, app wiring, code conventions, offline-first data, security, testing and production notes, plus a module validation script. | None | 55 KB | Starting a new KMP app or adding convention plugins and offline-first data to an existing one. | No licence file. |
 
 ## iOS and Apple platforms
 
