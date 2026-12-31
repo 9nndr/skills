@@ -1,9 +1,9 @@
 # Skills library, index
 
-Agent skills (SKILL.md packs), API collections and reference lists collected from GitHub so they can be reused on any build without hunting for links again. 1236 entries: 985 copied into this repo, 251 linked.
+Agent skills (SKILL.md packs), API collections and reference lists collected from GitHub so they can be reused on any build without hunting for links again. 1237 entries: 985 copied into this repo, 252 linked.
 
 - 985 repos are copied into this repo, each with its own LICENSE file. 218 files carry redacted example credentials; see LOCAL-CHANGES.md.
-- 251 more are linked but not copied, because their licence does not allow redistribution or the repo is too large to keep here.
+- 252 more are linked but not copied, because their licence does not allow redistribution or the repo is too large to keep here.
 - Every entry was checked against the GitHub API when it was added: repo resolves, licence read, size measured, last push date read, SKILL.md or collection content counted. `sources.tsv` pins the exact commit of each copy.
 - Folder names are `<owner>-<repo>`, lowercased, which is the GitHub repo the copy came from.
 
@@ -605,6 +605,7 @@ Linked only:
 | https://github.com/Kotlin/kmp-agp9-migration | A single official Kotlin skill for migrating a Kotlin or Kotlin Multiplatform project to Android Gradle Plugin 9.0: build script changes, removed and moved DSL, plugin updates and the order to apply them. | Apache-2.0 | 41 KB | Upgrading an Android project's Gradle setup to AGP 9, or planning that upgrade for a KMP module. | Repository is archived; kept for the migration guide. |
 | https://github.com/rasy007/android-skills | 6 Android skills: an ADB toolkit, architecture scaffolding, crash log analysis, a Gradle doctor, a dependency library lookup and a ProGuard helper. | None | 51 KB | Debugging a crash, fixing a Gradle build, or checking ProGuard rules in an Android app. | No licence file. |
 | https://github.com/firdaus1453/kmp-skill | A KMP and Compose Multiplatform app-builder skill with ten reference docs: project setup, Gradle convention plugins, core and feature modules, app wiring, code conventions, offline-first data, security, testing and production notes, plus a module validation script. | None | 55 KB | Starting a new KMP app or adding convention plugins and offline-first data to an existing one. | No licence file. |
+| https://github.com/aubynsamuel/android-dev-skills | 17 Android skills for Compose work with Hilt, Room and Navigation 3: architecture and modularity, dependency injection, DTO and entity alignment, Flow operators, Hilt with WorkManager, Material Expressive theming, experimental grids, app language switching and anti-patterns to avoid. | None | 33 KB | Working on an Android feature with Hilt, Room and Navigation 3, or checking a Compose codebase for common anti-patterns. | No licence file. |
 
 ## iOS and Apple platforms
 
