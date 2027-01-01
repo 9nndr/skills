@@ -1,15 +1,18 @@
 ---
 name: wear-compose-m3
 description: Guidance for Wear OS Compose Material3 (Wear Compose Material 3 / Wear
-  Compose Material3) Android watch and wearable apps. Covers creating, updating, and
-  migrating projects (from XML Views, Material 2.5, and Horologist) using androidx.wear.compose.material3,
-  androidx.wear.compose.foundation, and androidx.wear.compose.navigation3, including
-  AppScaffold, ScreenScaffold, TransformingLazyColumn, one-handed gestures, ambient
-  mode, and previews. Don't use for mobile, tablet, or TV Compose apps.
+  Compose Material3) Android watch and wearable apps. Use this skill when creating,
+  updating, or migrating projects (from XML Views, Material 2.5, and Horologist),
+  and whenever implementing or modifying Wear OS UI with androidx.wear.compose.material3,
+  androidx.wear.compose.foundation, or androidx.wear.compose.navigation3, including
+  AppScaffold, ScreenScaffold, TransformingLazyColumn, EdgeButton, Button, ButtonGroup
+  (press-driven width animations and shape morphing with animateWidth), cards, pickers,
+  dialogs, one-handed gestures, ambient mode, and previews. Don't use for mobile,
+  tablet, or TV Compose apps.
 license: Complete terms in LICENSE.txt
 metadata:
   author: Google LLC
-  last-updated: '2026-12-04'
+  last-updated: '2026-12-19'
   keywords:
   - Wear OS
   - Compose
@@ -20,9 +23,12 @@ metadata:
   - Horologist
   - TransformingLazyColumn
   - ScalingLazyColumn
+  - SurfaceTransformation
   - AppScaffold
   - ScreenScaffold
   - EdgeButton
+  - ButtonGroup
+  - animateWidth
   - SwipeDismissableSceneStrategy
   - Material 2.5
   - ambient mode
@@ -266,6 +272,7 @@ the component syntax.
    - \[ \] Ensure items morph and scale (apply to components **within** `TransformingLazyColumn`, not the list itself):
      - \[ \] Use `Modifier.transformedHeight(this, transformationSpec)`.
      - \[ \] Use `transformation = SurfaceTransformation(transformationSpec)` (`androidx.wear.compose.material3.SurfaceTransformation`).
+     - \[ \] For custom surface composables, follow item 15.
    - \[ \] If configuring a list for snapping, use `flingBehavior` and `rotaryScrollableBehavior` **together**:
 
 
@@ -377,6 +384,12 @@ the component syntax.
     - \[ \] In `1.7.x`, guard `showIndicator()` in `onGestureAvailable` with a remembered boolean flag (resetting on `Lifecycle.Event.ON_STOP` using `LifecycleEventEffect`) or remember the `Modifier.oneHandedGesture` instance so recompositions (such as toggling `"play"`/`"pause"` labels) do not replay the hint animation.
     - \[ \] You must pass an explicit, stable `gestureId` string to `rememberOneHandedGestureConfiguration` when a gesture-enabled component is inside conditional `if`/`else` branches, and you must provide `CompositionLocalProvider(LocalOneHandedGestureEnabled provides
       enabled)` when the control has an `enabled` parameter.
+15. Custom composables in `TransformingLazyColumn` (`SurfaceTransformation`)
+
+    - \[ \] Follow [SurfaceTransformationSample](https://developer.android.com/static/agents/skills/wear/wear-compose-m3/references/material3/SurfaceTransformationSample.kt) for custom surface composables used in a `TransformingLazyColumn`.
+    - \[ \] Accept a nullable `transformation: SurfaceTransformation? = null` parameter (after `modifier`) so the composable works both inside a `TransformingLazyColumn` and standalone (for example, in previews).
+    - \[ \] At the `TransformingLazyColumn` call site, include `Modifier.transformedHeight(this, transformationSpec)` and `minimumVerticalContentPadding` on the item's root modifier chain, along with `transformation = SurfaceTransformation(transformationSpec)`.
+    - \[ \] Apply modifiers in the same order as `Modifier.surface` and [SurfaceTransformationSample](https://developer.android.com/static/agents/skills/wear/wear-compose-m3/references/material3/SurfaceTransformationSample.kt): container `graphicsLayer` (`applyContainerTransformation()`), caller `modifier`, container background (`Modifier.drawBehind` with a remembered `createContainerPainter(...)`, or `Modifier.clip(shape)` with a plain background when `transformation == null`), and content `graphicsLayer` (`shape`, `clip = true`, `applyContentTransformation()`).
 
 ### Capability 4: Migrating from XML Views
 
