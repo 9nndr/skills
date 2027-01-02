@@ -2,7 +2,7 @@
 name: kmp-koin-di
 description: Use when wiring Koin dependency injection across a Kotlin Multiplatform app - commonMain vs androidMain/iosMain platform modules, initKoin or doInitKoin called from Swift, startKoin in Application, koinViewModel in Compose Multiplatform, the Koin Compiler Plugin or a [KOIN-D001] error in a shared module, test overrides in commonTest - or on NoDefinitionFoundException, KoinApplicationAlreadyStartedException, "KoinApplication has not been started" or a launch crash only on iOS. For Koin-only API questions or migrating from Hilt/Dagger, the official koin and di-migration skills.
 license: Apache-2.0
-compatibility: Kotlin Multiplatform project (Android + iOS) using or adopting Koin 4.x. The Koin Compiler Plugin path needs Kotlin 2.3.20+, Koin 4.2.2+ and plugin 1.2.3+. iOS steps need macOS with Xcode.
+compatibility: Kotlin Multiplatform project (Android + iOS) using or adopting Koin 4.x. The Koin Compiler Plugin path needs Kotlin 2.3.20+, Koin 4.2.2+ and plugin 1.2.3+ (1.3.0-Beta1+ on Kotlin 2.5.0). iOS steps need macOS with Xcode.
 metadata:
   category: data
   platforms: android, ios
@@ -27,8 +27,10 @@ Koin API detail belongs to the official [Koin skills](https://github.com/InsertK
 
 ## When not to use
 
-Use the official Koin skills (`/plugin marketplace add InsertKoinIO/koin-skills`, then
-`/plugin install koin@koin-skills`; other agents: `npx skills add InsertKoinIO/koin-skills`):
+Use the official Koin skills. They are third-party instructions your agent will follow, so ask the user
+before installing, and pin a release you have looked at (v2.0.4 is the latest on 29 December 2026):
+`/plugin marketplace add InsertKoinIO/koin-skills#v2.0.4`, then `/plugin install koin@koin-skills`; other
+agents: `npx skills add InsertKoinIO/koin-skills@v2.0.4`.
 
 | Need | Official skill |
 |---|---|
@@ -58,10 +60,12 @@ grep -rnE "\.verify\(|checkModules|KoinContext" --include=*.kt . | head
 | Annotations with the plugin | Annotated classes, `@Module expect class PlatformModule` — [references/kmp-variants.md](references/kmp-variants.md). Do not mix styles. |
 | Existing `initKoin` / `initApp` | Extend it. Never add a second `startKoin`. |
 | `KoinContext { }` in Compose | Deprecated and not needed — remove it when you touch the file. |
-| Kotlin vs plugin version | Plugin 1.2.3 lists Kotlin 2.3.20–2.4.20; a newer Kotlin only warns. Check the [plugin release notes](https://github.com/InsertKoinIO/koin-compiler-plugin/releases) before bumping either. |
+| Kotlin vs plugin version | Plugin 1.2.x is verified on Kotlin 2.3.20–2.4.20. **On Kotlin 2.5.0, plugin 1.2.4 and older break the build**: a `@Module` class crashes the compiler with `NoSuchMethodError: IrUtilsKt.hasDefaultValue`, and `single { create(::f) }` can compile and then fail at runtime. Kotlin 2.5.0 needs plugin 1.3.0-Beta1 or later. Check the [plugin release notes](https://github.com/InsertKoinIO/koin-compiler-plugin/releases) before bumping either. |
 
-As of 3 Dec 2026: Koin 4.2.2 (4.3.0-Beta1 is a pre-release), plugin 1.2.3. The official skills
-treat Kotlin 2.3.20, Koin 4.2.2 and plugin 1.2.3 as floors. Keep a project's existing pins.
+As of 27 Dec 2026: Koin 4.2.2 (4.3.0-Beta1 is a pre-release) and plugin 1.2.4 are the latest stable
+versions; no stable plugin supports Kotlin 2.5.0. On Kotlin 2.5.0, ask the user to choose: the 1.3.0
+beta, or Kotlin 2.4.x with the stable plugin. The official skills treat Kotlin 2.3.20, Koin 4.2.2 and plugin 1.2.3 as floors.
+Keep a project's existing pins unless they are a broken pair.
 
 ## Workflow
 
@@ -71,7 +75,7 @@ treat Kotlin 2.3.20, Koin 4.2.2 and plugin 1.2.3 as floors. Keep a project's exi
 # gradle/libs.versions.toml
 [versions]
 koin = "4.2.2"            # floor; a new setup takes the latest stable from Maven Central
-koin-plugin = "1.2.3"     # the plugin is not in the BOM
+koin-plugin = "1.2.4"     # not in the BOM; Kotlin 2.5.0 needs 1.3.0-Beta1 or later
 
 [libraries]
 koin-bom = { module = "io.insert-koin:koin-bom", version.ref = "koin" }
@@ -84,18 +88,10 @@ koin-test = { module = "io.insert-koin:koin-test" }
 koin-compiler = { id = "io.insert-koin.compiler.plugin", version.ref = "koin-plugin" }
 ```
 
-```kotlin
-// shared/build.gradle.kts — plus plugins { alias(libs.plugins.koin.compiler) }; no per-target setup
-kotlin.sourceSets {
-    commonMain.dependencies {
-        implementation(project.dependencies.platform(libs.koin.bom))
-        implementation(libs.koin.core)
-        implementation(libs.koin.compose.viewmodel)   // only with Compose UI; add koin-compose for koinInject()
-    }
-    androidMain.dependencies { implementation(libs.koin.android) }
-    commonTest.dependencies { implementation(libs.koin.test) }
-}
-```
+In `shared/build.gradle.kts` apply `alias(libs.plugins.koin.compiler)`; there is no per-target setup. `commonMain`
+gets the BOM through `project.dependencies.platform(libs.koin.bom)`, `koin-core`, and `koin-compose-viewmodel`
+only with Compose UI (`koin-compose` for `koinInject()`). `androidMain` gets `koin-android`, `commonTest` gets
+`koin-test`.
 
 Add `koin-annotations` for the Annotations style or `@InjectedParam` in DSL. Apply the plugin in
 every module that declares definitions ([multi-module](references/kmp-variants.md#3-multi-module-builds-and-the-plugin)).
@@ -174,12 +170,6 @@ class ProfileViewModel(
     @InjectedParam private val profileId: String,    // passed with parametersOf; checked by the plugin
     private val getProfile: GetProfileUseCase,
 ) : ViewModel()
-
-@Composable
-fun ProfileRoute(profileId: String, viewModel: ProfileViewModel = koinViewModel { parametersOf(profileId) }) {
-    val state by viewModel.state.collectAsStateWithLifecycle()
-    ProfileScreen(state = state, onRetry = viewModel::retry)
-}
 ```
 
 - Import `org.koin.compose.viewmodel.koinViewModel`; in a navigation destination it lives as long
@@ -208,9 +198,7 @@ build with the plugin, a JVM `verify()` test without it. Detail: [references/tes
 | Shared start | `initKoin(config)` in `commonMain`: `startKoin { includes(config); modules(appModule) }` |
 | Android / iOS start | `initKoin { androidContext(this@App) }` · `KoinIosKt.doInitKoinIos()` in `App.init` |
 | Platform bindings | `expect fun platformModule(): Module`, included by `appModule` |
-| ViewModel | `viewModel<T>()` (plugin) or `viewModelOf(::T)`; `koinViewModel()` in Compose |
 | Graph check | Build (plugin) · `verify()` JVM test (no plugin) |
-| Test fake | `koinApplication { modules(appModule, testOverrides) }` |
 
 ## Verify
 
@@ -233,15 +221,10 @@ grep -rn "startKoin" --include=*.kt . | grep -v Test    # exactly one production
 
 | Mistake | Why it bites | Fix |
 |---|---|---|
-| `startKoin` in the `Application` and in a shared helper | `KoinApplicationAlreadyStartedException` | One `initKoin`; platforms call it |
-| Swift calls shared code before `doInitKoinIos()` | `KoinApplication has not been started`, iOS only | Start in `App.init` / `didFinishLaunching` |
 | Logger or platform holder initialised after `startKoin` | Early-built instances crash or log unredacted | Platform init, logger, then Koin |
-| `verify()` / `checkModules()` tests beside the plugin | Duplicate the build check; `checkModules()` is deprecated | Build plus "check that the check runs" |
 | `modules(*list)` or `modules(if (debug) a else b)` | Graph check skipped (`KOIN-W003`) | Pass the module directly |
 | Plugin only on the app module | Feature definitions invisible to the check | Apply it to every module with definitions |
 | `single<T>()` where the plugin is not applied | Compiles, then `NotImplementedError` | Apply the plugin to that module |
-| MockK-based Koin tests in `commonTest` | MockK does not run on iOS | Hand-written fakes in an override module |
-| Tests share a started Koin | Order-dependent failures | `koinApplication { }`, or `stopKoin()` in `@AfterTest` |
 
 ## Related skills
 

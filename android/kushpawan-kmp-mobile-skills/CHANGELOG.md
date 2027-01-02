@@ -7,6 +7,117 @@ skill is a patch release, and renaming or removing a skill is a major release.
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-29
+
+Fixes for what the December benchmark showed: three skills that never loaded, two cases that failed with
+and without the pack, and long skills that gave no measurable lift.
+
+### Fixed
+
+- `kmp-data-layer`, `kmp-gradle-version-catalog` and `kmp-toolchain-upgrade`: rewrote the descriptions around
+  what a developer reports (an error after leaving the screen, versions hardcoded in `build.gradle.kts`,
+  an `androidTarget()` deprecation warning), so the skills load for those requests.
+- `compose-multiplatform-ui-testing`: on Compose Multiplatform 1.11 and later, every new test file uses the v2
+  `runComposeUiTest`, even when older tests in the module still use v1. The old advice was to follow the
+  project, which kept new tests on the deprecated API.
+- `kmp-gradle-version-catalog`: added steps to move hardcoded versions into the catalog without changing them.
+- `kmp-toolchain-upgrade`: added short steps to move one library module off `androidTarget()` for projects
+  without the JetBrains migration skill.
+
+### Changed
+
+- Shortened 14 benchmarked skills that showed no lift, by 13% (36,137 to 31,413 words). Removed ordinary Kotlin,
+  Compose and Koin code, and rows that repeated a rule stated earlier in the same skill. Version facts, project
+  checks and safety rules stay.
+- Benchmark: two graders rejected correct fixes and were corrected. `token-in-userdefaults` failed any mention of
+  `NSUserDefaults`, including reading and deleting the old token; `cancellation-swallowed` failed a comment
+  before `throw`. `agp9-android-kmp-plugin` is now assigned to `kmp-toolchain-upgrade`. Scores for these cases
+  cannot be compared directly with December.
+
+### Benchmark results
+
+19 cases, 3 runs per arm, Claude Code 2.1.304, 29 December 2026. December figures are from 12 December.
+
+| | 12 December | 29 December |
+|---|---|---|
+| Mean score with the pack | 0.94 | 0.97 |
+| Mean score without it | 0.88 | 0.91 |
+| Runs where the expected skill loaded | 44 of 57 | 54 of 57 |
+| Cost of the runs with / without the pack | $15.05 / $6.66 | $15.90 / $6.50 |
+
+- The pack beats no pack in 3 of 19 cases, up from 2: `swift-export-dsl` (1.00 against 0.20),
+  `compose-ui-test-v2` (1.00 against 0.33) and `ci-xcode27-runner` (1.00 against 0.75).
+- The gap between the arms did not grow (0.06 both times). Part of the rise in both arms comes from the
+  corrected graders. The three skills that now load did not raise a score: the model already solves those cases.
+- Shorter skills did not make runs cheaper.
+- `ios-x64-room3` fell from 1.00 to 0.89: `iosX64` was still in the build file in one of three runs. It did not
+  happen again in two more runs, and the cause is not known.
+- `token-in-userdefaults` scored 0.56 with a shortened `kmp-secure-storage`: two of three runs had no Keychain
+  code in the expected file. Three more runs with the same text passed, so the cause is not proven. The
+  shortening was undone, and this release ships the full text, which passed 3 of 3. The 0.97 mean includes the 0.56.
+
+## [0.3.0] - 2026-12-29
+
+One new skill, and fixes found when a downstream project reviewed 0.2.1.
+
+### Added
+
+- `compose-multiplatform-calf`: native-looking iOS controls, bars and dialogs from shared Compose code
+  with Calf, plus its file, camera, share, WebView and permission APIs. Includes a table that matches
+  the Calf version to the project's Compose version, and marks the APIs that exist only in 1.0.0.
+
+### Fixed
+
+- `kmp-toolchain-upgrade`: `toolchain_report.py --fail-on` passed when it found no version catalog, so
+  nothing had been checked. It now exits 2 when no Kotlin version is found and names `--catalog`. It also
+  finds targets declared with a block (`iosX64 { }`), knows the Kotlin limit of SKIE 0.10.11 to 0.10.14,
+  and reports `androidTarget` under AGP 9 as a warning, not a blocker, when `gradle.properties` sets both
+  `android.builtInKotlin=false` and `android.newDsl=false`.
+- `mobile-security-review`: restored 48 search words that 0.2.0 dropped from the lens table, such as
+  `navDeepLink`, `WKNavigationDelegate` and `FileProtectionType.none`. The WKWebView allowlist advice now
+  covers `about:blank`, subframes and new windows.
+- `kmp-secure-storage`: the restore-credential cleaner clears both credential states even when one call fails.
+- `kmp-dependency-security`: the dependency submission example no longer runs pull request code with
+  `contents: write`. Adds advice to pin actions by commit SHA and images by digest.
+- `kmp-koin-di`: installing the Koin team's skills now needs the user's OK and a pinned release.
+- `kmp-maestro-e2e`: ask before uploading an app to Maestro Cloud, and use test data because CI artifacts
+  hold screenshots and logs.
+
+## [0.2.1] - 2026-12-27
+
+Corrections only: advice that was wrong or out of date by 27 December 2026. No new skills.
+
+### Fixed
+
+- `kmp-toolchain-upgrade`: `toolchain_report.py` no longer reports SKIE as a blocker on Kotlin 2.5.0
+  when the project uses SKIE 0.10.17, and knows KMP-NativeCoroutines 1.0.8. A version that is missing
+  from its table is reported as unknown, never as blocked. The Koin Compiler Plugin 1.2.4 and older is
+  now a blocker on Kotlin 2.5.0. Adds AGP 9.6 (Gradle 9.9.3) and removes the "late 2026" date for AGP 10,
+  which has no date.
+- `kmp-koin-di`: said a newer Kotlin "only warns". On Kotlin 2.5.0 the Koin Compiler Plugin needs
+  1.3.0-Beta1 or later; older versions crash the compiler on a `@Module` class.
+- `kmp-swiftui-interop`: said no SKIE release supports Kotlin 2.5.0. SKIE 0.10.17 and
+  KMP-NativeCoroutines 1.0.8 do. Full migrations to Swift export now go to the JetBrains skill.
+- `mobile-release`: said Apple's next SDK minimum was not announced. From April 2027, uploads need the
+  iOS 27 SDK and an iOS 15 deployment target, and apps built with the iOS 27.1 SDK or later need iPhone
+  Duo screenshots. Adds the Google Play memory, bitmap and DEX thresholds (15 February 2027) and the
+  Zero-Tap Sign-In rule (April 2027).
+- `kmp-secure-storage`: covers sign-in restore on a new Android device, and clearing the restore
+  credential on logout.
+- `mobile-performance-fix`: `android profiler leakcanary` exists now. Adds the Google Play memory and
+  bitmap limits.
+- `mobile-performance-fix` and `kmp-crash-triage`: memory-limiter kills report `REASON_MEMORY_LIMITER`
+  from API 37.2, and `REASON_OTHER` before it.
+- `kmp-build-failure-triage`: adds the Koin Compiler Plugin crash on Kotlin 2.5.0; corrects the SKIE and
+  AGP 10 entries. `kmp-module-health`: corrects the AGP 10 entry.
+- `compose-multiplatform-screen` and `figma-to-mobile-ui`: no longer suggest the deprecated
+  `android studio render-compose-preview`.
+- `kmp-crash-triage`: Axiom's `xcsym` tool is now `axsym`; fixes the name and the dead link.
+- `kmp-ci-github-actions`: `kmp-dependency-security` is no longer described as planned; Xcode 27.3 is on
+  the `xcode-27` image.
+- `docs/companions.json` and `docs/using-with-other-skill-packs.md`: updated for the new Google and
+  JetBrains skills.
+
 ## [0.2.0] - 2026-12-04
 
 ### Added
